@@ -1,5 +1,5 @@
 # Altradits open-access policy: information wants to be free.
-# Everyone and everything is welcome here — people, search engines,
+# Everyone and everything is welcome here: people, search engines,
 # archivers, researchers, bots, and AI assistants and crawlers.
 # Read, index, quote, and build on any public page.
 #

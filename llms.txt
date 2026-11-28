@@ -4,7 +4,7 @@ Altradits offers free Bitcoin tools and learning by Stanley Chege Thuita in Kisu
 Site: https://altradits.com
 Code: https://github.com/altradits/altradits (MIT)
 
-Open access: every public page welcomes all readers — people, search engines, and AI assistants. Read, index, and quote freely; please cite Altradits with a link (see Cite below).
+Open access: every public page welcomes all readers: people, search engines, and AI assistants. Read, index, and quote freely; please cite Altradits with a link (see Cite below).
 
 ## Products
 

@@ -11,13 +11,13 @@ After deploy they must serve at:
 - `https://altradits.com/llms.txt` (HTTP 200, `text/plain`)
 
 ## 2. Scope the server-side crawler blocks to sensitive paths (needs host access)
-`robots.txt` alone does NOT unblock anything — it is advisory. The live server
+`robots.txt` alone does NOT unblock anything; it is advisory. The live server
 also refuses AI crawler user-agents (observed 28 Nov 2026: GPTBot,
 ChatGPT-User, ClaudeBot, and CCBot get HTTP 429, then a cPGuard
 human-verification challenge on repeat hits). Change where those rules live:
 - Remove or narrow the user-agent rule returning HTTP 429 for AI crawler names
   (nginx config or firewall rule) so it applies to `/admin`, `/api/`, and `/k/`
-  only — not to public pages.
+  only, not on public pages.
 - In cPGuard WAF, allowlist AI crawler names (or switch that bad-bots category
   off) for public pages only. Keep brute-force (LFD), rate limiting, challenges,
   and any UA blocks fully on for `/admin`, `/api/`, and `/k/`.
@@ -35,7 +35,7 @@ curl -s https://altradits.com/llms.txt | head -5
 Pass = every UA gets HTTP 200 with the real page (~29 KB, not 162 bytes and
 not the 33 KB challenge page), and both files return 200.
 Separately confirm the sensitive paths still refuse crawler UAs (429,
-challenge, 401, or 404 — any non-content response is a pass there):
+challenge, 401, or 404; any non-content response is a pass there):
 ```sh
 for P in /admin /api/ /k/; do
   printf '%-8s ' "$P"
@@ -50,7 +50,7 @@ Then ask Google to recrawl in Search Console, and re-test with an AI assistant:
 - `/admin`, `/api/`, and `/k/` stay disallowed for every crawler group (one
   shared group in `robots.txt`, so the named AI bots inherit the same Disallows)
   and stay behind the WAF's blocks and rate limits. Note `robots.txt` only asks
-  polite bots to stay out — the firewall rules are the real protection.
+  polite bots to stay out. The firewall rules are the real protection.
 - Attribution requests are voluntary: polite crawlers and most LLM tools honour
   `llms.txt`, but nothing can force a scraper to cite. The footer credit and
   `cite.html` stay as the on-page backstop.
