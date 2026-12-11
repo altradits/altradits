@@ -216,17 +216,17 @@ test("deadman: freezes Ye₿ente outbound sends, transfers and quoteBuy, but sta
   // 2. A new quoteBuy during lockdown is frozen (503) before any prompt is sent
   await assert.rejects(
     () => ywallet.quoteBuy(alice.wallet, 100),
-    (e) => e.status === 503 && /temporarily paused/i.test(e.message),
+    (e) => e.status === 503 && /paused until the owner reviews/i.test(e.message),
   );
 
   // 3. Internal transfer and outbound payOut are frozen (503)
   await assert.rejects(
     () => ywallet.transfer({ from: alice.wallet, toHandle: "dm_bob", sats: 1000, pin: "194827" }),
-    (e) => e.status === 503 && /temporarily paused/i.test(e.message),
+    (e) => e.status === 503 && /paused until the owner reviews/i.test(e.message),
   );
   await assert.rejects(
     () => ywallet.payOut({ from: alice.wallet, to: "dm_bob", sats: 1000, pin: "194827" }),
-    (e) => e.status === 503 && /temporarily paused/i.test(e.message),
+    (e) => e.status === 503 && /paused until the owner reviews/i.test(e.message),
   );
 
   // 4. Receiving sats into a wallet stays LIVE during lockdown

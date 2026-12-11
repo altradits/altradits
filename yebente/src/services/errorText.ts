@@ -21,7 +21,7 @@ export function httpTrouble(status: number, writing: boolean, offline = isOfflin
   if (status === 404) return 'Ye₿ente did not recognise this request. Refresh the page to get the latest version of the app.';
   if (status === 413) return 'That request is too large. Try something shorter.';
   if (status === 429) return 'Too many tries in a short time. Wait a minute and try again.';
-  if (status === 502 || status === 503) return 'Ye₿ente is restarting or busy. Try again in a minute.' + check;
+  if (status === 502 || status === 503) return "Ye₿ente didn't answer. Try again in a minute." + check;
   if (status === 504) return 'Ye₿ente took too long to answer.' + check;
   if (status >= 500) return `Ye₿ente hit a problem on its side (error ${status}).` + check;
   return `Ye₿ente gave an unexpected answer (error ${status}). Refresh and try again.`;
