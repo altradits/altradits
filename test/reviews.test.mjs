@@ -3,8 +3,14 @@
 // Run: node --test test/reviews.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { REVIEWS } from "../data/reviews.js";
 import { buildReviews } from "../lib/tracker.js";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+const page = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
 
 test("every review entry is complete and links to GitHub", () => {
   assert.ok(REVIEWS.length > 0, "the log is backfilled");
@@ -27,6 +33,7 @@ test("every review entry is complete and links to GitHub", () => {
       assert.ok(t.why.length > 0, "why this command");
     }
     assert.ok(r.lesson.length > 0, "one lesson");
+    assert.ok(typeof r.gap === "string" && r.gap.length > 0, "the check beyond the PR's own steps");
     assert.match(r.comment, /^https:\/\/github\.com\//, "proof link");
     if (r.kind === "review") assert.match(r.commit, /^[0-9a-f]{7,40}$/, "tested commit");
   }
@@ -45,5 +52,48 @@ test("live state joins by repo and number; newest first", () => {
   assert.equal(out.find((r) => r.number === 56).status, "open");
   assert.equal(out.find((r) => r.number === 11591).status, "unknown", "absent rows stay unknown");
   assert.deepEqual(out.map((r) => r.date), [...out.map((r) => r.date)].sort().reverse(), "newest first");
-  assert.ok(out.every((r) => Array.isArray(r.ran) && r.comment), "facts survive the join");
+  assert.ok(out.every((r) => Array.isArray(r.ran) && r.comment && r.gap), "facts and the gap survive the join");
+});
+
+test("Detail view header: state badge, title, repo and number, author, commit, date", () => {
+  assert.ok(page.includes('const PCLS = { merged: "rpill-merged", open: "rpill-open", closed: "rpill-closed", unknown: "rpill-unknown" }'), "one badge class per state");
+  assert.ok(page.includes(".rpill-open{background:#0B7A5F}.rpill-merged{background:#6f42c1}.rpill-closed{background:#B3352B}"), "Open green, Merged purple, Closed red");
+  assert.ok(page.includes('<span class="rpill ${PCLS[r.status]'), "badge renders from live state");
+  assert.ok(page.includes("${esc(r.repo)}#${r.number}"), "repo and number shown");
+  assert.ok(page.includes("reviewed ${esc(r.date)}"), "review date shown");
+  assert.ok(page.includes("tested <code>${esc(r.commit)}</code>"), "tested commit shown");
+  assert.ok(page.includes('Idea by <a href="https://github.com/${esc(r.author)}"'), "idea author linked");
+});
+
+test("Detail view sections run in newbie order with before/after panels", () => {
+  const order = ["1. What the PR does", "2. Why it matters", "3. Tests I ran", "4. What the PR was missing", "5. How my review helped the merge"];
+  let at = -1;
+  for (const h of order) {
+    const i = page.indexOf(`<h4>${h}</h4>`);
+    assert.ok(i > at, `${h} renders in order`);
+    at = i;
+  }
+  assert.ok(page.includes('<div class="oldnew">'), "old-vs-new panels");
+  assert.ok(page.includes("<h5>Before</h5>") && page.includes("<h5>After merge</h5>"), "before and after labelled");
+  assert.ok(page.includes(".oldnew{display:grid"), "panels sit side by side");
+  assert.ok(page.includes("${r.gap ? `<h4>4. What the PR was missing</h4>"), "the missing section renders from the gap field");
+});
+
+test("Detail view timeline: reviewed date, comment link, merged or closed ending", () => {
+  assert.ok(page.includes("const timeline = (r) =>"), "one timeline builder");
+  assert.ok(page.includes('<ol class="timeline">'), "timeline renders as a list");
+  assert.ok(page.includes("Reviewed ${esc(r.date)}"), "reviewed date first");
+  assert.ok(page.includes('<a href="${esc(r.comment)}">my comment</a>'), "comment linked");
+  assert.ok(page.includes("Merged${r.mergedAt"), "merged date from the live join");
+  assert.ok(page.includes("https://github.com/${esc(r.mergedBy)}"), "merger linked");
+  assert.ok(page.includes("Closed without merging."), "closed fallback");
+  assert.ok(page.includes("Still open, waiting for a merge."), "open state named");
+});
+
+test("Detail view expands one review at a time with named toggles", () => {
+  assert.ok(page.includes('data-detail="${ri}"'), "one toggle per review");
+  assert.ok(page.includes('aria-label="Show detail: ${esc(r.title)}"'), "toggle named per review");
+  assert.ok(page.includes('aria-controls="${rid(r)}-detail-${ri}"'), "toggle controls its own panel");
+  assert.ok(page.includes("const setDetail = (btn, show) =>"), "one toggle path");
+  assert.ok(page.includes('t.querySelector("button[data-detail]")'), "deep links open the target review");
 });

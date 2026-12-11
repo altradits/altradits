@@ -155,7 +155,7 @@ test("T10: the review guide cites only logged reviews with proof", () => {
   const dates = REVIEWS.map((r) => r.date).sort();
   assert.ok(html.includes(`${dates[0]} to ${dates[dates.length - 1]}`), "stated span matches the log");
   const byComment = new Map(REVIEWS.map((r) => [r.comment, r]));
-  const proofs = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+#issuecomment-[^"]+)"/g)].map((m) => m[1]);
+  const proofs = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+#(?:issuecomment|pullrequestreview)-[^"]+)"/g)].map((m) => m[1]);
   assert.equal(proofs.length, REVIEWS.length, "one proof link per logged review");
   for (const u of proofs) assert.ok(byComment.has(u), `proof resolves to the log: ${u}`);
   for (const r of REVIEWS) {

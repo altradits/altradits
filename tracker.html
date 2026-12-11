@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-zlUcSi2BrdXbQoOiKhQN+Jxw6nKJcD/GPHRBaTgkoKg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-ptxWpSDvmJbxbihX+AbH6+1zKOhTSvqprOFQ7qeAvHo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <script src="/assets/report.js" defer></script>
 <script src="/assets/practice.js" defer></script>
@@ -162,6 +162,18 @@ h3{font:800 1.15rem/1.25 'Bricolage Grotesque',sans-serif;margin:0}
 .steps a{font-size:.85rem}
 .links{display:flex;flex-wrap:wrap;gap:.3rem 1rem;font-weight:600;margin-top:auto}
 .sm{font-size:.9rem}.muted{color:var(--muted)}
+.rpill{display:inline-block;font:700 .78rem Figtree,sans-serif;color:#fff;border-radius:99px;padding:.15rem .7rem;vertical-align:2px;margin-right:.4rem}
+.rpill-open{background:#0B7A5F}.rpill-merged{background:#6f42c1}.rpill-closed{background:#B3352B}.rpill-unknown{background:#5c6275}
+.proj h4{font:800 1rem/1.3 'Bricolage Grotesque',sans-serif;margin:1rem 0 .3rem}
+.proj h5{font:800 .9rem/1.3 'Bricolage Grotesque',sans-serif;margin:0 0 .2rem}
+.oldnew{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.3rem 0}
+.oldnew>div{background:var(--bg);border:2px solid var(--line);border-radius:.7rem;padding:.7rem .9rem}
+.oldnew>div p{margin:0}
+.oldnew .new{border-color:var(--ok)}
+@media (max-width:560px){.oldnew{grid-template-columns:1fr}}
+.timeline{margin:.4rem 0;padding-left:1.2rem;color:var(--muted)}
+.rdetail>p{margin:.3rem 0}
+.rdetail>ul{margin:.3rem 0;padding-left:1.2rem;display:grid;gap:.5rem}
 blockquote{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1rem 1.2rem;margin:0 0 1rem;max-width:46rem}
 blockquote p{font:700 1.15rem/1.4 'Bricolage Grotesque',sans-serif;margin:0 0 .4rem}
 blockquote footer{color:var(--muted);font-size:.92rem}
@@ -254,7 +266,7 @@ button:disabled{opacity:.5;cursor:default}
   <div class="links sm" id="minmoLinks"><span class="muted">Minmo:</span> <a href="https://github.com/minmoto/payment-channels">Repo</a> <a href="https://github.com/minmoto/payment-channels/issues">Open issues</a> <a href="https://github.com/minmoto/payment-channels/issues/56">Issue #56</a> <a href="https://github.com/minmoto">All repos</a> <a href="https://github.com/okjodom">Maintainer</a> <a href="https://minmo.to/">Website</a></div>
 
   <h2>Review log</h2>
-  <p class="intro">Every review I ran: what I tested, what I saw, and what happened to the change since. Status reads live from GitHub.</p>
+  <p class="intro">Every review I ran: what I tested, what I saw, and what happened to the change since. Status reads live from GitHub. Open one at a time to read it in full.</p>
   <div class="links" id="sharePage"><span class="muted sm">Share this page:</span> <a href="https://x.com/intent/post?text=Stanley%27s%20open-source%20tracker&url=https%3A%2F%2Faltradits.com%2Ftracker&via=altradits">X</a> <a href="https://wa.me/?text=Stanley%27s%20open-source%20tracker%20via%20%40altradits%20https%3A%2F%2Faltradits.com%2Ftracker">WhatsApp</a> <a href="https://t.me/share/url?url=https%3A%2F%2Faltradits.com%2Ftracker&text=Stanley%27s%20open-source%20tracker">Telegram</a> <a href="https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Faltradits.com%2Ftracker">LinkedIn</a></div>
   <ul class="proj" id="reviews"></ul>
   <button type="button" class="more" id="moreReviews" hidden>Show every review</button>
@@ -399,6 +411,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
   $("#projects").innerHTML = T.projects.map((p) => card(p, true)).join("");
   $("#done").innerHTML = T.done.map((p) => card(p, false)).join("");
   const PILL = { merged: "Merged", open: "Open", closed: "Closed", unknown: "Status unknown" };
+  const PCLS = { merged: "rpill-merged", open: "rpill-open", closed: "rpill-closed", unknown: "rpill-unknown" };
   const RKIND = { review: "Review", research: "Research" };
   if (T.reviews) {
     let ri = 0;
@@ -409,16 +422,38 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
       const t = encodeURIComponent(`${r.title} (reviewed by @altradits)`);
       return `<span class="muted sm">Share:</span> <a href="https://x.com/intent/post?text=${t}&url=${u}&via=altradits">X</a> <a href="https://wa.me/?text=${t}%20via%20%40altradits%20${u}">WhatsApp</a>`;
     };
-    const ritem = (r, ri) => `<li id="${rid(r)}"><div class="who"><div><h3>${esc(RKIND[r.kind] || r.kind)}: ${esc(r.title)}</h3><small>${esc(r.repo)}#${r.number} · ${esc(r.date)}${r.commit ? ` · <code>${esc(r.commit)}</code>` : ""}</small> <span class="tag">${esc(PILL[r.status] || r.status)}</span></div></div>
+    const setDetail = (btn, show) => {
+      const panel = document.getElementById(btn.getAttribute("aria-controls"));
+      if (!panel) return;
+      panel.hidden = !show;
+      btn.setAttribute("aria-expanded", String(show));
+      const name = String(btn.getAttribute("aria-label") || "").replace(/^(Show|Hide) detail: /, "");
+      btn.setAttribute("aria-label", `${show ? "Hide" : "Show"} detail: ${name}`);
+      btn.textContent = show ? "Hide detail" : "Show detail";
+    };
+    const timeline = (r) => {
+      const steps = [`Reviewed ${esc(r.date)}: <a href="${esc(r.comment)}">my comment</a>`];
+      if (r.status === "merged") steps.push(`Merged${r.mergedAt ? ` on ${esc(String(r.mergedAt).slice(0, 10))}` : ""}${r.mergedBy ? ` by <a href="https://github.com/${esc(r.mergedBy)}">@${esc(r.mergedBy)}</a>` : ""}.`);
+      else if (r.status === "closed") steps.push(r.followup ? `Closed: ${esc(r.followup)}` : "Closed without merging.");
+      else if (r.status === "open") steps.push("Still open, waiting for a merge.");
+      else steps.push(r.followup ? esc(r.followup) : "Status unknown right now.");
+      return steps.map((s) => `<li>${s}</li>`).join("");
+    };
+    const ritem = (r, ri) => `<li id="${rid(r)}"><div class="who"><div><h3><span class="rpill ${PCLS[r.status] || "rpill-unknown"}">${esc(PILL[r.status] || r.status)}</span>${esc(RKIND[r.kind] || r.kind)}: ${esc(r.title)}</h3><small>${esc(r.repo)}#${r.number} · reviewed ${esc(r.date)}${r.commit ? ` · tested <code>${esc(r.commit)}</code>` : ""}</small><p class="sm">Idea by <a href="https://github.com/${esc(r.author)}">@${esc(r.author)}</a></p><button type="button" data-detail="${ri}" aria-expanded="false" aria-controls="${rid(r)}-detail-${ri}" aria-label="Show detail: ${esc(r.title)}">Show detail</button></div></div>
+      <div class="rdetail" id="${rid(r)}-detail-${ri}" hidden>
+      <h4>1. What the PR does</h4>
       <p><b>Claim under test:</b> ${esc(r.claim || "")}</p>
       <p><b>Pain:</b> ${esc(r.pain || "")}</p>
-      <p><b>Before:</b> ${esc(r.before || "")} <b>After merge:</b> ${esc(r.after || "")}</p>
-      <p class="sm">Idea by <a href="https://github.com/${esc(r.author)}">@${esc(r.author)}</a>${r.mergedBy ? ` · Merged by <a href="https://github.com/${esc(r.mergedBy)}">@${esc(r.mergedBy)}</a>` : ""}</p>
+      <h4>2. Why it matters</h4>
+      <div class="oldnew"><div class="old"><h5>Before</h5><p>${esc(r.before || "")}</p></div><div class="new"><h5>After merge</h5><p>${esc(r.after || "")}</p></div></div>
+      <h4>3. Tests I ran</h4>
       <ul>${r.ran.map((t, ti) => { const k = rkey(); t._k = k; return `<li><code>${esc(t.run)}</code> <button type="button" data-copy="${ri}:${ti}" aria-label="Copy: ${esc(t.run)}" aria-live="polite">Copy</button><br><span>${esc(t.saw)}</span><br><small class="muted">Why: ${esc(t.why || "")}</small><div data-pract="${k}"></div></li>`; }).join("")}</ul>
       <p>${esc(r.note || "")}</p>
+      ${r.gap ? `<h4>4. What the PR was missing</h4><p>${esc(r.gap)}</p>` : ""}
+      <h4>5. How my review helped the merge</h4>
+      <ol class="timeline">${timeline(r)}</ol>
       <p class="sm"><b>Lesson:</b> ${esc(r.lesson || "")}</p>
-      ${r.followup ? `<p><b>Followup:</b> ${esc(r.followup)}</p>` : ""}
-      <div class="links"><a href="${esc(r.comment)}">My comment</a><a href="https://github.com/${esc(r.repo)}/${r.kind === "research" ? "issues" : "pull"}/${r.number}">On GitHub</a> ${share(r)}</div></li>`;
+      <div class="links"><a href="${esc(r.comment)}">My comment</a><a href="https://github.com/${esc(r.repo)}/${r.kind === "research" ? "issues" : "pull"}/${r.number}">On GitHub</a> ${share(r)}</div></div></li>`;
     const paintReviews = (list) => { $("#reviews").innerHTML = list.map((r) => ritem(r, T.reviews.indexOf(r))).join(""); };
     const mountAll = () => {
       if (!window.PracticeTerminal) return;
@@ -430,12 +465,14 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     paintReviews(T.reviews.slice(0, 5));
     const expandReviews = () => { paintReviews(T.reviews); mountAll(); $("#moreReviews").hidden = true; };
     if (T.reviews.length > 5) {
-      if (location.hash.startsWith("#review-")) { expandReviews(); const t = document.getElementById(location.hash.slice(1)); if (t && t.scrollIntoView) t.scrollIntoView(); }
+      if (location.hash.startsWith("#review-")) { expandReviews(); const t = document.getElementById(location.hash.slice(1)); if (t) { const btn = t.querySelector("button[data-detail]"); if (btn) setDetail(btn, true); if (t.scrollIntoView) t.scrollIntoView(); } }
       else { $("#moreReviews").hidden = false; $("#moreReviews").onclick = expandReviews; }
     }
     mountAll();
     const rlist = document.getElementById("reviews");
     if (rlist) rlist.addEventListener("click", (e) => {
+      const tgl = e.target.closest ? e.target.closest("button[data-detail]") : null;
+      if (tgl) { setDetail(tgl, tgl.getAttribute("aria-expanded") !== "true"); return; }
       const b = e.target.closest ? e.target.closest("button[data-copy]") : null;
       if (!b || !T.reviews) return;
       const [ri, ti] = String(b.getAttribute("data-copy") || "").split(":").map(Number);
