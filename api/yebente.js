@@ -25,6 +25,7 @@
 //   POST address/invoice {to, sats, comment?}  an exact-amount invoice from the address (open, rate-limited)
 //   POST wallet/send {to, sats, pin}      a Ye₿ente handle (free), a Lightning address
 //                                          (incl. phone@bitcoin.co.ke = M-Pesa) or an invoice
+//                                          (rail payments add maxSats: the invoice must fit the quote)
 //   POST wallet/mobile/quote {kes}        sats for a direct M-Pesa payout (YEBENTE_B2C=on, #510)
 //   POST wallet/mobile {phone, kes, pin}  Ye₿ente pays the phone from its own M-Pesa shortcode
 //   GET  wallet/mobile/<id>               pending, completed (with the M-Pesa code) or failed (sats back)
@@ -484,7 +485,8 @@ async function walletPost(request, action) {
     if ((await hit(`rl:yb:send:${w.id}`, 3600)) > 60) return json({ success: false, error: "Too many payments. Try again later." }, 429);
     // A handle (free, in the ledger), a Lightning address or an invoice (paid by the node).
     const pin = body.passkey ? await yw.passkeyPass(w, body.passkey) : body.pin;
-    return json({ success: true, ...(await yw.payOut({ from: w, to: body.to, sats: body.sats, pin })) });
+    const maxSats = Number.isInteger(body.maxSats) && body.maxSats > 0 ? body.maxSats : undefined;
+    return json({ success: true, ...(await yw.payOut({ from: w, to: body.to, sats: body.sats, pin, maxSats })) });
   }
   if (action === "mobile/quote") {
     const w = await me(request);
@@ -705,6 +707,9 @@ export async function GET(request) {
   }
   // Send Mobile's switched-on payout options (lib/rails.js): the app draws one button each.
   if (path === "rails") return json({ success: true, rails: await (await import("../lib/rails.js")).railsWithHealth() });
+  // Manual rails (data/manual-rails.js): pay-by-hand instructions for the Help
+  // card when no automated rail can settle. Open data, no wallet needed.
+  if (path === "manual-rails") return json({ success: true, rails: (await import("../data/manual-rails.js")).MANUAL_RAILS });
   // Where the card provider sends the buyer back: the state only, never amounts.
   if (path === "wallet/card/return") {
     if ((await hit(`rl:yb:cardr:${ipKey(request)}`, 3600)) > 60)

@@ -59,3 +59,75 @@ test("a switched-off partner is never paid, even by typing number@host into Send
   assert.equal((await yw.walletByHandle("rails-payer")).balance, 5000, "nothing left the wallet");
   delete process.env.YEBENTE_TELEBIRR_HOST;
 });
+
+test("health probes the quote path, not the homepage: a 5xx or a timeout is down, a 404 is up", async () => {
+  const mod = await import("../lib/rails.js");
+  let probed = "";
+  mod.setRailFetcher(async (u) => { probed = String(u); return { status: 200 }; });
+  assert.equal((await rails())[0].down, false);
+  assert.match(probed, /\.well-known\/lnurlp\/254\d+$/, `probed ${probed}`);
+  mod.setRailFetcher(async () => ({ status: 502 }));
+  assert.equal((await rails())[0].down, true, "dead pay backend behind a live homepage still shows down");
+  mod.setRailFetcher(async () => { throw new Error("socket hang up"); });
+  assert.equal((await rails())[0].down, true);
+  mod.setRailFetcher(async () => ({ status: 404 }));
+  assert.equal((await rails())[0].down, false, "the router answered; the probe number is just unknown");
+  mod.setRailFetcher(async () => ({ status: 200 }));
+});
+
+test("down rails sort last, so the app opens on one that works", async () => {
+  const mod = await import("../lib/rails.js");
+  process.env.YEBENTE_TELEBIRR = "on";
+  process.env.YEBENTE_TELEBIRR_HOST = "pay.example.et";
+  mod.setRailFetcher(async (u) => ({ status: String(u).includes("bitcoin.co.ke") ? 503 : 200 }));
+  const list = await rails();
+  assert.deepEqual(list.map((r) => r.id), ["telebirr", "mpesa"]);
+  assert.equal(list[1].down, true);
+  assert.equal(list[0].down, false);
+  delete process.env.YEBENTE_TELEBIRR;
+  delete process.env.YEBENTE_TELEBIRR_HOST;
+  mod.setRailFetcher(async () => ({ status: 200 }));
+});
+
+test("the direct rail reports down while its float cannot cover the smallest payout", async () => {
+  const NEEDED = { MPESA_B2C_CONSUMER_KEY: "ck", MPESA_B2C_CONSUMER_SECRET: "cs", MPESA_B2C_SHORTCODE: "600000",
+    MPESA_B2C_INITIATOR: "apiop", MPESA_B2C_INITIATOR_PASSWORD: "x", MPESA_B2C_CERT: "pem",
+    YEBENTE_B2C_CALLBACK_SECRET: "0123456789abcdef", YEBENTE_B2C: "on", YEBENTE_SHOW_TEST_FEATURES: "on",
+    MPESA_ENVIRONMENT: "sandbox", YEBENTE_B2C_FLOAT_KES: "0" };
+  Object.assign(process.env, NEEDED);
+  const mod = await import("../lib/rails.js");
+  mod.setRailFetcher(async () => ({ status: 200 }));
+  assert.equal((await rails()).find((r) => r.direct).down, true, "empty float: down, not silently failing at quote time");
+  process.env.YEBENTE_B2C_FLOAT_KES = "20000";
+  assert.equal((await rails()).find((r) => r.direct).down, false);
+  for (const k of Object.keys(NEEDED)) delete process.env[k];
+});
+
+// A parseable invoice for any amount, as in yebente-send-node-down.test.mjs.
+const BECH = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+function invoice(sats) {
+  const hash = crypto.randomBytes(32).toString("hex");
+  const w5 = (hex) => [...Buffer.from(hex, "hex")].map((b) => b.toString(2).padStart(8, "0")).join("").padEnd(260, "0").match(/.{5}/g).map((b) => parseInt(b, 2));
+  const words = [...Array(7).fill(0), 1, 1, 20, ...w5(hash), ...Array(104).fill(0)];
+  return `lnbc${sats * 10}n1` + words.map((w) => BECH[w]).join("") + "qqqqqq";
+}
+
+test("a rail invoice above its quote is refused before anything moves", async () => {
+  const w = await (await api.POST(new Request("https://altradits.test/api/yebente/wallet/create", {
+    method: "POST", headers: { "Content-Type": "application/json", "x-forwarded-for": "9.9.9.10" },
+    body: JSON.stringify({ pin: "604392", handle: "rails-maxsats", device: device() }),
+  }))).json();
+  await yw.credit({ walletId: w.wallet.id, sats: 20000, kind: "receive", ref: "fund-maxsats" });
+  const send = (body) => api.POST(new Request("https://altradits.test/api/yebente/wallet/send", {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${w.session}` },
+    body: JSON.stringify({ pin: "604392", ...body }),
+  }));
+  const r = await send({ to: invoice(5000), maxSats: 1000 });
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).error, /above the quoted 1,000\. Nothing was taken/);
+  assert.equal((await yw.walletByHandle("rails-maxsats")).balance, 20000, "not a sat moved");
+  const ok = await send({ to: invoice(500), maxSats: 1000 });
+  assert.equal(ok.status, 501, "inside the quote: past the guard, stopped only by the missing node");
+  assert.match((await ok.json()).error, /isn't switched on yet/);
+  assert.equal((await yw.walletByHandle("rails-maxsats")).balance, 20000);
+});

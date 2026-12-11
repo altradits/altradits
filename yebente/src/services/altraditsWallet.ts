@@ -201,8 +201,11 @@ export const sendMobileDirect = (phone: string, kes: number, pin: string, passke
   api<DirectMobile>('POST', 'mobile', passkey ? { phone, kes, passkey } : { phone, kes, pin });
 export const directMobileStatus = (id: string) => api<DirectMobile>('GET', `mobile/${encodeURIComponent(id)}`);
 
-export const sendFromServerWallet = (to: string, sats: number, pin: string, passkey?: unknown) =>
-  api<{ wallet: ServerWallet; ref: string; status?: 'completed' | 'pending' }>('POST', 'send', passkey ? { to, sats, passkey } : { to, sats, pin });
+export const sendFromServerWallet = (to: string, sats: number, pin: string, passkey?: unknown, maxSats?: number) =>
+  api<{ wallet: ServerWallet; ref: string; status?: 'completed' | 'pending' }>(
+    'POST', 'send',
+    { to, sats, ...(passkey ? { passkey } : { pin }), ...(maxSats ? { maxSats } : {}) }
+  );
 
 // A ledger entry in the shape the history list already shows.
 function entryToTransaction(e: ServerEntry): Transaction {

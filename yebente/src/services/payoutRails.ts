@@ -34,6 +34,11 @@ export function fetchRails(): Promise<Rail[]> {
     });
   return listed;
 }
+// Fresh health on every open: the cached list may predate an outage.
+export function refreshRails(): Promise<Rail[]> {
+  listed = null;
+  return fetchRails();
+}
 
 // ---- phone numbers: 07..., +254 7..., 2547... all become dial + subscriber digits
 export function subscriberDigits(rail: Rail, phone: string): string {
