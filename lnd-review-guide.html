@@ -11,11 +11,11 @@
 <meta name="theme-color" content="#EEF2F6">
 <link rel="canonical" href="https://altradits.com/lnd-review-guide">
 <title>First Lightning review guide · Altradits</title>
-<meta name="description" content="How to run your first Lightning review: the five step method distilled from 13 tested reviews, each linked to its entry and proof.">
+<meta name="description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
 <link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
 <meta property="og:title" content="First Lightning review guide · Altradits">
-<meta property="og:description" content="How to run your first Lightning review: the five step method distilled from 13 tested reviews, each linked to its entry and proof.">
+<meta property="og:description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
 <meta property="og:url" content="https://altradits.com/lnd-review-guide">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="First Lightning review guide · Altradits">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="First Lightning review guide · Altradits">
-<meta name="twitter:description" content="How to run your first Lightning review: the five step method distilled from 13 tested reviews, each linked to its entry and proof.">
+<meta name="twitter:description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="First Lightning review guide · Altradits">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "First Lightning review guide", "url": "https://altradits.com/lnd-review-guide"}</script>
@@ -111,10 +111,10 @@ summary{font-weight:700;cursor:pointer}
 
   <header class="hero">
     <h1>Your first review, <em>step by step.</em></h1>
-    <p class="lead">The method behind 13 tested reviews. Borrow it for your first one.</p>
+    <p class="lead">The method behind 14 tested reviews. Borrow it for your first one.</p>
   </header>
 
-  <p class="intro">This method comes from the <a href="/tracker">public review log</a>: 13 reviews, 2026-11-22 to 2026-11-27, each tested on a real machine. Pick one open pull request and repeat the steps.</p>
+  <p class="intro">This method comes from the <a href="/tracker">public review log</a>: 14 reviews, 2026-11-22 to 2026-12-10, each tested on a real machine. Pick one open pull request and repeat the steps.</p>
 
   <h2>The method, in five steps</h2>
   <ol class="check">
@@ -133,7 +133,7 @@ summary{font-weight:700;cursor:pointer}
     <li>A negative result counts: a careful test that finds no stall is still a result.</li>
   </ul>
 
-  <h2>13 lessons from the log</h2>
+  <h2>14 lessons from the log</h2>
   <p class="intro">Each lesson links its review entry and its proof on GitHub.</p>
   <ol class="check">
 <li><b>Run the PR's own steps first, and read the diff before posting..</b> build: bump neutrino to master with the block manager series<br><small>2026-11-22 · lightningnetwork/lnd #11429</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11429">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11429#issuecomment-7073134328">Proof on GitHub</a></small></li>
@@ -149,6 +149,7 @@ summary{font-weight:700;cursor:pointer}
 <li><b>Same method, second time faster: repetition builds speed..</b> ci: monitor nightly workflow health<br><small>2026-11-27 · lightningnetwork/lnd #11590</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11590">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11590#issuecomment-7206885257">Proof on GitHub</a></small></li>
 <li><b>A test that cannot fail proves nothing..</b> sweep: record a replacement when the replaced tx has no record<br><small>2026-11-27 · lightningnetwork/lnd #11620</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11620">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11620#issuecomment-7207039803">Proof on GitHub</a></small></li>
 <li><b>Backports are verified against their parent, not just against green..</b> backport #11634: discovery live update horizon<br><small>2026-11-27 · lightningnetwork/lnd #11637</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11637">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11637#issuecomment-7208234447">Proof on GitHub</a></small></li>
+<li><b>When the crash will not repro, a clean confirm still counts..</b> make: replace the native linter binary atomically<br><small>2026-12-10 · lightningnetwork/lnd #11659</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11659">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11659#pullrequestreview-6273717653">Proof on GitHub</a></small></li>
   </ol>
 
   <h2>Small rules that held up</h2>
