@@ -40,7 +40,7 @@ test("no answer at all: offline is told apart from an unreachable server", () =>
 test("each status says what it means", () => {
   assert.match(httpTrouble(401, false), /session ended/);
   assert.match(httpTrouble(429, false), /Too many tries/);
-  assert.match(httpTrouble(502, true), /restarting or busy.*may have gone through/);
+  assert.match(httpTrouble(502, true), /didn't answer.*may have gone through/);
   assert.match(httpTrouble(504, false), /took too long/);
   assert.match(httpTrouble(500, false), /error 500/);
   assert.match(httpTrouble(404, false), /Refresh the page/);
@@ -48,15 +48,15 @@ test("each status says what it means", () => {
 
 test("the server's own words always win", () => {
   assert.equal(serverError(400, { error: "Wrong PIN. 2 tries left." }, true), "Wrong PIN. 2 tries left.");
-  assert.match(serverError(502, {}, true), /restarting or busy/, "a gateway's HTML page (no JSON) is explained by its status");
+  assert.match(serverError(502, {}, true), /didn't answer/, "a gateway's HTML page (no JSON) is explained by its status");
   assert.match(serverError(200, { success: false }, false), /error 500/, "an OK status with no success is still a fault");
-  assert.match(serverError(503, { error: "  " }, false), /restarting or busy/, "a blank message counts as none");
+  assert.match(serverError(503, { error: "  " }, false), /didn't answer/, "a blank message counts as none");
 });
 
 test("the browser's raw errors are translated, Ye₿ente's own pass through", () => {
   assert.match(readableError(new TypeError("Failed to fetch"), "x"), /Couldn't reach Ye₿ente|offline/);
   assert.match(readableError(new TypeError("Load failed"), "x"), /Couldn't reach Ye₿ente|offline/, "Safari's wording");
-  assert.match(readableError(new SyntaxError("Unexpected token '<', \"<!DOCTYPE\"... is not valid JSON"), "x"), /restarting or busy/);
+  assert.match(readableError(new SyntaxError("Unexpected token '<', \"<!DOCTYPE\"... is not valid JSON"), "x"), /didn't answer/);
   const abort = new Error("signal timed out"); abort.name = "TimeoutError";
   assert.match(readableError(abort, "x", true), /took too long.*may have gone through/);
   assert.equal(readableError(new Error("Not enough sats. You have 120."), "x"), "Not enough sats. You have 120.");
