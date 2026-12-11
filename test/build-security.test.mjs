@@ -869,7 +869,7 @@ test("M-Pesa failures say what happened and never invite a double spend", () => 
   const modal = read("yebente/src/components/SendMpesaModal.tsx");
   assert.match(modal, /statusFails >= 3/, "direct: repeated check failures stop the wait");
   assert.match(modal, /pollRes\.terminal/, "rail: a refused payout shows as failed, not pending");
-  assert.match(modal, /fatal \? 'Done' : 'Try Again'/, "moved money never offers a blind retry");
+  assert.match(modal, /fatal \? 'Done' : 'Retry'/, "moved money never offers a blind retry");
   assert.match(modal, /may have gone through/, "unknown outcomes point at History");
   assert.match(read("yebente/src/services/payoutRails.ts"), /terminal: true/, "rail: failures are marked terminal");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));

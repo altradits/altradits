@@ -20,10 +20,9 @@ import {
 import {
   Rail,
   RailQuote,
-  fetchRails,
+  refreshRails,
   isValidNumber,
   displayNumber,
-  railAddress,
   fullNumber,
   fetchQuote,
   requestInvoice,
@@ -32,6 +31,7 @@ import {
 import { isNetworkOnline } from '../services/offlineService';
 import { PhoneInput } from './PhoneInput';
 import { readableError } from '../services/errorText';
+import { ManualRail, fetchManualRails } from '../services/manualRails';
 
 interface SendMpesaModalProps {
   isOpen: boolean;
@@ -40,6 +40,11 @@ interface SendMpesaModalProps {
   rates: ExchangeRates;
   onSuccess: (tx: Omit<Transaction, 'id' | 'timestamp'>) => void;
 }
+
+// One input per screen, one-word buttons, four taps to paid:
+// Where (no input) -> Number (phone) -> Amount (amount) -> Review (PIN at most).
+// Help stands aside: pay-by-hand instructions when no automated rail can settle.
+type Stage = 'where' | 'number' | 'amount' | 'review' | 'help';
 
 export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
   isOpen,
@@ -55,6 +60,8 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
   const [fiatAmountStr, setFiatAmountStr] = useState<string>('');
   const [satsAmountStr, setSatsAmountStr] = useState<string>('');
   const [step, setStep] = useState<'input' | 'processing' | 'success' | 'error'>('input');
+  const [stage, setStage] = useState<Stage>('where');
+  const [showDown, setShowDown] = useState(false);
   // Paid, but the partner hasn't confirmed delivery: never shown as delivered.
   const [pending, setPending] = useState(false);
   const [processingStatus, setProcessingStatus] = useState<string>('Initiating Lightning Transfer...');
@@ -76,12 +83,34 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
   const rail = rails.find((r) => r.id === railId) || rails[0];
   // The partner's live limits and rate for this number.
   const [quote, setQuote] = useState<RailQuote | null>(null);
+  // Pay-by-hand instructions (cached for offline use).
+  const [manualRails, setManualRails] = useState<ManualRail[]>([]);
+  const [helpCountry, setHelpCountry] = useState('');
+  const [helpNet, setHelpNet] = useState('');
 
   // Hooks run before the early return below, in the same order on every
   // render (React error #310).
   useEffect(() => {
-    if (isOpen) fetchRails().then(setRails);
+    // A fresh journey on every open, with fresh health: the cached list may
+    // predate an outage. The typed values stay, for a kinder retry.
+    if (isOpen) {
+      refreshRails().then(setRails);
+      fetchManualRails().then(({ rails: m }) => setManualRails(m));
+      setStep('input');
+      setStage('where');
+      setErrorMessage('');
+      setFatal(false);
+      setPending(false);
+      setUsePin(false);
+      setShowDown(false);
+      setHelpCountry('');
+      setHelpNet('');
+    }
   }, [isOpen]);
+  useEffect(() => {
+    // One working rail needs no Where screen: start at the number.
+    if (isOpen && rails.length === 1 && stage === 'where') setStage('number');
+  }, [isOpen, rails.length, stage]);
   useEffect(() => {
     setQuote(null);
     if (isOpen && rail && isValidNumber(rail, phone) && isNetworkOnline()) {
@@ -142,7 +171,9 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
   const getRecipientDisplay = () => displayNumber(rail, phone);
 
   const isPhoneValid = isValidNumber(rail, phone);
-  const recipientAddress = isPhoneValid ? railAddress(rail, phone) : '';
+  // Inside the partner's limits when they are known; the server refuses the rest honestly.
+  const withinLimits = !quote?.currency || (numericAmount >= quote.currency.minSendable && numericAmount <= quote.currency.maxSendable);
+  const canPay = numericAmount > 0 && withinLimits && !isInsufficientSats && currentlyOnline;
 
   const handleConfirm = async () => {
     if (numericAmount <= 0) return;
@@ -168,14 +199,15 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
       return;
     }
 
-    // Fingerprint / face first, before anything is shown as sending.
+    // Fingerprint / face first, before anything is shown as sending. A failed
+    // check falls back to the PIN on this same screen, never to an error page.
     let passkey: unknown;
     if (useBio) {
       try {
         passkey = await approveWithBiometric();
       } catch (err: unknown) {
-        setErrorMessage(readableError(err, 'Fingerprint not confirmed.', true));
-        setStep('error');
+        setUsePin(true);
+        setErrorMessage(readableError(err, 'Fingerprint not confirmed. Enter PIN.', true));
         return;
       }
     }
@@ -275,12 +307,14 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
       setReceiptUrl(receipt);
 
       // Step 2: Settle payment off-chain: from the Altradits wallet (with the PIN),
-      // or from the user's own wallet (WebLN)
+      // or from the user's own wallet (WebLN). The server refuses any invoice
+      // above the quote, so a dishonest partner can never overcharge.
+      const maxSats = totalSatsDeducted + Math.max(10, Math.ceil(totalSatsDeducted * 0.01));
       let paid: { paid: boolean; error?: string };
       let paymentPending = false;
       if (server) {
         try {
-          const sent = await sendFromServerWallet(invoiceRes.pr, 0, pin, passkey);
+          const sent = await sendFromServerWallet(invoiceRes.pr, 0, pin, passkey, maxSats);
           setPin('');
           if (sent.status === 'pending') paymentPending = true;
           paid = { paid: true };
@@ -328,7 +362,7 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
             realFeeSats: satsFee,
             realFeeFiat: feeFiat,
             realFeeCurrency: currency,
-                  rateUsed: currentRate,
+            rateUsed: currentRate,
             recipient: tx.merchantName ? `${tx.merchantName} (${getRecipientDisplay()})` : getRecipientDisplay(),
             referenceNumber: refCode,
             receiptUrl: receipt,
@@ -371,7 +405,7 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
         realFeeSats: satsFee,
         realFeeFiat: feeFiat,
         realFeeCurrency: currency,
-          rateUsed: currentRate,
+        rateUsed: currentRate,
         recipient: getRecipientDisplay(),
         referenceNumber: fallbackRef,
         receiptUrl: receipt,
@@ -391,8 +425,13 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
 
   const handleResetAndClose = () => {
     setStep('input');
+    setStage('where');
     setErrorMessage('');
     setFatal(false);
+    setUsePin(false);
+    setPin('');
+    setHelpCountry('');
+    setHelpNet('');
     onClose();
   };
 
@@ -403,10 +442,27 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
         return;
       }
       setStep('input');
+      setStage('review');
       setErrorMessage('');
       return;
     }
-    handleResetAndClose();
+    if (step !== 'input') {
+      handleResetAndClose();
+      return;
+    }
+    if (stage === 'help') {
+      if (helpNet) setHelpNet('');
+      else if (helpCountry) setHelpCountry('');
+      else setStage('where');
+      return;
+    }
+    if (stage === 'review') setStage('amount');
+    else if (stage === 'amount') setStage('number');
+    else if (stage === 'number') {
+      if (rails.length > 1) setStage('where');
+      else handleResetAndClose();
+    }
+    else handleResetAndClose();
   };
 
   const handleCopyRef = () => {
@@ -414,12 +470,14 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
     void copyRef(realReference);
   };
 
-  const headerTitle = `Send ${rail.name}`;
-  const ctaLabel = isInsufficientSats
-    ? 'Insufficient Sats Balance'
-    : !currentlyOnline
-      ? "You're offline"
-      : headerTitle;
+  const headerTitle = stage === 'help' ? 'Help' : `Send ${rail.name}`;
+  const upRails = rails.filter((r) => !r.down);
+  const downRails = rails.filter((r) => r.down);
+  const whereRails = upRails.length > 0 ? upRails : rails;
+  const stageIndex = { where: 0, number: 1, amount: 2, review: 3, help: -1 }[stage];
+  const helpCountries = [...new Set(manualRails.map((m) => m.country))];
+  const helpNets = manualRails.filter((m) => m.country === helpCountry);
+  const helpCard = helpNets.find((m) => m.network === helpNet);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/60">
@@ -442,184 +500,332 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
         <div className="p-5 overflow-y-auto space-y-4">
           {step === 'input' && (
             <>
-              {/* One button per switched-on payout option (from the server's list) */}
-              {rails.length > 1 && (
-                <div className="grid grid-cols-2 gap-2" role="group" aria-label="Mobile money">
-                  {rails.map((r) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      aria-pressed={r.id === rail.id}
-                      onClick={() => { setRailId(r.id); setPhone(''); setQuote(null); }}
-                      className={`p-2.5 rounded-xl border text-xs font-semibold ${
-                        r.id === rail.id
-                          ? 'bg-[var(--yb-surface-container-high)] border-[var(--yb-primary)] text-[var(--yb-on-surface)]'
-                          : 'bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] text-[var(--yb-on-surface-variant)]'
-                      }`}
-                    >
-                      {r.name} ({r.country}){r.direct ? ' · direct' : ''}{r.down ? ' · not answering' : ''}
-                    </button>
+              {/* Progress dots: where the traveler stands in four taps (hidden on Help) */}
+              {stage !== 'help' && (
+                <div className="flex justify-center gap-2" aria-hidden="true">
+                  {[0, 1, 2, 3].map((i) => (
+                    <span
+                      key={i}
+                      className={`h-1.5 w-8 rounded-full ${i <= stageIndex ? 'bg-[var(--yb-primary)]' : 'bg-[var(--yb-surface-container-high)]'}`}
+                    />
                   ))}
                 </div>
               )}
 
-              {/* Balance Display */}
-              <div className="flex justify-between items-center px-1 text-xs">
-                <span className="text-[var(--yb-on-surface-variant)]">Available</span>
-                <span className="font-mono font-semibold text-[var(--yb-secondary)]">
-                  {availableSats.toLocaleString()} Sats (~{Math.round((availableSats / 100_000_000) * currentRate).toLocaleString()} {currencyCode})
-                </span>
-              </div>
-              {server && wallet.hold && <HoldNotice hold={wallet.hold} />}
+              {stage === 'where' && (
+                <div className="space-y-2">
+                  {whereRails.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => { setRailId(r.id); setPhone(''); setQuote(null); setStage('number'); }}
+                      className="w-full min-h-14 p-4 rounded-2xl border text-left bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] hover:border-[var(--yb-primary)]"
+                    >
+                      <span className="block text-base font-bold text-[var(--yb-on-surface)]">{r.name}</span>
+                      <span className="block text-xs text-[var(--yb-on-surface-variant)]">
+                        {r.country}{r.down ? ' · Paused' : ''}
+                      </span>
+                    </button>
+                  ))}
+                  {upRails.length > 0 && downRails.length > 0 && !showDown && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDown(true)}
+                      className="w-full h-11 rounded-2xl text-xs font-semibold text-[var(--yb-on-surface-variant)] hover:text-[var(--yb-on-surface)]"
+                    >
+                      More
+                    </button>
+                  )}
+                  {showDown && downRails.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => { setRailId(r.id); setPhone(''); setQuote(null); setStage('number'); }}
+                      className="w-full min-h-14 p-4 rounded-2xl border text-left bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] opacity-70"
+                    >
+                      <span className="block text-base font-bold text-[var(--yb-on-surface)]">{r.name}</span>
+                      <span className="block text-xs text-[var(--yb-on-surface-variant)]">{r.country} · Paused</span>
+                    </button>
+                  ))}
+                  {!currentlyOnline && (
+                    <p role="status" className="px-1 text-xs text-amber-300">
+                      Offline. Help below works without data.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => { setHelpCountry(''); setHelpNet(''); setStage('help'); }}
+                    className="w-full h-11 rounded-2xl text-xs font-semibold text-[var(--yb-primary)] hover:underline"
+                  >
+                    Help
+                  </button>
+                </div>
+              )}
 
-              {/* Phone Input */}
-              <div>
-                <PhoneInput
-                  key={rail.id}
-                  dial={rail.dial}
-                  digits={rail.digits}
-                  example={rail.example}
-                  value={phone}
-                  onChange={(full) => setPhone(full)}
-                  label={`${rail.name} recipient phone`}
-                  ariaLabel={`${rail.name} recipient phone`}
-                />
-                {recipientAddress && (
-                  <div className="flex justify-between items-center px-1 pt-1 text-[11px] font-mono">
-                    <span className="text-[var(--yb-on-surface-variant)]">Lightning Address</span>
-                    <span className="text-emerald-400 truncate max-w-[220px]">{recipientAddress}</span>
+              {stage === 'help' && !helpCountry && (
+                <div className="space-y-2">
+                  {helpCountries.map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => setHelpCountry(c)}
+                      className="w-full min-h-14 p-4 rounded-2xl border text-left bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] hover:border-[var(--yb-primary)]"
+                    >
+                      <span className="block text-base font-bold text-[var(--yb-on-surface)]">{c}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="w-full h-14 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                  >
+                    Back
+                  </button>
+                </div>
+              )}
+
+              {stage === 'help' && helpCountry && !helpCard && (
+                <div className="space-y-2">
+                  {helpNets.map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setHelpNet(m.network)}
+                      className="w-full min-h-14 p-4 rounded-2xl border text-left bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] hover:border-[var(--yb-primary)]"
+                    >
+                      <span className="block text-base font-bold text-[var(--yb-on-surface)]">{m.network}</span>
+                      <span className="block text-xs text-[var(--yb-on-surface-variant)]">{m.currency}</span>
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleBack}
+                    className="w-full h-14 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                  >
+                    Back
+                  </button>
+                </div>
+              )}
+
+              {stage === 'help' && helpCard && (
+                <div className="space-y-3">
+                  <div className="bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl p-4 space-y-2 text-sm">
+                    <p className="font-bold text-[var(--yb-on-surface)]">
+                      {helpCard.network} · {helpCard.country}
+                    </p>
+                    <p className="font-mono text-[var(--yb-secondary)]">{helpCard.example}</p>
+                    {helpCard.payer.map((s, i) => (
+                      <p key={i} className="text-[var(--yb-on-surface-variant)]">{s}</p>
+                    ))}
+                    {helpCard.payee.map((s, i) => (
+                      <p key={i} className="text-xs text-amber-300">{s}</p>
+                    ))}
                   </div>
-                )}
-              </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="h-14 px-6 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setHelpCountry(''); setHelpNet(''); setStage('where'); }}
+                      className="flex-1 h-14 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm"
+                    >
+                      Done
+                    </button>
+                  </div>
+                </div>
+              )}
 
-              {/* Currency vs Sats toggle */}
-              <div className="grid grid-cols-2 gap-2" role="group" aria-label="Amount entry mode">
-                <button
-                  type="button"
-                  onClick={() => setAmountMode('fiat')}
-                  aria-pressed={amountMode === 'fiat'}
-                  className={`h-10 rounded-xl border text-xs font-semibold ${
-                    amountMode === 'fiat'
-                      ? 'bg-[var(--yb-surface-container-high)] border-[var(--yb-primary)] text-[var(--yb-on-surface)]'
-                      : 'bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] text-[var(--yb-on-surface-variant)]'
-                  }`}
-                >
-                  Enter {currencyCode}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAmountMode('sats')}
-                  aria-pressed={amountMode === 'sats'}
-                  className={`h-10 rounded-xl border text-xs font-semibold ${
-                    amountMode === 'sats'
-                      ? 'bg-[var(--yb-surface-container-high)] border-[var(--yb-primary)] text-[var(--yb-on-surface)]'
-                      : 'bg-[var(--yb-surface)] border-[var(--yb-outline-variant)] text-[var(--yb-on-surface-variant)]'
-                  }`}
-                >
-                  Enter Sats
-                </button>
-              </div>
+              {stage === 'number' && (
+                <>
+                  <PhoneInput
+                    key={rail.id}
+                    dial={rail.dial}
+                    digits={rail.digits}
+                    example={rail.example}
+                    value={phone}
+                    onChange={(full) => setPhone(full)}
+                    label={`${rail.name} number`}
+                    ariaLabel={`${rail.name} number`}
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="h-14 px-6 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStage('amount')}
+                      disabled={!isPhoneValid}
+                      className="flex-1 h-14 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => { setHelpCountry(''); setHelpNet(''); setStage('help'); }}
+                    className="w-full h-11 rounded-2xl text-xs font-semibold text-[var(--yb-primary)] hover:underline"
+                  >
+                    Help
+                  </button>
+                </>
+              )}
 
-              {/* Amount input */}
-              <div>
-                <label className="block text-xs font-semibold text-[var(--yb-secondary)] mb-1.5">
-                  {amountMode === 'fiat' ? `${headerTitle} amount` : 'Sats to send'}
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    value={amountMode === 'fiat' ? fiatAmountStr : satsAmountStr}
-                    onChange={(e) => {
-                      if (amountMode === 'fiat') {
-                        setFiatAmountStr(e.target.value);
-                      } else {
-                        setSatsAmountStr(e.target.value);
+              {stage === 'amount' && (
+                <>
+                  <div className="flex justify-between items-center px-1 text-xs">
+                    <span className="text-[var(--yb-on-surface-variant)]">Available</span>
+                    <span className="font-mono font-semibold text-[var(--yb-secondary)]">
+                      {availableSats.toLocaleString()} Sats (~{Math.round((availableSats / 100_000_000) * currentRate).toLocaleString()} {currencyCode})
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--yb-secondary)] mb-1.5">
+                      {amountMode === 'fiat' ? `${rail.name} amount` : 'Sats to send'}
+                    </label>
+                    <div className="relative">
+                      <input
+                        type="number"
+                        value={amountMode === 'fiat' ? fiatAmountStr : satsAmountStr}
+                        onChange={(e) => {
+                          if (amountMode === 'fiat') {
+                            setFiatAmountStr(e.target.value);
+                          } else {
+                            setSatsAmountStr(e.target.value);
+                          }
+                        }}
+                        onWheel={(e) => e.currentTarget.blur()}
+                        placeholder="0"
+                        min="1"
+                        className="w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-3 text-lg font-mono font-bold text-[var(--yb-on-surface)] focus:outline-none focus:border-[var(--yb-primary)]"
+                      />
+                      <span className="absolute right-4 top-3.5 font-mono text-sm font-semibold text-[var(--yb-secondary)]">
+                        {amountMode === 'fiat' ? currencyCode : 'Sats'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setAmountMode(amountMode === 'fiat' ? 'sats' : 'fiat')}
+                      className="mt-1.5 text-[11px] font-semibold text-[var(--yb-primary)] hover:underline"
+                    >
+                      {amountMode === 'fiat' ? 'Sats' : currencyCode}
+                    </button>
+                  </div>
+                  {quote?.currency && (
+                    <div className="flex justify-between items-center px-1 text-[11px] font-mono text-[var(--yb-on-surface-variant)]">
+                      <span>{rail.partner} limits</span>
+                      <span className="text-[var(--yb-secondary)]">
+                        {quote.currency.minSendable} - {quote.currency.maxSendable.toLocaleString()} {currencyCode}
+                      </span>
+                    </div>
+                  )}
+                  {amountValue > 0 && !withinLimits && quote?.currency && (
+                    <p role="status" className="px-1 text-xs text-amber-300">
+                      Between {quote.currency.minSendable} and {quote.currency.maxSendable.toLocaleString()} {currencyCode}.
+                    </p>
+                  )}
+                  {isInsufficientSats && totalSatsDeducted > 0 && (
+                    <p role="status" className="px-1 text-xs text-amber-300">
+                      Too much: {totalSatsDeducted.toLocaleString()} Sats needed, {availableSats.toLocaleString()} held.
+                    </p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="h-14 px-6 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => { setErrorMessage(''); setStage('review'); }}
+                      disabled={amountValue <= 0 || !withinLimits || isInsufficientSats}
+                      className="flex-1 h-14 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm disabled:opacity-50"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {stage === 'review' && (
+                <>
+                  <div className="space-y-1.5 px-1 font-mono text-xs">
+                    <div className="flex justify-between items-center">
+                      <span className="text-[var(--yb-on-surface-variant)]">To</span>
+                      <span className="font-bold text-[var(--yb-on-surface)]">{getRecipientDisplay()}</span>
+                    </div>
+                    <div className="flex justify-between items-center">
+                      <span className="text-[var(--yb-on-surface-variant)]">Amount</span>
+                      <span className="font-bold text-[var(--yb-on-surface)]">
+                        {numericAmount.toLocaleString()} {currencyCode}
+                      </span>
+                    </div>
+                    <div className="flex justify-between items-center text-[var(--yb-on-surface-variant)]">
+                      <span>Fee ({rail.feePercent}%)</span>
+                      <span>{satsFee} Sats (~{feeFiat} {currencyCode})</span>
+                    </div>
+                    <div className="flex justify-between items-center text-[var(--yb-on-surface-variant)]">
+                      <span>Receives</span>
+                      <span>{numericAmount.toLocaleString()} {currencyCode}</span>
+                    </div>
+                  </div>
+                  {server && wallet.hold && <HoldNotice hold={wallet.hold} />}
+                  {server && (!biometricOn() || usePin) && (
+                    <div>
+                      <div className="text-xs text-[var(--yb-secondary)] mb-1.5 font-semibold">PIN</div>
+                      <input
+                        type="password"
+                        inputMode="numeric"
+                        autoComplete="new-password"
+                        data-lpignore="true"
+                        data-1p-ignore="true"
+                        maxLength={6}
+                        value={pin}
+                        onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="yb-sensitive w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-3 text-lg font-mono tracking-[0.5em] text-[var(--yb-on-surface)] focus:outline-none"
+                      />
+                      <p className="text-[11px] text-[var(--yb-on-surface-variant)] mt-1.5">PIN needed for every payment.</p>
+                    </div>
+                  )}
+                  {errorMessage && (
+                    <p role="status" className="px-1 text-xs text-amber-300">{errorMessage}</p>
+                  )}
+                  {!currentlyOnline && (
+                    <p role="status" className="px-1 text-xs text-amber-300">Offline. Connect, then pay.</p>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleBack}
+                      className="h-14 px-6 rounded-full bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-bold text-sm"
+                    >
+                      Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirm}
+                      disabled={
+                        !currentlyOnline ||
+                        isInsufficientSats ||
+                        (server && !useBio && !/^\d{6}$/.test(pin))
                       }
-                    }}
-                    onWheel={(e) => e.currentTarget.blur()}
-                    placeholder="0"
-                    min="1"
-                    className="w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-3 text-lg font-mono font-bold text-[var(--yb-on-surface)] focus:outline-none focus:border-[var(--yb-primary)]"
-                  />
-                  <span className="absolute right-4 top-3.5 font-mono text-sm font-semibold text-[var(--yb-secondary)]">
-                    {amountMode === 'fiat' ? currencyCode : 'Sats'}
-                  </span>
-                </div>
-              </div>
-
-              {/* The partner's limits */}
-              {quote?.currency && (
-                <div className="flex justify-between items-center px-1 text-[11px] font-mono text-[var(--yb-on-surface-variant)]">
-                  <span>{rail.partner} limits</span>
-                  <span className="text-[var(--yb-secondary)]">
-                    {quote.currency.minSendable} - {quote.currency.maxSendable.toLocaleString()} {currencyCode}
-                  </span>
-                </div>
-              )}
-
-              {/* Real cost summary */}
-              <div className="space-y-1.5 px-1 font-mono text-xs">
-                <div className="flex justify-between items-center">
-                  <span className="text-[var(--yb-on-surface-variant)]">Sats deducted</span>
-                  <span className="font-bold text-[var(--yb-on-surface)]">
-                    {totalSatsDeducted.toLocaleString()} Sats
-                  </span>
-                </div>
-                <div className="flex justify-between items-center text-[var(--yb-on-surface-variant)]">
-                  <span>{rail.name} payout</span>
-                  <span>{numericAmount.toLocaleString()} {currencyCode}</span>
-                </div>
-                <div className="flex justify-between items-center text-[var(--yb-on-surface-variant)]">
-                  <span>{rail.partner} fee ({rail.feePercent}%)</span>
-                  <span>{satsFee} Sats (~{feeFiat} {currencyCode})</span>
-                </div>
-              </div>
-
-              {/* Every payment is approved on its own, even while the app is open. */}
-              {server && (
-                <p className="text-[11px] text-[var(--yb-on-surface-variant)]">Every payment needs your {biometricOn() ? 'fingerprint, face or ' : ''}PIN, even while the app is open. If someone picks up your phone, they still can't send.</p>
-              )}
-              {/* PIN for the Altradits wallet */}
-              {server && !useBio && (
-                <div>
-                  <div className="text-xs text-[var(--yb-secondary)] mb-1.5 font-semibold">PIN</div>
-                  <input
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="new-password"
-                    data-lpignore="true"
-                    data-1p-ignore="true"
-                    maxLength={6}
-                    value={pin}
-                    onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="yb-sensitive w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-3 text-lg font-mono tracking-[0.5em] text-[var(--yb-on-surface)] focus:outline-none"
-                  />
-                </div>
-              )}
-
-              {/* Submit CTA */}
-              <button
-                type="button"
-                onClick={handleConfirm}
-                disabled={
-                  amountValue <= 0 ||
-                  !isPhoneValid ||
-                  isInsufficientSats ||
-                  (server && !useBio && !/^\d{6}$/.test(pin))
-                }
-                className="w-full h-12 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
-              >
-                {useBio && <Fingerprint className="w-4 h-4" />}
-                {ctaLabel}
-              </button>
-              {server && biometricOn() && (
-                <button
-                  type="button"
-                  onClick={() => { setUsePin(!usePin); setPin(''); }}
-                  className="w-full text-center text-[11px] font-semibold text-[var(--yb-primary)] hover:underline"
-                >
-                  {usePin ? 'Use fingerprint instead' : 'Use PIN instead'}
-                </button>
+                      className="flex-1 h-14 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {useBio && <Fingerprint className="w-4 h-4" />}
+                      Pay
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -652,7 +858,7 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
                   onClick={() => (fatal ? handleResetAndClose() : setStep('input'))}
                   className="flex-1 h-11 rounded-2xl bg-[var(--yb-surface-container)] hover:bg-[var(--yb-surface-container-high)] text-[var(--yb-on-surface)] font-medium text-xs"
                 >
-                  {fatal ? 'Done' : 'Try Again'}
+                  {fatal ? 'Done' : 'Retry'}
                 </button>
               </div>
             </div>
