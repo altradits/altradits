@@ -2,7 +2,7 @@
   "name": "altradits-site",
   "private": true,
   "version": "0.1.0",
-  "description": "altradits.com: free Bitcoin tools, learning, and the Ye₿ente Lightning wallet",
+  "description": "altradits.com: free Bitcoin tools, learning, and the Ye\u20bfente Lightning wallet",
   "license": "MIT",
   "author": "Stanley Chege Thuita",
   "homepage": "https://altradits.com",
@@ -15,7 +15,9 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "log-review": "node bin/log-review.mjs",
+    "refresh": "node bin/log-review.mjs --refresh"
   },
   "engines": {
     "node": ">=20"
