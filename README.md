@@ -32,6 +32,28 @@ On a server, a missing `ADMIN_TOKEN` locks the admin instead.
 npm test   # full suite, including the security guard
 ```
 
+## Review loop
+
+No log, legend, or guide edit by hand. Two commands own the review files:
+
+```sh
+npm run log-review              # prompted: validates, appends, updates the guide
+echo "$ENTRY" | npm run log-review -- --json   # one entry object on stdin
+npm run refresh                 # live merge state plus mentions inbox
+```
+
+`log-review` writes `data/reviews.js` (one appended entry), `data/legends.js`
+(new authors only, names from GitHub when a token exists), and
+`lnd-review-guide.html` (count, date span, one citation), then rewrites page
+policies and runs the gates plus the full suite. `refresh` updates
+`followup`/`mergedBy` for newly merged or closed PRs, prints new replies to
+`altradits`, and records them in `data/inbox.json` so reruns stay quiet. Both
+take `--dry-run`. Pure logic lives in `lib/reviewlog.js` and `lib/refresh.js`;
+`bin/log-review.mjs` only prompts and writes.
+
+Follow-ups, not in this step: scheduled runs, conflict detection across
+sessions, analytics over the log.
+
 The Ye₿ente app:
 
 ```sh
