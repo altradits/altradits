@@ -34,8 +34,9 @@ grant dependence.
     removed, and what that simplicity costs in custody.
  5. Bitika: airtime and bills over Lightning. Note the ticket size and
     repeat rate that carry it.
- 6. BitMusika: confirm what this product is before studying it; if it
-    cannot be confirmed with a source, say so and move on.
+ 6. BitMsika (bitmsika.xyz): Bitcoin to Malawi Kwacha. Note how it
+    serves the Malawi corridor and what breaks there; confirm its rails
+    and fees from the live site or its makers before citing numbers.
  7. Bonus, from this week's field notes: Branta (verified merchant
     identity in wallets), ChapSmart, Shakesco. Note how trust at pay
     time became a product.
