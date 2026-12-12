@@ -24,6 +24,10 @@ Working memory issue: #253
 - **The old agency and Stan's team** live in the private repo `altradits/chouMi`. They are coming back as **Choumi Yakunte**, working in the background. The plan is `docs/choumi-return.md`; follow its phases in order.
 - **Done so far:** PR 1 (#250: AI circuit breaker, department power buttons, Deadman's Switch Step 1) and the signed-commits fix (#252). Next: PR 2 (unified `lib/stan.js`, playbooks with security sections, QA experts, team comms, `lib/screen.js`).
 
+## Direction (scale and earn)
+
+Product direction lives in `docs/discovery-prompt.md` Part 1 and binds every build: Satoshi's point of view, universal pains with tiny first slices, layers not forks, honest revenue, learning that never stops. Every feature states who pays and how it scales. Discovery runs land in `docs/discovery-*.md` and feed the roadmap. This adds to the workflow below; it replaces nothing.
+
 ## Workflow
 
 - Open the issue and PR for each step, run the full test suite (`npm test`), and verify CI (`gh pr checks`) before asking Stanley to merge.
