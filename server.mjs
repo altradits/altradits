@@ -36,7 +36,7 @@ if (!SERVER) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg", ".pdf": "application/pdf", ".wasm": "application/wasm" };
 // Only these paths are ever served: never .git, .env, lib/, data files.
-const PUBLIC = /^\/(404\.html|index\.html|admin\.html|journey\.html|library\.html|players\.html|tracker\.html|friends\.html|plan\.html|research\.html|portfolio\.html|donate\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|kazi\.html|njia\.html|bitcoin-core\.html|contact\.html|receipt\.html|developer\.html|developer-reference\.html|developer-dashboard\.html|trivia\.html|cite\.html|bitcoin-core-checklist\.html|lnd-review-guide\.html|whitepaper-companion\.html|lightning-node\.html|buy-bitcoin\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|address-check\/(?:index\.html|sw\.js)|touchtype\/(?:index\.html|js\/[\w.-]+\.js|css\/[\w.-]+\.css|sound\/[\w.-]+\.mp3)|opcode-circuit\/(?:index\.html|manifest\.webmanifest|sw\.js|style\.css|game\.js|engine\/[\w.-]+\.js|sim\/[\w.-]+\.js|content\/[\w.-]+\.js|icons\/[\w.-]+\.svg)|sats-safari\/(?:index\.html|i18n\/[\w.-]+\.json|[\w.-]+\.(?:js|css))|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
+const PUBLIC = /^\/(404\.html|index\.html|admin\.html|journey\.html|library\.html|players\.html|tracker\.html|friends\.html|plan\.html|research\.html|portfolio\.html|donate\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|kazi\.html|njia\.html|bitcoin-core\.html|contact\.html|receipt\.html|developer\.html|developer-reference\.html|developer-dashboard\.html|trivia\.html|cite\.html|bitcoin-core-checklist\.html|lnd-review-guide\.html|whitepaper-companion\.html|lightning-node\.html|buy-bitcoin\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|address-check\/(?:index\.html|sw\.js)|sats-safari\/(?:index\.html|i18n\/[\w.-]+\.json|[\w.-]+\.(?:js|css))|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|art\/(?:index\.html|pay\.html|terms\.html|[\w.-]+\.(?:js|css))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
 // HSTS: browsers that have visited once only ever use HTTPS here (no includeSubDomains,
 // so other subdomains such as mail are unaffected). COOP: no other site keeps a handle
 // on our windows.
@@ -115,9 +115,9 @@ const server = http.createServer(async (req, res) => {
   const url = publicUrl(req);
   try {
     if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }).end("ok"); dueJobs(); return; }
-    // /api/<name>; only Ye₿ente's, kTown's and the Developer API take a sub-path (/api/yebente/mpesa/stkpush…, /api/dev/v1/…).
+    // /api/<name>; only Ye₿ente's, kTown's, the art face's and the Developer API take a sub-path (/api/yebente/mpesa/stkpush…, /api/dev/v1/…).
     const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "kazi" && api[1] !== "dev") { res.writeHead(404).end("Not found"); return; }
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "art" && api[1] !== "kazi" && api[1] !== "dev") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
@@ -158,6 +158,14 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(r.status, { ...SECURITY, ...Object.fromEntries(r.headers) }).end(Buffer.from(await r.arrayBuffer()));
       return;
     }
+    // Art QR codes: a-<id> is an artist's LNURL-pay front on the same engine.
+    const artln = url.pathname.match(/^\/\.well-known\/lnurlp\/(a-[A-Za-z0-9_-]{6,64})$/);
+    if (artln && req.method === "GET") {
+      const { GET } = await import("./api/art.js");
+      const r = await GET(new Request(new URL(`/api/art/lnurlp/${artln[1].slice(2)}`, url), { headers: { ...req.headers, "x-remote-addr": req.socket.remoteAddress || "" } }));
+      res.writeHead(r.status, { ...SECURITY, ...Object.fromEntries(r.headers) }).end(Buffer.from(await r.arrayBuffer()));
+      return;
+    }
     // handle@altradits.com: Lightning address lookups go to Ye₿ente's wallets.
     const lnaddr = url.pathname.match(/^\/\.well-known\/lnurlp\/([a-z0-9._-]{3,20})$/i);
     if (lnaddr && req.method === "GET") {
@@ -195,12 +203,10 @@ const server = http.createServer(async (req, res) => {
     const kt = url.pathname.match(/^\/ktown(?:\/(?:index\.html)?)?$/) ? "/ktown/index.html"
       : url.pathname.match(/^\/ktown\/terms\/?$/) ? "/ktown/terms.html"
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
-    // Opcode Circuit: the developer game at /opcode-circuit.
-    const oc = url.pathname.match(/^\/opcode-circuit(?:\/(?:index\.html)?)?$/) ? "/opcode-circuit/index.html"
-      : url.pathname.match(/^\/opcode-circuit\/(sandbox|achievements)\/?$/) ? "/opcode-circuit/index.html" : null;
-    // TouchType: the typing game at /touchtype, built from the touchtype
-    // repo (plain JS, fully offline) into touchtype/.
-    const tt = url.pathname.match(/^\/touchtype(?:\/(?:index\.html)?)?$/) ? "/touchtype/index.html" : null;
+    // Art: the studio app at /art, terms at /art/terms, buyer page at /a/<id>.
+    const art = url.pathname.match(/^\/art(?:\/(?:index\.html)?)?$/) ? "/art/index.html"
+      : url.pathname.match(/^\/art\/terms\/?$/) ? "/art/terms.html"
+      : url.pathname.match(/^\/a\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/art/pay.html" : null;
     // Address Check: the tool lives at /address-check/ (trailing slash), so its
     // service worker (scope /address-check/) also covers the page itself and
     // the tool works offline. The bare path redirects there.
@@ -211,7 +217,7 @@ const server = http.createServer(async (req, res) => {
     // the game plays offline. The bare path redirects there.
     if (url.pathname === "/sats-safari") { res.writeHead(301, { Location: `/sats-safari/${url.search}` }).end(); return; }
     const ss = url.pathname.match(/^\/sats-safari\/(?:index\.html)?$/) ? "/sats-safari/index.html" : null;
-    const rel = kt ? kt : dev ? dev : oas ? oas : ss ? ss : ac ? ac : tt ? tt : oc ? oc : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
+    const rel = kt ? kt : art ? art : dev ? dev : oas ? oas : ss ? ss : ac ? ac : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
     // Unknown addresses: a page miss answers our 404 page (still a 404); a
     // missing file answers plain text, as before.
     if (!PUBLIC.test(rel)) {
@@ -251,6 +257,7 @@ async function maybeRunDaily() {
   const { autoClean } = await import("./lib/cleanup.js");
   console.log("daily clean-up", await autoClean().catch((e) => `failed: ${e.message}`));
   await import("./lib/tracker.js").then((t) => t.tracker()).catch((e) => console.error("tracker", e.message)); // fresh for Stan's report
+  await import("./lib/artbilling.js").then((b) => b.issueDues()).then((d) => d.length && console.log("art dues issued", d.length)).catch((e) => console.error("art dues", e.message));
   const { sendStanReport } = await import("./lib/stan.js");
   console.log("Stan's report", await sendStanReport().then((r) => r.status).catch((e) => `failed: ${e.message}`));
 }

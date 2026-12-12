@@ -12,6 +12,7 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Customers scan the QR with any Lightning wallet and pay in sats. The shop gets Kenyan shillings in M-Pesa, with an M-Pesa code per payment.
 - kTown payout fee is 1 percent. It goes to the payout partner that converts sats to M-Pesa. The customer covers it on the kTown pay page, so the shop gets its full price.
 - kTown never holds money and is not a wallet. Sats go to the payout partner, which pays M-Pesa straight to the shop. Terms: https://altradits.com/ktown/terms
+- Art: a personal storefront for artists on the same till engine. The artist lists priced works; buyers anywhere pay in sats. M-Pesa settlement carries the same 1 percent rail fee covered by the buyer; sats settlement goes straight to the artist's own wallet with no fee. Art never holds money. Terms: https://altradits.com/art/terms
 - Ye₿ente is a starter Lightning wallet for everyday amounts. Create: https://altradits.com/yebente#create. Guide: https://altradits.com/wallet-guide
 - Developer API: non-custodial Lightning invoices to your own address, with settlement checks and webhooks. Start: https://altradits.com/developer
 - Developer API live use costs 0.5 percent, prepaid in sats. The sandbox is free. Reference: https://altradits.com/developer/reference. Dashboard: https://altradits.com/developer/dashboard. Contract: https://altradits.com/developer/openapi.json

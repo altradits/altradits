@@ -304,7 +304,7 @@ test("receipt: a completed payment lands in history and verifies the typed M-Pes
   const rc = await get(`receipt/${hash}`);
   assert.equal(rc.status, 200, JSON.stringify(rc.body));
   assert.deepEqual(rc.body, { success: true, status: "completed", paid: true, kes: 100, quoted: 100,
-    sats: 1010, feeKes: 1, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "JANE W MWANGI" });
+    sats: 1010, feeKes: 1, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "JANE W MWANGI", keptKes: 49 });
   const hist = (await get("history", { token: ada.session })).body.entries;
   const done = hist.find((e) => e.mpesaCode === "TIA7QK4M2P");
   assert.equal(done.status, "completed");
@@ -336,7 +336,7 @@ test("KES mode delivers exactly the quoted shillings, with the payer's fee on to
   tando.receipts.set(hash, receiptTx({ payToAccount: "254711222333", merchantName: "EXACT SHOP", currencyAmountSent: 20 }));
   const rc = await get(`receipt/${hash}`);
   assert.deepEqual(rc.body, { success: true, status: "completed", paid: true, kes: 20, quoted: 20,
-    sats: 202, feeKes: 0.2, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "EXACT SHOP" });
+    sats: 202, feeKes: 0.2, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "EXACT SHOP", keptKes: 10 });
   const hist = (await get("history", { token: session })).body.entries;
   assert.equal(hist.length, 1);
   assert.equal(hist[0].kesExpected, 20, "the quoted shillings");

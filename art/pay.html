@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Buy the work</title>
+<meta name="description" content="Pick a work and pay the artist in sats over Lightning. The artist receives M-Pesa, or sats straight to their own wallet.">
+<meta property="og:title" content="Buy the work">
+<meta property="og:description" content="Pick a work and pay the artist in sats over Lightning. The artist receives M-Pesa, or sats straight to their own wallet.">
+<meta property="og:url" content="https://altradits.com/art">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Art storefront. Buy the work. altradits.com/art">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Buy the work">
+<meta name="twitter:description" content="Pick a work and pay the artist in sats over Lightning.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Art storefront. Buy the work. altradits.com/art">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="stylesheet" href="/art/style.css">
+</head>
+<body class="pay">
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high">
+  <div class="lang">
+    <button type="button" id="lang-en" aria-pressed="true">EN</button>
+    <button type="button" id="lang-sw" aria-pressed="false">SW</button>
+  </div>
+</header>
+<main class="wrap">
+  <p class="receive" id="loading" role="status">Loading…</p>
+  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
+  <section id="view-pay" hidden aria-labelledby="pay-shop">
+    <h1 class="shop" id="pay-shop"></h1>
+    <p class="mpesa-name" id="pay-mpesa"></p>
+    <p class="mark-line"><span class="mark" id="pay-mark"></span></p>
+    <h2 data-i18n="works">Works</h2>
+    <div id="works-list" class="works" role="group" aria-label="Works"></div>
+    <p class="receive" id="receive"></p>
+    <p class="err" id="pay-err" role="alert" hidden></p>
+    <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p class="foot" data-i18n="honest">Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
+    <p class="help-line" id="help-pay" hidden><span data-i18n="helpIs">Help</span>: <span id="help-pay-contact"></span></p>
+    <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
+  </section>
+  <section id="view-invoice" hidden aria-labelledby="inv-title">
+    <h1 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h1>
+    <div class="qr-card inv-qr" id="inv-qr" role="img" aria-label="Lightning invoice"></div>
+    <div class="copy-row">
+      <button type="button" class="btn small ghost" id="btn-copy" data-i18n="copy">Copy</button>
+      <a class="btn small" id="btn-open" href="#" data-i18n="openWallet">Open in wallet</a>
+    </div>
+    <p class="ok-line" id="copied" role="status" hidden style="text-align:center"></p>
+    <p class="receive" id="inv-wait"><small id="wait-text"></small></p>
+    <p class="err" id="inv-err" role="alert" hidden style="text-align:center"></p>
+    <p style="text-align:center"><button type="button" class="link" id="link-amount" data-i18n="pickOther">Pick another work</button></p>
+  </section>
+  <section id="view-paid" hidden aria-labelledby="paid-title" role="status">
+    <p class="paid" id="paid-title">✓</p>
+    <p class="mpesa-code" id="paid-code"></p>
+    <p class="receive"><small id="paid-work"></small></p>
+    <p class="receive"><small id="paid-fulfil"></small></p>
+    <p class="receive"><small id="paid-sub"></small></p>
+    <p class="receive"><small id="paid-fee"></small></p>
+    <p class="receive"><small id="paid-sats"></small></p>
+    <p class="receive"><small id="paid-kept"></small></p>
+    <p style="text-align:center"><button type="button" class="btn ghost small" id="link-paid-new" data-i18n="newPayment">New payment</button></p>
+    <p class="foot" data-i18n="honest">Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
+  </section>
+  <section id="view-sent" hidden aria-labelledby="sent-title" role="status">
+    <p class="paid" id="sent-title">✓</p>
+    <p class="receive"><small id="sent-work"></small></p>
+    <p class="receive"><small id="sent-fulfil"></small></p>
+    <p class="receive"><small id="sent-sub"></small></p>
+    <p class="receive"><small id="sent-sats"></small></p>
+    <p style="text-align:center"><button type="button" class="btn ghost small" id="link-sent-new" data-i18n="newPayment">New payment</button></p>
+    <p class="foot" data-i18n="honest">Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
+  </section>
+</main>
+<noscript><p style="text-align:center">Paying needs JavaScript.</p></noscript>
+<script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/art/pay.js"></script>
+</body>
+</html>
