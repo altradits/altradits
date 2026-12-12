@@ -21,4 +21,6 @@ export const LEGENDS = [
   { login: "yyforyongyu", name: null, project: "lnd", x: "yyforyongyu" },
   { login: "SovereignTechnology", name: null, project: "lnd", x: null },
   { login: "okjodom", name: "Jodom", project: "minmo", x: "okjodom" },
+  { login: "O1sumitkumar", name: "Sumeet Jha", project: "lnd", x: null },
+  { login: "sixside", name: null, project: "tando", x: null },
 ];
