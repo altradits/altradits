@@ -6,6 +6,7 @@
 import { json, readBody, clean, clientIp } from "../lib/http.js";
 import { hit, getJSON, setJSON } from "../lib/store.js";
 import { createInvoice, invoicePaid, qrSvg, PAYMENTS } from "../lib/lightning.js";
+import { registerTip } from "../lib/branta.js";
 
 export const TIP = { min: 10, max: 5_000_000 };
 
@@ -16,10 +17,14 @@ export async function POST(request) {
   if ((await hit(`rl:tip:${clientIp(request)}`, 3600)) > 20) return json({ error: "Too many invoices. Try again in an hour." }, 429);
   if ((await hit(`rl:tip:all:${new Date().toISOString().slice(0, 13)}`, 3600)) > 200) return json({ error: "Busy right now. Please try again in a few minutes." }, 429);
   let inv;
-  try { inv = await createInvoice({ sats, memo: "Support for Stanley's open-source Bitcoin work", nodeOnly: true }); }
+  const memo = "Support for Stanley's open-source Bitcoin work";
+  try { inv = await createInvoice({ sats, memo, nodeOnly: true }); }
   catch { return json({ error: "The node is offline. Use the Lightning address below instead.", offline: true }, 503); }
-  await setJSON(`tip:${inv.paymentHash}`, { sats, at: inv.createdAt });
-  return json({ bolt11: inv.bolt11, qr: await qrSvg(`lightning:${inv.bolt11}`.toUpperCase()), hash: inv.paymentHash, sats, expiresAt: inv.expiresAt });
+  const branta = await registerTip({ bolt11: inv.bolt11, description: memo, ttlSeconds: (Date.parse(inv.expiresAt) - Date.now()) / 1000 });
+  await setJSON(`tip:${inv.paymentHash}`, branta ? { sats, at: inv.createdAt, branta } : { sats, at: inv.createdAt });
+  const out = { bolt11: inv.bolt11, qr: await qrSvg(`lightning:${inv.bolt11}`.toUpperCase()), hash: inv.paymentHash, sats, expiresAt: inv.expiresAt };
+  if (branta?.verifyUrl) out.verifyUrl = branta.verifyUrl;
+  return json(out);
 }
 
 export async function GET(request) {
