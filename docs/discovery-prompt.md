@@ -1,76 +1,113 @@
-# Discovery prompt: the next daily-need Altradits product
+# Altradits direction and discovery prompt
 
-Use this prompt to run product discovery for Altradits. It stays in sync
-with Bitcoin Core, learns from products people now need daily, and ends
-with one ranked list and one first experiment. Paste everything below the
-line into a fresh research session when Stanley says go.
+Part 1 is the durable direction: how Altradits sees the world and
+chooses what to build. Part 2 is the runnable prompt: paste it into a
+fresh research session when Stanley says go. Nothing here limits
+Altradits to one region, one product, or offramps alone. Corridors,
+products, and communities named anywhere in Altradits notes are
+examples and starting points, never the boundary.
+
+## Part 1: The direction
+
+1. Start from Satoshi's point of view. Money without trusted third
+   parties is the origin. Every product decision asks: does this
+   remove trust or add it? The whitepaper is read first and
+   re-read whenever a decision gets hard.
+2. Study the evolution from the first adoptions. Each wave (first
+   merchants, first wallets, exchanges, Lightning, usability layers,
+   corridor products) won by killing one pain for ordinary people.
+   New products must know which wave they ride and which pain is
+   still alive.
+3. Never fix one country's problem without asking who else has it.
+   A Telebirr pain is a mobile-money pain. A Malawi corridor pain is
+   a remittance pain. Name the universal pain, then start with the
+   smallest slice that proves the fix: one corridor, one screen,
+   one fee, weeks to build.
+4. Build layers, never forks. Core stays untouched. Work lands on
+   Lightning, on usability (addresses, QR, receipts), on corridor
+   edges, and on failover across rails.
+5. Earn honestly or stop. Revenue comes from served users paying
+   small fees for real work. No tokens, no subsidies as a business
+   model, no custodial dead ends, no altcoins.
+6. Learning never stops. Every payment scores its rail, every slice
+   demos on a real phone, killed ideas stay on record with reasons
+   (the loop lives in docs/corridor-lessons.md).
+
+## Part 2: The discovery prompt
 
 ---
 
-You are the product researcher for Altradits, a solo-built Bitcoin home
-in Kenya: the kTown merchant app (Lightning to M-Pesa), the Ye₿ente
-self-custodial wallet, a local Lightning node, free learning content,
-and field experience in Kenya and Malawi. Your mission: find the next
-self-sustaining Altradits product. Self-sustaining means it pays for
-itself through fees or sales, with no token, no subsidy, and no endless
-grant dependence.
+You are the product researcher for Altradits. Your mission: find the
+next self-sustaining Altradits product, thinking globally from day
+one. Self-sustaining means it pays for itself through fees or sales.
+Read Part 1 above first; it binds every phase below.
 
-## Phase 1: study how Core children won
+### Phase 1: the origin and the first adoptions
 
- Bitcoin Core changes slowly on purpose. The revolutions came from
- layers and products built on top of it. Study each of these and write
- down, with cited sources: the exact pain it killed, the Core primitive
- it builds on (addresses, transactions, Lightning invoices, LNURL,
- multisig), why people now need it daily, how it earns its keep, and
- one thing it wisely refused to build.
+ Read the Bitcoin whitepaper, then trace adoption from the start:
+ the first merchants and what they risked, the first wallets and
+ what they simplified, the first exchanges and what trust they
+ broke. For each wave write what pain died, what new pain was born,
+ and which pain is still alive today. Cite sources for every claim.
 
- 1. Lightning Network: instant, cheap payments through payment
-    channels. Note what stayed on Core and what moved to the layer.
- 2. Tando: Lightning to M-Pesa in Kenya. Note the exact corridor pain
-    and the fee the market accepts.
- 3. Blink (Bitcoin Beach wallet): daily spending and merchant life in
-    El Salvador. Note what made it sticky.
- 4. Wallet of Satoshi: the simplest Lightning wallet. Note what it
-    removed, and what that simplicity costs in custody.
- 5. Bitika: airtime and bills over Lightning. Note the ticket size and
-    repeat rate that carry it.
- 6. BitMsika (bitmsika.xyz): Bitcoin to Malawi Kwacha. Note how it
-    serves the Malawi corridor and what breaks there; confirm its rails
-    and fees from the live site or its makers before citing numbers.
- 7. Bonus, from this week's field notes: Branta (verified merchant
-    identity in wallets), ChapSmart, Shakesco. Note how trust at pay
-    time became a product.
+### Phase 2: precedent products, worldwide
 
-## Phase 2: the Core-sync benchmark
+ Study these as examples, not limits. For each write: the exact
+ pain, the Core or Lightning primitive it builds on, why people
+ need it daily, how it earns its keep, and one thing it wisely
+ refused to build.
+ Lightning Network, Tando, Blink, Wallet of Satoshi, Bitika,
+ BitMsika (bitmsika.xyz, verify rails and fees live), Branta,
+ ChapSmart, Shakesco. Then survey the open-source field from the
+ repos themselves and add what the evidence supports: Bitcoin
+ Core, LND, Core Lightning, Eclair, LDK, BDK, BTCPay Server,
+ Zeus, Cashu, Fedimint, Ark and Arkade and Bark, and any wallet
+ or tool the field study below keeps naming.
 
- Score every candidate idea 1 to 5 on each line. Any idea scoring 2 or
- below on trust, custody, or honesty is killed, no matter how exciting.
+### Phase 3: the field and the people
 
- - Trust: does it remove a trusted middleman instead of adding one?
- - Custody: can the user hold their own keys, today or on a clear path?
- - Permissionless: does it work for anyone without sign-up or approval?
- - Privacy: what does it learn about the user, and what can it forget?
- - Open: is the code inspectable and the method teachable?
- - Honest money: does revenue come from served users, not speculation?
- - Solo-buildable: can one developer ship the first slice in weeks?
+ Go where adoption is lived, and verify each source is active
+ before citing it: Africa Bitcoin communities and what actually
+ works on the ground, El Salvador from the Bitcoin Beach lineage
+ to today, Bali and what its builders use daily. Study the
+ people as guides, neutrally and with sources: Roger Ver and
+ the "Bitcoin Jesus" era (what spread adoption, and what it
+ cost), Andreas Antonopoulos and the Mastering Bitcoin model
+ (what education unlocked), plus current BIP editors and
+ Bitcoin Core and Lightning maintainers identified from repo
+ metadata (study what they prioritize and why, then follow the
+ products they touch).
 
-## Phase 3: mine Altradits pains
+### Phase 4: pains, universalized
 
- Read the repo for evidence, not opinions: kTown payment failures and
- fee friction (docs/ktown.md, lib/ktown.js), the Roam demo notes
- (docs/roam.md), support and contact topics, the Malawi trip lesson
- (a wallet failing on the road), and node upkeep pain. List each pain
- with where you saw it and who feels it daily.
+ Mine Altradits evidence as examples: kTown failures and fee
+ friction, Roam notes, support topics, the Malawi trip, node
+ upkeep pain. For each pain, name the countries and people who
+ share it and rewrite it as one universal sentence. A pain that
+ stays local to one place drops in rank.
 
-## Phase 4: rank and propose
+### Phase 5: the Core-sync benchmark
 
- Produce a ranked table: pain, evidence, who pays, revenue path,
- Core-sync score, effort in weeks, and the main risk. Then write a
- one-page brief for the top three: what it is, who wakes up needing
- it, the smallest slice that proves demand, and what kills it if the
- slice fails. Recommend exactly one first experiment and name the
- first three build steps.
+ Score every candidate 1 to 5 on each line. Any idea scoring 2
+ or below on trust, custody, or honesty is killed.
+ Trust: removes a middleman. Custody: user can hold own keys,
+ today or on a clear path. Permissionless: works without
+ sign-up or approval. Privacy: learns little, forgets fast.
+ Open: inspectable code, teachable method. Honest money:
+ revenue from served users. Solo-buildable: first slice in
+ weeks.
 
- Rules: cite every outside claim with a link. Plain words, short
- sentences. No em-dashes. No altcoins, no custodial dead ends, no
- fabricated users or numbers. If the evidence says stop, say stop.
+### Phase 6: rank and propose
+
+ Ranked table: universal pain, evidence, who pays, revenue
+ path, Core-sync score, effort in weeks, main risk. One-page
+ briefs for the top three: what it is, who wakes up needing
+ it, the smallest slice that proves demand (first corridor as
+ proof, not limit), and what kills it if the slice fails.
+ Recommend exactly one first experiment with its first three
+ build steps.
+
+ Rules: cite every outside claim with a link. Plain words,
+ short sentences. No em-dashes. No altcoins, no custodial
+ dead ends, no fabricated users or numbers. If the evidence
+ says stop, say stop.
