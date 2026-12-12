@@ -11,11 +11,11 @@
 <meta name="theme-color" content="#EEF2F6">
 <link rel="canonical" href="https://altradits.com/lnd-review-guide">
 <title>First Lightning review guide · Altradits</title>
-<meta name="description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
+<meta name="description" content="How to run your first Lightning review: the five step method distilled from 18 tested reviews, each linked to its entry and proof.">
 <link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
 <meta property="og:title" content="First Lightning review guide · Altradits">
-<meta property="og:description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
+<meta property="og:description" content="How to run your first Lightning review: the five step method distilled from 18 tested reviews, each linked to its entry and proof.">
 <meta property="og:url" content="https://altradits.com/lnd-review-guide">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="First Lightning review guide · Altradits">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="First Lightning review guide · Altradits">
-<meta name="twitter:description" content="How to run your first Lightning review: the five step method distilled from 14 tested reviews, each linked to its entry and proof.">
+<meta name="twitter:description" content="How to run your first Lightning review: the five step method distilled from 18 tested reviews, each linked to its entry and proof.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="First Lightning review guide · Altradits">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "First Lightning review guide", "url": "https://altradits.com/lnd-review-guide"}</script>
@@ -111,10 +111,10 @@ summary{font-weight:700;cursor:pointer}
 
   <header class="hero">
     <h1>Your first review, <em>step by step.</em></h1>
-    <p class="lead">The method behind 14 tested reviews. Borrow it for your first one.</p>
+    <p class="lead">The method behind 18 tested reviews. Borrow it for your first one.</p>
   </header>
 
-  <p class="intro">This method comes from the <a href="/tracker">public review log</a>: 14 reviews, 2026-11-22 to 2026-12-10, each tested on a real machine. Pick one open pull request and repeat the steps.</p>
+  <p class="intro">This method comes from the <a href="/tracker">public review log</a>: 18 reviews, 2026-11-22 to 2026-12-12, each tested on a real machine. Pick one open pull request and repeat the steps.</p>
 
   <h2>The method, in five steps</h2>
   <ol class="check">
@@ -150,6 +150,10 @@ summary{font-weight:700;cursor:pointer}
 <li><b>A test that cannot fail proves nothing..</b> sweep: record a replacement when the replaced tx has no record<br><small>2026-11-27 · lightningnetwork/lnd #11620</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11620">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11620#issuecomment-7207039803">Proof on GitHub</a></small></li>
 <li><b>Backports are verified against their parent, not just against green..</b> backport #11634: discovery live update horizon<br><small>2026-11-27 · lightningnetwork/lnd #11637</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11637">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11637#issuecomment-7208234447">Proof on GitHub</a></small></li>
 <li><b>When the crash will not repro, a clean confirm still counts..</b> make: replace the native linter binary atomically<br><small>2026-12-10 · lightningnetwork/lnd #11659</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11659">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11659#pullrequestreview-6273717653">Proof on GitHub</a></small></li>
+<li><b>Read the old code path before trusting fail-on-master claims..</b> tor: bracket an IPv6 target address in ADD_ONION<br><small>2026-12-11 · lightningnetwork/lnd #11747</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11747">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11747#pullrequestreview-6295644440">Proof on GitHub</a></small></li>
+<li><b>A connected peer plus silence is data, not nothing..</b> triage: header sync stalls against a single catching-up peer<br><small>2026-12-11 · lightningnetwork/lnd #11777</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11777">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/issues/11777#issuecomment-7625065229">Proof on GitHub</a></small></li>
+<li><b>Diff a bump against its own base; stale master adds noise..</b> multi: bump btcwallet to master 1fea3dfc5<br><small>2026-12-12 · lightningnetwork/lnd #11785</small><br><small><a href="https://altradits.com/tracker#review-lightningnetwork-lnd-11785">Review entry</a> · <a href="https://github.com/lightningnetwork/lnd/pull/11785#pullrequestreview-6312239409">Proof on GitHub</a></small></li>
+<li><b>Check the links before doing the task; dead sources change the job..</b> triage: check the two wallets missing from the URI table<br><small>2026-12-12 · tando-me/bitcoin-wallet-compatibility #10</small><br><small><a href="https://altradits.com/tracker#review-tando-me-bitcoin-wallet-compatibility-10">Review entry</a> · <a href="https://github.com/tando-me/bitcoin-wallet-compatibility/issues/10#issuecomment-7652699053">Proof on GitHub</a></small></li>
   </ol>
 
   <h2>Small rules that held up</h2>

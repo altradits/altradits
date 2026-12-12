@@ -12,7 +12,7 @@ test("every legend is a linkable GitHub login", () => {
   for (const l of LEGENDS) {
     assert.match(l.login, /^[\w-]+$/);
     assert.ok(l.name === null || l.name.length > 0);
-    assert.ok(["lnd", "minmo"].includes(l.project));
+    assert.ok(["lnd", "minmo", "tando"].includes(l.project));
     assert.ok(l.x === null || /^[\w]+$/.test(l.x), "verified X handle or null");
   }
 });

@@ -46,6 +46,10 @@ export const TRACK = [
   { repo: "bitdevsksm/bitdevsksm.org", name: "BitDevs Kisumu", logo: "bitdevs-kisumu",
     guide: "https://github.com/bitdevsksm/bitdevsksm.org/blob/main/README.md", start: "https://github.com/bitdevsksm/bitdevsksm.org/issues",
     challenge: "Run the Jekyll site locally. Fix one small thing on a page, or write up a meetup post, and open a pull request." },
+  { repo: "tando-me/bitcoin-wallet-compatibility", name: "Tando wallet compat",
+    guide: "https://github.com/tando-me/bitcoin-wallet-compatibility/blob/main/README.md",
+    start: "https://github.com/tando-me/bitcoin-wallet-compatibility/issues/10",
+    challenge: "Test one wallet you own against its checklist. Add it or fix a wrong cell, with proof." },
 ];
 
 // Where Stanley has already contributed: shown as proof of where the ladder leads.
