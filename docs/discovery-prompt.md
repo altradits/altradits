@@ -66,17 +66,23 @@ Read Part 1 above first; it binds every phase below.
 
 ### Phase 3: the field and the people
 
- Go where adoption is lived, and verify each source is active
- before citing it: Africa Bitcoin communities and what actually
- works on the ground, El Salvador from the Bitcoin Beach lineage
- to today, Bali and what its builders use daily. Study the
- people as guides, neutrally and with sources: Roger Ver and
- the "Bitcoin Jesus" era (what spread adoption, and what it
- cost), Andreas Antonopoulos and the Mastering Bitcoin model
- (what education unlocked), plus current BIP editors and
- Bitcoin Core and Lightning maintainers identified from repo
- metadata (study what they prioritize and why, then follow the
- products they touch).
+ Go where adoption is lived, and re-verify each source is still
+ active before citing it. Confirmed active in Dec 2026: Bali
+ (BitDevs Bali and Bitcoin House Bali in Canggu, the monthly
+ Bitcoin Beach Walk, Talk-a-Bit meetups), El Salvador (Bitcoin
+ Beach in El Zonte, now education-led; Blink as the leading
+ merchant wallet; voluntary use legal since the 2025 reform),
+ Africa (AfriBit Kibera circular economy in Nairobi, Bitcoin
+ Senegal and Dakar Bitcoin Days, Bitcoin Nairobi Conference,
+ Africa Bitcoin Conference 2026 in Malawi, Btrust event
+ grants). Study the people as guides, neutrally and with
+ sources: Roger Ver and the "Bitcoin Jesus" era (what spread
+ adoption, and what it cost), Andreas Antonopoulos and the
+ Mastering Bitcoin model (what education unlocked; retired
+ from public life in 2025, archive at aantonop.com), plus
+ current BIP editors and Bitcoin Core and Lightning
+ maintainers identified from repo metadata (study what they
+ prioritize and why, then follow the products they touch).
 
 ### Phase 4: pains, universalized
 
