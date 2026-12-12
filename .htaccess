@@ -34,6 +34,10 @@ ErrorDocument 404 /404.html
   RewriteRule ^ktown/?$ ktown/index.html [L]
   RewriteRule ^ktown/terms/?$ ktown/terms.html [L]
   RewriteRule ^k/([A-Za-z0-9_-]+)/?$ ktown/pay.html [L]
+  # Art: the studio app at /art, the terms at /art/terms, the buyer page at /a/<id>.
+  RewriteRule ^art/?$ art/index.html [L]
+  RewriteRule ^art/terms/?$ art/terms.html [L]
+  RewriteRule ^a/([A-Za-z0-9_-]+)/?$ art/pay.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   RewriteRule ^developer/?$ developer.html [L]
   RewriteRule ^developer/(reference|dashboard)/?$ developer-$1.html [L]
@@ -46,11 +50,6 @@ ErrorDocument 404 /404.html
   # service worker (scope /address-check/) also covers the page itself.
   RewriteRule ^address-check$ /address-check/ [R=301,L]
   RewriteRule ^address-check/(index\.html)?$ address-check/index.html [L]
-  # TouchType: the typing game at /touchtype.
-  RewriteRule ^touchtype/?$ touchtype/index.html [L]
-  # Opcode Circuit: the developer game at /opcode-circuit.
-  RewriteRule ^opcode-circuit/?$ opcode-circuit/index.html [L]
-  RewriteRule ^opcode-circuit/(sandbox|achievements)/?$ opcode-circuit/index.html [L]
 </IfModule>
 
 # Pages are checked on every visit, so an update shows at once (an unchanged

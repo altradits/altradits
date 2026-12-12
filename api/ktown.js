@@ -47,7 +47,8 @@ async function lnurlPay(request, id) {
   if ((await hit(`rl:kt:lnurl:${m.id}`, 600)) > 120 || (await hit(`rl:kt:lnurli:${ipKey(request)}`, 600)) > 60)
     return lnurlReply({ status: "ERROR", reason: "Too many requests." });
   try {
-    return lnurlReply(kt.payRequestJson(site(), m, await kt.tandoQuote(m.phone)));
+    const quote = m.settle === "sats" && m.lnaddr ? await kt.addressQuote(m.lnaddr) : await kt.tandoQuote(m.phone);
+    return lnurlReply(kt.payRequestJson(site(), m, quote));
   } catch (e) {
     // Known refusals keep their words; anything unexpected stays generic.
     return lnurlReply({ status: "ERROR", reason: e.status ? e.message : "The payout service isn't reachable right now. Try again in a minute." });
@@ -65,7 +66,7 @@ async function lnurlCallback(request, id) {
     return lnurlReply({ status: "ERROR", reason: "Too many requests." });
   const q = new URL(request.url).searchParams;
   try {
-    const { invoice } = await kt.tandoInvoice(m, { amount: q.get("amount"), currency: q.get("currency") });
+    const { invoice } = await kt.invoiceFor(m, { amount: q.get("amount"), currency: q.get("currency"), work: q.get("work") });
     return lnurlReply(invoice);
   } catch (e) {
     return lnurlReply({ status: "ERROR", reason: e.status ? e.message : "The payout service isn't reachable right now. Try again in a minute." });
@@ -146,7 +147,7 @@ export async function POST(request) {
         || (await hit(`rl:kt:regp:${phoneKey}`, 3600)) > 5
         || (await hit(`rl:kt:reg:all:${new Date().toISOString().slice(0, 13)}`, 3600)) > 100)
         return json({ success: false, error: "Too many sign-ups. Try again later." }, 429);
-      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang });
+      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang, face: "shop" });
       return json({ success: true, merchant: kt.publicMerchant(r.merchant, site()), session: r.session });
     }
     if (path === "login") {

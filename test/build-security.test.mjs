@@ -24,7 +24,7 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html", "touchtype/index.html", "opcode-circuit/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html", "sats-safari/index.html", "address-check/index.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|sats-safari)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
@@ -32,7 +32,7 @@ test("every page refuses to load inside another site's frame (a meta policy can'
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html", "sats-safari/index.html", "address-check/index.html", "touchtype/index.html", "opcode-circuit/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html", "yebente/app/index.html", "sats-safari/index.html", "address-check/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -157,7 +157,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "sats-safari", "address-check", "touchtype", "opcode-circuit"]); // pages' own scripts, styles and images; kTown, Sats Safari, Address Check, TouchType and Opcode Circuit hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "art", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Art, Sats Safari and Address Check hold only web content
   const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
@@ -213,8 +213,7 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
     ...walk("sats-safari").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("address-check").filter((f) => /\.(html|js)$/.test(f)),
-    ...walk("touchtype").filter((f) => /\.(html|js|css)$/.test(f)),
-    ...walk("opcode-circuit").filter((f) => /\.(html|js|css)$/.test(f)),
+    ...walk("art").filter((f) => /\.(html|js|css)$/.test(f)),
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
 });
@@ -454,7 +453,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
     assert.ok(api.includes(k), `api/ktown.js: rate limit ${k}... is in place`);
   assert.match(kt, /verified: Boolean\(merchant\.verified\)/, "lib/ktown.js: the pay page reads the verified mark from the LNURL answer");
   const ht = read(".htaccess");
-  for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"]]) {
+  for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"], ["art/index.html", "art/app.js"], ["art/pay.html", "art/pay.js"]]) {
     const html = read(page), src = read(js);
     assert.match(html, /connect-src 'self'/, `${page}: the app calls only this site's API`);
     assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
@@ -480,6 +479,8 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.doesNotMatch(read(`ktown/${qrLib}`), /<script/i, "ktown/: the QR library emits no scripts");
   assert.ok(srv.includes('"/ktown/index.html"') && srv.includes('"/ktown/pay.html"') && srv.includes('"/ktown/terms.html"'), "server.mjs: /ktown serves the app, /k/<id> the pay page, /ktown/terms the terms");
   assert.ok(ht.includes("ktown/index.html") && ht.includes("ktown/pay.html") && ht.includes("ktown/terms.html"), ".htaccess: the same three routes on the Apache stack");
+  assert.ok(srv.includes('"/art/index.html"') && srv.includes('"/art/pay.html"') && srv.includes('"/art/terms.html"'), "server.mjs: /art serves the studio app, /a/<id> the buyer page, /art/terms the terms");
+  assert.ok(ht.includes("art/index.html") && ht.includes("art/pay.html") && ht.includes("art/terms.html"), ".htaccess: the same three routes on the Apache stack");
   const mani = JSON.parse(read("ktown/manifest.webmanifest"));
   assert.equal(mani.start_url, "/ktown", "ktown/: the app installs at /ktown");
   assert.equal(mani.scope, "/ktown", "ktown/: installed scope stays inside the app");
@@ -505,7 +506,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(app, /toBlob\(res, "image\/png"\)/, "ktown/app.js: the PNG renders locally");
   assert.match(app, /a\.download = /, "ktown/app.js: the PNG downloads as a file");
   assert.match(app, /afterprint/, "ktown/app.js: the print sheet is removed after printing");
-  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html"])
+  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"])
     assert.match(read(page), /name="theme-color" content="#0f1b2d"/, `${page}: the install theme color is set`);
   assert.match(srv, /api\[1\] !== "yebente" && api\[1\] !== "ktown"/, "server.mjs: kTown's API takes a sub-path");
   assert.ok(srv.indexOf("k-[A-Za-z0-9_-]{6,64}") !== -1 && srv.indexOf("k-[A-Za-z0-9_-]{6,64}") < srv.indexOf("handle@altradits.com"),
@@ -519,7 +520,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
 });
 
 test("link audit: the guide target, favicons and offline terms stay fixed", () => {
-  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
+  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"]) {
     const html = read(page);
     assert.doesNotMatch(html, /href="\/favicon\.ico"/, `${page}: no root favicon (it 404s; the shared assets icons are used)`);
     assert.match(html, /href="\/assets\/favicon\.svg"/, `${page}: the shared svg icon is linked`);
@@ -683,8 +684,8 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "lib/ktown.js", "api/ktown.js"])
-    assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in kTown's public text`);
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "art/index.html", "art/app.js", "art/pay.html", "art/pay.js", "lib/ktown.js", "api/ktown.js", "api/art.js"])
+    assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("yebente/src/components/BuyBtcModal.tsx"), /example="707 172 370"/, "BuyBtcModal: the M-Pesa example is Stanley's test number");
   for (const f of ["yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/components/CardTopupModal.tsx"])
@@ -694,7 +695,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   assert.match(read("demo/meta.mjs"), new RegExp(EMAIL), "demo/meta.mjs: the demo draft goes to Stanley's test email");
   // The retired samples are gone from everything people can see or copy.
   const retired = ["0712345678", "254712345678", "712 345 678", "0712 345 678", "you@email.com", "you@example.com", "their@email.com"];
-  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "admin.html",
+  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "art/index.html", "art/pay.html", "art/terms.html", "art/app.js", "admin.html",
     "lib/ktown.js", "lib/rails.js", "docs/hackathon.md", "demo/meta.mjs",
     "yebente/src/components/BuyBtcModal.tsx", "yebente/src/components/CardTopupModal.tsx", "yebente/src/components/PhoneInput.tsx",
     "yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/services/payoutRails.ts"];
@@ -771,33 +772,6 @@ test("Developer pages are wired like the others: nav, routes, policy, no secrets
   assert.match(srv, /api\[1\] !== "dev"/, "server.mjs: the Developer API takes a sub-path");
   assert.match(srv, /pumpWebhooks/, "server.mjs: health pings pump Developer webhook retries");
   assert.match(read(".htaccess"), /developer\/\(reference\|dashboard\)/, ".htaccess: the reference and dashboard resolve on the Apache stack");
-});
-
-test("Opcode Circuit: same route on both stacks, install manifest, versioned offline shell, no outside refs", () => {
-  const srv = read("server.mjs"), ht = read(".htaccess");
-  assert.ok(srv.includes('"/opcode-circuit/index.html"'), "server.mjs: /opcode-circuit serves the game");
-  assert.match(srv, /opcode-circuit\\\/\(\?:[^)]*manifest\\.webmanifest[^)]*icons\\\/\[\\w\.-\]\+/, "server.mjs: the game path serves its manifest and icons");
-  assert.ok(ht.includes("opcode-circuit/index.html"), ".htaccess: the same route on the Apache stack");
-  assert.ok(srv.includes("\\/opcode-circuit\\/(sandbox|achievements)"), "server.mjs: the game sub-pages serve the game");
-  assert.ok(ht.includes("opcode-circuit/(sandbox|achievements)/"), ".htaccess: the same sub-pages on the Apache stack");
-  assert.ok(read("opcode-circuit/game.js").includes('endsWith("/sandbox")'), "game.js: a fresh load opens the view the address names");
-  const mani = JSON.parse(read("opcode-circuit/manifest.webmanifest"));
-  assert.equal(mani.start_url, "/opcode-circuit", "the game installs at /opcode-circuit");
-  assert.equal(mani.scope, "/opcode-circuit", "installed scope stays inside the game");
-  assert.equal(mani.display, "standalone", "the game installs standalone");
-  for (const icon of mani.icons)
-    assert.ok(fs.existsSync(path.join(root, icon.src.replace(/^\//, ""))), `${icon.src} exists on disk`);
-  const sw = read("opcode-circuit/sw.js");
-  assert.match(sw, /const CACHE = "opcode-circuit-v\d+"/, "sw.js: a versioned cache");
-  for (const f of ["./index.html", "./game.js", "./sim/primitives.js", "./sim/interpreter.js"])
-    assert.ok(sw.includes(f), `sw.js: the offline shell precaches ${f}`);
-  assert.match(sw, /u\.origin !== self\.location\.origin/, "sw.js: same-site reads only");
-  assert.match(sw, /startsWith\("\/api\/"/, "sw.js: live API data is never cached");
-  const html = read("opcode-circuit/index.html");
-  assert.match(html, /connect-src 'self'/, "the game calls no host but this site");
-  assert.doesNotMatch(html, /src="http/, "no outside scripts or images");
-  assert.doesNotMatch(html, /<link[^>]*rel="stylesheet"[^>]*href="http/, "no outside styles");
-  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/opcode-circuit<\/loc>/, "sitemap lists the game");
 });
 
 test("the deploy writes a marker the file check defers to, and the marker is never web content", () => {
@@ -915,7 +889,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
   assert.match(read("ktown/app.js"), /\$\("screen-qr"\)\.hidden = which !== "qr"/, "kTown: boot shows the right screen");
 });
 
-test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt, and TouchType links home", () => {
+test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
   assert.match(guide, /<a class="launch" href="\/yebente">Open Ye₿ente<\/a>/, "wallet-guide.html: top CTA opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
@@ -924,7 +898,6 @@ test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links poi
   }
   const ht = read(".htaccess");
   assert.match(ht, /\bcontact\|receipt\b/, ".htaccess: /contact and /receipt have explicit rewrites like server.mjs");
-  assert.match(read("touchtype/index.html"), /<a href="\/"[^>]*>Altradits<\/a>/, "touchtype/index.html: players can return to Altradits");
 });
 
 test("closing a modal returns focus to its opener", () => {

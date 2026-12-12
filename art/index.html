@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Art: sell your work worldwide, receive M-Pesa</title>
+<meta name="description" content="A personal storefront for artists. Buyers anywhere pay in sats over Lightning. The artist receives M-Pesa, or sats straight to their own wallet.">
+<link rel="canonical" href="https://altradits.com/art">
+<meta property="og:title" content="Art: sell your work worldwide, receive M-Pesa">
+<meta property="og:description" content="A personal storefront for artists. Buyers anywhere pay in sats over Lightning. The artist receives M-Pesa, or sats straight to their own wallet.">
+<meta property="og:url" content="https://altradits.com/art">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Art storefront. Sell your work worldwide. altradits.com/art">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Art: sell your work worldwide, receive M-Pesa">
+<meta name="twitter:description" content="A personal storefront for artists. Buyers anywhere pay in sats over Lightning.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Art storefront. Sell your work worldwide. altradits.com/art">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Art: sell your work worldwide, receive M-Pesa", "url": "https://altradits.com/art"}</script>
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="stylesheet" href="/art/style.css">
+</head>
+<body class="has-tabs">
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <a class="brand-link" href="/" aria-label="Altradits home"><img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high"></a>
+  <div class="lang" id="lang-toggle" hidden>
+    <button type="button" id="lang-en" aria-pressed="true">EN</button>
+    <button type="button" id="lang-sw" aria-pressed="false">SW</button>
+  </div>
+</header>
+<main class="wrap">
+  <p class="offline-note" id="offline-note" role="status" data-i18n="offlineNote" hidden></p>
+  <section id="screen-qr" aria-labelledby="qr-shop" hidden>
+    <h1 class="shop" id="qr-shop">Art</h1>
+    <p class="mpesa-name" id="qr-mpesa"></p>
+    <p class="mark-line"><span class="mark" id="qr-mark"></span></p>
+    <p class="secure-note" id="qr-secure" hidden></p>
+    <div class="qr-card" id="qr" role="img" aria-label="Artist QR code"></div>
+    <p class="print-line">Pay with Bitcoin Lightning <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8L20 9h-7l1-7z" fill="currentColor"/></svg></p>
+    <p class="err" id="qr-err" role="alert" hidden></p>
+    <div class="row no-print">
+      <button type="button" class="btn small trio" id="btn-print-card" data-i18n="printCard">Print card</button>
+      <button type="button" class="btn small trio ghost" id="btn-print-sheet" data-i18n="printSheet">Print sheet</button>
+      <button type="button" class="btn small trio ghost" id="btn-png" data-i18n="savePng">Save PNG</button>
+    </div>
+    <p class="foot" data-i18n="honest">Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.</p>
+  </section>
+  <section id="screen-settings" aria-labelledby="set-title" hidden>
+    <h2 class="shop" id="set-title" data-i18n="settings">Settings</h2>
+    <div id="signed-out">
+      <form id="f-register" class="card" novalidate>
+        <h2 data-i18n="register">Register</h2>
+        <div class="field"><label for="r-phone" data-i18n="phone">M-Pesa number</label>
+        <input id="r-phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" required></div>
+        <div class="field"><label for="r-shop" data-i18n="shop">Artist name</label>
+        <input id="r-shop" name="shop" autocomplete="organization" maxlength="60" required></div>
+        <div class="field"><label for="r-mpesa" data-i18n="mpesaName">M-Pesa name, exactly as M-Pesa shows it</label>
+        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60" required></div>
+        <div class="field"><label for="r-bio" data-i18n="bio">Bio line</label>
+        <input id="r-bio" name="bio" maxlength="280" placeholder="Painter in Kisumu"></div>
+        <div class="field"><label for="r-settle" data-i18n="settle">How buyers pay you</label>
+        <select id="r-settle">
+          <option value="mpesa" data-i18n="settleMpesa">M-Pesa (1% rail fee)</option>
+          <option value="sats" data-i18n="settleSats">Sats to my own wallet (no fee)</option>
+        </select></div>
+        <div class="field"><label for="r-lnaddr" data-i18n="lnaddr">Your Lightning address</label>
+        <input id="r-lnaddr" name="lnaddr" inputmode="email" autocomplete="off" placeholder="you@wallet.example"></div>
+        <div class="field"><label for="r-pin" data-i18n="pin">6-digit PIN</label>
+        <input id="r-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required></div>
+        <p class="agree"><input type="checkbox" id="r-agree"> <span><label for="r-agree" data-i18n="agree1">I agree to the</label> <a href="/art/terms" target="_blank" rel="noopener" data-i18n="agree2">terms</a></span></p>
+        <p class="err" id="reg-err" role="alert" hidden></p>
+        <button type="submit" class="btn" id="btn-register" data-i18n="registerBtn">Register this number</button>
+      </form>
+      <p class="switch-line"><button type="button" class="link" id="link-login" data-i18n="havePin">Already registered? Log in</button></p>
+      <form id="f-login" class="card" hidden novalidate>
+        <h2 data-i18n="login">Log in</h2>
+        <div class="field"><label for="l-phone" data-i18n="phone">M-Pesa number</label>
+        <input id="l-phone" name="phone" inputmode="tel" autocomplete="tel" required></div>
+        <div class="field"><label for="l-pin" data-i18n="pin">6-digit PIN</label>
+        <input id="l-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="current-password" maxlength="6" required></div>
+        <p class="err" id="login-err" role="alert" hidden></p>
+        <p class="hint" id="forgot-pin" hidden><span data-i18n="forgotPin">Forgot your PIN? Ask art help to reset it.</span> <span id="forgot-contact"></span></p>
+        <button type="submit" class="btn" id="btn-login" data-i18n="loginBtn">Log in</button>
+      </form>
+    </div>
+    <div id="signed-in" hidden>
+      <form id="f-names" class="card" novalidate>
+        <h2 data-i18n="names">Names</h2>
+        <div class="field"><label for="s-shop" data-i18n="shop">Artist name</label>
+        <input id="s-shop" name="shop" maxlength="60" required></div>
+        <div class="field"><label for="s-mpesa" data-i18n="mpesaName">M-Pesa name (as M-Pesa shows it)</label>
+        <input id="s-mpesa" name="mpesa" maxlength="60" required></div>
+        <div class="field"><label for="s-bio" data-i18n="bio">Bio line</label>
+        <input id="s-bio" name="bio" maxlength="280"></div>
+        <p class="hint" id="verify-hint"></p>
+        <p class="err" id="set-err" role="alert" hidden></p>
+        <p class="ok-line" id="set-ok" role="status" hidden></p>
+        <button type="submit" class="btn" id="btn-save" data-i18n="save">Save</button>
+      </form>
+      <form id="f-works" class="card" novalidate>
+        <h2 data-i18n="works">Works</h2>
+        <p class="hint" data-i18n="worksHint">Up to 5 priced works. Each needs a title, a KES price, and one line saying how the buyer gets it.</p>
+        <div id="works-list"></div>
+        <p class="err" id="works-err" role="alert" hidden></p>
+        <p class="ok-line" id="works-ok" role="status" hidden></p>
+        <div class="row">
+          <button type="button" class="btn ghost" id="btn-work-add" data-i18n="addWork">Add work</button>
+          <button type="submit" class="btn" id="btn-works" data-i18n="save">Save</button>
+        </div>
+      </form>
+      <form id="f-settle" class="card" novalidate>
+        <h2 data-i18n="settle">How buyers pay you</h2>
+        <div class="field"><label for="s-settle" data-i18n="settle">How buyers pay you</label>
+        <select id="s-settle">
+          <option value="mpesa" data-i18n="settleMpesa">M-Pesa (1% rail fee)</option>
+          <option value="sats" data-i18n="settleSats">Sats to my own wallet (no fee)</option>
+        </select></div>
+        <div class="field"><label for="s-lnaddr" data-i18n="lnaddr">Your Lightning address</label>
+        <input id="s-lnaddr" name="lnaddr" inputmode="email" autocomplete="off" placeholder="you@wallet.example"></div>
+        <p class="err" id="settle-err" role="alert" hidden></p>
+        <p class="ok-line" id="settle-ok" role="status" hidden></p>
+        <button type="submit" class="btn" id="btn-settle" data-i18n="save">Save</button>
+      </form>
+      <div class="card">
+        <h2 data-i18n="prefs">Display</h2>
+        <label for="s-currency" data-i18n="currency">Currency</label>
+        <select id="s-currency">
+          <option value="KES">KES</option><option value="USD">USD</option><option value="EUR">EUR</option>
+          <option value="UGX">UGX</option><option value="TZS">TZS</option>
+        </select>
+        <label for="s-lang" data-i18n="language">Language</label>
+        <select id="s-lang">
+          <option value="en">English</option><option value="sw">Kiswahili</option>
+        </select>
+      </div>
+      <form id="f-pin" class="card" novalidate>
+        <h2 data-i18n="newPin">New PIN</h2>
+        <label for="p-new" data-i18n="pin">6-digit PIN</label>
+        <input id="p-new" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required>
+        <p class="err" id="pin-err" role="alert" hidden></p>
+        <p class="ok-line" id="pin-ok" role="status" hidden></p>
+        <button type="submit" class="btn" id="btn-pin" data-i18n="setPin">Set PIN</button>
+      </form>
+      <div class="card">
+        <h2 data-i18n="savings">Kept</h2>
+        <p class="receive" id="savings-line" role="status"></p>
+      </div>
+      <div class="card">
+        <h2 data-i18n="billing">Till fee</h2>
+        <p class="receive" id="bill-banner" role="status" hidden></p>
+        <div id="bill-list"></div>
+        <div class="qr-card" id="bill-qr" role="img" aria-label="Fee invoice" hidden></div>
+        <p class="receive" id="bill-addr" hidden></p>
+        <div class="field"><label for="bill-claim-hash" data-i18n="billHash">Payment hash (from your wallet)</label>
+        <input id="bill-claim-hash" name="hash" autocomplete="off" maxlength="64"></div>
+        <p class="hint" id="bill-wallet-note" data-i18n="billWalletNote">Node offline: send the exact sats to the address shown, then paste the hash.</p>
+        <p class="err" id="bill-err" role="alert" hidden></p>
+        <p class="ok-line" id="bill-ok" role="status" hidden></p>
+        <div class="row">
+          <button type="button" class="btn ghost" id="btn-bill-copy" data-i18n="copyBill">Copy invoice</button>
+          <button type="button" class="btn" id="btn-bill-claim" data-i18n="billClaim">I sent it</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 data-i18n="history">History</h2>
+        <ul class="tx" id="history-list"></ul>
+        <p class="empty" id="hist-empty" hidden></p>
+      </div>
+      <button type="button" class="btn ghost" id="btn-signout" data-i18n="signout">Sign out</button>
+      <p class="foot" data-i18n="honest">Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.</p>
+    </div>
+    <p class="help-line" id="help-app" hidden><span data-i18n="helpIs">Help</span>: <span id="help-app-contact"></span></p>
+    <p class="help-line"><span data-i18n="helpIs">Help</span>: <a href="/#answers" data-i18n="helpLink">Questions and answers</a></p>
+  </section>
+  <div id="print-sheet" aria-hidden="true" hidden></div>
+</main>
+<nav class="tabs" aria-label="Art" hidden>
+  <button type="button" id="tab-qr" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14H21v2.5h-2.5zM14 18.5h2.5V21H14zM18.5 18.5H21V21h-2.5z" fill="currentColor" stroke="none"/></svg><span data-i18n="qr">QR</span></button>
+  <button type="button" id="tab-settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M17 6h4"/><circle cx="14" cy="6" r="2.3"/><path d="M3 12h1M11 12h10"/><circle cx="8" cy="12" r="2.3"/><path d="M3 18h9M19 18h2"/><circle cx="16" cy="18" r="2.3"/></svg><span data-i18n="settings">Settings</span></button>
+</nav>
+<noscript><p style="text-align:center">Art needs JavaScript.</p></noscript>
+<script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/art/app.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Practice terminal: retype a review command to reveal its recorded output.
-// Core logic plus the tracker page wiring. The shipped module is loaded the
-// same way the touchtype core is: in a sandbox with a module object.
+// Core logic plus the tracker page wiring. The shipped module is loaded in
+// a sandbox with a module object.
 // Run: node --test test/practice.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";

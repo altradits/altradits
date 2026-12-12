@@ -27,6 +27,8 @@
 //   POST { action: "ktown_block" | "ktown_unblock" | "ktown_release", phone } (kTown squatter tools, docs/ktown.md)
 //   POST { action: "ktown_secure", id } | { action: "ktown_reset_pin", id } -> secure a visited shop; a one-time temporary PIN
 //   POST { action: "ktown_delete", id, confirm: "<shop name>" } -> archive and delete a shop (payments kept)
+//   GET  /api/admin?view=artbilling -> open till-fee wallet claims, plus the fee
+//   POST { action: "art_claim_confirm", id, month } | { action: "art_claim_reject", id, month, reason }
 //   POST { action: "njia_lease", lease } | { action: "njia_lease_void", id, reason } | { action: "njia_price", price } | { action: "njia_settings", field, value, confirm } | { action: "njia_listing", url } (Njia records, docs/njia.md)
 import { json, readBody, clean, newId, adminAuthed, clientIp, siteUrl, EMAIL_RE } from "../lib/http.js";
 import { listIds, getMany, getJSON, setJSON, pushId, usingRedis, hit, peek, listArchives } from "../lib/store.js";
@@ -227,6 +229,10 @@ async function compute(request) {
       games.push({ id: m.id, title: m.title, status: m.status, startsAt: m.startsAt, players: m.players.length, winners: m.winners, poolSats: t.net, entries: t.count, cancel: m.cancel });
     }
     return json({ games, house: clean(process.env.TRIVIA_HOUSE_WALLET, 40) || null, rules: dn.CANCEL_RULES, stakesOn: stakesOn() });
+  }
+  if (view === "artbilling") {
+    const ab = await import("../lib/artbilling.js");
+    return json({ claims: await ab.listClaims(), feeKes: ab.artFeeKes() });
   }
   if (view === "trivia_game") {
     const dn = await import("../lib/trivia-donors.js");
@@ -733,6 +739,15 @@ export async function POST(request) {
       if (body.action === "ktown_secure") return json({ ok: true, ...(await kt.secureMerchant(body.id)) });
       if (body.action === "ktown_delete") return json({ ok: true, ...(await kt.deleteMerchant(body.id, body.confirm)) });
       return json({ ok: true, ...(await kt.resetMerchantPin(body.id)) }); // json() sends no-store
+    } catch (err) { return json({ error: err.message }, err.status || 400); }
+  }
+  // Artist billing: confirm or reject a wallet-fallback claim after matching
+  // it in the wallet app (hash first, amount plus time as fallback).
+  if (body.action === "art_claim_confirm" || body.action === "art_claim_reject") {
+    const ab = await import("../lib/artbilling.js");
+    try {
+      if (body.action === "art_claim_confirm") return json({ ok: true, due: await ab.confirmClaim(body.id, body.month, { by: "admin" }) });
+      return json({ ok: true, due: await ab.rejectClaim(body.id, body.month, { reason: body.reason, by: "admin" }) });
     } catch (err) { return json({ error: err.message }, err.status || 400); }
   }
   if (body.action === "kazi_list" || body.action === "kazi_approve" || body.action === "kazi_hide") {
