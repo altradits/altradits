@@ -26,7 +26,7 @@ const invoice = (msats, hashHex = crypto.randomBytes(32).toString("hex")) => {
 };
 
 // --- mocked LNURL hosts: Tando (KES terms, activation) and wallet.example
-const mock = { addrMode: "ok" }; // ok | error | off_host | wrong_msats
+const mock = { addrMode: "ok" }; // ok | error | off_host | bad_cb | plain_cb | literal_cb | wrong_msats
 const J = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json" } });
 kt.setKtownFetcher(async (raw) => {
   const u = new URL(String(raw));
@@ -44,7 +44,11 @@ kt.setKtownFetcher(async (raw) => {
     const pay = u.pathname.match(/^\/\.well-known\/lnurlp\/([^/]+)$/);
     if (!pay) return J({ status: "ERROR", reason: "Nope." }, 404);
     if (mock.addrMode === "error") return J({ status: "ERROR", reason: "Down." });
-    if (mock.addrMode === "off_host") return J({ tag: "payRequest", callback: "https://evil.test/cb", minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
+    // WoS-shaped: the callback lives on another host, like the real wallets.
+    if (mock.addrMode === "off_host") return J({ tag: "payRequest", callback: "https://livingroom.test/cb/artist", minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
+    if (mock.addrMode === "bad_cb") return J({ tag: "payRequest", callback: "https://user:pass@wallet.example/cb", minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
+    if (mock.addrMode === "plain_cb") return J({ tag: "payRequest", callback: "http://wallet.example/cb", minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
+    if (mock.addrMode === "literal_cb") return J({ tag: "payRequest", callback: "https://93.184.216.34/cb", minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
     const amount = u.searchParams.get("amount");
     if (amount === null) return J({ tag: "payRequest", callback: `https://wallet.example/.well-known/lnurlp/${pay[1]}`, minSendable: 1000, maxSendable: 100000000, metadata: "[]" });
     const { pr } = invoice(mock.addrMode === "wrong_msats" ? Number(amount) + 5000 : Number(amount));
@@ -109,7 +113,7 @@ test("settings update bio, works, settle and address", async () => {
   await assert.rejects(kt.updateSettings(sats, { settle: "sats", lnaddr: "bad" }), /Lightning address/);
 });
 
-test("address quotes resolve with sane limits; foreign callbacks refused", async () => {
+test("address quotes resolve with sane limits; cross-host allowed, bad callbacks refused", async () => {
   const q = await kt.addressQuote("artist@wallet.example", { fresh: true });
   assert.equal(q.minMsat, 1000);
   assert.equal(q.maxMsat, 100000000);
@@ -117,8 +121,14 @@ test("address quotes resolve with sane limits; foreign callbacks refused", async
   mock.addrMode = "error";
   kt.clearAddressCache();
   await assert.rejects(kt.addressQuote("artist@wallet.example", { fresh: true }), /isn't answering/);
+  // WoS-shaped cross-host callback succeeds: same rule as lib/lnaddr.js.
   mock.addrMode = "off_host";
-  await assert.rejects(kt.addressQuote("artist@wallet.example", { fresh: true }), /isn't answering/);
+  const cross = await kt.addressQuote("artist@wallet.example", { fresh: true });
+  assert.equal(cross.callback, "https://livingroom.test/cb/artist");
+  for (const mode of ["bad_cb", "plain_cb", "literal_cb"]) {
+    mock.addrMode = mode;
+    await assert.rejects(kt.addressQuote("artist@wallet.example", { fresh: true }), /isn't answering/, mode);
+  }
   mock.addrMode = "ok";
   assert.throws(() => kt.normalizeLnaddr("nope"), /Lightning address/);
 });
