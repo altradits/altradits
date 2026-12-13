@@ -19,6 +19,7 @@
 //   GET  receipt/<hash>              status for a recorded payment only
 //   GET  rates                       KES into the display currencies (display only)
 //   GET  works/<id>                  public works plus the seller's npub (buyer questions go there)
+//   GET  studios                     public gallery: name, bio, works, pay link (no numbers, no keys, no paused studios)
 //   GET  dm/inbox                    the seller's buyer questions, decrypted (signed in)
 //   POST dm/reply {to, text}         answer one buyer (signed in; to is the buyer's npub)
 //   POST dm/rotate                   a new messaging identity (signed in; old mail stays unreadable)
@@ -131,6 +132,24 @@ export async function GET(request) {
       return json({ success: true, shop: m.shop, bio: typeof m.bio === "string" ? m.bio : "",
         works: Array.isArray(m.works) ? m.works : [], settle: m.settle === "sats" ? "sats" : "mpesa",
         verified: Boolean(m.verified), npub: m.dm && typeof m.dm.npub === "string" ? m.dm.npub : "" });
+    }
+    if (path === "studios") {
+      const kt = await import("../lib/ktown.js");
+      if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
+      if ((await hit(`rl:art:g:${ipKey(request)}`, 600)) > 120) return json({ success: false, error: "Too many requests. Try again later." }, 429);
+      const { getMany, listIds } = await import("../lib/store.js");
+      const ids = await listIds("ktowns", kt.artMax() + 1);
+      const all = await getMany("kt", ids);
+      const open = [];
+      for (const m of all) {
+        if (!m || m.face !== "studio") continue;
+        const billw = await suspended(m);
+        if (!billw.ok) continue;
+        open.push({ id: m.id, shop: m.shop, bio: typeof m.bio === "string" ? m.bio : "",
+          works: Array.isArray(m.works) ? m.works : [], settle: m.settle === "sats" ? "sats" : "mpesa",
+          verified: Boolean(m.verified), payUrl: `${site()}/a/${m.id}` });
+      }
+      return json({ success: true, studios: open });
     }
     if (path === "rates") {
       const kt = await import("../lib/ktown.js");

@@ -135,6 +135,7 @@ value). Flags F1 to F12 sit below the tables.
 | stillWaiting | Still waiting. | Bado inasubiri. | pay | js |
 | checkAgain | Check again | Angalia tena | pay | js |
 | pickOther | Pick another work | Chagua kazi nyingine | pay | html |
+| moreArtists | More artists | Wasanii wengine | pay | html |
 | paid | Paid | Imelipwa | pay | js |
 | paidRecv | Artist received | Msanii alipokea | pay | js |
 | failedPay | Payment failed. Pick another work. | Malipo yameshindikana. Chagua kazi nyingine. | pay | js |
@@ -198,7 +199,8 @@ value). Flags F1 to F12 sit below the tables.
 | terms-priv1 | Mchoro stores your M-Pesa number, your artist and M-Pesa names, your bio and works, and your payment records: amount, shillings, payment hash, M-Pesa code and time. Nothing about who pays you is stored, because it is never asked for. | Sanaa huhifadhi nambari yako ya M-Pesa, majina yako ya msanii na ya M-Pesa, wasifu na kazi zako, na rekodi za malipo yako: kiasi, shilingi, hash ya malipo, kodi ya M-Pesa na muda. Hakuna taarifa kuhusu anayekulipa inayohifadhiwa, kwa sababu haiulizwi kamwe. | terms | static |
 | terms-priv2 | These records run your history, your kept totals and your receipts. | Rekodi hizi zinaendesha historia yako, jumla zako zilizobaki na risiti zako. | terms | static |
 | terms-priv3 | To close your account and delete your names, number and works, message the help contact shown in the app. Payment records are kept for the books. | Kufunga akaunti yako na kufuta majina, nambari na kazi zako, mtumie ujumbe anwani ya msaada iliyo kwenye programu. Rekodi za malipo huhifadhiwa kwa vitabu. | terms | static |
-| terms-version | Version 2026-12-12. | (missing) | terms | static |
+| terms-priv4 | Your artist name, bio and works appear in the public gallery so buyers can find you. Your number and keys never do. | Jina lako la msanii, wasifu na kazi zako huonekana kwenye ghala ya wazi ili wanunuzi wakupate. Nambari na funguo zako kamwe. | terms | static |
+| terms-version | Version 2026-12-13. | (missing) | terms | static |
 
 ## 5. English-only hardcoded strings (no Kiswahili yet)
 
@@ -275,7 +277,7 @@ F5. Terms SW term 6 adds `ni bure` (is free), which the EN term 6
 does not claim. Either the EN side gains the free claim or the SW
 side drops it.
 
-F6. `Back to Mchoro` and `Version 2026-12-12.` have no SW version.
+F6. `Back to Mchoro` and `Version 2026-12-13.` have no SW version.
 The terms page is one bilingual page, so one link serves both sides;
 confirm that is fine.
 

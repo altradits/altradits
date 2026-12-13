@@ -38,7 +38,7 @@ test("T2: llms.txt covers the whole public site with exact fees", () => {
   for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
       "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
       "/tracker", "/journey", "/plan", "/research", "/cite", "/contact",
-      "/roam", "/art", "/friends", "/kazi", "/trivia", "/njia"]) {
+      "/roam", "/art", "/friends", "/kazi", "/trivia", "/njia", "/art/gallery"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
   assert.ok(llms.includes("CITATION.cff"), "llms.txt mentions CITATION.cff");
