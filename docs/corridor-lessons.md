@@ -59,6 +59,26 @@ serves, never custody without a signed policy.
    most, which fee hurt most, what did support hear most, what did
    we refuse to build and why.
 
+## Flagship intelligence: every activity teaches
+
+The flagship (docs/flagship.md) is guided by all Altradits activity, not
+just corridors. Each source below feeds flagship decisions on a fixed
+rhythm; the monthly questions in rule 5 gain these lines:
+
+1. Pilot sales (kTown, art). Which works and tills sell, at what
+   ticket, with what shortfall rate. Decides pricing, faces, and kill
+   rules. Source: payment records, never lost.
+2. Support topics. Every help contact and failed payment, grouped
+   monthly. The top group picks the next fix or the next face.
+3. Trips and meetups (Malawi, Baraza, BitDevs). One dated note per
+   trip: rails seen working, fees quoted, pains heard. No note means
+   the trip taught nothing on record.
+4. Reviews and the node. LND review findings plus node upkeep pain
+   feed reliability work and the non-custodial exit path.
+5. Killed ideas with reasons. Anything refused (custodial dead ends,
+   alt-L1 rails, subsidies) stays listed with the date and the rule
+   that killed it, so it is never rebuilt by accident.
+
 ## Next slices in corridor order
 
 1. Tanzania: automated rail on the partner track (per docs/roam.md),
