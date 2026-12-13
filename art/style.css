@@ -378,6 +378,19 @@ body.pay .receive{margin-top:1rem}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+/* The shelf: work standing on warm wood under sunlit plaster. Cards
+stand upright and lift on touch; the plank grounds the row. */
+#view-gallery{background:linear-gradient(180deg,#f6ecd9 0%,#efe0c2 70%,#e7d3ac 100%);border-radius:1rem;padding:1rem .8rem 1.4rem}
+.shelf-row{display:flex;gap:.7rem;align-items:flex-end;overflow-x:auto;padding:1.2rem .4rem .2rem;scroll-snap-type:x mandatory}
+.shelf-card{flex:0 0 7.2rem;background:none;border:0;padding:0;cursor:pointer;scroll-snap-align:start;display:flex;flex-direction:column;gap:.35rem;align-items:center;text-align:center}
+.shelf-cover{display:block;width:7.2rem;height:9.6rem;border-radius:.3rem;overflow:hidden;box-shadow:.35rem .45rem 0 rgba(60,35,10,.28);transform:perspective(22rem) rotateY(-7deg);transition:transform .18s ease}
+.shelf-card:active .shelf-cover{transform:perspective(22rem) rotateY(0deg) translateY(-.3rem)}
+.shelf-cover svg,.shelf-cover img{display:block;width:100%;height:100%;object-fit:cover}
+.shelf-title{font:700 .95rem/1.25 Georgia,serif;color:#3a2408}
+.shelf-card .sub{font-size:.8rem;color:#6b4d1f}
+.shelf-plank{height:.9rem;margin:.1rem -.8rem 0;background:linear-gradient(180deg,#a06a2c,#7c4a18);border-radius:.2rem;box-shadow:0 .5rem .8rem -.4rem rgba(60,35,10,.5)}
+.det-cover{max-width:15rem;margin:0 auto}
+.det-cover svg,.det-cover img{display:block;width:100%;height:auto;border-radius:.4rem;box-shadow:.5rem .6rem 0 rgba(60,35,10,.22)}
 /* Work photos: bounded previews in buttons, rows and cards. */
 .btn.work img,.card img[src*="/api/art/img/"]{display:block;max-width:100%;height:auto;border-radius:.6rem;margin-top:.5rem}
 .work-row img{max-width:12rem}

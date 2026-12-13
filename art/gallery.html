@@ -42,14 +42,28 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <section id="view-gallery" hidden aria-labelledby="gal-title">
     <h1 class="shop" id="gal-title" data-i18n="gallery">Artists</h1>
     <p class="mpesa-name" data-i18n="galSub">Storefronts on Mchoro. Pick an artist.</p>
-    <div id="gal-list" class="works" role="group" aria-label="Artists"></div>
+    <p class="hint" id="sample-note" hidden><b data-i18n="sampleShelf">Sample shelf</b>. <span data-i18n="sampleNote">Sample works for design. Real artists appear here.</span></p>
+    <div id="gal-list" class="works" role="group" aria-label="Shelf"></div>
     <p class="receive" id="gal-empty" role="status" hidden></p>
     <p class="foot" data-i18n="honest">Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
     <p class="help-line"><a href="/art" data-i18n="sellHere">Sell your work here</a></p>
   </section>
+  <section id="view-detail" hidden aria-labelledby="det-title">
+    <div id="det-cover" class="det-cover" role="img" aria-label="Cover"></div>
+    <h1 class="shop" id="det-title"></h1>
+    <p class="mpesa-name" id="det-artist"></p>
+    <p class="receive" id="det-price"></p>
+    <p class="hint" id="det-fulfil"></p>
+    <p class="hint" id="det-blurb" hidden></p>
+    <p class="err" id="det-err" role="alert" hidden></p>
+    <p class="hint" id="det-note" hidden><span data-i18n="sampleNote">Sample works for design. Real artists appear here.</span></p>
+    <button type="button" class="btn" id="btn-buy" data-i18n="buy">Buy</button>
+    <p style="text-align:center"><button type="button" class="link" id="btn-detail-back" data-i18n="backToShelf">Back to shelf</button></p>
+  </section>
 </main>
 <noscript><p style="text-align:center">The gallery needs JavaScript.</p></noscript>
 <script src="/assets/till-core.js"></script>
+<script src="/art/mock-shelf.js"></script>
 <script src="/art/gallery.js"></script>
 </body>
 </html>
