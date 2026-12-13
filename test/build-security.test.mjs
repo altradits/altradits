@@ -967,3 +967,17 @@ test("Mchoro brand is complete: name, hints, honest states, terms fee", () => {
   assert.match(read("art/terms.html"), /Siku kumi na nne kulipa/, "terms: billing grace in Kiswahili");
 });
 
+test("billing panel lives in the money tab as a separate module, no new tab", () => {
+  const html = read("admin.html"), js = read("assets/admin-billing.js");
+  assert.match(html, /aria-labelledby="hBilling"/, "admin.html: billing panel in the money tab");
+  assert.match(html, /id="billBody"/, "admin.html: claims render target");
+  assert.match(html, /id="billRefresh"/, "admin.html: refresh control");
+  assert.match(js, /from "\.\/admin\.js"/, "billing module shares admin.js helpers by import");
+  assert.doesNotMatch(js, /from "(?!.\/admin\.js)[^"]*"/, "billing module imports nothing else");
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|WebSocket/, "billing module talks only through the shared api()");
+  assert.doesNotMatch(js, /src="http|href="http/, "billing module loads nothing remote");
+  assert.match(js, /issue\("billing"/, "open claims surface in the cockpit");
+  assert.match(read("assets/admin.js"), /admin-billing\.js/, "dashboard loads the billing module");
+  assert.match(read("assets/admin.js"), /export \{ \$, esc, api, issue, toast \}/, "dashboard exports its helpers for split modules");
+});
+

@@ -3509,7 +3509,7 @@ async function load() {
   $("#loginErr").textContent = "";
   $("#login").hidden = true; $("#app").hidden = false;
   loadKtown(); // the shop list needs no node: show it at once
-  const panels = Promise.allSettled([loadPower(), loadChannels(), loadSecurity(), loadMoney(), loadDeveloper(), loadActivity(), loadExplorer(), loadPnl(), loadWallets(), loadB2c(), loadCockpit(), loadOpenPay(), loadRecentPay(), loadDestinations(), loadChoumi(), loadMarketing(), loadKazi()]);
+  const panels = Promise.allSettled([loadPower(), loadChannels(), loadSecurity(), loadMoney(), loadDeveloper(), loadActivity(), loadExplorer(), loadPnl(), loadWallets(), loadB2c(), loadCockpit(), loadOpenPay(), loadRecentPay(), loadDestinations(), loadChoumi(), loadMarketing(), loadKazi(), import("./admin-billing.js").then((m) => m.loadBilling())]);
   const over = api("").then((D) => {
     KES_PER_BTC = D.kesPerBtc;
     OVERVIEW = D;
@@ -3530,3 +3530,7 @@ async function load() {
   if (anyStale) staleTimer = setTimeout(load, 20000);
 }
 token ? load() : showLogin();
+
+// Shared with split-out dashboard modules (admin-billing.js first): small
+// helpers only, so the monolith stops growing without rewiring callers.
+export { $, esc, api, issue, toast };

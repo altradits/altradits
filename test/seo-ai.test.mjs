@@ -19,7 +19,7 @@ const LIFTED = ["library.html", "bitcoin-core.html", "bitcoin.html", "players.ht
 const NEW = ["cite.html", "bitcoin-core-checklist.html", "lnd-review-guide.html",
   "whitepaper-companion.html",
   "lightning-node.html", "buy-bitcoin.html", "send-to-kenya.html", "lightning.html",
-  "merchant-licensing.html"];
+  "merchant-licensing.html", "roam.html"];
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map((m) => JSON.parse(m[1]));
 
@@ -37,7 +37,8 @@ test("T2: llms.txt covers the whole public site with exact fees", () => {
   const llms = read("llms.txt");
   for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
       "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
-      "/tracker", "/journey", "/plan", "/research", "/cite", "/contact"]) {
+      "/tracker", "/journey", "/plan", "/research", "/cite", "/contact",
+      "/roam", "/art", "/friends", "/kazi", "/trivia", "/njia"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
   assert.ok(llms.includes("CITATION.cff"), "llms.txt mentions CITATION.cff");
@@ -64,6 +65,21 @@ test("T3: homepage carries Organization plus WebSite data, apps untouched", () =
   assert.ok(!("potentialAction" in site) && !JSON.stringify(site).includes("SearchAction"), "no SearchAction");
   assert.equal(blocks.filter((b) => b["@type"] === "SoftwareApplication").length, 2, "both app blocks kept");
   assert.equal(blocks.filter((b) => b["@type"] === "FAQPage").length, 1, "FAQ kept");
+  for (const b of blocks.filter((b) => b["@type"] === "SoftwareApplication")) {
+    assert.ok(b.screenshot && b.featureList, `${b.name}: screenshot plus featureList`);
+    const refs = Array.isArray(b.sameAs) ? b.sameAs : [b.sameAs];
+    const repo = refs.some((u) => {
+      try {
+        const parsed = new URL(u);
+        return parsed.hostname === "github.com" && parsed.pathname.split("/")[1] === "altradits";
+      } catch {
+        return false;
+      }
+    });
+    assert.ok(repo, `${b.name}: sameAs names the repo`);
+  }
+  const title = read("index.html").match(/<title>(.*)<\/title>/)[1].toLowerCase();
+  for (const w of ["wallet", "bitcoin", "free"]) assert.ok(title.includes(w), `homepage title carries ${w}`);
 });
 
 test("T4: CITATION.cff cites traced values only", () => {
@@ -202,6 +218,24 @@ test("T13: legend cards link entries plus GitHub and thank with lessons", () => 
   assert.ok(html.includes("What I learned:"), "thanks quote the lesson");
   const rem = read("data/remembrance.js");
   assert.ok(rem.includes("Hal Finney") && rem.includes("1956-2014"), "remembrance entry unchanged");
+});
+
+test("T14: the Roam page renders, is listed, and is routed on both stacks", () => {
+  const html = read("roam.html");
+  assert.doesNotMatch(html, /noindex/, "roam.html: indexable");
+  assert.match(html, /<title>Roam: free Bitcoin wallet for travellers in Africa/, "title carries the money words");
+  assert.ok(html.includes('href="/yebente#create"'), "funnel link opens the free wallet");
+  const faq = ldBlocks(html).find((b) => b["@type"] === "FAQPage");
+  assert.equal(faq.mainEntity.length, 3, "three questions");
+  for (const q of faq.mainEntity) {
+    assert.ok(html.includes(`<h2>${q.name}</h2>`), `visible question matches schema: ${q.name}`);
+    assert.ok(html.includes(q.acceptedAnswer.text.slice(0, 40)), `visible answer matches schema: ${q.name}`);
+  }
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/roam<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/);
+  assert.ok(read("llms.txt").includes("/roam"), "llms.txt mentions /roam");
+  assert.ok(PUB.test("/roam.html"), "Node allowlists roam.html");
+  assert.match(read("server.mjs"), /merchant-licensing\|roam/, "Node routes /roam");
+  assert.match(read(".htaccess"), /merchant-licensing\|roam/, "Apache routes /roam");
 });
 
 test("house style: no em-dashes in the new and touched copy", () => {
