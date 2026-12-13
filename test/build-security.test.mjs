@@ -444,7 +444,7 @@ test("Ye₿ente calls only its fixed services: Lightning lookups go through the 
   assert.ok(nwc.includes("TIMEOUT_MS"), "nwcService.ts: every wallet request has a timeout");
   // The NWC secret is a bearer credential usable from anywhere, so it never
   // sits in clear text: sealed with AES-GCM under a non-extractable key.
-  assert.ok(nwc.includes("sealSecret("), "nwcService.ts: the secret is sealed before it is stored");
+  assert.ok(nwc.includes("encryptSecret("), "nwcService.ts: the secret is encrypted before it is stored");
   assert.doesNotMatch(nwc, /secret(?:: c\.secret|, secret)/, "nwcService.ts: no clear secret is written to storage");
   const vault = read("yebente/src/services/nwcVault.ts");
   assert.match(vault, /generateKey\(\{ name: 'AES-GCM', length: 256 \}, false/, "nwcVault.ts: the vault key is AES-256 and non-extractable");

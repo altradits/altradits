@@ -56,19 +56,19 @@ async function vaultKey(): Promise<CryptoKey> {
   return key;
 }
 
-export interface SealedSecret {
+export interface EncryptedSecret {
   iv: string;
   data: string;
 }
 
-export async function sealSecret(secretHex: string): Promise<SealedSecret> {
+export async function encryptSecret(secretHex: string): Promise<EncryptedSecret> {
   const key = await vaultKey();
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, hexToBytes(secretHex));
   return { iv: b64(iv), data: b64(new Uint8Array(data)) };
 }
 
-export async function openSecret(sealed: SealedSecret): Promise<string> {
+export async function decryptSecret(sealed: EncryptedSecret): Promise<string> {
   const key = await vaultKey();
   const data = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(sealed.iv) }, key, unb64(sealed.data));
   return bytesToHex(new Uint8Array(data));

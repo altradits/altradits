@@ -4,7 +4,7 @@
 // Requests travel over Nostr relays, encrypted so only your wallet reads them.
 import { SimplePool, finalizeEvent, getPublicKey, nip04, nip44 } from 'nostr-tools';
 import { parseNwcUri, nwcLabel } from './nwcUri';
-import { sealSecret, openSecret, SealedSecret } from './nwcVault';
+import { encryptSecret, decryptSecret, EncryptedSecret } from './nwcVault';
 
 export interface NwcConnection {
   walletPubkey: string;
@@ -17,7 +17,7 @@ interface StoredNwc {
   walletPubkey: string;
   relays: string[];
   lud16: string | null;
-  sealed: SealedSecret;
+  sealed: EncryptedSecret;
 }
 
 const STORE_KEY = 'yebente_nwc_v1';
@@ -49,7 +49,7 @@ export async function loadNwcConnection(): Promise<NwcConnection | null> {
   if (!stored) return null;
   let secret: string;
   try {
-    secret = await openSecret(stored.sealed);
+    secret = await decryptSecret(stored.sealed);
   } catch {
     throw new Error('The saved connection would not open. Reconnect your wallet.');
   }
@@ -59,9 +59,9 @@ export async function loadNwcConnection(): Promise<NwcConnection | null> {
 
 export async function saveNwcConnection(input: string): Promise<NwcConnection> {
   const c = parseNwcUri(input);
-  let sealed: SealedSecret;
+  let sealed: EncryptedSecret;
   try {
-    sealed = await sealSecret(c.secret);
+    sealed = await encryptSecret(c.secret);
   } catch {
     throw new Error('This browser would not keep the connection. Try again.');
   }
