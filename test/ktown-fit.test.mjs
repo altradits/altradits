@@ -44,7 +44,7 @@ test("kTown fit: the QR scales to the free space, forms and history stay usable"
   for (const page of ["ktown/index.html", "ktown/pay.html"])
     assert.match(read(page), /viewport-fit=cover/,
       `${page}: the viewport reaches under the notch`);
-  assert.match(read("ktown/app.js"), /scrollIntoView\(\{ block: "nearest" \}\)/,
+  assert.match(read("ktown/app.js"), /Till\.keepFocusedVisible\(\)/,
     "ktown/app.js: the keyboard never hides the focused field");
   assert.match(read("assets/till-core.js"), /scrollIntoView\(\{ block: "nearest" \}\)/,
     "assets/till-core.js: the keyboard never hides the focused field");
@@ -84,10 +84,10 @@ test("kTown auth fit: compact two-column forms, the submit stays visible", () =>
     "ktown/style.css: the log-in link moves above the card where forms scroll");
   assert.match(read("ktown/index.html"), /M-Pesa name \(as M-Pesa shows it\)/,
     "ktown/index.html: the shorter M-Pesa name label");
-  assert.match(read("ktown/app.js"), /M-Pesa name \(as M-Pesa shows it\)/,
-    "ktown/app.js: the shorter M-Pesa name label in English");
-  assert.match(read("ktown/app.js"), /\(kama M-Pesa\)/,
-    "ktown/app.js: the shorter M-Pesa name label in Kiswahili");
+  assert.match(read("assets/till-core.js"), /M-Pesa name \(as M-Pesa shows it\)/,
+    "assets/till-core.js: the shorter M-Pesa name label in English");
+  assert.match(read("assets/till-core.js"), /\(kama M-Pesa\)/,
+    "assets/till-core.js: the shorter M-Pesa name label in Kiswahili");
   assert.match(read("ktown/app.js"), /\$\("f-login"\)\.scrollIntoView\(\{ block: "nearest" \}\)/,
     "ktown/app.js: revealing log in brings it into view");
 });

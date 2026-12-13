@@ -532,9 +532,10 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(app, /e\.status === 401/, "ktown/app.js: only a dead session signs out; a failed network runs on saved data");
   assert.match(css, /@page card\{size:A6/, "ktown/style.css: the counter card prints at A6");
   assert.match(css, /@page sheet\{size:A4/, "ktown/style.css: the cut-out sheet prints at A4");
-  assert.match(app, /toBlob\(res, "image\/png"\)/, "ktown/app.js: the PNG renders locally");
-  assert.match(app, /a\.download = /, "ktown/app.js: the PNG downloads as a file");
-  assert.match(app, /afterprint/, "ktown/app.js: the print sheet is removed after printing");
+  const core = read("assets/till-core.js");
+  assert.match(core, /toBlob\(res, "image\/png"\)/, "assets/till-core.js: the PNG renders locally");
+  assert.match(core, /a\.download = /, "assets/till-core.js: the PNG downloads as a file");
+  assert.match(core, /afterprint/, "assets/till-core.js: the print sheet is removed after printing");
   for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"])
     assert.match(read(page), /name="theme-color" content="#0f1b2d"/, `${page}: the install theme color is set`);
   assert.match(srv, /api\[1\] !== "yebente" && api\[1\] !== "ktown"/, "server.mjs: kTown's API takes a sub-path");
@@ -552,14 +553,16 @@ test("till faces share one core: pages load it before the face, logic lives once
   const core = read("assets/till-core.js");
   assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; faces pass their own calls in");
   assert.doesNotMatch(core, /\$\("[a-z]/, "assets/till-core.js: takes its elements as arguments, never queries the page");
-  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"]]) {
+  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"], ["ktown/index.html", "ktown/app.js"]]) {
     const html = read(page);
     assert.ok(html.indexOf('<script src="/assets/till-core.js">') > 0
       && html.indexOf('<script src="/assets/till-core.js">') < html.indexOf(`<script src="/${face}">`),
       `${page}: the core loads before the face`);
     const src = read(face);
-    for (const re of [/qrcode\(0,/, /function drawQR/, /function pollOnce/, /pollTimer/, /pollCount/,
-      /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /checkAgain: "Check again"/])
+    for (const re of [/qrcode\(0,/, /function drawQR/, /function framedQr/, /function pollOnce/, /pollTimer/, /pollCount/,
+      /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /APP_STR = \{/, /checkAgain: "Check again"/,
+      /function pngSvg/, /const PNG = \{/, /function buildCard/, /function buildSheet/, /CHECK_EVERY = /, /RECENT_MS = /,
+      /function hasPending/, /async function checkPending/, /const BTC_MARK = /, /const PHONE_ICON = /])
       assert.doesNotMatch(src, re, `${face}: ${re} lives in the core, not the face`);
   }
 });
@@ -605,9 +608,9 @@ test("guide links: home, wallet settings and kTown all point at guidance", () =>
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("See the wallet guide"), "yebente/app: the built bundle carries the settings guide link (rebuild: cd yebente && npm run build)");
   assert.ok(read("ktown/index.html").includes('<a href="/#answers" data-i18n="helpLink">'), "kTown settings: merchants reach the questions");
-  const appJs = read("ktown/app.js");
-  assert.match(appJs, /helpLink: "Questions and answers"/, "kTown: the help link reads plain in English");
-  assert.match(appJs, /helpLink: "Maswali na majibu"/, "kTown: the help link reads plain in Kiswahili");
+  const appCore = read("assets/till-core.js");
+  assert.match(appCore, /helpLink: "Questions and answers"/, "kTown: the help link reads plain in English");
+  assert.match(appCore, /helpLink: "Maswali na majibu"/, "kTown: the help link reads plain in Kiswahili");
   assert.ok(read("ktown/pay.html").includes('<a href="/wallet-guide" data-i18n="learnLink">'), "pay page: newcomers reach the guide");
   const payCore = read("assets/till-core.js");
   assert.match(payCore, /learnLink: "Learn more"/, "pay page: the guide link reads plain in English");
