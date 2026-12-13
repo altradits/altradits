@@ -1,4 +1,4 @@
-/* Art buyer page: pick a work, pay its exact ticket, get a first-sale
+/* Mchoro buyer page: pick a work, pay its exact ticket, get a first-sale
 receipt. M-Pesa sellers settle shillings through Tando; sats sellers
 receive straight to their own address and the page says what it proved.
 Talks only to this site's own API. */
@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 const STR = {
   en: {
     loading: "Loading…", works: "Works", pay: "Pay",
-    honest: "Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.",
+    honest: "Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.",
     helpIs: "Help", learnAsk: "New to Bitcoin?", learnLink: "Learn more", newPayment: "New payment",
     receive: "Artist receives", artistGets: "goes to the artist in full",
     scanWith: "Scan with your wallet",
@@ -19,7 +19,7 @@ const STR = {
     tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
     youPaid: "You paid", satsUnit: "sats",
     afterPayNote: "After paying, the artist's M-Pesa message confirms it.",
-    unknownQr: "This QR code is unknown.",
+    unknownQr: "This QR code is unknown.", noWorks: "This studio has no works yet. Ask the artist.",
     tryLater: "Try again in a minute.",
     confirmed: "Confirmed M-Pesa name", notConfirmed: "M-Pesa name not yet confirmed",
     noConn: "No connection. Try again.", tryAgain: "Something went wrong. Try again.",
@@ -31,7 +31,7 @@ const STR = {
   },
   sw: {
     loading: "Inapakia…", works: "Kazi", pay: "Lipa",
-    honest: "Sanaa haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwa msanii.",
+    honest: "Mchoro haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwa msanii.",
     helpIs: "Msaada", learnAsk: "Mpya kwa Bitcoin?", learnLink: "Jifunze zaidi", newPayment: "Malipo mapya",
     receive: "Msanii atapokea", artistGets: "huenda kwa msanii kikamilifu",
     scanWith: "Skani na pochi yako",
@@ -42,7 +42,7 @@ const STR = {
     tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
     youPaid: "Umelipa", satsUnit: "sats",
     afterPayNote: "Baada ya kulipa, ujumbe wa M-Pesa wa msanii ndio uthibitisho.",
-    unknownQr: "Msimbo huu haujulikani.",
+    unknownQr: "Msimbo huu haujulikani.", noWorks: "Studio hii haina kazi bado. Muulize msanii.",
     tryLater: "Jaribu tena baada ya dakika moja.",
     confirmed: "Jina la M-Pesa limethibitishwa", notConfirmed: "Jina la M-Pesa halijathibitishwa",
     noConn: "Hakuna mtandao. Jaribu tena.", tryAgain: "Kuna tatizo. Jaribu tena.",
@@ -278,11 +278,11 @@ async function boot() {
     fatal(e.status === 404 ? t("unknownQr") : e.said || (e.status ? t("tryLater") : e.message || t("tryLater")), e.status === 404 ? "unknownQr" : (!e.said && (e.status || !e.message)) ? "tryLater" : null);
     return;
   }
-  document.title = `${studio.shop} · Art`;
+  document.title = `${studio.shop} · Mchoro`;
   $("pay-shop").textContent = studio.shop;
   $("pay-mpesa").textContent = studio.bio || "";
   if (!studio.works.length) {
-    fatal(t("tryLater"), "tryLater");
+    fatal(t("noWorks"), "noWorks");
     return;
   }
   try {

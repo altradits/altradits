@@ -1,4 +1,5 @@
 import { payInvoiceWithWebLN } from '../services/lightningService';
+import { nwcConnected, payInvoiceWithNwc } from '../services/nwcService';
 import { hasServerWallet, sendFromServerWallet, sendMobileDirect, directMobileStatus } from '../services/altraditsWallet';
 import { biometricOn, approveWithBiometric } from '../services/biometric';
 import { HoldNotice } from './HoldNotice';
@@ -323,6 +324,8 @@ export const SendMpesaModal: React.FC<SendMpesaModalProps> = ({
           setStep('error');
           return;
         }
+      } else if (nwcConnected()) {
+        paid = await payInvoiceWithNwc(invoiceRes.pr);
       } else {
         paid = await payInvoiceWithWebLN(invoiceRes.pr);
       }

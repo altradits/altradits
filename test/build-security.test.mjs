@@ -420,14 +420,34 @@ test("address QR: pasted text only, bc1q checked, capped, and no address-making 
 });
 
 test("Ye₿ente calls only its fixed services: Lightning lookups go through the server, and connect-src names the rest", () => {
-  const CONNECT = "connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke";
+  const CONNECT = "connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social";
   for (const f of ["yebente/index.html", "yebente/app/index.html", "yebente/public/.htaccess"]) {
     assert.ok(read(f).includes(CONNECT), `${f}: connect-src names only the fixed feeds and Tando (Lightning lookups go through /api/yebente/address/*)`);
   }
   assert.ok(read("server.mjs").includes(CONNECT), "server.mjs YEBENTE_CSP: the same narrowed connect-src as the page");
   for (const f of ["yebente/index.html", "yebente/app/index.html"]) {
     assert.doesNotMatch(read(f), /connect-src[^;]*https:(?!\/)/, `${f}: no https: wildcard in connect-src`);
+    assert.doesNotMatch(read(f), /connect-src[^;]*wss:(?!\/\/)/, `${f}: no wss: wildcard in connect-src (NWC relays stay named)`);
   }
+  // The NWC parser's allowlist and the page's CSP name the same relays: a
+  // pasted string can never aim the app at a server the page forbids.
+  for (const host of ["relay.getalby.com", "nos.lol", "relay.primal.net", "relay.snort.social"]) {
+    assert.ok(CONNECT.includes(`wss://${host}`), `connect-src: allows the NWC relay wss://${host}`);
+    assert.ok(read("yebente/src/services/nwcUri.js").includes(`"${host}"`), `nwcUri.js: allowlists only the CSP relay ${host}`);
+  }
+  assert.doesNotMatch(read("yebente/src/services/nwcUri.js"), /wss:\/\/\*|wss:'/, "nwcUri.js: no wildcard relay, ever");
+  // The NWC secret never leaves the phone for our server: the connector makes
+  // no fetch calls and names no API route.
+  const nwc = read("yebente/src/services/nwcService.ts");
+  assert.doesNotMatch(nwc, /(?<![\w.])fetch\(/, "nwcService.ts: no fetch() (the secret talks only to relays over Nostr)");
+  assert.doesNotMatch(nwc, /\/api\//, "nwcService.ts: no API route (nothing NWC touches our server)");
+  assert.ok(nwc.includes("TIMEOUT_MS"), "nwcService.ts: every wallet request has a timeout");
+  // The NWC secret is a bearer credential usable from anywhere, so it never
+  // sits in clear text: sealed with AES-GCM under a non-extractable key.
+  assert.ok(nwc.includes("encryptSecret("), "nwcService.ts: the secret is encrypted before it is stored");
+  assert.doesNotMatch(nwc, /secret(?:: c\.secret|, secret)/, "nwcService.ts: no clear secret is written to storage");
+  const vault = read("yebente/src/services/nwcVault.ts");
+  assert.match(vault, /generateKey\(\{ name: 'AES-GCM', length: 256 \}, false/, "nwcVault.ts: the vault key is AES-256 and non-extractable");
   // The wallet's own lookup code calls only our API: any outside host it could
   // name would need a connect-src entry, so none may remain.
   const ls = read("yebente/src/services/lightningService.ts");
@@ -924,6 +944,19 @@ test("README states plainly how the site is built", () => {
   const md = read("README.md");
   assert.match(md, /AI coding assistants help write this site/, "README: AI help is disclosed");
   assert.match(md, /solved without AI/, "README: upstream work without AI is separated");
+});
+
+test("Mchoro brand is complete: name, hints, honest states, terms fee", () => {
+  for (const f of ["art/index.html", "art/pay.html", "art/terms.html"]) {
+    assert.match(read(f), /<title>[^<]*Mchoro[^<]*<\/title>/, `${f}: titled Mchoro`);
+  }
+  assert.match(read("art/app.js"), /lnaddrHint/, "app.js: address hint in both languages");
+  assert.match(read("art/pay.js"), /noWorks/, "pay.js: honest no-works state, not a retry prompt");
+  assert.match(read("art/app.js"), /settle === "sats"/, "app.js: sats-only sellers hide the M-Pesa mark");
+  assert.ok(fs.existsSync(path.join(root, "assets/card-mchoro.svg")), "portfolio card art ships");
+  assert.match(read("portfolio.html"), />Mchoro</, "portfolio: the Mchoro card");
+  assert.match(read("art/terms.html"), /Fourteen days to pay/, "terms: billing grace in English");
+  assert.match(read("art/terms.html"), /Siku kumi na nne kulipa/, "terms: billing grace in Kiswahili");
 });
 
 test("billing panel lives in the money tab as a separate module, no new tab", () => {

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { UserWallet, ExchangeRates } from '../types';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { queryWebLNBalance } from '../services/lightningService';
+import { queryNwcBalance } from '../services/nwcService';
 import { logBalance, getStoredTransactions } from '../services/storageService';
 
 interface BalanceCardProps {
@@ -35,10 +36,13 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
         await onRefreshServer?.();
         return;
       }
-      // Your own wallet: what its browser extension (WebLN) reports, else this app's log.
+      // Your own wallet: the connected wallet first, then its browser extension
+      // (WebLN), else this app's log.
       const logged = logBalance(getStoredTransactions());
-      const webln = await queryWebLNBalance();
-      const sats = webln.available && typeof webln.sats === 'number' ? Math.max(logged, webln.sats) : logged;
+      const nwc = await queryNwcBalance();
+      const webln = nwc.available ? null : await queryWebLNBalance();
+      const live = nwc.available ? nwc.sats : webln && webln.available ? webln.sats : null;
+      const sats = typeof live === 'number' ? Math.max(logged, live) : logged;
       onUpdateWallet?.({ ...wallet, satsBalance: sats, btcBalance: sats / 100_000_000 });
     } catch {
       setSyncFailed(true);

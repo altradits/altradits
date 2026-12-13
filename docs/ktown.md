@@ -4,6 +4,16 @@ kTown gives a Kisumu merchant "pay in sats" with nothing to learn and no hardwar
 
 kTown never holds money and is not a wallet. It is a thin LNURL-pay front for the merchant's Tando address (2547XXXXXXXX@bitcoin.co.ke). The sats go straight to Tando, and Tando converts them to M-Pesa for a 1% fee.
 
+## Faces: shops and studios
+
+One till engine (`lib/ktown.js`), two faces. kTown serves shops; Mchoro
+at `/art` serves artists with bio, priced works, and a settle choice
+(M-Pesa through Tando, or sats straight to the seller's own Lightning
+address). Sellers carry `face: "shop"` or `"studio"`, each face opens on
+its own switch (`KTOWN`, `ART`) with its own pilot cap and terms, and
+the LNURL front answers per face (`k-<id>`, `a-<id>`). Full artist plan:
+docs/storefront.md.
+
 ## Tando's API (checked live with read-only GET, Nov 2026)
 
 Docs: https://bitcoin.co.ke/send-money-to-kenya/docs/developer-api.html

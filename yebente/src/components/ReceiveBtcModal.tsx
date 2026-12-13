@@ -17,6 +17,7 @@ import {
 } from '../services/lightningService';
 import { isNetworkOnline } from '../services/offlineService';
 import { readableError } from '../services/errorText';
+import { nwcConnected, makeNwcInvoice } from '../services/nwcService';
 
 interface ReceiveBtcModalProps {
   isOpen: boolean;
@@ -141,7 +142,11 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
         error?: string;
       };
 
-      if (configuredLightningAddress) {
+      if (nwcConnected()) {
+        // The connected wallet makes its own invoice: no server round trip.
+        const made = await makeNwcInvoice(numericSats, 'Ye₿ente Sats Deposit');
+        res = { success: Boolean(made.invoice), invoice: made.invoice, error: made.error };
+      } else if (configuredLightningAddress) {
         const details = await resolveLightningAddress(configuredLightningAddress);
         if (!details.success) {
           setErrorMessage(details.error || 'Could not reach the Lightning address saved in Wallet Settings.');
