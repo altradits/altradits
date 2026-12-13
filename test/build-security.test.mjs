@@ -211,6 +211,7 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     "yebente/index.html",
     ...walk("yebente/src").filter((f) => /\.(tsx?|css)$/.test(f)),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
+    "assets/till-core.js",
     ...walk("sats-safari").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("address-check").filter((f) => /\.(html|js)$/.test(f)),
     ...walk("art").filter((f) => /\.(html|js|css)$/.test(f)),
@@ -474,7 +475,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(kt, /verified: Boolean\(merchant\.verified\)/, "lib/ktown.js: the pay page reads the verified mark from the LNURL answer");
   const ht = read(".htaccess");
   for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"], ["art/index.html", "art/app.js"], ["art/pay.html", "art/pay.js"]]) {
-    const html = read(page), src = read(js);
+    const html = read(page), face = read(js), src = face + read("assets/till-core.js");
     assert.match(html, /connect-src 'self'/, `${page}: the app calls only this site's API`);
     if (page === "art/pay.html") {
       // The one exception: buyer questions travel over Nostr, so the buyer
@@ -487,10 +488,10 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
     }
     const noCanon = html.replace(/<link rel="canonical" href="https:\/\/altradits\.com\/[^"]*">/g, ""); // same-site crawler metadata, never loaded
     assert.doesNotMatch(noCanon, /(src|href)="http/, `${page}: no outside scripts, styles or images (store assets in the repo)`);
-    assert.doesNotMatch(src, /fetch\(\s*["'`]https?:/, `${js}: fetch() takes same-site paths only`);
+    assert.doesNotMatch(face, /fetch\(\s*["'`]https?:/, `${js}: fetch() takes same-site paths only`);
     for (const [, key] of html.matchAll(/data-i18n="([a-zA-Z]+)"/g))
-      assert.ok(src.includes(`${key}:`), `${page}: label "${key}" has no wording in ${js}`);
-    for (const [, id] of src.matchAll(/\$\("([a-z-]+)"\)/g))
+      assert.ok(src.includes(`${key}:`), `${page}: label "${key}" has no wording in ${js} or the core`);
+    for (const [, id] of face.matchAll(/\$\("([a-z-]+)"\)/g))
       assert.ok(html.includes(`id="${id}"`), `${js}: #${id} is missing from ${page}`);
   }
   const payHtml = read("ktown/pay.html"), payJs = read("ktown/pay.js");
@@ -547,6 +548,20 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(kt, /deleteKeys\(\[`kt:\$\{old\.id\}`\]\)/, "lib/ktown.js: a takeover ends the old record, so its sessions and QR die with it");
 });
 
+test("till faces share one core: pages load it before the face, logic lives once", () => {
+  const core = read("assets/till-core.js");
+  assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; faces pass their own calls in");
+  assert.doesNotMatch(core, /\$\("[a-z]/, "assets/till-core.js: takes its elements as arguments, never queries the page");
+  const payHtml = read("ktown/pay.html");
+  assert.ok(payHtml.indexOf('<script src="/assets/till-core.js">') > 0
+    && payHtml.indexOf('<script src="/assets/till-core.js">') < payHtml.indexOf('<script src="/ktown/pay.js">'),
+    "ktown/pay.html: the core loads before the face");
+  const pay = read("ktown/pay.js");
+  for (const re of [/qrcode\(0,/, /function drawQR/, /function pollOnce/, /pollTimer/, /pollCount/,
+    /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /checkAgain: "Check again"/])
+    assert.doesNotMatch(pay, re, `ktown/pay.js: ${re} lives in the core, not the face`);
+});
+
 test("link audit: the guide target, favicons and offline terms stay fixed", () => {
   for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"]) {
     const html = read(page);
@@ -592,9 +607,9 @@ test("guide links: home, wallet settings and kTown all point at guidance", () =>
   assert.match(appJs, /helpLink: "Questions and answers"/, "kTown: the help link reads plain in English");
   assert.match(appJs, /helpLink: "Maswali na majibu"/, "kTown: the help link reads plain in Kiswahili");
   assert.ok(read("ktown/pay.html").includes('<a href="/wallet-guide" data-i18n="learnLink">'), "pay page: newcomers reach the guide");
-  const payJs = read("ktown/pay.js");
-  assert.match(payJs, /learnLink: "Learn more"/, "pay page: the guide link reads plain in English");
-  assert.match(payJs, /learnLink: "Jifunze zaidi"/, "pay page: the guide link reads plain in Kiswahili");
+  const payCore = read("assets/till-core.js");
+  assert.match(payCore, /learnLink: "Learn more"/, "pay page: the guide link reads plain in English");
+  assert.match(payCore, /learnLink: "Jifunze zaidi"/, "pay page: the guide link reads plain in Kiswahili");
   const gate = read("yebente/src/components/WalletGate.tsx");
   assert.equal((gate.match(/See the 1-minute guide<\/a>/g) || []).length, 2, "gate: start and create screens both link the guide");
 });
@@ -712,7 +727,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "art/index.html", "art/app.js", "art/pay.html", "art/pay.js", "lib/ktown.js", "api/ktown.js", "api/art.js"])
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "art/index.html", "art/app.js", "art/pay.html", "art/pay.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "api/art.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("yebente/src/components/BuyBtcModal.tsx"), /example="707 172 370"/, "BuyBtcModal: the M-Pesa example is Stanley's test number");
@@ -723,7 +738,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   assert.match(read("demo/meta.mjs"), new RegExp(EMAIL), "demo/meta.mjs: the demo draft goes to Stanley's test email");
   // The retired samples are gone from everything people can see or copy.
   const retired = ["0712345678", "254712345678", "712 345 678", "0712 345 678", "you@email.com", "you@example.com", "their@email.com"];
-  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "art/index.html", "art/pay.html", "art/terms.html", "art/app.js", "admin.html",
+  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "art/index.html", "art/pay.html", "art/terms.html", "art/app.js", "assets/till-core.js", "admin.html",
     "lib/ktown.js", "lib/rails.js", "docs/hackathon.md", "demo/meta.mjs",
     "yebente/src/components/BuyBtcModal.tsx", "yebente/src/components/CardTopupModal.tsx", "yebente/src/components/PhoneInput.tsx",
     "yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/services/payoutRails.ts"];

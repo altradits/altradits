@@ -1,59 +1,43 @@
 /* kTown pay page: any customer with a Lightning wallet. Amount in KES (or the
 payer's currency), the exact shillings the merchant receives, the invoice,
-then the paid confirmation. Talks only to this site's own API. */
+then the paid confirmation. The shop face pack: its words and its flow on
+the shared till core (/assets/till-core.js). Talks only to this site's
+own API. */
 "use strict";
-const $ = (id) => document.getElementById(id);
+const $ = Till.$;
+const hideErr = Till.hideErr;
+const toTop = Till.scrollTop;
+const kesFmt = Till.kesFmt;
+const kesApprox = Till.kesApprox;
 
-const STR = {
+// The shop pack's own lines, over the core's shared pay words.
+const FACE_STR = {
   en: {
-    loading: "Loading…", amount: "Amount", pay: "Pay",
+    amount: "Amount",
     honest: "kTown holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.",
-    helpIs: "Help", learnAsk: "New to Bitcoin?", learnLink: "Learn more", newPayment: "New payment",
     between: "Between", and: "and", receive: "Merchant receives",
-    scanWith: "Scan with your wallet",
-    copy: "Copy", copied: "Copied.", openWallet: "Open in wallet",
-    waitingPay: "Waiting for payment…", stillWaiting: "Still waiting.",
-    checkAgain: "Check again", newAmount: "New amount",
-    paid: "Paid", paidRecv: "Merchant received", failedPay: "Payment failed. Try a new amount.",
-    tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
-    youPaid: "You paid", satsUnit: "sats",
+    newAmount: "New amount",
+    paidRecv: "Merchant received", failedPay: "Payment failed. Try a new amount.",
     afterPayNote: "After paying, the merchant's M-Pesa message confirms it.",
-    unknownQr: "This QR code is unknown.",
-    tryLater: "Try again in a minute.",
-    confirmed: "Confirmed M-Pesa name", notConfirmed: "M-Pesa name not yet confirmed",
-    noConn: "No connection. Try again.", tryAgain: "Something went wrong. Try again.",
   },
   sw: {
-    loading: "Inapakia…", amount: "Kiasi", pay: "Lipa",
+    amount: "Kiasi",
     honest: "kTown haishiki pesa. Mshirika wetu wa malipo hubadilisha sats kuwa M-Pesa kwa asilimia 1.",
-    helpIs: "Msaada", learnAsk: "Mpya kwa Bitcoin?", learnLink: "Jifunze zaidi", newPayment: "Malipo mapya",
     between: "Kati ya", and: "na", receive: "Muuzaji atapokea",
-    scanWith: "Skani na pochi yako",
-    copy: "Nakili", copied: "Imenakiliwa.", openWallet: "Fungua kwenye pochi",
-    waitingPay: "Inasubiri malipo…", stillWaiting: "Bado inasubiri.",
-    checkAgain: "Angalia tena", newAmount: "Kiasi kipya",
-    paid: "Imelipwa", paidRecv: "Muuzaji alipokea", failedPay: "Malipo yameshindikana. Jaribu kiasi kipya.",
-    tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
-    youPaid: "Umelipa", satsUnit: "sats",
+    newAmount: "Kiasi kipya",
+    paidRecv: "Muuzaji alipokea", failedPay: "Malipo yameshindikana. Jaribu kiasi kipya.",
     afterPayNote: "Baada ya kulipa, ujumbe wa M-Pesa wa muuzaji ndio uthibitisho.",
-    unknownQr: "Msimbo huu haujulikani.",
-    tryLater: "Jaribu tena baada ya dakika moja.",
-    confirmed: "Jina la M-Pesa limethibitishwa", notConfirmed: "Jina la M-Pesa halijathibitishwa",
-    noConn: "Hakuna mtandao. Jaribu tena.", tryAgain: "Kuna tatizo. Jaribu tena.",
   },
 };
+const STR = Till.mergeStr(Till.PAY_STR, FACE_STR);
 let lang = localStorage.getItem("kt.paylang") || "en";
 let fatalKey = null; // the fatal message's i18n key, when it has one
-const t = (k) => (STR[lang] && STR[lang][k]) || STR.en[k] || k;
-const kesFmt = (n) => `KSh ${Number(n).toLocaleString("en-US")}`;
-// An about figure with at most two decimals, zeros trimmed: 20.2, not 20.20.
-const kesApprox = (n) => `KSh ${Number(Number(n).toFixed(2)).toLocaleString("en-US")}`;
+const t = Till.makeT(STR, () => lang);
 
 const id = (location.pathname.match(/\/k\/([A-Za-z0-9_-]{1,80})/) || [])[1] || "";
 let terms = null; // { shop, mpesa, verified, kesMin, kesMax, mult }
 let rates = null;
-let pollTimer = null;
-let pollCount = 0;
+let payCtl = null; // the core's invoice handle ({ hash, stop }), while showing one
 let payHash = null;
 
 async function get(path) {
@@ -112,58 +96,11 @@ function refreshReceive() {
   }
 }
 
-// The invoice in the Bitcoin QR code template, as on the shop's own QR: a
-// level H code in ink (30% kept for repairs) with the Altradits logo
-// centred on it on a white card, inside the orange frame.
-function drawQR(el, text) {
-  const qr = qrcode(0, "H");
-  qr.addData(text);
-  qr.make();
-  const svg = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true }).replace('fill="black"', 'fill="#1d1d1f"');
-  el.innerHTML = `<div class="tq">${svg}<div class="tq-mid"><img src="/assets/logo.png" alt="" width="325" height="119"></div></div>`;
-}
-
+// The invoice view and its receipt poll live in the core (showInvoice);
+// this face passes its words, its fetch and its paid screen.
 function stopPoll() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = null;
-}
-
-async function pollOnce() {
-  pollCount++;
-  try {
-    const d = await get(`receipt/${payHash}`);
-    if (d.paid) {
-      stopPoll();
-      showPaid(d);
-      return true;
-    }
-    if (d.status === "failed") {
-      stopPoll();
-      const el = $("inv-err");
-      el.textContent = t("failedPay");
-      el.hidden = false;
-      return true;
-    }
-  } catch {
-    /* keep waiting through blips */
-  }
-  if (pollCount >= 100) {
-    stopPoll();
-    $("wait-text").textContent = t("stillWaiting");
-    const again = document.createElement("button");
-    again.type = "button";
-    again.className = "link";
-    again.textContent = t("checkAgain");
-    again.addEventListener("click", () => {
-      again.remove();
-      pollCount = 0;
-      $("wait-text").textContent = t("waitingPay");
-      pollTimer = setInterval(pollOnce, 3000);
-    });
-    $("inv-wait").append(again);
-    return true;
-  }
-  return false;
+  if (payCtl) payCtl.stop();
+  payCtl = null;
 }
 
 function setLine(id, text) {
@@ -184,22 +121,10 @@ function showPaid(d) {
   toTop();
 }
 
-function hideErr(id) {
-  $(id).hidden = true;
-}
-
-// The content area scrolls, never the page: a new view starts at the top.
-function toTop() {
-  const main = document.querySelector("main");
-  if (main) main.scrollTop = 0;
-}
-
 async function boot() {
   const applyLang = () => {
-    document.documentElement.lang = lang;
-    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
-    $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
-    $("lang-sw").setAttribute("aria-pressed", String(lang === "sw"));
+    Till.applyBase(lang, t);
+    Till.paintPressed($("lang-en"), $("lang-sw"), lang);
     $("loading").textContent = t("loading");
     if (!$("fatal").hidden && fatalKey) fatal(t(fatalKey), fatalKey);
     if (terms) {
@@ -210,15 +135,9 @@ async function boot() {
       refreshReceive();
     }
   };
-  $("lang-en").addEventListener("click", () => { lang = "en"; localStorage.setItem("kt.paylang", lang); applyLang(); });
-  $("lang-sw").addEventListener("click", () => { lang = "sw"; localStorage.setItem("kt.paylang", lang); applyLang(); });
+  Till.wireLangButtons($("lang-en"), $("lang-sw"), "kt.paylang", (l) => { lang = l; applyLang(); });
 
-  // With the keyboard open the content area scrolls, never the page: keep
-  // the focused field in view.
-  document.addEventListener("focusin", (ev) => {
-    const el = ev.target;
-    if (el && el.matches && el.matches("input,select")) el.scrollIntoView({ block: "nearest" });
-  });
+  Till.keepFocusedVisible();
   get("help").then((d) => {
     if (d && typeof d.help === "string" && d.help) {
       $("help-pay-contact").textContent = d.help;
@@ -283,38 +202,12 @@ async function boot() {
       const inv = await get(`lnurlp/${encodeURIComponent(id)}/cb?amount=${kes}&currency=KES`);
       const pr = String(inv.pr || "").toUpperCase();
       if (!pr) throw new Error(t("tryAgain"));
-      $("view-pay").hidden = true;
-      $("view-invoice").hidden = false;
-      drawQR($("inv-qr"), pr);
-      $("btn-open").href = "lightning:" + pr;
-      $("wait-text").textContent = t("waitingPay");
-      $("copied").hidden = true;
-      hideErr("inv-err");
-      toTop();
-      const u = String((inv.successAction && inv.successAction.url) || "");
-      const h = (u.split("/").pop() || "").toLowerCase();
-      if (/^[0-9a-f]{64}$/.test(h)) {
-        payHash = h;
-        pollCount = 0;
-        stopPoll();
-        pollTimer = setInterval(pollOnce, 3000);
-      } else {
-        $("wait-text").textContent = t("afterPayNote");
-      }
-      $("btn-copy").onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(pr);
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = pr;
-          document.body.append(ta);
-          ta.select();
-          try { document.execCommand("copy"); } catch { /* older webview */ }
-          ta.remove();
-        }
-        $("copied").textContent = t("copied");
-        $("copied").hidden = false;
-      };
+      stopPoll();
+      payCtl = Till.showInvoice({ pr, url: String((inv.successAction && inv.successAction.url) || ""),
+        t, get, onPaid: showPaid,
+        els: { pay: $("view-pay"), inv: $("view-invoice"), qr: $("inv-qr"), open: $("btn-open"),
+          wait: $("wait-text"), copied: $("copied"), err: $("inv-err"), copy: $("btn-copy"), waitWrap: $("inv-wait") } });
+      payHash = payCtl.hash;
     } catch (e) {
       const el = $("pay-err");
       el.textContent = e.message || t("tryAgain");

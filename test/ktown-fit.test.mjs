@@ -44,9 +44,12 @@ test("kTown fit: the QR scales to the free space, forms and history stay usable"
   for (const page of ["ktown/index.html", "ktown/pay.html"])
     assert.match(read(page), /viewport-fit=cover/,
       `${page}: the viewport reaches under the notch`);
-  for (const js of ["ktown/app.js", "ktown/pay.js"])
-    assert.match(read(js), /scrollIntoView\(\{ block: "nearest" \}\)/,
-      `${js}: the keyboard never hides the focused field`);
+  assert.match(read("ktown/app.js"), /scrollIntoView\(\{ block: "nearest" \}\)/,
+    "ktown/app.js: the keyboard never hides the focused field");
+  assert.match(read("assets/till-core.js"), /scrollIntoView\(\{ block: "nearest" \}\)/,
+    "assets/till-core.js: the keyboard never hides the focused field");
+  assert.match(read("ktown/pay.js"), /Till\.keepFocusedVisible\(\)/,
+    "ktown/pay.js: the keyboard never hides the focused field");
 });
 
 test("kTown height: landscape phones go two-column, short screens stay scannable", () => {
