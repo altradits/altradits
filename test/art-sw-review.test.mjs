@@ -40,10 +40,32 @@ function strTable(src, lang) {
   }
   return { values, dups };
 }
+const core = read("assets/till-core.js");
 const appJs = read("art/app.js"), payJs = read("art/pay.js");
+// One named top-level table from a script, braces balanced. The till
+// core holds the shared words (APP_STR, PAY_STR); each face pack holds
+// its overrides (FACE_STR). The shipped table is the merge, face wins.
+function namedBlock(src, name) {
+  const start = src.indexOf(`${name} = {`);
+  assert.ok(start >= 0, `${name} block found`);
+  let i = src.indexOf("{", start), depth = 0, out = "";
+  for (; i < src.length; i++) {
+    const c = src[i];
+    if (c === "{") depth++;
+    if (c === "}") { depth--; if (depth === 0) { out += c; break; } }
+    out += c;
+  }
+  return out;
+}
+function mergedTable(shared, face, lang) {
+  const a = strTable(shared, lang), b = strTable(face, lang);
+  return { values: { ...a.values, ...b.values }, dups: [...a.dups, ...b.dups] };
+}
+const coreApp = namedBlock(core, "APP_STR"), corePay = namedBlock(core, "PAY_STR");
+const appFace = namedBlock(appJs, "FACE_STR"), payFace = namedBlock(payJs, "FACE_STR");
 const STR = {
-  studio: { en: strTable(appJs, "en"), sw: strTable(appJs, "sw") },
-  pay: { en: strTable(payJs, "en"), sw: strTable(payJs, "sw") },
+  studio: { en: mergedTable(coreApp, appFace, "en"), sw: mergedTable(coreApp, appFace, "sw") },
+  pay: { en: mergedTable(corePay, payFace, "en"), sw: mergedTable(corePay, payFace, "sw") },
 };
 const i18nKeys = (html) => new Set([...html.matchAll(/data-i18n="([A-Za-z0-9]+)"/g)].map((m) => m[1]));
 const tKeys = (js) => new Set([...js.matchAll(/\bt\("([A-Za-z0-9_]+)"\)/g)].map((m) => m[1]));
@@ -81,20 +103,20 @@ test("both languages define the same keys; the known duplicate stays known", () 
     assert.deepEqual([...en].filter((k) => !sw.has(k)), [], `${page}: no EN-only keys`);
     assert.deepEqual([...sw].filter((k) => !en.has(k)), [], `${page}: no SW-only keys`);
   }
-  assert.deepEqual(STR.studio.en.dups, ["sent"], "app.js: the known duplicate is sent (F1)");
-  assert.deepEqual(STR.studio.sw.dups, ["sent"], "app.js SW: the known duplicate is sent (F1)");
+  assert.deepEqual(STR.studio.en.dups, [], "studio: no duplicate keys (F1 closed by the core split)");
+  assert.deepEqual(STR.studio.sw.dups, [], "studio SW: no duplicate keys (F1 closed by the core split)");
   assert.deepEqual(STR.pay.en.dups, [], "pay.js: no duplicate keys");
   assert.deepEqual(STR.pay.sw.dups, [], "pay.js SW: no duplicate keys");
 });
 
 test("every sheet row renders where the sheet says it does", () => {
   for (const r of sheetRows()) {
-    const text = PAGES[r.page].files.map(read).join("\n");
+    const text = PAGES[r.page].files.map(read).join("\n") + "\n" + core;
     if (r.shows === "html" || r.shows === "js" || r.shows === "both" || r.shows === "dead") {
       assert.equal(STR[r.page].en.values[r.key], r.en, `${r.key}: sheet EN matches the table`);
       assert.equal(STR[r.page].sw.values[r.key], r.sw, `${r.key}: sheet SW matches the table`);
       const html = read(PAGES[r.page].html), js = read(PAGES[r.page].js);
-      const inHtml = i18nKeys(html).has(r.key), inJs = tKeys(js).has(r.key);
+      const inHtml = i18nKeys(html).has(r.key), inJs = tKeys(js + core).has(r.key);
       if (r.shows === "html") assert.ok(inHtml && !inJs, `${r.key}: html only`);
       if (r.shows === "js") assert.ok(inJs && !inHtml, `${r.key}: js only`);
       if (r.shows === "both") assert.ok(inHtml && inJs, `${r.key}: both`);
@@ -128,7 +150,7 @@ test("short rows are pinned to their exact spot, not just any match", () => {
     const text = PAGES[page].files.map(read).join("\n");
     assert.ok(text.includes(`aria-label="${byKey[k].en}"`), `${k}: the aria label renders (F9)`);
   }
-  assert.ok(appJs.includes('("span", "word", "bitcoin")'), "print-bitcoin: the card brand word renders (F8)");
+  assert.ok(core.includes('("span", "word", "bitcoin")'), "print-bitcoin: the card brand word renders from the core (F8)");
 });
 
 test("the sheet is complete: every key, fallback, server error and message error is listed", () => {
@@ -140,8 +162,11 @@ test("the sheet is complete: every key, fallback, server error and message error
     for (const k of tKeys(read(PAGES[page].js))) assert.ok(listed.has(`${page}:${k}`), `${page} js: ${k} is listed`);
   }
   const swerr = strBlock(appJs.replace("const SW_ERR = {", "xx: {"), "xx");
-  for (const m of swerr.matchAll(/"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"/g)) {
-    assert.ok(rows.some((r) => r.en === m[1] && r.sw === m[2]), `SW_ERR pair listed: ${m[1].slice(0, 40)}`);
+  const sharedErr = namedBlock(core, "SW_ERR_SHARED");
+  for (const src of [swerr, sharedErr]) {
+    for (const m of src.matchAll(/"((?:[^"\\]|\\.)*)":\s*"((?:[^"\\]|\\.)*)"/g)) {
+      assert.ok(rows.some((r) => r.en === m[1] && r.sw === m[2]), `SW_ERR pair listed: ${m[1].slice(0, 40)}`);
+    }
   }
   const dmThrows = [...read("art/dm.js").matchAll(/throw new Error\("([^"]+)"(\s*\+\s*TEXT_MAX\s*\+\s*"([^"]+)")?\)/g)]
     .map((m) => (m[2] ? `${m[1]}{N}${m[3]}` : m[1]))

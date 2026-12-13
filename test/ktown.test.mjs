@@ -932,12 +932,13 @@ test("phone samples are the undialable 07XX XXX XXX", async () => {
 
 test("the app and pay page: direct payments confirmed, forgotten PIN help, honest load errors, Kiswahili errors", () => {
   const read = (f) => fs.readFileSync(path.join(import.meta.dirname, "..", f), "utf8");
-  const app = read("ktown/app.js"), pay = read("ktown/pay.js"), html = read("ktown/index.html");
+  const app = read("ktown/app.js"), pay = read("ktown/pay.js"), html = read("ktown/index.html"), core = read("assets/till-core.js");
   // 1. The app asks the server to check pending payments, only while visible, about every 20 s.
   assert.match(app, /api\("check", \{ method: "POST", auth: true \}\)/);
-  assert.match(app, /document\.visibilityState !== "visible"/);
-  assert.match(app, /CHECK_EVERY = 20e3/);
-  assert.match(app, /renderHistory\(d\.entries\)/);
+  assert.match(app, /onEntries: renderHistory/, "the face wires its history into the core's watch");
+  assert.match(core, /document\.visibilityState !== "visible"/);
+  assert.match(core, /CHECK_EVERY = 20e3/);
+  assert.match(core, /onEntries\(d\.entries\)/, "the core's watch refreshes history in place");
   // 3. Forgotten PIN line, both languages, plus the help contact.
   assert.match(app, /"Forgot your PIN\? Ask kTown help to reset it\."/);
   assert.match(app, /"Umesahau PIN\? Omba msaada wa kTown uiweke upya\."/);
@@ -946,14 +947,15 @@ test("the app and pay page: direct payments confirmed, forgotten PIN help, hones
   // 4. Unknown only for a 404.
   assert.match(pay, /e\.status === 404 \? t\("unknownQr"\)/);
   assert.equal((pay.match(/t\("unknownQr"\)/g) || []).length, 2, "the 404 and the missing id, nothing else");
-  assert.match(pay, /tryLater: "Try again in a minute\."/);
+  assert.match(core, /tryLater: "Try again in a minute\."/);
   // 5. Registration sends the app's language.
   assert.match(app, /agree: true, lang,/);
   // 7. Known server errors in Kiswahili; unknown lines stay as they are.
-  for (const en of ["Wrong number or PIN.", "Wrong PIN. Try again in 15 minutes.", "kTown is full for now.",
+  for (const en of ["Wrong number or PIN.", "Wrong PIN. Try again in 15 minutes.",
     "The payout service isn't reachable right now. Try again in a minute.", "Enter an M-Pesa number, like 07XX XXX XXX."])
-    assert.ok(app.includes(`"${en}":`), `Kiswahili for: ${en}`);
-  assert.match(app, /Too many wrong PINs/);
+    assert.ok(core.includes(`"${en}":`), `Kiswahili for: ${en}`);
+  assert.ok(app.includes(`"kTown is full for now.":`), "Kiswahili for: kTown is full for now.");
+  assert.match(core, /Too many wrong PINs/);
   assert.match(app, /el\.textContent = e && e\.message \? swErr\(e\.message\)/);
 });
 
@@ -971,24 +973,24 @@ test("printed poster: Bitcoin accepted here, scan to pay, and a QR strong enough
 
 test("every kTown QR is the Bitcoin QR code template, and no page markets the payout partner", () => {
   const rd = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-  const app = rd("ktown/app.js"), pay = rd("ktown/pay.js"), css = rd("ktown/style.css");
-  for (const [f, js] of [["ktown/app.js", app], ["ktown/pay.js", pay]]) {
-    assert.match(js, /qrcode\(0, "H"\)/, `${f}: level H error correction, the centre logo covers part of the code`);
-    assert.doesNotMatch(js, /qrcode\(0, "[LMQ]"\)/, `${f}: no weaker code anywhere`);
-    assert.match(js, /class="tq-mid"><img src="(\$\{LOGO\}|\/assets\/logo\.png)"/, `${f}: the Altradits logo sits in the middle`);
-  }
-  assert.match(app, /const LOGO = "\/assets\/logo\.png"/, "ktown/app.js: the centre logo is the site's own file");
+  const app = rd("ktown/app.js"), pay = rd("ktown/pay.js"), css = rd("ktown/style.css"), core = rd("assets/till-core.js");
+  assert.match(core, /qrcode\(0, "H"\)/, "assets/till-core.js: level H error correction, the centre logo covers part of the code");
+  assert.doesNotMatch(core, /qrcode\(0, "[LMQ]"\)/, "assets/till-core.js: no weaker code anywhere");
+  assert.match(core, /class="tq-mid"><img src="(\$\{LOGO\}|\/assets\/logo\.png)"/, "assets/till-core.js: the Altradits logo sits in the middle");
+  for (const [f, js] of [["ktown/app.js", app], ["ktown/pay.js", pay]])
+    assert.doesNotMatch(js, /qrcode\(0,/, `${f}: the QR lives in the core, not the face`);
+  assert.match(core, /const LOGO = "\/assets\/logo\.png"/, "assets/till-core.js: the centre logo is the site's own file");
   assert.match(css, /\.qr-card\{[^}]*border:[^;]*solid var\(--orange\)/, "ktown/style.css: the orange frame");
   assert.match(css, /\.tq-mid\{[^}]*width:40%/, "ktown/style.css: the centre logo is 40% of the code wide");
   assert.match(css, /\.tcard\{[^}]*print-color-adjust:exact/, "ktown/style.css: printed cards keep their colours");
-  assert.match(app, /"www\.altradits\.com"/, "ktown/app.js: the printed card ends with the site address");
-  assert.match(app, /loadImg\(LOGO\)/, "ktown/app.js: the saved PNG carries the centre logo");
-  for (const f of ["index.html", "ktown/index.html", "ktown/pay.html", "ktown/app.js", "ktown/pay.js"]) {
+  assert.match(core, /"www\.altradits\.com"/, "assets/till-core.js: the printed card ends with the site address");
+  assert.match(core, /loadImg\(LOGO\)/, "assets/till-core.js: the saved PNG carries the centre logo");
+  for (const f of ["index.html", "ktown/index.html", "ktown/pay.html", "ktown/app.js", "ktown/pay.js", "assets/till-core.js"]) {
     const s = rd(f).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
     assert.doesNotMatch(s, /Powered by Tando|class="powered"|Tando (converts|fee|hubadilisha)|Ada ya Tando/, `${f}: no payout partner marketing`);
   }
   assert.match(app, /Our payout partner converts sats to M-Pesa for a 1% fee\./, "the 1% fee stays disclosed");
-  assert.match(pay, /tandoFee: "Conversion fee"/, "the fee line names what it is for");
+  assert.match(core, /tandoFee: "Conversion fee"/, "the fee line names what it is for");
 });
 
 test("a Ye₿ente wallet pays a kTown QR: the shop's invoice through kTown, never a wallet handle", async () => {

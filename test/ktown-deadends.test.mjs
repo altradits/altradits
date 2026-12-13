@@ -20,9 +20,9 @@ test("the paid view offers a new payment and announces itself", () => {
   const html = read("ktown/pay.html");
   assert.match(html, /id="view-paid"[^>]*role="status"/, "the confirmation is announced");
   assert.match(html, /id="link-paid-new" data-i18n="newPayment"/, "a new-payment way back exists");
-  const js = read("ktown/pay.js");
-  assert.match(js, /newPayment: "New payment"/, "the way back reads plain in English");
-  assert.match(js, /newPayment: "Malipo mapya"/, "the way back reads plain in Kiswahili");
+  const js = read("ktown/pay.js"), core = read("assets/till-core.js");
+  assert.match(core, /newPayment: "New payment"/, "the way back reads plain in English");
+  assert.match(core, /newPayment: "Malipo mapya"/, "the way back reads plain in Kiswahili");
   assert.match(js, /\$\("link-paid-new"\)\.addEventListener\("click"/, "the way back is wired");
   const wire = js.slice(js.indexOf('$("link-paid-new").addEventListener'));
   assert.match(wire, /payHash = ""/, "stale payment state is cleared");
