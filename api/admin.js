@@ -28,7 +28,7 @@
 //   POST { action: "ktown_secure", id } | { action: "ktown_reset_pin", id } -> secure a visited shop; a one-time temporary PIN
 //   POST { action: "ktown_delete", id, confirm: "<shop name>" } -> archive and delete a shop (payments kept)
 //   GET  /api/admin?view=artbilling -> open till-fee wallet claims, dues overview, plus the fee
-//   GET  /api/admin?view=artpilot -> Baraza pilot readout: trailing 28-day studio sales from the records, plus the kill line
+//   GET  /api/admin?view=artpilot -> Open pilot readout: trailing 28-day studio sales from the records, plus the kill line
 //   POST { action: "art_claim_confirm", id, month } | { action: "art_claim_reject", id, month, reason }
 //   POST { action: "njia_lease", lease } | { action: "njia_lease_void", id, reason } | { action: "njia_price", price } | { action: "njia_settings", field, value, confirm } | { action: "njia_listing", url } (Njia records, docs/njia.md)
 import { json, readBody, clean, newId, adminAuthed, clientIp, siteUrl, EMAIL_RE } from "../lib/http.js";
