@@ -2,9 +2,10 @@
 
 Issue: #748. Scope: every user-facing English and Kiswahili string in the
 art pages (`art/index.html`, `art/pay.html`, `art/terms.html`, `art/app.js`,
-`art/pay.js`, `art/dm.js`). `art/dm-vault.js`, `art/vendor/` and
-`art/style.css` carry no user words. Test: `test/art-sw-review.test.mjs`
-proves each row below renders and flags drift.
+`art/pay.js`, `art/dm.js`, plus the shared words in `assets/till-core.js`).
+`art/dm-vault.js`, `art/vendor/` and `art/style.css` carry no user words.
+Test: `test/art-sw-review.test.mjs` proves each row below renders and
+flags drift.
 
 How to review: read each row, fix the SW column where the wording is off,
 and land the fixes in one PR. Reviewers own the words; this sheet only
@@ -15,7 +16,7 @@ call), `both`, `dead` (in both language tables but never rendered),
 `static` (a literal in the file), `template` (a literal with a filled
 value). Flags F1 to F12 sit below the tables.
 
-## 1. Studio app keys (`art/index.html` plus `art/app.js`)
+## 1. Studio app keys (`art/index.html`, `art/app.js`, shared core)
 
 | Key | EN | SW | Page | Shows |
 | qr | QR | QR | studio | html |
@@ -109,7 +110,7 @@ value). Flags F1 to F12 sit below the tables.
 | msgKeysHint | Buyer questions arrive at this address. New address ends old threads: use it when strangers bother you. | Maswali ya wanunuzi hufika kwenye anwani hii. Anwani mpya humaliza mazungumzo ya zamani: itumie wageni wakikusumbua. | studio | html |
 | newAddress | New address | Anwani mpya | studio | html |
 
-## 2. Buyer page keys (`art/pay.html` plus `art/pay.js`)
+## 2. Buyer page keys (`art/pay.html`, `art/pay.js`, shared core)
 
 | Key | EN | SW | Page | Shows |
 | loading | Loading… | Inapakia… | pay | js |
@@ -163,7 +164,7 @@ value). Flags F1 to F12 sit below the tables.
 | sentQ | Sent. Answers arrive on this phone. | Imetumwa. Majibu hufika kwenye simu hii. | pay | js |
 | noNpub | This artist cannot take questions yet. | Msanii huyu hawezi kupokea maswali bado. | pay | dead |
 
-## 3. Server errors shown in Kiswahili (`SW_ERR` in `art/app.js`)
+## 3. Server errors shown in Kiswahili (`SW_ERR` merged from core and face)
 
 | Key | EN | SW | Page | Shows |
 | swerr-wrongpin | Wrong number or PIN. | Nambari au PIN si sahihi. | studio | static |
@@ -245,10 +246,11 @@ value). Flags F1 to F12 sit below the tables.
 
 ## Flags: missing or mismatched keys
 
-F1. `sent` is defined twice in `art/app.js`, in both languages. The
-first pair (`Sent`, `Imetumwa`, meant for the History status) never
-shows; the second pair (`Sent.`, `Imetumwa.`) renders for both the
-History status and the reply confirmation. Decide one wording per use.
+F1. Closed by the till-core split: `sent` is defined once per
+language now, and the suite asserts zero duplicates. It used to be
+defined twice in `art/app.js` (`Sent` versus `Sent.`); the single
+kept pair renders for both the History status and the reply
+confirmation. Kept here so the duplicate is never reintroduced.
 
 F2. The register form fallback for `mpesaName` in `art/index.html`
 reads `M-Pesa name, exactly as M-Pesa shows it`, while the language
