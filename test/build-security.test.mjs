@@ -552,14 +552,16 @@ test("till faces share one core: pages load it before the face, logic lives once
   const core = read("assets/till-core.js");
   assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; faces pass their own calls in");
   assert.doesNotMatch(core, /\$\("[a-z]/, "assets/till-core.js: takes its elements as arguments, never queries the page");
-  const payHtml = read("ktown/pay.html");
-  assert.ok(payHtml.indexOf('<script src="/assets/till-core.js">') > 0
-    && payHtml.indexOf('<script src="/assets/till-core.js">') < payHtml.indexOf('<script src="/ktown/pay.js">'),
-    "ktown/pay.html: the core loads before the face");
-  const pay = read("ktown/pay.js");
-  for (const re of [/qrcode\(0,/, /function drawQR/, /function pollOnce/, /pollTimer/, /pollCount/,
-    /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /checkAgain: "Check again"/])
-    assert.doesNotMatch(pay, re, `ktown/pay.js: ${re} lives in the core, not the face`);
+  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"]]) {
+    const html = read(page);
+    assert.ok(html.indexOf('<script src="/assets/till-core.js">') > 0
+      && html.indexOf('<script src="/assets/till-core.js">') < html.indexOf(`<script src="/${face}">`),
+      `${page}: the core loads before the face`);
+    const src = read(face);
+    for (const re of [/qrcode\(0,/, /function drawQR/, /function pollOnce/, /pollTimer/, /pollCount/,
+      /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /checkAgain: "Check again"/])
+      assert.doesNotMatch(src, re, `${face}: ${re} lives in the core, not the face`);
+  }
 });
 
 test("link audit: the guide target, favicons and offline terms stay fixed", () => {

@@ -1,28 +1,25 @@
 /* Mchoro buyer page: pick a work, pay its exact ticket, get a first-sale
 receipt. M-Pesa sellers settle shillings through Tando; sats sellers
 receive straight to their own address and the page says what it proved.
-Talks only to this site's own API. */
+The studio face pack: its words and its flow on the shared till core
+(/assets/till-core.js). Talks only to this site's own API. */
 "use strict";
-const $ = (id) => document.getElementById(id);
+const $ = Till.$;
+const hideErr = Till.hideErr;
+const toTop = Till.scrollTop;
+const kesFmt = Till.kesFmt;
+const kesApprox = Till.kesApprox;
 
-const STR = {
+// The studio pack's own lines, over the core's shared pay words.
+const FACE_STR = {
   en: {
-    loading: "Loading…", works: "Works", pay: "Pay",
+    works: "Works",
     honest: "Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.",
-    helpIs: "Help", learnAsk: "New to Bitcoin?", learnLink: "Learn more", newPayment: "New payment",
     receive: "Artist receives", artistGets: "goes to the artist in full",
-    scanWith: "Scan with your wallet",
-    copy: "Copy", copied: "Copied.", openWallet: "Open in wallet",
-    waitingPay: "Waiting for payment…", stillWaiting: "Still waiting.",
-    checkAgain: "Check again", pickOther: "Pick another work",
-    paid: "Paid", paidRecv: "Artist received", failedPay: "Payment failed. Pick another work.",
-    tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
-    youPaid: "You paid", satsUnit: "sats",
+    pickOther: "Pick another work",
+    paidRecv: "Artist received", failedPay: "Payment failed. Pick another work.",
     afterPayNote: "After paying, the artist's M-Pesa message confirms it.",
-    unknownQr: "This QR code is unknown.", noWorks: "This studio has no works yet. Ask the artist.",
-    tryLater: "Try again in a minute.",
-    confirmed: "Confirmed M-Pesa name", notConfirmed: "M-Pesa name not yet confirmed",
-    noConn: "No connection. Try again.", tryAgain: "Something went wrong. Try again.",
+    noWorks: "This studio has no works yet. Ask the artist.",
     rateDown: "The sats price is unavailable. Try again in a minute.",
     sentTitle: "Sent to the artist", sentSub: "Confirm receipt with them directly.",
     keptLine: "Direct sale: about KSh kept with the artist instead of a typical gallery cut.",
@@ -35,22 +32,13 @@ const STR = {
     noNpub: "This artist cannot take questions yet.",
   },
   sw: {
-    loading: "Inapakia…", works: "Kazi", pay: "Lipa",
+    works: "Kazi",
     honest: "Mchoro haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwa msanii.",
-    helpIs: "Msaada", learnAsk: "Mpya kwa Bitcoin?", learnLink: "Jifunze zaidi", newPayment: "Malipo mapya",
     receive: "Msanii atapokea", artistGets: "huenda kwa msanii kikamilifu",
-    scanWith: "Skani na pochi yako",
-    copy: "Nakili", copied: "Imenakiliwa.", openWallet: "Fungua kwenye pochi",
-    waitingPay: "Inasubiri malipo…", stillWaiting: "Bado inasubiri.",
-    checkAgain: "Angalia tena", pickOther: "Chagua kazi nyingine",
-    paid: "Imelipwa", paidRecv: "Msanii alipokea", failedPay: "Malipo yameshindikana. Chagua kazi nyingine.",
-    tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
-    youPaid: "Umelipa", satsUnit: "sats",
+    pickOther: "Chagua kazi nyingine",
+    paidRecv: "Msanii alipokea", failedPay: "Malipo yameshindikana. Chagua kazi nyingine.",
     afterPayNote: "Baada ya kulipa, ujumbe wa M-Pesa wa msanii ndio uthibitisho.",
-    unknownQr: "Msimbo huu haujulikani.", noWorks: "Studio hii haina kazi bado. Muulize msanii.",
-    tryLater: "Jaribu tena baada ya dakika moja.",
-    confirmed: "Jina la M-Pesa limethibitishwa", notConfirmed: "Jina la M-Pesa halijathibitishwa",
-    noConn: "Hakuna mtandao. Jaribu tena.", tryAgain: "Kuna tatizo. Jaribu tena.",
+    noWorks: "Studio hii haina kazi bado. Muulize msanii.",
     rateDown: "Bei ya sats haipatikani. Jaribu tena baada ya dakika moja.",
     sentTitle: "Imetumwa kwa msanii", sentSub: "Thibitisha kupokea moja kwa moja.",
     keptLine: "Mauzo ya moja kwa moja: takriban KSh zimebaki kwa msanii badala ya kata ya kawaida ya gallery.",
@@ -63,19 +51,16 @@ const STR = {
     noNpub: "Msanii huyu hawezi kupokea maswali bado.",
   },
 };
+const STR = Till.mergeStr(Till.PAY_STR, FACE_STR);
 let lang = localStorage.getItem("art.paylang") || "en";
 let fatalKey = null; // the fatal message's i18n key, when it has one
-const t = (k) => (STR[lang] && STR[lang][k]) || STR.en[k] || k;
-const kesFmt = (n) => `KSh ${Number(n).toLocaleString("en-US")}`;
-// An about figure with at most two decimals, zeros trimmed: 20.2, not 20.20.
-const kesApprox = (n) => `KSh ${Number(Number(n).toFixed(2)).toLocaleString("en-US")}`;
+const t = Till.makeT(STR, () => lang);
 
 const id = (location.pathname.match(/\/a\/([A-Za-z0-9_-]{1,80})/) || [])[1] || "";
 let studio = null; // { shop, bio, works, settle, verified }
 let picked = null; // the chosen work, or null for an open amount
 let rates = null;
-let pollTimer = null;
-let pollCount = 0;
+let payCtl = null; // the core's invoice handle ({ hash, stop }), while showing one
 let payHash = null;
 
 async function get(path) {
@@ -122,64 +107,11 @@ function refreshPicked() {
   btn.disabled = false;
 }
 
-// The invoice in the Bitcoin QR code template, as on the artist's own QR: a
-// level H code in ink (30% kept for repairs) with the Altradits logo
-// centred on it on a white card, inside the orange frame.
-function drawQR(el, text) {
-  const qr = qrcode(0, "H");
-  qr.addData(text);
-  qr.make();
-  const svg = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true }).replace('fill="black"', 'fill="#1d1d1f"');
-  el.innerHTML = `<div class="tq">${svg}<div class="tq-mid"><img src="/assets/logo.png" alt="" width="325" height="119"></div></div>`;
-}
-
+// The invoice view and its receipt poll live in the core (showInvoice);
+// this face passes its words, its fetch and its paid and sent screens.
 function stopPoll() {
-  if (pollTimer) clearInterval(pollTimer);
-  pollTimer = null;
-}
-
-async function pollOnce() {
-  pollCount++;
-  try {
-    const d = await get(`receipt/${payHash}`);
-    if (d.paid) {
-      stopPoll();
-      showPaid(d);
-      return true;
-    }
-    if (d.status === "sent") {
-      // Sats-direct sales settle outside us: terminal at once, stated as sent.
-      stopPoll();
-      showSent(d);
-      return true;
-    }
-    if (d.status === "failed") {
-      stopPoll();
-      const el = $("inv-err");
-      el.textContent = t("failedPay");
-      el.hidden = false;
-      return true;
-    }
-  } catch {
-    /* keep waiting through blips */
-  }
-  if (pollCount >= 100) {
-    stopPoll();
-    $("wait-text").textContent = t("stillWaiting");
-    const again = document.createElement("button");
-    again.type = "button";
-    again.className = "link";
-    again.textContent = t("checkAgain");
-    again.addEventListener("click", () => {
-      again.remove();
-      pollCount = 0;
-      $("wait-text").textContent = t("waitingPay");
-      pollTimer = setInterval(pollOnce, 3000);
-    });
-    $("inv-wait").append(again);
-    return true;
-  }
-  return false;
+  if (payCtl) payCtl.stop();
+  payCtl = null;
 }
 
 function setLine(id, text) {
@@ -218,10 +150,6 @@ function showSent(d) {
   setLine("sent-sub", `${t("sentSub")} ${d.address || ""}`.trim());
   setLine("sent-sats", d.sats != null ? `${t("youPaid")} ${Number(d.sats).toLocaleString("en-US")} ${t("satsUnit")}` : "");
   toTop();
-}
-
-function hideErr(id) {
-  $(id).hidden = true;
 }
 
 // Buyer questions: asked sealed over Nostr, answered by the artist. The
@@ -283,12 +211,6 @@ function openAsk() {
   toTop();
 }
 
-// The content area scrolls, never the page: a new view starts at the top.
-function toTop() {
-  const main = document.querySelector("main");
-  if (main) main.scrollTop = 0;
-}
-
 function renderWorks() {
   const box = $("works-list");
   box.innerHTML = "";
@@ -314,20 +236,14 @@ function renderWorks() {
 
 async function boot() {
   const applyLang = () => {
-    document.documentElement.lang = lang;
-    document.querySelectorAll("[data-i18n]").forEach((el) => { el.textContent = t(el.dataset.i18n); });
-    $("lang-en").setAttribute("aria-pressed", String(lang === "en"));
-    $("lang-sw").setAttribute("aria-pressed", String(lang === "sw"));
+    Till.applyBase(lang, t);
+    Till.paintPressed($("lang-en"), $("lang-sw"), lang);
     $("loading").textContent = t("loading");
     if (!$("fatal").hidden && fatalKey) fatal(t(fatalKey), fatalKey);
   };
-  $("lang-en").addEventListener("click", () => { lang = "en"; localStorage.setItem("art.paylang", lang); applyLang(); if (studio) renderWorks(); refreshPicked(); });
-  $("lang-sw").addEventListener("click", () => { lang = "sw"; localStorage.setItem("art.paylang", lang); applyLang(); if (studio) renderWorks(); refreshPicked(); });
+  Till.wireLangButtons($("lang-en"), $("lang-sw"), "art.paylang", (l) => { lang = l; applyLang(); if (studio) renderWorks(); refreshPicked(); });
 
-  document.addEventListener("focusin", (ev) => {
-    const el = ev.target;
-    if (el && el.matches && el.matches("input,select")) el.scrollIntoView({ block: "nearest" });
-  });
+  Till.keepFocusedVisible();
   get("help").then((d) => {
     if (d && typeof d.help === "string" && d.help) {
       $("help-pay-contact").textContent = d.help;
@@ -401,38 +317,12 @@ async function boot() {
         : await get(`lnurlp/${encodeURIComponent(id)}/cb?amount=${picked.kes}&currency=KES&work=${encodeURIComponent(picked.title)}`);
       const pr = String(inv.pr || "").toUpperCase();
       if (!pr) throw new Error(t("tryAgain"));
-      $("view-pay").hidden = true;
-      $("view-invoice").hidden = false;
-      drawQR($("inv-qr"), pr);
-      $("btn-open").href = "lightning:" + pr;
-      $("wait-text").textContent = t("waitingPay");
-      $("copied").hidden = true;
-      hideErr("inv-err");
-      toTop();
-      const u = String((inv.successAction && inv.successAction.url) || "");
-      const h = (u.split("/").pop() || "").toLowerCase();
-      if (/^[0-9a-f]{64}$/.test(h)) {
-        payHash = h;
-        pollCount = 0;
-        stopPoll();
-        pollTimer = setInterval(pollOnce, 3000);
-      } else {
-        $("wait-text").textContent = t("afterPayNote");
-      }
-      $("btn-copy").onclick = async () => {
-        try {
-          await navigator.clipboard.writeText(pr);
-        } catch {
-          const ta = document.createElement("textarea");
-          ta.value = pr;
-          document.body.append(ta);
-          ta.select();
-          try { document.execCommand("copy"); } catch { /* older webview */ }
-          ta.remove();
-        }
-        $("copied").textContent = t("copied");
-        $("copied").hidden = false;
-      };
+      stopPoll();
+      payCtl = Till.showInvoice({ pr, url: String((inv.successAction && inv.successAction.url) || ""),
+        t, get, onPaid: showPaid, onSent: showSent,
+        els: { pay: $("view-pay"), inv: $("view-invoice"), qr: $("inv-qr"), open: $("btn-open"),
+          wait: $("wait-text"), copied: $("copied"), err: $("inv-err"), copy: $("btn-copy"), waitWrap: $("inv-wait") } });
+      payHash = payCtl.hash;
     } catch (e) {
       const el = $("pay-err");
       el.textContent = e.message || t("tryAgain");
