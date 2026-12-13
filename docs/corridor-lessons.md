@@ -78,6 +78,14 @@ rhythm; the monthly questions in rule 5 gain these lines:
 5. Killed ideas with reasons. Anything refused (custodial dead ends,
    alt-L1 rails, subsidies) stays listed with the date and the rule
    that killed it, so it is never rebuilt by accident.
+6. Bitchat study (Dec 2026). Dual transport (BLE mesh plus Nostr),
+   Tor by default, gift-wrapped NIP-17 mail, relay mailboxes, and
+   sealed store-and-forward. Adopted: NIP-17 buyer questions on the
+   art face, same relay set as NWC, sealed keys on device
+   (test/art-dm.test.mjs). Refused: BLE mesh (needs native apps,
+   browsers cannot); Cashu mints (custodial trust, breaks the
+   no-custodial-dead-ends rule, dated 2026-12-13). Protocol-level
+   interop means any NIP-17 client reads these threads.
 
 ## Next slices in corridor order
 

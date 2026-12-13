@@ -18,8 +18,19 @@ const REPORTER = `<script src="/assets/report.js"></script>\n`;
 export function pagePolicy(html) {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
+  // A page that talks Nostr (buyer questions) declares its relays in a
+  // marker comment; anything else in the marker refuses to build.
+  let connect = "connect-src 'self'";
+  const marker = html.match(/<!-- csp-extra-connect: ([^>]+) -->/);
+  if (marker) {
+    const hosts = marker[1].trim().split(/\s+/);
+    if (!hosts.length || hosts.some((h) => !/^wss:\/\/[\w.-]+(\/[\w.-]*)*$/.test(h))) {
+      throw new Error(`bad csp-extra-connect marker: ${marker[1]}`);
+    }
+    connect = `connect-src 'self' ${hosts.join(" ")}`;
+  }
   return [`default-src 'self'`, `script-src 'self'${hashes.length ? ` ${hashes.join(" ")}` : ""}`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
-    `img-src 'self' data: https:`, ...(/<iframe\b/i.test(html) ? [`frame-src 'self' blob:`] : []), `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join("; ");
+    `img-src 'self' data: https:`, ...(/<iframe\b/i.test(html) ? [`frame-src 'self' blob:`] : []), connect, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join("; ");
 }
 
 export function withPolicy(html) {
