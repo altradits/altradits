@@ -224,3 +224,90 @@ test("admin confirms and rejects wallet claims", async () => {
   assert.equal(jb.due.status, "paid");
   assert.match(jb.due.receiptNo, /^ART-2026-08-\d{4}$/);
 });
+
+test("pilot cap: past ART_MAX_MERCHANTS studio registration is refused, health names full", async () => {
+  const store = await import("../lib/store.js");
+  const base = await kt.artCount();
+  assert.deepEqual(Object.keys((await get("health")).body).sort(), ["full", "ok", "on"], "health names only on/off and full");
+  process.env.ART_MAX_MERCHANTS = String(base + 1);
+  try {
+    const a = await reg({});
+    assert.equal(a.status, 200, JSON.stringify(a.body));
+    assert.equal((await get("health")).body.full, true);
+    const b = await reg({});
+    assert.equal(b.status, 503);
+    assert.equal(b.body.error, "Studios are full for now.");
+    // Faces count separately: a full studio pilot still takes shops.
+    process.env.KTOWN = "on";
+    process.env.KTOWN_MAX_MERCHANTS = "1000";
+    try {
+      const shop = await kt.registerMerchant({ phone: phone(), shop: "Duka Cap", mpesaName: "DUKA CAP", pin: "482916", agree: true, lang: "en" });
+      assert.equal(shop.merchant.face, "shop");
+    } finally {
+      delete process.env.KTOWN;
+      delete process.env.KTOWN_MAX_MERCHANTS;
+    }
+    assert.equal(await kt.artCount(), base + 1, "the shop took none of the studio places");
+    // A takeover replaces its record, so a full pilot still lets it through.
+    const rec = await store.getJSON(`kt:${a.body.merchant.id}`);
+    rec.createdAt = new Date(Date.now() - 3 * 864e5).toISOString();
+    await store.setJSON(`kt:${a.body.merchant.id}`, rec);
+    const own = await post("register", { phone: rec.phone, shop: "Ayo Again", mpesaName: "AYO O", pin: "604391", agree: true });
+    assert.equal(own.status, 200, JSON.stringify(own.body));
+    assert.equal(await kt.artCount(), base + 1, "the takeover replaced, not added");
+  } finally {
+    process.env.ART_MAX_MERCHANTS = "1000";
+  }
+  assert.equal((await get("health")).body.full, false);
+  for (const bad of ["", "abc", "0", "-5"]) {
+    process.env.ART_MAX_MERCHANTS = bad;
+    assert.equal(kt.artMax(), 10, `ART_MAX_MERCHANTS=${bad || "(unset)"} falls back to 10`);
+  }
+  process.env.ART_MAX_MERCHANTS = "1000";
+});
+
+test("pilot readout: trailing 28-day studio sales from the records, kill line computed", async () => {
+  const store = await import("../lib/store.js");
+  const admin = await import("../api/admin.js");
+  const day = 864e5, at = (agoMs) => new Date(Date.now() - agoMs).toISOString();
+  const seed = async (shop, entries) => {
+    const r = await reg({ shop });
+    assert.equal(r.status, 200, JSON.stringify(r.body));
+    const id = r.body.merchant.id;
+    let i = 0;
+    for (const e of entries) {
+      const eid = `pilot${id}${i++}`;
+      await store.setJSON(`kte:${eid}`, { id: eid, merchantId: id, ...e });
+      await store.pushId(`kt:tx:${id}`, eid);
+    }
+    return id;
+  };
+  const recentA = at(2 * day), oldA = at(40 * day), recentB = at(day);
+  const a = await seed("Pilot A", [
+    { status: "completed", kesReceived: 10000, feeKes: 100, at: recentA, confirmedAt: recentA },
+    { status: "completed", kesReceived: 500, feeKes: 3, at: oldA, confirmedAt: oldA },
+    { status: "pending", kesReceived: null, feeKes: 0, at: recentB },
+  ]);
+  const b = await seed("Pilot B", [
+    { status: "completed", kesReceived: 2000, feeKes: 20, at: recentB, confirmedAt: recentB },
+    { mode: "direct", status: "sent", sats: 1500, at: recentB },
+  ]);
+  const ro = await kt.artPilotReadout();
+  assert.equal(ro.windowDays, 28);
+  assert.ok(Date.parse(ro.windowStart) <= Date.now() - 27 * day, "the window starts 28 days back");
+  const ra = ro.artists.find((x) => x.id === a);
+  assert.deepEqual([ra.sales28, ra.kes28, ra.totalSales], [1, 10000, 2], "recent sale counts, old sale counts lifetime only, pending never");
+  assert.equal(ra.keptKes28, kt.keptExtraKes(10000, 100));
+  assert.equal(ra.lastSaleAt, recentA, "the last sale stamp is the newest completed one");
+  const rb = ro.artists.find((x) => x.id === b);
+  assert.equal(rb.sales28, 1);
+  assert.equal(rb.direct28, 1, "direct sats sales count apart, never in the totals");
+  assert.ok(ro.totals.sales28 >= 2 && ro.totals.kes28 >= 12000);
+  assert.equal(ro.killLine.minSales, 3);
+  assert.equal(ro.killLine.tripped, ro.totals.sales28 < 3, "the kill line follows the records");
+  const r = await admin.GET(new Request("https://altradits.test/api/admin?view=artpilot", {
+    headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN}`, "x-forwarded-for": "9.9.9.10" },
+  }));
+  assert.equal(r.status, 200);
+  assert.deepEqual((await r.json()).totals, ro.totals, "admin reads the same readout");
+});
