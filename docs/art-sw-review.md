@@ -109,6 +109,10 @@ value). Flags F1 to F12 sit below the tables.
 | msgKeys | Message address | Anwani ya ujumbe | studio | html |
 | msgKeysHint | Buyer questions arrive at this address. New address ends old threads: use it when strangers bother you. | Maswali ya wanunuzi hufika kwenye anwani hii. Anwani mpya humaliza mazungumzo ya zamani: itumie wageni wakikusumbua. | studio | html |
 | newAddress | New address | Anwani mpya | studio | html |
+| buyerPage | Buyer page | Ukurasa wa mnunuzi | studio | html |
+| addFirstWork | Add your first work | Weka kazi yako ya kwanza | studio | html |
+| copy | Copy | Nakili | studio | both |
+| copied | Copied. | Imenakiliwa. | studio | js |
 
 ## 2. Buyer page keys (`art/pay.html`, `art/pay.js`, shared core)
 

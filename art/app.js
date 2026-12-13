@@ -59,6 +59,10 @@ const FACE_STR = {
     msgKeys: "Message address",
     msgKeysHint: "Buyer questions arrive at this address. New address ends old threads: use it when strangers bother you.",
     newAddress: "New address",
+    buyerPage: "Buyer page",
+    addFirstWork: "Add your first work",
+    copy: "Copy",
+    copied: "Copied.",
   },
   sw: {
     honest: "Mchoro haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwako.",
@@ -106,6 +110,10 @@ const FACE_STR = {
     msgKeys: "Anwani ya ujumbe",
     msgKeysHint: "Maswali ya wanunuzi hufika kwenye anwani hii. Anwani mpya humaliza mazungumzo ya zamani: itumie wageni wakikusumbua.",
     newAddress: "Anwani mpya",
+    buyerPage: "Ukurasa wa mnunuzi",
+    addFirstWork: "Weka kazi yako ya kwanza",
+    copy: "Nakili",
+    copied: "Imenakiliwa.",
   },
 };
 const STR = Till.mergeStr(Till.APP_STR, FACE_STR);
@@ -241,6 +249,9 @@ function renderQR() {
   if (!merchant.claimed) $("qr-secure").textContent = t("secureNote");
   $("qr").setAttribute("aria-label", "QR: " + merchant.shop);
   $("qr").innerHTML = Till.framedQr(`${merchant.payUrl}?lightning=${merchant.lnurl}`);
+  $("qr-buyer").href = merchant.payUrl;
+  $("qr-buyer").textContent = merchant.payUrl;
+  $("qr-no-works").hidden = Array.isArray(merchant.works) && merchant.works.length > 0;
 }
 
 function renderSettings() {
@@ -589,6 +600,17 @@ async function boot() {
     makeCard: (m) => Till.buildCard({ shop: m.shop, fine: "Any Lightning wallet · Artist gets M-Pesa or sats", qrEl: $("qr") }),
   });
   $("btn-png").addEventListener("click", savePng);
+  $("btn-buyer-copy").addEventListener("click", async () => {
+    await Till.copyText(merchant.payUrl);
+    const b = $("btn-buyer-copy");
+    b.textContent = t("copied");
+    setTimeout(() => { b.textContent = t("copy"); }, 2000);
+  });
+  $("btn-goto-works").addEventListener("click", () => {
+    showScreen("settings");
+    const w = $("works-list");
+    if (w) w.scrollIntoView();
+  });
   $("link-login").addEventListener("click", () => {
     $("f-login").hidden = false;
     $("link-login").hidden = true;

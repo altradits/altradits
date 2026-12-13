@@ -113,6 +113,7 @@ input,select{width:100%;min-height:3rem;padding:.7rem 1rem;font:400 1.05rem Figt
 input:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,27,45,.18)}
 input::placeholder{color:var(--muted);opacity:.85}
 .hint{color:var(--muted);font-size:.9rem;margin:.35rem 0 0}
+.buyer-line{margin:.5rem 0 0;overflow-wrap:anywhere}
 .err{color:var(--err);font-weight:700;margin:.8rem 0 0}
 .ok-line{color:var(--navy);font-weight:700;margin:.8rem 0 0}
 /* Settings sections. */
