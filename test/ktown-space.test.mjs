@@ -29,5 +29,5 @@ test("empty shop name leaves no phantom gap", () => {
 });
 
 test("installed shops get the new shell", () => {
-  assert.ok(fs.readFileSync(path.join(ROOT, "ktown/sw.js"), "utf8").includes('const CACHE = "ktown-v13";'), "cache bumped past v12");
+  assert.ok(fs.readFileSync(path.join(ROOT, "ktown/sw.js"), "utf8").includes('const CACHE = "ktown-v14";'), "cache bumped past v13");
 });

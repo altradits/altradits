@@ -74,8 +74,11 @@ frame check, Security watch reporter) applies unchanged.
   in print and in black and white.
 - `ktown/qrcode-generator-1.4.4.js`: QR encoder by Kazuhiko Arase, MIT
   licence (header kept), vendored so the QR renders locally with no network.
-- English and Kiswahili throughout, from a small word list in each page
-  script. Server error lines stay in English.
+- `assets/till-core.js`: the QR, polling, print, PNG and shared wording both
+  faces use (kTown and Mchoro load it before their own script). Each face
+  keeps its own pack: its words, its screens, its flows.
+- English and Kiswahili throughout, from a small word list in each face
+  pack over the core's shared words. Server error lines stay in English.
 - History converts into the merchant's currency with ≈ (display only; the KES
   figure is exact). Without rates, both pages fall back to KES silently.
   Each settled entry also names what landed and why: the fee the payer

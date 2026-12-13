@@ -519,7 +519,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
     assert.ok(fs.existsSync(path.join(root, icon.src.replace(/^\//, ""))), `ktown/: ${icon.src} exists on disk`);
   const sw = read("ktown/sw.js"), app = read("ktown/app.js"), css = read("ktown/style.css");
   assert.match(sw, /const CACHE = "ktown-v\d+"/, "ktown/sw.js: a versioned cache (bump it when cached files change)");
-  for (const f of ["/ktown/index.html", "/ktown/style.css", "/ktown/app.js", "/ktown/qrcode-generator-1.4.4.js", "figtree-latin.woff2"])
+  for (const f of ["/ktown/index.html", "/ktown/style.css", "/ktown/app.js", "/ktown/qrcode-generator-1.4.4.js", "/assets/till-core.js", "figtree-latin.woff2"])
     assert.ok(sw.includes(f), `ktown/sw.js: the offline shell precaches ${f}`);
   for (const m of sw.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g)) {
     const p = { "/ktown": "ktown/index.html", "/ktown/terms": "ktown/terms.html" }[m[1]] || m[1].replace(/^\//, "");
