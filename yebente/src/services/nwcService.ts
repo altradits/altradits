@@ -39,7 +39,7 @@ export function saveNwcConnection(input: string): NwcConnection {
   // It is permission-scoped and revocable at the wallet app, and scripts stay
   // out through the pinned page CSP. Same-origin encryption would add no real
   // protection: any script that could read this could use the key too.
-  // codeql[js/clear-text-storage-of-sensitive-data]: revocable NWC secret, accepted pattern, see above.
+  // codeql[js/clear-text-storage-of-sensitive-data]
   localStorage.setItem(STORE_KEY, JSON.stringify(c));
   return c;
 }
