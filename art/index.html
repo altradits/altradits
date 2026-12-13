@@ -46,6 +46,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="mark-line"><span class="mark" id="qr-mark"></span></p>
     <p class="secure-note" id="qr-secure" hidden></p>
     <div class="qr-card" id="qr" role="img" aria-label="Artist QR code"></div>
+    <p class="buyer-line"><span data-i18n="buyerPage">Buyer page</span>: <a id="qr-buyer" href="/art">/art</a> <button type="button" class="btn small ghost" id="btn-buyer-copy" data-i18n="copy">Copy</button></p>
+    <p class="hint" id="qr-no-works" hidden><button type="button" class="link" id="btn-goto-works" data-i18n="addFirstWork">Add your first work</button></p>
     <p class="print-line">Pay with Bitcoin Lightning <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8L20 9h-7l1-7z" fill="currentColor"/></svg></p>
     <p class="err" id="qr-err" role="alert" hidden></p>
     <div class="row no-print">
