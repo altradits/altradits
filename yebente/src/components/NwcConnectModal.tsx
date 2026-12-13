@@ -3,7 +3,7 @@ import { useEscape } from '../hooks/useEscape';
 import { useFocusReturn } from '../hooks/useFocusReturn';
 import { ArrowLeft, Loader2, KeyRound, Unplug } from 'lucide-react';
 import {
-  loadNwcConnection, saveNwcConnection, clearNwcConnection, nwcDisplayLabel, queryNwcBalance,
+  nwcConnected, saveNwcConnection, clearNwcConnection, nwcDisplayLabel, queryNwcBalance,
 } from '../services/nwcService';
 import { NWC_RELAYS } from '../services/nwcUri';
 
@@ -19,7 +19,7 @@ interface NwcConnectModalProps {
 export const NwcConnectModal: React.FC<NwcConnectModalProps> = ({ isOpen, onClose, onConnected }) => {
   useEscape(onClose, isOpen);
   useFocusReturn(isOpen);
-  const existing = isOpen ? loadNwcConnection() : null;
+  const existing = isOpen && nwcConnected();
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -29,7 +29,7 @@ export const NwcConnectModal: React.FC<NwcConnectModalProps> = ({ isOpen, onClos
     setBusy(true);
     setError('');
     try {
-      saveNwcConnection(value);
+      await saveNwcConnection(value);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'That connection string does not parse.');
       setBusy(false);

@@ -4,12 +4,20 @@
 // Requests travel over Nostr relays, encrypted so only your wallet reads them.
 import { SimplePool, finalizeEvent, getPublicKey, nip04, nip44 } from 'nostr-tools';
 import { parseNwcUri, nwcLabel } from './nwcUri';
+import { sealSecret, openSecret, SealedSecret } from './nwcVault';
 
 export interface NwcConnection {
   walletPubkey: string;
   relays: string[];
   secret: string;
   lud16: string | null;
+}
+
+interface StoredNwc {
+  walletPubkey: string;
+  relays: string[];
+  lud16: string | null;
+  sealed: SealedSecret;
 }
 
 const STORE_KEY = 'yebente_nwc_v1';
@@ -21,26 +29,44 @@ const hexToBytes = (h: string): Uint8Array => {
   return b;
 };
 
-export function loadNwcConnection(): NwcConnection | null {
+// What sits in clear text: who the wallet is and how to reach it. The secret
+// itself sits sealed (nwcVault.ts). Anything else on the key is not ours.
+function loadStored(): StoredNwc | null {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return null;
-    const c = JSON.parse(raw) as NwcConnection;
-    if (!c || !c.walletPubkey || !c.secret || !Array.isArray(c.relays) || !c.relays.length) return null;
-    return { walletPubkey: c.walletPubkey, relays: c.relays, secret: c.secret, lud16: c.lud16 || null };
+    const c = JSON.parse(raw) as StoredNwc;
+    if (!c || !c.walletPubkey || !Array.isArray(c.relays) || !c.relays.length) return null;
+    if (!c.sealed || typeof c.sealed.iv !== 'string' || typeof c.sealed.data !== 'string') return null;
+    return { walletPubkey: c.walletPubkey, relays: c.relays, lud16: c.lud16 || null, sealed: c.sealed };
   } catch {
     return null;
   }
 }
 
-export function saveNwcConnection(input: string): NwcConnection {
+export async function loadNwcConnection(): Promise<NwcConnection | null> {
+  const stored = loadStored();
+  if (!stored) return null;
+  let secret: string;
+  try {
+    secret = await openSecret(stored.sealed);
+  } catch {
+    throw new Error('The saved connection would not open. Reconnect your wallet.');
+  }
+  if (!/^[0-9a-f]{64}$/.test(secret)) return null;
+  return { walletPubkey: stored.walletPubkey, relays: stored.relays, secret, lud16: stored.lud16 };
+}
+
+export async function saveNwcConnection(input: string): Promise<NwcConnection> {
   const c = parseNwcUri(input);
-  // The connection secret persists like the app's other revocable credentials.
-  // It is permission-scoped and revocable at the wallet app, and scripts stay
-  // out through the pinned page CSP. Same-origin encryption would add no real
-  // protection: any script that could read this could use the key too.
-  // codeql[js/clear-text-storage-of-sensitive-data]
-  localStorage.setItem(STORE_KEY, JSON.stringify(c));
+  let sealed: SealedSecret;
+  try {
+    sealed = await sealSecret(c.secret);
+  } catch {
+    throw new Error('This browser would not keep the connection. Try again.');
+  }
+  const stored: StoredNwc = { walletPubkey: c.walletPubkey, relays: c.relays, lud16: c.lud16, sealed };
+  localStorage.setItem(STORE_KEY, JSON.stringify(stored));
   return c;
 }
 
@@ -53,11 +79,12 @@ export function clearNwcConnection(): void {
 }
 
 export function nwcConnected(): boolean {
-  return loadNwcConnection() !== null;
+  return loadStored() !== null;
 }
 
 export function nwcDisplayLabel(): string {
-  return nwcLabel(loadNwcConnection());
+  const stored = loadStored();
+  return nwcLabel(stored && { walletPubkey: stored.walletPubkey, lud16: stored.lud16 });
 }
 
 interface NwcResult {
@@ -160,7 +187,7 @@ async function request(c: NwcConnection, method: string, params: Record<string, 
 }
 
 export async function queryNwcBalance(): Promise<{ available: boolean; sats?: number; error?: string }> {
-  const c = loadNwcConnection();
+  const c = await loadNwcConnection();
   if (!c) return { available: false };
   try {
     const r = await request(c, 'get_balance', {});
@@ -173,7 +200,7 @@ export async function queryNwcBalance(): Promise<{ available: boolean; sats?: nu
 }
 
 export async function payInvoiceWithNwc(invoice: string): Promise<{ paid: boolean; preimage?: string; error?: string }> {
-  const c = loadNwcConnection();
+  const c = await loadNwcConnection();
   if (!c) return { paid: false, error: 'No wallet is connected.' };
   try {
     const r = await request(c, 'pay_invoice', { invoice });
@@ -187,7 +214,7 @@ export async function makeNwcInvoice(
   amountSats: number,
   description: string,
 ): Promise<{ invoice?: string; error?: string }> {
-  const c = loadNwcConnection();
+  const c = await loadNwcConnection();
   if (!c) return { error: 'No wallet is connected.' };
   try {
     const r = await request(c, 'make_invoice', { amount: Math.round(amountSats * 1000), description });
