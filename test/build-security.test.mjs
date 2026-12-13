@@ -926,3 +926,16 @@ test("README states plainly how the site is built", () => {
   assert.match(md, /solved without AI/, "README: upstream work without AI is separated");
 });
 
+test("Mchoro brand is complete: name, hints, honest states, terms fee", () => {
+  for (const f of ["art/index.html", "art/pay.html", "art/terms.html"]) {
+    assert.match(read(f), /<title>[^<]*Mchoro[^<]*<\/title>/, `${f}: titled Mchoro`);
+  }
+  assert.match(read("art/app.js"), /lnaddrHint/, "app.js: address hint in both languages");
+  assert.match(read("art/pay.js"), /noWorks/, "pay.js: honest no-works state, not a retry prompt");
+  assert.match(read("art/app.js"), /settle === "sats"/, "app.js: sats-only sellers hide the M-Pesa mark");
+  assert.ok(fs.existsSync(path.join(root, "assets/card-mchoro.svg")), "portfolio card art ships");
+  assert.match(read("portfolio.html"), />Mchoro</, "portfolio: the Mchoro card");
+  assert.match(read("art/terms.html"), /Fourteen days to pay/, "terms: billing grace in English");
+  assert.match(read("art/terms.html"), /Siku kumi na nne kulipa/, "terms: billing grace in Kiswahili");
+});
+

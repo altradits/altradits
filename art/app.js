@@ -1,4 +1,4 @@
-/* Art studio app: the QR screen and Settings. Same till engine as kTown,
+/* Mchoro studio app: the QR screen and Settings. Same till engine as kTown,
 an artist face: bio, priced works, settle choice, savings kept. Everything
 rendered comes through textContent; innerHTML is only the QR library's SVG
 and the static icons below (no scripts, no handlers). Talks only to this
@@ -18,14 +18,14 @@ const INK = "#1d1d1f";
 const STR = {
   en: {
     qr: "QR", settings: "Settings", printCard: "Print card", printSheet: "Print sheet", savePng: "Save PNG",
-    honest: "Art holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.",
+    honest: "Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.",
     register: "Register", phone: "M-Pesa number", shop: "Artist name",
     mpesaName: "M-Pesa name (as M-Pesa shows it)", pin: "6-digit PIN",
     bio: "Bio line", works: "Works", worksHint: "Up to 5 priced works. Each needs a title, a KES price, and one line saying how the buyer gets it.",
     workTitle: "Title", workPrice: "Price (KES)", workKind: "Kind", workFulfil: "Buyer gets it by",
     addWork: "Add work", removeWork: "Remove",
     settle: "How buyers pay you", settleMpesa: "M-Pesa (1% rail fee)", settleSats: "Sats to my own wallet (no fee)",
-    lnaddr: "Your Lightning address",
+    lnaddr: "Your Lightning address", lnaddrHint: "Free at Blink, WoS or Alby. No ID needed.",
     savings: "Kept", savingsLine: "direct sales kept you extra to date, versus a typical gallery half",
     billing: "Till fee", billPay: "Pay", billClaim: "I sent it", billHash: "Payment hash (from your wallet)",
     billWalletNote: "Node offline: send the exact sats to the address shown, then paste the hash.",
@@ -54,14 +54,14 @@ const STR = {
   },
   sw: {
     qr: "QR", settings: "Mipangilio", printCard: "Chapisha kadi", printSheet: "Chapisha karatasi", savePng: "Hifadhi PNG",
-    honest: "Sanaa haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwako.",
+    honest: "Mchoro haishiki pesa. Mauzo ya M-Pesa hubadilisha sats kwa ada ya asilimia 1. Mauzo ya sats huenda moja kwa moja kwako.",
     register: "Jisajili", phone: "Nambari ya M-Pesa", shop: "Jina la msanii",
     mpesaName: "Jina la M-Pesa (kama M-Pesa)", pin: "PIN ya tarakimu 6",
     bio: "Sentensi ya wasifu", works: "Kazi", worksHint: "Hadi kazi 5 zenye bei. Kila moja inahitaji kichwa, bei ya KES, na mstari mmoja wa jinsi mnunuzi ataipata.",
     workTitle: "Kichwa", workPrice: "Bei (KES)", workKind: "Aina", workFulfil: "Mnunuzi ataipata kwa",
     addWork: "Ongeza kazi", removeWork: "Ondoa",
     settle: "Wanunuzi wakulipe vipi", settleMpesa: "M-Pesa (ada ya asilimia 1)", settleSats: "Sats kwenye pochi yangu (bila ada)",
-    lnaddr: "Anwani yako ya Lightning",
+    lnaddr: "Anwani yako ya Lightning", lnaddrHint: "Bure kwa Blink, WoS au Alby. Hakuna kitambulisho kinachohitajika.",
     savings: "Umebakiwa", savingsLine: "mauzo ya moja kwa moja yamekupunza ziada hadi sasa, dhidi ya nusu ya kawaida ya gallery",
     billing: "Ada ya till", billPay: "Lipa", billClaim: "Nimetuma", billHash: "Hash ya malipo (kutoka pochi yako)",
     billWalletNote: "Nodi haipatikani: tuma sats kamili kwa anwani iliyoonyeshwa, kisha bandika hash.",
@@ -179,6 +179,8 @@ function renderQR() {
   $("qr-shop").textContent = merchant.shop;
   $("qr-mpesa").textContent = merchant.bio || merchant.mpesaName;
   const mark = $("qr-mark");
+  // Sats-only sellers never touch M-Pesa: the name mark would lie, so hide it.
+  mark.hidden = merchant.settle === "sats";
   mark.textContent = merchant.verified ? "✓ " + t("confirmed") : t("notConfirmed");
   mark.className = "mark " + (merchant.verified ? "ok" : "no");
   $("qr-secure").hidden = merchant.claimed;
