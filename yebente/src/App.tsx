@@ -24,6 +24,8 @@ import { SendBtcModal } from './components/SendBtcModal';
 import { SendMpesaModal } from './components/SendMpesaModal';
 import { TransactionDetailModal } from './components/TransactionDetailModal';
 import { WalletSettingsModal } from './components/WalletSettingsModal';
+import { NwcConnectModal } from './components/NwcConnectModal';
+import { clearNwcConnection } from './services/nwcService';
 import { WalletGate } from './components/WalletGate';
 import { access, Access, hasServerWallet, fetchServerWallet, fetchServerHistory, forgetServerWallet, lockServerWallet, paymentResult, wasTold, markTold } from './services/altraditsWallet';
 import { PaymentNotice, Notice } from './components/PaymentNotice';
@@ -73,7 +75,7 @@ export default function App() {
 
   // Modals
   const [activeModal, setActiveModal] = useState<
-    'none' | 'buy_btc' | 'receive_btc' | 'send_btc' | 'send_mpesa' | 'card_topup' | 'wallet_settings'
+    'none' | 'buy_btc' | 'receive_btc' | 'send_btc' | 'send_mpesa' | 'card_topup' | 'wallet_settings' | 'nwc'
   >('none');
   const [selectedTx, setSelectedTx] = useState<Transaction | null>(null);
 
@@ -252,12 +254,14 @@ export default function App() {
   };
 
   const handleEjectWallet = () => {
+    clearNwcConnection();
     const ejected = ejectWallet();
     setWallet(ejected);
   };
 
   const handleWipeWallet = () => {
     void forgetServerWallet();
+    clearNwcConnection();
     const wiped = wipeWallet();
     setWallet(wiped);
     setTransactions([]);
@@ -302,7 +306,7 @@ export default function App() {
             onOpen={() => { setGateOpen(false); setExternalSetup(false); setWalletAccess(access()); firstSync.current = true; syncServerWallet(); }}
             onRecoveryDone={() => setRecoveryToken('')}
             onHold={() => setGateOpen(true)}
-            onUseExternal={() => { setGateOpen(false); setExternalSetup(true); setWallet((w) => ({ ...w, type: 'non-custodial' })); setActiveModal('wallet_settings'); }}
+            onUseExternal={() => { setGateOpen(false); setExternalSetup(true); setWallet((w) => ({ ...w, type: 'non-custodial' })); setActiveModal('nwc'); }}
           />
         ) : (
         <main className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 pb-6">
@@ -422,8 +426,15 @@ export default function App() {
         onUpdateWallet={handleUpdateWallet}
         onServerWalletChange={syncServerWallet}
         onOpenGate={() => setGateOpen(true)}
+        onManageNwc={() => setActiveModal('nwc')}
         onEjectWallet={handleEjectWallet}
         onWipeWallet={handleWipeWallet}
+      />
+
+      <NwcConnectModal
+        isOpen={activeModal === 'nwc'}
+        onClose={() => setActiveModal('none')}
+        onConnected={(sats) => setWallet((w) => ({ ...w, isConnected: true, type: 'non-custodial', satsBalance: sats, btcBalance: sats / 100_000_000 }))}
       />
     </div>
   );

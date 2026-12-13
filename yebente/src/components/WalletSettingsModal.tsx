@@ -20,6 +20,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { readableError } from '../services/errorText';
+import { nwcConnected, nwcDisplayLabel } from '../services/nwcService';
 
 interface WalletSettingsModalProps {
   isOpen: boolean;
@@ -29,6 +30,7 @@ interface WalletSettingsModalProps {
   onUpdateWallet: (updated: UserWallet) => void;
   onServerWalletChange?: () => void;
   onOpenGate?: () => void;
+  onManageNwc?: () => void;
   onEjectWallet: () => void;
   onWipeWallet: () => void;
 }
@@ -41,6 +43,7 @@ export const WalletSettingsModal: React.FC<WalletSettingsModalProps> = ({
   onUpdateWallet,
   onServerWalletChange,
   onOpenGate,
+  onManageNwc,
   onEjectWallet,
   onWipeWallet,
 }) => {
@@ -498,6 +501,13 @@ export const WalletSettingsModal: React.FC<WalletSettingsModalProps> = ({
                   className="py-2 px-3 rounded-xl bg-[var(--yb-surface-container)] border border-[var(--yb-outline-variant)] hover:border-[var(--yb-primary)] text-[var(--yb-secondary)] hover:text-[var(--yb-on-surface)] text-xs font-mono disabled:opacity-50"
                 >
                   {isVerifyingWebln ? 'Detecting...' : 'Detect WebLN'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { onManageNwc?.(); onClose(); }}
+                  className="py-2 px-3 rounded-xl bg-[var(--yb-surface-container)] border border-[var(--yb-outline-variant)] hover:border-[var(--yb-primary)] text-[var(--yb-secondary)] hover:text-[var(--yb-on-surface)] text-xs font-mono"
+                >
+                  {nwcConnected() ? `Wallet: ${nwcDisplayLabel()}` : 'Connect own wallet'}
                 </button>
               </div>
 
