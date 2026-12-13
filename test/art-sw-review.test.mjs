@@ -198,10 +198,10 @@ test("html fallbacks show English before JavaScript runs", () => {
   assert.ok(read("art/pay.html").includes(`<p class="receive" id="loading" role="status">${STR.pay.en.values.loading}</p>`), "pay loading line starts in English");
 });
 
-test("terms page keeps 6 terms plus 3 privacy lines in each language", () => {
+test("terms page keeps 6 terms plus 4 privacy lines in each language", () => {
   const terms = read("art/terms.html");
   const [en, sw] = terms.split('<section lang="sw">');
-  assert.equal((en.match(/<li>/g) || []).length, 9, "EN side: 9 paragraphs");
-  assert.equal((sw.match(/<li>/g) || []).length, 9, "SW side: 9 paragraphs");
+  assert.equal((en.match(/<li>/g) || []).length, 10, "EN side: 10 paragraphs");
+  assert.equal((sw.match(/<li>/g) || []).length, 10, "SW side: 10 paragraphs");
   assert.equal((terms.match(/Sanaa/g) || []).length, 6, "SW side names Sanaa 6 times (F4)");
 });

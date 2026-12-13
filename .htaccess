@@ -34,9 +34,10 @@ ErrorDocument 404 /404.html
   RewriteRule ^ktown/?$ ktown/index.html [L]
   RewriteRule ^ktown/terms/?$ ktown/terms.html [L]
   RewriteRule ^k/([A-Za-z0-9_-]+)/?$ ktown/pay.html [L]
-  # Art: the studio app at /art, the terms at /art/terms, the buyer page at /a/<id>.
+  # Art: the studio app at /art, the terms at /art/terms, the gallery at /art/gallery, the buyer page at /a/<id>.
   RewriteRule ^art/?$ art/index.html [L]
   RewriteRule ^art/terms/?$ art/terms.html [L]
+  RewriteRule ^art/gallery/?$ art/gallery.html [L]
   RewriteRule ^a/([A-Za-z0-9_-]+)/?$ art/pay.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   RewriteRule ^developer/?$ developer.html [L]

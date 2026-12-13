@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Artists · Mchoro</title>
+<meta name="description" content="Browse artist storefronts on Mchoro. Pick an artist, pick a work, pay in sats over Lightning.">
+<meta property="og:title" content="Artists · Mchoro">
+<meta property="og:description" content="Browse artist storefronts on Mchoro. Pick an artist, pick a work, pay in sats over Lightning.">
+<meta property="og:url" content="https://altradits.com/art/gallery">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Mchoro gallery. Artists. altradits.com/art/gallery">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Artists · Mchoro">
+<meta name="twitter:description" content="Browse artist storefronts on Mchoro.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Mchoro gallery. Artists. altradits.com/art/gallery">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="stylesheet" href="/art/style.css">
+</head>
+<body class="pay">
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high">
+  <div class="lang">
+    <button type="button" id="lang-en" aria-pressed="true">EN</button>
+    <button type="button" id="lang-sw" aria-pressed="false">SW</button>
+  </div>
+</header>
+<main class="wrap">
+  <p class="receive" id="loading" role="status">Loading…</p>
+  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
+  <section id="view-gallery" hidden aria-labelledby="gal-title">
+    <h1 class="shop" id="gal-title" data-i18n="gallery">Artists</h1>
+    <p class="mpesa-name" data-i18n="galSub">Storefronts on Mchoro. Pick an artist.</p>
+    <div id="gal-list" class="works" role="group" aria-label="Artists"></div>
+    <p class="receive" id="gal-empty" role="status" hidden></p>
+    <p class="foot" data-i18n="honest">Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
+    <p class="help-line"><a href="/art" data-i18n="sellHere">Sell your work here</a></p>
+  </section>
+</main>
+<noscript><p style="text-align:center">The gallery needs JavaScript.</p></noscript>
+<script src="/assets/till-core.js"></script>
+<script src="/art/gallery.js"></script>
+</body>
+</html>
