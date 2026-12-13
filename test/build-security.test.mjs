@@ -553,7 +553,7 @@ test("till faces share one core: pages load it before the face, logic lives once
   const core = read("assets/till-core.js");
   assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; faces pass their own calls in");
   assert.doesNotMatch(core, /\$\("[a-z]/, "assets/till-core.js: takes its elements as arguments, never queries the page");
-  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"], ["ktown/index.html", "ktown/app.js"]]) {
+  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"], ["ktown/index.html", "ktown/app.js"], ["art/index.html", "art/app.js"]]) {
     const html = read(page);
     assert.ok(html.indexOf('<script src="/assets/till-core.js">') > 0
       && html.indexOf('<script src="/assets/till-core.js">') < html.indexOf(`<script src="/${face}">`),
