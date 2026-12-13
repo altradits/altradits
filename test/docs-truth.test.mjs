@@ -35,3 +35,15 @@ test("the wallet docs quote the real buy caps", () => {
 test("the kTown docs carry no stale pilot size", () => {
   assert.doesNotMatch(read("docs/ktown.md"), /20 shops/, "no stale shop count");
 });
+
+test("one brand everywhere it must appear: money without middlemen", () => {
+  const LINE = "money without middlemen";
+  assert.ok(read("docs/brand.md").includes(LINE), "brand doc states the line");
+  for (const face of ["kTown", "Mchoro", "Yebente", "Roam", "Developer"]) {
+    assert.ok(read("docs/brand.md").includes(face), `brand doc names the ${face} face`);
+  }
+  assert.ok(read("llms.txt").includes(`Altradits is ${LINE}`), "AI feed leads with the line");
+  assert.ok(read("portfolio.html").includes(`Altradits is ${LINE}`), "portfolio carries the line");
+  assert.ok(read("README.md").includes(LINE), "README carries the line");
+  assert.ok(read("AGENTS.md").includes("one brand (docs/brand.md)"), "rules point at the brand doc");
+});
