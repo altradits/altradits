@@ -27,7 +27,7 @@
 //   POST { action: "ktown_block" | "ktown_unblock" | "ktown_release", phone } (kTown squatter tools, docs/ktown.md)
 //   POST { action: "ktown_secure", id } | { action: "ktown_reset_pin", id } -> secure a visited shop; a one-time temporary PIN
 //   POST { action: "ktown_delete", id, confirm: "<shop name>" } -> archive and delete a shop (payments kept)
-//   GET  /api/admin?view=artbilling -> open till-fee wallet claims, plus the fee
+//   GET  /api/admin?view=artbilling -> open till-fee wallet claims, dues overview, plus the fee
 //   GET  /api/admin?view=artpilot -> Baraza pilot readout: trailing 28-day studio sales from the records, plus the kill line
 //   POST { action: "art_claim_confirm", id, month } | { action: "art_claim_reject", id, month, reason }
 //   POST { action: "njia_lease", lease } | { action: "njia_lease_void", id, reason } | { action: "njia_price", price } | { action: "njia_settings", field, value, confirm } | { action: "njia_listing", url } (Njia records, docs/njia.md)
@@ -233,7 +233,7 @@ async function compute(request) {
   }
   if (view === "artbilling") {
     const ab = await import("../lib/artbilling.js");
-    return json({ claims: await ab.listClaims(), feeKes: ab.artFeeKes() });
+    return json({ claims: await ab.listClaims(), dues: await ab.listDuesOverview(), feeKes: ab.artFeeKes() });
   }
   if (view === "artpilot") {
     const kt = await import("../lib/ktown.js");
