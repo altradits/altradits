@@ -57,6 +57,14 @@ function card(s) {
   const n = Array.isArray(s.works) ? s.works.length : 0;
   count.textContent = n === 1 ? t("work1") : `${n} ${t("works")}`;
   a.append(name, bio, count);
+  const shown = Array.isArray(s.works) ? s.works.find((w) => w && w.id && w.img) : null;
+  if (shown) {
+    const pic = document.createElement("img");
+    pic.src = `/api/art/img/${encodeURIComponent(s.id)}/${encodeURIComponent(shown.id)}`;
+    pic.alt = "";
+    pic.loading = "lazy";
+    a.append(pic);
+  }
   a.setAttribute("aria-label", `${s.shop}. ${t("visit")}.`);
   return a;
 }

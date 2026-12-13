@@ -64,7 +64,7 @@ test("the gallery shows public fields only: no numbers, no keys", async () => {
   const s = g.body.studios[0];
   assert.deepEqual(Object.keys(s).sort(), ["bio", "id", "payUrl", "settle", "shop", "verified", "works"]);
   assert.equal(s.shop, "Ayo One");
-  assert.equal(s.payUrl, `https://altradits.test/a/${s.id}`);
+  assert.equal(s.payUrl, `https://altradits.test/a/ayo-one`, "gallery uses the proper slug link");
   const blob = JSON.stringify(g.body);
   assert.doesNotMatch(blob, /2547/, "no phone numbers");
   assert.doesNotMatch(blob, /npub1/, "no message addresses");

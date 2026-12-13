@@ -20,6 +20,8 @@
 //   GET  rates                       KES into the display currencies (display only)
 //   GET  works/<id>                  public works plus the seller's npub (buyer questions go there)
 //   GET  studios                     public gallery: name, bio, works, pay link (no numbers, no keys, no paused studios)
+//   GET  img/<studio>/<work>         one work photo (raster only, sniffing off)
+//   POST img {work, data}             set a work photo (signed in; base64 PNG/JPEG/WebP under 2 MB, metadata stripped)
 //   GET  dm/inbox                    the seller's buyer questions, decrypted (signed in)
 //   POST dm/reply {to, text}         answer one buyer (signed in; to is the buyer's npub)
 //   POST dm/rotate                   a new messaging identity (signed in; old mail stays unreadable)
@@ -117,16 +119,27 @@ export async function GET(request) {
     if (cb) return await lnurlCallback(request, cb[1]);
     const rc = path.match(/^receipt\/([0-9a-fA-F]{1,80})$/);
     if (rc) return await receipt(request, rc[1]);
+    const im = path.match(/^img\/([A-Za-z0-9_-]{1,80})\/([A-Za-z0-9_-]{1,16})$/);
+    if (im) {
+      const kt = await import("../lib/ktown.js");
+      if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
+      if ((await hit(`rl:art:img:${ipKey(request)}`, 600)) > 500) return json({ success: false, error: "Too many requests. Try again later." }, 429);
+      const m = await kt.resolveStudio(im[1]);
+      const work = m && Array.isArray(m.works) ? m.works.find((w) => w && w.id === im[2] && w.img) : null;
+      if (!work) return json({ success: false, error: "No photo." }, 404);
+      const { readArtImage } = await import("../lib/store.js");
+      const pic = readArtImage(`${m.id}:${work.id}`);
+      if (!pic) return json({ success: false, error: "No photo." }, 404);
+      return new Response(pic.data, { status: 200, headers: { "Content-Type": pic.mime, "X-Content-Type-Options": "nosniff", "Cache-Control": "private, max-age=300" } });
+    }
     const wk = path.match(/^works\/([A-Za-z0-9_-]{1,80})$/);
     if (wk) {
       const kt = await import("../lib/ktown.js");
       if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
-      if (!kt.ID_RE.test(wk[1])) return json({ success: false, error: "Unknown studio." }, 404);
       if ((await hit(`rl:art:w:${wk[1]}`, 600)) > 120 || (await hit(`rl:art:wi:${ipKey(request)}`, 600)) > 120)
         return json({ success: false, error: "Too many requests. Try again later." }, 429);
-      const { getJSON } = await import("../lib/store.js");
-      const m = await getJSON(`kt:${wk[1]}`);
-      if (!m || m.face !== "studio") return json({ success: false, error: "Unknown studio." }, 404);
+      const m = await kt.resolveStudio(wk[1]);
+      if (!m) return json({ success: false, error: "Unknown studio." }, 404);
       const billw = await suspended(m);
       if (!billw.ok) return json({ success: false, error: billw.reason, suspended: true }, 402);
       return json({ success: true, shop: m.shop, bio: typeof m.bio === "string" ? m.bio : "",
@@ -147,7 +160,7 @@ export async function GET(request) {
         if (!billw.ok) continue;
         open.push({ id: m.id, shop: m.shop, bio: typeof m.bio === "string" ? m.bio : "",
           works: Array.isArray(m.works) ? m.works : [], settle: m.settle === "sats" ? "sats" : "mpesa",
-          verified: Boolean(m.verified), payUrl: `${site()}/a/${m.id}` });
+          verified: Boolean(m.verified), payUrl: `${site()}/a/${m.slug || m.id}` });
       }
       return json({ success: true, studios: open });
     }
@@ -268,6 +281,32 @@ export async function POST(request) {
       const { getJSON } = await import("../lib/store.js");
       const fresh = (await getJSON(`kt:${m.id}`)) || m;
       return json({ success: true, checked: r.checked, merchant: kt.publicMerchant(fresh, site()), entries: await kt.history(m.id) });
+    }
+    if (path === "img") {
+      if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
+      const m = await me(request);
+      if ((await hit(`rl:art:img:${m.id}`, 600)) > 20) return json({ success: false, error: "Too many uploads. Try again later." }, 429);
+      const body = await readBody(request);
+      const workId = String(body.work || "");
+      const work = Array.isArray(m.works) ? m.works.find((w) => w && w.id === workId) : null;
+      if (!work) return json({ success: false, error: "That work isn't on your list." }, 404);
+      const raw = String(body.data || "");
+      if (!raw || raw.length > 3 * 1024 * 1024) return json({ success: false, error: "That photo is too big. Keep it under 2 MB." }, 400);
+      let bytes;
+      try { bytes = Buffer.from(raw.replace(/^data:image\/\w+;base64,/, ""), "base64"); } catch { bytes = Buffer.alloc(0); }
+      try {
+        const { cleanImage } = await import("../lib/artimg.js");
+        const { writeArtImage } = await import("../lib/store.js");
+        const { getJSON, setJSON } = await import("../lib/store.js");
+        const clean = cleanImage(bytes);
+        writeArtImage(`${m.id}:${work.id}`, clean.data, clean.mime);
+        const cur = await getJSON(`kt:${m.id}`);
+        const mine = cur && Array.isArray(cur.works) ? cur.works.find((w) => w && w.id === work.id) : null;
+        if (mine) { mine.img = true; await setJSON(`kt:${m.id}`, cur); }
+        return json({ success: true, img: true });
+      } catch (e) {
+        return json({ success: false, error: e.message || "That file is not a photo." }, e.status || 400);
+      }
     }
     if (path === "lock") {
       if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);

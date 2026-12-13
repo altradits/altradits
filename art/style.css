@@ -378,6 +378,10 @@ body.pay .receive{margin-top:1rem}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
 }
+/* Work photos: bounded previews in buttons, rows and cards. */
+.btn.work img,.card img[src*="/api/art/img/"]{display:block;max-width:100%;height:auto;border-radius:.6rem;margin-top:.5rem}
+.work-row img{max-width:12rem}
+.work-photo{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-top:.4rem}
 /* Print: an A6 counter card, or an A4 sheet of four (A6 is a quarter of A4).
 Named pages give capable browsers the exact size; the rest print the same
 content on the default paper. Each card is a small Bitcoin QR code template

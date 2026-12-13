@@ -57,6 +57,20 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="foot" data-i18n="honest">Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.</p>
   </section>
+  <section id="screen-works" aria-labelledby="works-title" hidden>
+    <h2 class="shop" id="works-title" data-i18n="works">Works</h2>
+    <form id="f-works" class="card" novalidate>
+      <p class="hint" data-i18n="worksHint">Up to 5 priced works. Each needs a title, a KES price, and one line saying how the buyer gets it.</p>
+      <div id="works-list"></div>
+      <p class="err" id="works-err" role="alert" hidden></p>
+      <p class="ok-line" id="works-ok" role="status" hidden></p>
+      <div class="row">
+        <button type="button" class="btn ghost" id="btn-work-add" data-i18n="addWork">Add work</button>
+        <button type="submit" class="btn" id="btn-works" data-i18n="save">Save</button>
+      </div>
+    </form>
+    <p class="hint" data-i18n="photoHint">Photos: PNG, JPEG or WebP, under 2 MB. Location data is stripped.</p>
+  </section>
   <section id="screen-messages" aria-labelledby="msg-title" hidden>
     <h2 class="shop" id="msg-title" data-i18n="messages">Messages</h2>
     <p class="hint" data-i18n="msgHint">Buyer questions, newest first. Buyers stay nameless: answer here, never ask for their number.</p>
@@ -86,7 +100,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <div class="field"><label for="r-shop" data-i18n="shop">Artist name</label>
         <input id="r-shop" name="shop" autocomplete="organization" maxlength="60" required></div>
         <div class="field"><label for="r-mpesa" data-i18n="mpesaName">M-Pesa name, exactly as M-Pesa shows it</label>
-        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60" required></div>
+        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60">
+        <p class="hint" data-i18n="mpesaLater">Optional now. Add it in Settings and the first payment confirms it.</p></div>
         <div class="field"><label for="r-bio" data-i18n="bio">Bio line</label>
         <input id="r-bio" name="bio" maxlength="280" placeholder="Painter in Kisumu"></div>
         <div class="field"><label for="r-settle" data-i18n="settle">How buyers pay you</label>
@@ -128,17 +143,6 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <p class="err" id="set-err" role="alert" hidden></p>
         <p class="ok-line" id="set-ok" role="status" hidden></p>
         <button type="submit" class="btn" id="btn-save" data-i18n="save">Save</button>
-      </form>
-      <form id="f-works" class="card" novalidate>
-        <h2 data-i18n="works">Works</h2>
-        <p class="hint" data-i18n="worksHint">Up to 5 priced works. Each needs a title, a KES price, and one line saying how the buyer gets it.</p>
-        <div id="works-list"></div>
-        <p class="err" id="works-err" role="alert" hidden></p>
-        <p class="ok-line" id="works-ok" role="status" hidden></p>
-        <div class="row">
-          <button type="button" class="btn ghost" id="btn-work-add" data-i18n="addWork">Add work</button>
-          <button type="submit" class="btn" id="btn-works" data-i18n="save">Save</button>
-        </div>
       </form>
       <form id="f-settle" class="card" novalidate>
         <h2 data-i18n="settle">How buyers pay you</h2>
@@ -217,6 +221,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 </main>
 <nav class="tabs" aria-label="Mchoro" hidden>
   <button type="button" id="tab-qr" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14H21v2.5h-2.5zM14 18.5h2.5V21H14zM18.5 18.5H21V21h-2.5z" fill="currentColor" stroke="none"/></svg><span data-i18n="qr">QR</span></button>
+  <button type="button" id="tab-works" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4 4 3 3-2 4 3"/></svg><span data-i18n="works">Works</span></button>
   <button type="button" id="tab-messages" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg><span data-i18n="messages">Messages</span></button>
   <button type="button" id="tab-settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M17 6h4"/><circle cx="14" cy="6" r="2.3"/><path d="M3 12h1M11 12h10"/><circle cx="8" cy="12" r="2.3"/><path d="M3 18h9M19 18h2"/><circle cx="16" cy="18" r="2.3"/></svg><span data-i18n="settings">Settings</span></button>
 </nav>

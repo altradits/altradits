@@ -88,7 +88,7 @@ test("registration pins the studio face and stores works", async () => {
   assert.equal(r.body.merchant.face, "studio");
   assert.equal(r.body.merchant.bio, "Paint and light.");
   assert.equal(r.body.merchant.works.length, 1);
-  assert.equal(r.body.merchant.payUrl, `https://altradits.test/a/${r.body.merchant.id}`);
+  assert.equal(r.body.merchant.payUrl, `https://altradits.test/a/ayo`, "proper slug link, not the id");
   assert.ok(r.body.session);
   const bad = await reg({ works: [{ title: "D", kes: 5, kind: "dance", fulfil: "x" }] });
   assert.equal(bad.status, 400);

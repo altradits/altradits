@@ -70,7 +70,9 @@ test("studio signup stores face, bio, works, settle and art terms", async () => 
   const { merchant: m } = await signup({ works });
   assert.equal(m.face, "studio");
   assert.equal(m.bio, "Paint and light.");
-  assert.deepEqual(m.works, works);
+  assert.deepEqual(m.works.map((w) => ({ title: w.title, kes: w.kes, kind: w.kind, fulfil: w.fulfil })), works);
+  assert.ok(m.works.every((w) => /^[A-Za-z0-9_-]{1,16}$/.test(w.id)), "works carry stable ids");
+  assert.ok(m.works.every((w) => w.img === false), "no photos yet");
   assert.equal(m.settle, "mpesa");
   assert.equal(m.agreedTerms.version, kt.ART_TERMS_VERSION);
   const pub = kt.publicMerchant(m, "https://altradits.test");

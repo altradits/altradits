@@ -39,6 +39,12 @@ value). Flags F1 to F12 sit below the tables.
 | workFulfil | Buyer gets it by | Mnunuzi ataipata kwa | studio | js |
 | addWork | Add work | Ongeza kazi | studio | html |
 | removeWork | Remove | Ondoa | studio | js |
+| photo | Photo | Picha | studio | js |
+| photoHint | Photos: PNG, JPEG or WebP, under 2 MB. Location data is stripped. | Picha: PNG, JPEG au WebP, chini ya MB 2. Data ya mahali huondolewa. | studio | html |
+| upload | Upload | Pakia | studio | js |
+| photoSaved | Photo saved. | Picha imehifadhiwa. | studio | js |
+| photoAfterSave | Save the work first, then add its photo. | Hifadhi kazi kwanza, kisha weka picha yake. | studio | js |
+| mpesaLater | Optional now. Add it in Settings and the first payment confirms it. | Si lazima sasa. Iongeze kwenye Mipangilio na malipo ya kwanza yataithibitisha. | studio | html |
 | settle | How buyers pay you | Wanunuzi wakulipe vipi | studio | html |
 | settleMpesa | M-Pesa (1% rail fee) | M-Pesa (ada ya asilimia 1) | studio | html |
 | settleSats | Sats to my own wallet (no fee) | Sats kwenye pochi yangu (bila ada) | studio | html |
@@ -199,7 +205,7 @@ value). Flags F1 to F12 sit below the tables.
 | terms-priv1 | Mchoro stores your M-Pesa number, your artist and M-Pesa names, your bio and works, and your payment records: amount, shillings, payment hash, M-Pesa code and time. Nothing about who pays you is stored, because it is never asked for. | Sanaa huhifadhi nambari yako ya M-Pesa, majina yako ya msanii na ya M-Pesa, wasifu na kazi zako, na rekodi za malipo yako: kiasi, shilingi, hash ya malipo, kodi ya M-Pesa na muda. Hakuna taarifa kuhusu anayekulipa inayohifadhiwa, kwa sababu haiulizwi kamwe. | terms | static |
 | terms-priv2 | These records run your history, your kept totals and your receipts. | Rekodi hizi zinaendesha historia yako, jumla zako zilizobaki na risiti zako. | terms | static |
 | terms-priv3 | To close your account and delete your names, number and works, message the help contact shown in the app. Payment records are kept for the books. | Kufunga akaunti yako na kufuta majina, nambari na kazi zako, mtumie ujumbe anwani ya msaada iliyo kwenye programu. Rekodi za malipo huhifadhiwa kwa vitabu. | terms | static |
-| terms-priv4 | Your artist name, bio and works appear in the public gallery so buyers can find you. Your number and keys never do. | Jina lako la msanii, wasifu na kazi zako huonekana kwenye ghala ya wazi ili wanunuzi wakupate. Nambari na funguo zako kamwe. | terms | static |
+| terms-priv4 | Your artist name, bio, works and work photos appear in the public gallery so buyers can find you. Your number and keys never do. | Jina lako la msanii, wasifu, kazi na picha zako huonekana kwenye ghala ya wazi ili wanunuzi wakupate. Nambari na funguo zako kamwe. | terms | static |
 | terms-version | Version 2026-12-13. | (missing) | terms | static |
 
 ## 5. English-only hardcoded strings (no Kiswahili yet)
