@@ -1,11 +1,11 @@
-# Scope: artist storefront (Baraza face) plus non-custodial first step
+# Scope: artist storefront (artist face) plus non-custodial first step
 
 Date: 12 Dec 2026. Status: built, suite green, unmerged. Builds on docs/flagship.md.
 One product (the till engine), two faces (shops, artists). Bitcoin second.
 
 ## Face 2: artist storefront
 
-Goal: a Baraza creative sells worldwide and receives M-Pesa in seconds,
+Goal: an individual artist sells worldwide and receives M-Pesa in seconds,
 keeping about 99%. No gallery cut, no PayPal stack, no bitcoin lecture.
 The receipt doubles as a first-sale certificate.
 

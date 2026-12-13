@@ -1,7 +1,8 @@
-# Baraza pilot: demo-afternoon runbook
+# Open pilot: demo-afternoon runbook
 
 Date: 13 Dec 2026. For issue 742. Source of truth: docs/storefront.md.
-No onboarding happens from this doc alone. Stanley runs the afternoon.
+Any individual artist can walk in and self-serve; no org middleman is
+needed or asked. Stanley runs the afternoon.
 
 ## Before the artists arrive
 

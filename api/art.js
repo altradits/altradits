@@ -1,4 +1,4 @@
-// Artist storefronts (Baraza face), served at /art. Same till engine as
+// Artist storefronts (artist face), served at /art. Same till engine as
 // kTown (lib/ktown.js), pinned to studio sellers: nothing here holds money.
 // Sellers settle to M-Pesa through Tando's 1% rail, or straight sats to
 // their own Lightning address when they opt in. No ID is ever asked.
