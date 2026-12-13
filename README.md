@@ -8,6 +8,7 @@ The code behind [altradits.com](https://altradits.com): free Bitcoin tools and l
 ## What lives here
 
 - `server.mjs`, `api/`: the website and its API (Node.js, no framework).
+- `ktown/`, `art/`, `lib/ktown.js`: one till engine with two faces: kTown shops and Mchoro artist storefronts. Same honesty rules, same receipts.
 - `lib/`: shared code: wallets, Lightning, receipts, mail, security.
 - `yebente/`: the Ye₿ente wallet app (React + Vite). The shipped build in `yebente/app` is committed with the source that produced it.
 - `assets/admin.js`, `admin.html`: the node operator dashboard.
