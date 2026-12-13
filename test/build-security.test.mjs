@@ -476,7 +476,15 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"], ["art/index.html", "art/app.js"], ["art/pay.html", "art/pay.js"]]) {
     const html = read(page), src = read(js);
     assert.match(html, /connect-src 'self'/, `${page}: the app calls only this site's API`);
-    assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+    if (page === "art/pay.html") {
+      // The one exception: buyer questions travel over Nostr, so the buyer
+      // page names exactly the DM relays (test/art-dm.test.mjs pins the set).
+      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+      assert.doesNotMatch(html, /connect-src[^;]*wss:(?!\/\/)/, `${page}: no wss wildcard`);
+    } else {
+      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+      assert.doesNotMatch(html, /connect-src[^;]*wss:/, `${page}: no relay host at all`);
+    }
     const noCanon = html.replace(/<link rel="canonical" href="https:\/\/altradits\.com\/[^"]*">/g, ""); // same-site crawler metadata, never loaded
     assert.doesNotMatch(noCanon, /(src|href)="http/, `${page}: no outside scripts, styles or images (store assets in the repo)`);
     assert.doesNotMatch(src, /fetch\(\s*["'`]https?:/, `${js}: fetch() takes same-site paths only`);
@@ -957,5 +965,19 @@ test("Mchoro brand is complete: name, hints, honest states, terms fee", () => {
   assert.match(read("portfolio.html"), />Mchoro</, "portfolio: the Mchoro card");
   assert.match(read("art/terms.html"), /Fourteen days to pay/, "terms: billing grace in English");
   assert.match(read("art/terms.html"), /Siku kumi na nne kulipa/, "terms: billing grace in Kiswahili");
+});
+
+test("billing panel lives in the money tab as a separate module, no new tab", () => {
+  const html = read("admin.html"), js = read("assets/admin-billing.js");
+  assert.match(html, /aria-labelledby="hBilling"/, "admin.html: billing panel in the money tab");
+  assert.match(html, /id="billBody"/, "admin.html: claims render target");
+  assert.match(html, /id="billRefresh"/, "admin.html: refresh control");
+  assert.match(js, /from "\.\/admin\.js"/, "billing module shares admin.js helpers by import");
+  assert.doesNotMatch(js, /from "(?!.\/admin\.js)[^"]*"/, "billing module imports nothing else");
+  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|WebSocket/, "billing module talks only through the shared api()");
+  assert.doesNotMatch(js, /src="http|href="http/, "billing module loads nothing remote");
+  assert.match(js, /issue\("billing"/, "open claims surface in the cockpit");
+  assert.match(read("assets/admin.js"), /admin-billing\.js/, "dashboard loads the billing module");
+  assert.match(read("assets/admin.js"), /export \{ \$, esc, api, issue, toast \}/, "dashboard exports its helpers for split modules");
 });
 

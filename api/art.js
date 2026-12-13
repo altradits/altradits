@@ -18,6 +18,10 @@
 //   GET  lnurlp/<id>/cb?amount=&currency=&work=  invoice for exactly that amount
 //   GET  receipt/<hash>              status for a recorded payment only
 //   GET  rates                       KES into the display currencies (display only)
+//   GET  works/<id>                  public works plus the seller's npub (buyer questions go there)
+//   GET  dm/inbox                    the seller's buyer questions, decrypted (signed in)
+//   POST dm/reply {to, text}         answer one buyer (signed in; to is the buyer's npub)
+//   POST dm/rotate                   a new messaging identity (signed in; old mail stays unreadable)
 import { json, readBody, clientIp } from "../lib/http.js";
 import { hit } from "../lib/store.js";
 import crypto from "node:crypto";
@@ -126,7 +130,7 @@ export async function GET(request) {
       if (!billw.ok) return json({ success: false, error: billw.reason, suspended: true }, 402);
       return json({ success: true, shop: m.shop, bio: typeof m.bio === "string" ? m.bio : "",
         works: Array.isArray(m.works) ? m.works : [], settle: m.settle === "sats" ? "sats" : "mpesa",
-        verified: Boolean(m.verified) });
+        verified: Boolean(m.verified), npub: m.dm && typeof m.dm.npub === "string" ? m.dm.npub : "" });
     }
     if (path === "rates") {
       const kt = await import("../lib/ktown.js");
@@ -142,6 +146,20 @@ export async function GET(request) {
           if (Number.isFinite(v) && v > 0) btcKes = v;
         } catch { /* display math degrades; M-Pesa path unaffected */ }
         return json({ success: true, ...fiat, btcKes });
+      } catch (e) {
+        return e.status ? json({ success: false, error: e.message }, e.status)
+          : json({ success: false, error: "Internal server error." }, 500);
+      }
+    }
+    if (path === "dm/inbox") {
+      const kt = await import("../lib/ktown.js");
+      if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
+      const m = await me(request);
+      if ((await hit(`rl:art:dmi:${m.id}`, 600)) > 60) return json({ success: false, error: "Too many requests. Try again later." }, 429);
+      if (!m.dm || !m.dm.privHex) return json({ success: false, error: "This studio has no messaging identity yet." }, 409);
+      try {
+        const { readDms } = await import("../lib/dm.js");
+        return json({ success: true, messages: await readDms({ privHex: m.dm.privHex }) });
       } catch (e) {
         return e.status ? json({ success: false, error: e.message }, e.status)
           : json({ success: false, error: "Internal server error." }, 500);
@@ -237,6 +255,27 @@ export async function POST(request) {
       await me(request);
       await kt.lockSession(authOf(request));
       return json({ success: true });
+    }
+    if (path === "dm/reply" || path === "dm/rotate") {
+      if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);
+      const m = await me(request);
+      const body = await readBody(request);
+      if (path === "dm/rotate") {
+        if ((await hit(`rl:art:dmr:${m.id}`, 3600)) > 5) return json({ success: false, error: "Too many rotations. Try again later." }, 429);
+        const r = await kt.rotateDmKeys(m.id);
+        return json({ success: true, npub: r.npub });
+      }
+      if ((await hit(`rl:art:dm:${m.id}`, 600)) > 20) return json({ success: false, error: "Too many replies. Try again later." }, 429);
+      if (!m.dm || !m.dm.privHex) return json({ success: false, error: "This studio has no messaging identity yet." }, 409);
+      try {
+        const { sendDm, pubkeyOfNpub } = await import("../lib/dm.js");
+        const to = pubkeyOfNpub(body.to);
+        await sendDm({ fromPrivHex: m.dm.privHex, toPubHex: to, text: body.text });
+        return json({ success: true });
+      } catch (e) {
+        return e.status ? json({ success: false, error: e.message }, e.status)
+          : json({ success: false, error: "Internal server error." }, 500);
+      }
     }
     if (path === "bill/pay" || path === "bill/claim") {
       if (!kt.artOn()) return json({ success: false, error: "Studios aren't open yet." }, 501);

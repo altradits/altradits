@@ -718,6 +718,12 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
     <div class="row"><button type="button" class="btn" id="moneyCsv">Download for the books (CSV)</button></div>
     <div id="moneyList" class="scroll"></div>
   </section>
+  <section class="panel" aria-labelledby="hBilling" id="billingPanel">
+    <h2 id="hBilling">Studio till fees <span class="muted sm" id="billCount"></span></h2>
+    <div class="learn"><p>Months with completed sales raise one flat fee per studio, paid in sats. Unmatched wallet payments wait here: match by payment hash first, amount plus time as fallback, then confirm or reject with a reason. Node-paid fees never reach this list.</p></div>
+    <div class="row"><button type="button" class="btn" id="billRefresh">Refresh</button></div>
+    <div id="billBody"><p class="sm muted">Loading…</p></div>
+  </section>
   </div>
 
   <div class="pane" data-pane="developer">

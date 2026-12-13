@@ -28,6 +28,11 @@ const STR = {
     keptLine: "Direct sale: about KSh kept with the artist instead of a typical gallery cut.",
     fulfilIs: "Delivery",
     satsApprox: "about",
+    ask: "Ask the artist", askTitle: "Ask the artist",
+    askHint: "No account, no number. Your question travels sealed; only the artist opens it.",
+    question: "Question", send: "Send", backToWorks: "Back to works",
+    youAsked: "You asked", artistSaid: "The artist answered", sentQ: "Sent. Answers arrive on this phone.",
+    noNpub: "This artist cannot take questions yet.",
   },
   sw: {
     loading: "Inapakia…", works: "Kazi", pay: "Lipa",
@@ -51,6 +56,11 @@ const STR = {
     keptLine: "Mauzo ya moja kwa moja: takriban KSh zimebaki kwa msanii badala ya kata ya kawaida ya gallery.",
     fulfilIs: "Upokeaji",
     satsApprox: "takriban",
+    ask: "Muulize msanii", askTitle: "Muulize msanii",
+    askHint: "Hakuna akaunti, hakuna nambari. Swali lako husafiri limefungwa; msanii pekee hulifungua.",
+    question: "Swali", send: "Tuma", backToWorks: "Rudi kwenye kazi",
+    youAsked: "Uliuliza", artistSaid: "Msanii alijibu", sentQ: "Imetumwa. Majibu hufika kwenye simu hii.",
+    noNpub: "Msanii huyu hawezi kupokea maswali bado.",
   },
 };
 let lang = localStorage.getItem("art.paylang") || "en";
@@ -214,6 +224,65 @@ function hideErr(id) {
   $(id).hidden = true;
 }
 
+// Buyer questions: asked sealed over Nostr, answered by the artist. The
+// buyer's own words stay in a log on this phone; answers arrive over the
+// relays. Same phone, same thread.
+const LOG_KEY = "artdm_log_v1";
+function threadLog() {
+  try { return JSON.parse(localStorage.getItem(LOG_KEY) || "{}"); } catch { return {}; }
+}
+function logQuestion(studioId, text) {
+  const log = threadLog();
+  const mine = log[studioId] || [];
+  mine.push({ text, at: Math.floor(Date.now() / 1000) });
+  log[studioId] = mine.slice(-50);
+  try { localStorage.setItem(LOG_KEY, JSON.stringify(log)); } catch { /* this phone keeps no log */ }
+}
+function sellerPubkey() {
+  try {
+    const d = window.NostrArt.nip19.decode(String((studio && studio.npub) || "").trim());
+    return d.type === "npub" ? d.data : "";
+  } catch { return ""; }
+}
+function bubble(who, text, at) {
+  const card = document.createElement("div");
+  card.className = "card";
+  const w = document.createElement("p");
+  w.className = "hint";
+  let when = "";
+  try { when = new Date(Number(at) * 1000).toLocaleString(); } catch { /* no date */ }
+  w.textContent = when ? `${who} · ${when}` : who;
+  const p = document.createElement("p");
+  p.textContent = text;
+  card.append(w, p);
+  return card;
+}
+async function renderThread() {
+  const box = $("ask-thread");
+  box.innerHTML = "";
+  const mine = (threadLog()[id] || []).map((q) => ({ who: t("youAsked"), text: q.text, at: q.at }));
+  let answers = [];
+  if (window.ArtDm && studio && studio.npub) {
+    try {
+      const from = sellerPubkey();
+      answers = (await window.ArtDm.readReplies())
+        .filter((r) => !from || r.from === from)
+        .map((r) => ({ who: t("artistSaid"), text: r.text, at: r.at }));
+    } catch { /* answers wait for the next visit */ }
+  }
+  const all = mine.concat(answers).sort((a, b) => a.at - b.at).slice(-50);
+  for (const m of all) box.append(bubble(m.who, m.text, m.at));
+}
+function openAsk() {
+  $("view-pay").hidden = true;
+  $("view-ask").hidden = false;
+  $("ask-shop").textContent = studio.shop;
+  $("ask-ok").hidden = true;
+  hideErr("ask-err");
+  renderThread();
+  toTop();
+}
+
 // The content area scrolls, never the page: a new view starts at the top.
 function toTop() {
   const main = document.querySelector("main");
@@ -294,6 +363,33 @@ async function boot() {
   $("view-pay").hidden = false;
   renderWorks();
   refreshPicked();
+  // Questions need the artist's address and the message library: without
+  // either, the page never offers to ask.
+  $("btn-ask-open").hidden = !studio.npub || !window.ArtDm;
+  $("btn-ask-open").addEventListener("click", openAsk);
+  $("link-ask-back").addEventListener("click", () => {
+    $("view-ask").hidden = true;
+    $("view-pay").hidden = false;
+    toTop();
+  });
+  $("btn-ask-send").addEventListener("click", async () => {
+    hideErr("ask-err");
+    $("ask-ok").hidden = true;
+    $("btn-ask-send").disabled = true;
+    try {
+      const text = $("ask-text").value;
+      await window.ArtDm.sendQuestion(studio.npub, text);
+      logQuestion(id, String(text).replace(/\s+/g, " ").trim());
+      $("ask-text").value = "";
+      $("ask-ok").textContent = t("sentQ");
+      $("ask-ok").hidden = false;
+      renderThread();
+    } catch (e) {
+      $("ask-err").textContent = (e && e.message) || t("tryAgain");
+      $("ask-err").hidden = false;
+    }
+    $("btn-ask-send").disabled = false;
+  });
 
   $("btn-pay").addEventListener("click", async () => {
     if (!picked) return;

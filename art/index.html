@@ -55,6 +55,25 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="foot" data-i18n="honest">Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to you.</p>
   </section>
+  <section id="screen-messages" aria-labelledby="msg-title" hidden>
+    <h2 class="shop" id="msg-title" data-i18n="messages">Messages</h2>
+    <p class="hint" data-i18n="msgHint">Buyer questions, newest first. Buyers stay nameless: answer here, never ask for their number.</p>
+    <p class="err" id="msg-err" role="alert" hidden></p>
+    <div id="msg-list" class="works" role="group" aria-label="Messages"></div>
+    <form id="f-reply" class="card" novalidate hidden>
+      <h2 data-i18n="reply">Reply</h2>
+      <p class="hint" id="reply-to"></p>
+      <input type="hidden" id="msg-to" value="">
+      <div class="field"><label for="msg-text" data-i18n="answer">Answer</label>
+      <input id="msg-text" name="answer" maxlength="500" required></div>
+      <p class="err" id="reply-err" role="alert" hidden></p>
+      <p class="ok-line" id="reply-ok" role="status" hidden></p>
+      <div class="row">
+        <button type="button" class="btn ghost" id="btn-reply-back" data-i18n="back">Back</button>
+        <button type="submit" class="btn" id="btn-reply" data-i18n="send">Send</button>
+      </div>
+    </form>
+  </section>
   <section id="screen-settings" aria-labelledby="set-title" hidden>
     <h2 class="shop" id="set-title" data-i18n="settings">Settings</h2>
     <div id="signed-out">
@@ -154,6 +173,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="submit" class="btn" id="btn-pin" data-i18n="setPin">Set PIN</button>
       </form>
       <div class="card">
+        <h2 data-i18n="msgKeys">Message address</h2>
+        <p class="hint" data-i18n="msgKeysHint">Buyer questions arrive at this address. New address ends old threads: use it when strangers bother you.</p>
+        <p class="receive" id="npub-line" role="status"></p>
+        <p class="err" id="rotate-err" role="alert" hidden></p>
+        <p class="ok-line" id="rotate-ok" role="status" hidden></p>
+        <button type="button" class="btn ghost" id="btn-rotate" data-i18n="newAddress">New address</button>
+      </div>
+      <div class="card">
         <h2 data-i18n="savings">Kept</h2>
         <p class="receive" id="savings-line" role="status"></p>
       </div>
@@ -188,6 +215,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 </main>
 <nav class="tabs" aria-label="Mchoro" hidden>
   <button type="button" id="tab-qr" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14H21v2.5h-2.5zM14 18.5h2.5V21H14zM18.5 18.5H21V21h-2.5z" fill="currentColor" stroke="none"/></svg><span data-i18n="qr">QR</span></button>
+  <button type="button" id="tab-messages" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H8l-4 4z"/></svg><span data-i18n="messages">Messages</span></button>
   <button type="button" id="tab-settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7M17 6h4"/><circle cx="14" cy="6" r="2.3"/><path d="M3 12h1M11 12h10"/><circle cx="8" cy="12" r="2.3"/><path d="M3 18h9M19 18h2"/><circle cx="16" cy="18" r="2.3"/></svg><span data-i18n="settings">Settings</span></button>
 </nav>
 <noscript><p style="text-align:center">Mchoro needs JavaScript.</p></noscript>
