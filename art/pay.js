@@ -227,6 +227,13 @@ function renderWorks() {
     price.className = "sub";
     price.textContent = `${kesFmt(w.kes)} · ${w.fulfil}`;
     b.append(name, price);
+    if (w.id && w.img) {
+      const pic = document.createElement("img");
+      pic.src = `/api/art/img/${encodeURIComponent(id)}/${encodeURIComponent(w.id)}`;
+      pic.alt = "";
+      pic.loading = "lazy";
+      b.append(pic);
+    }
     b.addEventListener("click", () => {
       picked = w;
       renderWorks();

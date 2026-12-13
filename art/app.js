@@ -25,6 +25,12 @@ const FACE_STR = {
     workFulfil: "Buyer gets it by",
     addWork: "Add work",
     removeWork: "Remove",
+    photo: "Photo",
+    photoHint: "Photos: PNG, JPEG or WebP, under 2 MB. Location data is stripped.",
+    upload: "Upload",
+    photoSaved: "Photo saved.",
+    photoAfterSave: "Save the work first, then add its photo.",
+    mpesaLater: "Optional now. Add it in Settings and the first payment confirms it.",
     settle: "How buyers pay you",
     settleMpesa: "M-Pesa (1% rail fee)",
     settleSats: "Sats to my own wallet (no fee)",
@@ -76,6 +82,12 @@ const FACE_STR = {
     workFulfil: "Mnunuzi ataipata kwa",
     addWork: "Ongeza kazi",
     removeWork: "Ondoa",
+    photo: "Picha",
+    photoHint: "Picha: PNG, JPEG au WebP, chini ya MB 2. Data ya mahali huondolewa.",
+    upload: "Pakia",
+    photoSaved: "Picha imehifadhiwa.",
+    photoAfterSave: "Hifadhi kazi kwanza, kisha weka picha yake.",
+    mpesaLater: "Si lazima sasa. Iongeze kwenye Mipangilio na malipo ya kwanza yataithibitisha.",
     settle: "Wanunuzi wakulipe vipi",
     settleMpesa: "M-Pesa (ada ya asilimia 1)",
     settleSats: "Sats kwenye pochi yangu (bila ada)",
@@ -223,12 +235,15 @@ async function loadInbox() {
 function showScreen(which) {
   if (!merchant) which = "settings";
   $("screen-qr").hidden = which !== "qr";
+  $("screen-works").hidden = which !== "works";
   $("screen-messages").hidden = which !== "messages";
   $("screen-settings").hidden = which !== "settings";
   $("tab-qr").hidden = !merchant;
+  $("tab-works").hidden = !merchant;
   $("tab-messages").hidden = !merchant;
   document.querySelector(".tabs").hidden = !merchant;
   $("tab-qr").setAttribute("aria-selected", String(which === "qr"));
+  $("tab-works").setAttribute("aria-selected", String(which === "works"));
   $("tab-messages").setAttribute("aria-selected", String(which === "messages"));
   $("tab-settings").setAttribute("aria-selected", String(which === "settings"));
   if (which === "messages") loadInbox();
@@ -542,6 +557,7 @@ function renderWorksEditor() {
   drafts.slice(0, 5).forEach((w) => {
     const row = document.createElement("div");
     row.className = "work-row";
+    if (w.id) row.dataset.id = w.id;
     const title = document.createElement("input");
     title.value = w.title || "";
     title.maxLength = 80;
@@ -572,6 +588,34 @@ function renderWorksEditor() {
     del.textContent = t("removeWork");
     del.addEventListener("click", () => { row.remove(); });
     row.append(title, kes, kind, fulfil, del);
+    // One photo per saved work: preview what buyers see, else a picker.
+    const photo = document.createElement("div");
+    photo.className = "work-photo";
+    if (w.id && w.img) {
+      const prev = document.createElement("img");
+      prev.src = `/api/art/img/${merchant.id}/${w.id}`;
+      prev.alt = "";
+      prev.loading = "lazy";
+      photo.append(prev);
+    }
+    if (w.id) {
+      const pick = document.createElement("input");
+      pick.type = "file";
+      pick.accept = "image/png,image/jpeg,image/webp";
+      pick.setAttribute("aria-label", t("photo"));
+      const up = document.createElement("button");
+      up.type = "button";
+      up.className = "btn small ghost";
+      up.textContent = t("upload");
+      up.addEventListener("click", () => uploadPhoto(w.id, pick, up));
+      photo.append(pick, up);
+    } else {
+      const hint = document.createElement("p");
+      hint.className = "hint";
+      hint.textContent = t("photoAfterSave");
+      photo.append(hint);
+    }
+    row.append(photo);
     box.append(row);
   });
   $("btn-work-add").disabled = box.children.length >= 5;
@@ -583,14 +627,42 @@ function collectWorks() {
   for (const row of rows) {
     const [title, kes, kind, fulfil] = [row.children[0].value, row.children[1].value, row.children[2].value, row.children[3].value];
     if (!title.trim() && !String(kes).trim() && !fulfil.trim()) continue;
-    works.push({ title: title.trim(), kes: Number(String(kes).replace(/[^0-9]/g, "")), kind, fulfil: fulfil.trim() });
+    const w = { title: title.trim(), kes: Number(String(kes).replace(/[^0-9]/g, "")), kind, fulfil: fulfil.trim() };
+    if (row.dataset.id) w.id = row.dataset.id;
+    works.push(w);
   }
   return works;
+}
+
+async function uploadPhoto(workId, pick, btn) {
+  hideErr("works-err");
+  const file = pick.files && pick.files[0];
+  if (!file) return;
+  btn.disabled = true;
+  try {
+    const data = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(String(r.result || "").replace(/^data:image\/\w+;base64,/, ""));
+      r.onerror = () => rej(new Error("read"));
+      r.readAsDataURL(file);
+    });
+    await api("img", { method: "POST", auth: true, body: { work: workId, data } });
+    const d = await api("me", { auth: true });
+    setMerchant(d.merchant);
+    renderWorksEditor();
+    $("works-ok").textContent = t("photoSaved");
+    $("works-ok").hidden = false;
+  } catch (e) {
+    if (e.status === 401) return signOut();
+    showErr("works-err", e);
+  }
+  btn.disabled = false;
 }
 
 async function boot() {
   lang = localStorage.getItem("art.lang") || "en";
   $("tab-qr").addEventListener("click", () => showScreen("qr"));
+  $("tab-works").addEventListener("click", () => showScreen("works"));
   $("tab-messages").addEventListener("click", () => showScreen("messages"));
   $("tab-settings").addEventListener("click", () => showScreen("settings"));
   Till.wirePrint({
@@ -606,11 +678,7 @@ async function boot() {
     b.textContent = t("copied");
     setTimeout(() => { b.textContent = t("copy"); }, 2000);
   });
-  $("btn-goto-works").addEventListener("click", () => {
-    showScreen("settings");
-    const w = $("works-list");
-    if (w) w.scrollIntoView();
-  });
+  $("btn-goto-works").addEventListener("click", () => showScreen("works"));
   $("link-login").addEventListener("click", () => {
     $("f-login").hidden = false;
     $("link-login").hidden = true;

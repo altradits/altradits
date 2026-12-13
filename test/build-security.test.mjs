@@ -546,7 +546,9 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(kt, /merchantName: nameMatch \? rc\.merchantName : null/, "lib/ktown.js: the registered name is answered only when it matches the merchant");
   assert.match(kt, /if \(nameMatch && !merchant\.claimed\)/, "lib/ktown.js: a matched receipt claims the number, and nothing unclaims it");
   assert.match(kt, /takeoverEligible/, "lib/ktown.js: a stale unclaimed number with no paid receipt can be taken over");
-  assert.match(kt, /deleteKeys\(\[`kt:\$\{old\.id\}`\]\)/, "lib/ktown.js: a takeover ends the old record, so its sessions and QR die with it");
+  assert.match(kt, /deleteKeys\(\[`kt:\$\{old\.id\}`.*\]\)/, "lib/ktown.js: a takeover ends the old record, so its sessions and QR die with it");
+  assert.match(kt, /kt:slug:\$\{old\.slug\}/, "lib/ktown.js: a takeover frees the old slug, so links never point at the new studio");
+  assert.ok(kt.indexOf("deleteArtImages(old.id)") !== -1, "lib/ktown.js: a takeover deletes the old photos");
 });
 
 test("till faces share one core: pages load it before the face, logic lives once", () => {
