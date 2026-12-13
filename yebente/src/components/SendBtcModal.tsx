@@ -8,6 +8,7 @@ import { payInvoiceWithWebLN,
   resolveLightningAddress,
   createLightningInvoice,
 } from '../services/lightningService';
+import { nwcConnected, payInvoiceWithNwc } from '../services/nwcService';
 import { isNetworkOnline } from '../services/offlineService';
 import { hasServerWallet, sendFromServerWallet, paymentResult, markTold } from '../services/altraditsWallet';
 import { parsePaymentText, bolt11Sats } from '../services/paymentQr';
@@ -284,7 +285,20 @@ export const SendBtcModal: React.FC<SendBtcModalProps> = ({
         }
       }
 
-      // 2. Pay from the user's own wallet (WebLN) when one is present
+      // 2. Pay from the user's own wallet: the connected wallet first, else its
+      // browser extension (WebLN).
+      if (nwcConnected()) {
+        const nwc = await payInvoiceWithNwc(finalInvoice);
+        if (nwc.paid) {
+          const ref = `LN-${Date.now().toString(36).toUpperCase()}`;
+          setTxReference(ref);
+          completeTransaction(ref, cleanRecipient);
+          return;
+        }
+        setErrorMessage(nwc.error || 'Your wallet did not pay.');
+        setStep('error');
+        return;
+      }
       const ownWallet = await payInvoiceWithWebLN(finalInvoice);
       if (ownWallet.paid) {
         const ref = `LN-${Date.now().toString(36).toUpperCase()}`;
