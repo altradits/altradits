@@ -67,7 +67,16 @@ test("T3: homepage carries Organization plus WebSite data, apps untouched", () =
   assert.equal(blocks.filter((b) => b["@type"] === "FAQPage").length, 1, "FAQ kept");
   for (const b of blocks.filter((b) => b["@type"] === "SoftwareApplication")) {
     assert.ok(b.screenshot && b.featureList, `${b.name}: screenshot plus featureList`);
-    assert.ok(JSON.stringify(b.sameAs || "").includes("https://github.com/altradits/"), `${b.name}: sameAs names the repo`);
+    const refs = Array.isArray(b.sameAs) ? b.sameAs : [b.sameAs];
+    const repo = refs.some((u) => {
+      try {
+        const parsed = new URL(u);
+        return parsed.hostname === "github.com" && parsed.pathname.split("/")[1] === "altradits";
+      } catch {
+        return false;
+      }
+    });
+    assert.ok(repo, `${b.name}: sameAs names the repo`);
   }
   const title = read("index.html").match(/<title>(.*)<\/title>/)[1].toLowerCase();
   for (const w of ["wallet", "bitcoin", "free"]) assert.ok(title.includes(w), `homepage title carries ${w}`);
