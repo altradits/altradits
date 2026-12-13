@@ -97,13 +97,14 @@ test("proper links: slugs at signup, unique, old id links keep working", async (
   assert.equal((await get("works/stan")).status, 200, "slug link works");
   assert.equal((await get("works/stan-2")).body.shop, "Stan");
   assert.equal((await get("works/nobody-here")).status, 404);
-  // Studios from before slugs get theirs on first visit.
+  // Studios from before slugs get theirs on first visit, even slug-first.
   const legacy = await store.getJSON(`kt:${a.body.merchant.id}`);
   delete legacy.slug;
   await store.setJSON(`kt:${legacy.id}`, legacy);
   await store.deleteKeys([`kt:slug:stan`]);
-  assert.equal((await get(`works/${legacy.id}`)).status, 200);
+  assert.equal((await get("works/stan")).status, 200, "slug-first visit finds the legacy studio");
   assert.equal((await store.getJSON(`kt:${legacy.id}`)).slug, "stan", "backfilled");
+  assert.equal((await get(`works/${legacy.id}`)).status, 200);
 });
 
 test("signup asks only name, phone, PIN; the M-Pesa name arrives later", async () => {
