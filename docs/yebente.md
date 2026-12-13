@@ -100,4 +100,7 @@ The app shows a control only when its feature can complete for a real user right
 - Top up with card: YEBENTE_CARD_BUY=on, the Pesapal credentials and PESAPAL_ENVIRONMENT=production (same test override).
 - Send Mobile: a payout option listed (M-Pesa through Tando is always on) and the node connected, or the direct M-Pesa option on (it needs no node).
 - Receive, Send: YEBENTE_WALLETS=on and the node connected.
-- My own Lightning wallet (start screen and Settings): YEBENTE_EXTERNAL_WALLETS=on. Hidden by default: without a WebLN wallet in the browser, its sends always fail, and it can never buy or top up.
+- My own Lightning wallet (start screen and Settings): YEBENTE_EXTERNAL_WALLETS=on. Hidden by default: without a connected wallet or a WebLN wallet in the browser, its sends always fail, and it can never buy or top up.
+
+## Your own wallet (Wallet Connect)
+The start screen offers "my own Lightning wallet". It pastes a Nostr Wallet Connect string from the person's own wallet app (Alby, Zeus and others). The secret stays on the phone. The app relays payments over Nostr, encrypted so only the person's wallet reads them. It talks only to four named relays (test/build-security.test.mjs). The Ye₿ente wallet beside it stays custodial, labeled as the teaching wallet, with the committed exit to this option.
