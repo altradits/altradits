@@ -51,6 +51,11 @@ const STR = {
     offlineNote: "Offline. Showing saved data.",
     pngFail: "PNG failed. Try again.",
     forgotPin: "Forgot your PIN? Ask art help to reset it.",
+    messages: "Messages", msgHint: "Buyer questions, newest first. Buyers stay nameless: answer here, never ask for their number.",
+    msgEmpty: "No questions yet.", reply: "Reply", answer: "Answer", send: "Send", back: "Back", sent: "Sent.",
+    answering: "Answering", msgKeys: "Message address",
+    msgKeysHint: "Buyer questions arrive at this address. New address ends old threads: use it when strangers bother you.",
+    newAddress: "New address",
   },
   sw: {
     qr: "QR", settings: "Mipangilio", printCard: "Chapisha kadi", printSheet: "Chapisha karatasi", savePng: "Hifadhi PNG",
@@ -87,6 +92,11 @@ const STR = {
     offlineNote: "Nje ya mtandao. Inaonyesha data iliyohifadhiwa.",
     pngFail: "PNG imeshindikana. Jaribu tena.",
     forgotPin: "Umesahau PIN? Omba msaada wa sanaa uiweke upya.",
+    messages: "Ujumbe", msgHint: "Maswali ya wanunuzi, mapya kwanza. Wanunuzi hawajulikani: jibu hapa, usiombe nambari yao.",
+    msgEmpty: "Hakuna maswali bado.", reply: "Jibu", answer: "Jibu", send: "Tuma", back: "Rudi", sent: "Imetumwa.",
+    answering: "Unamjibu", msgKeys: "Anwani ya ujumbe",
+    msgKeysHint: "Maswali ya wanunuzi hufika kwenye anwani hii. Anwani mpya humaliza mazungumzo ya zamani: itumie wageni wakikusumbua.",
+    newAddress: "Anwani mpya",
   },
 };
 let lang = "en";
@@ -149,14 +159,77 @@ function showOk(id) {
   el.hidden = false;
 }
 
+const shortNpub = (n) => (typeof n === "string" && n.length > 16 ? `${n.slice(0, 10)}…${n.slice(-4)}` : n || "?");
+const whenOf = (at) => {
+  try { return new Date(Number(at) * 1000).toLocaleString(); } catch { return ""; }
+};
+
+function renderNpub() {
+  if (!merchant) return;
+  $("npub-line").textContent = merchant.npub || "";
+}
+
+async function loadInbox() {
+  if (!merchant) return;
+  hideErr("msg-err");
+  $("f-reply").hidden = true;
+  $("msg-list").hidden = false;
+  const box = $("msg-list");
+  box.innerHTML = "";
+  let messages;
+  try {
+    messages = (await api("dm/inbox", { auth: true })).messages || [];
+  } catch (e) {
+    if (e.status === 401) return signOut();
+    showErr("msg-err", e);
+    return;
+  }
+  if (!messages.length) {
+    const p = document.createElement("p");
+    p.className = "receive";
+    p.textContent = t("msgEmpty");
+    box.append(p);
+    return;
+  }
+  for (const m of messages) {
+    const card = document.createElement("div");
+    card.className = "card";
+    const who = document.createElement("p");
+    who.className = "hint";
+    who.textContent = `${shortNpub(m.npub)} · ${whenOf(m.at)}`;
+    const text = document.createElement("p");
+    text.textContent = m.text;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "btn ghost";
+    btn.textContent = t("reply");
+    btn.addEventListener("click", () => {
+      $("msg-to").value = m.npub;
+      $("reply-to").textContent = `${t("answering")} ${shortNpub(m.npub)}`;
+      $("msg-text").value = "";
+      hideErr("reply-err");
+      $("reply-ok").hidden = true;
+      box.hidden = true;
+      $("f-reply").hidden = false;
+      $("msg-text").focus();
+    });
+    card.append(who, text, btn);
+    box.append(card);
+  }
+}
+
 function showScreen(which) {
   if (!merchant) which = "settings";
   $("screen-qr").hidden = which !== "qr";
+  $("screen-messages").hidden = which !== "messages";
   $("screen-settings").hidden = which !== "settings";
   $("tab-qr").hidden = !merchant;
+  $("tab-messages").hidden = !merchant;
   document.querySelector(".tabs").hidden = !merchant;
   $("tab-qr").setAttribute("aria-selected", String(which === "qr"));
+  $("tab-messages").setAttribute("aria-selected", String(which === "messages"));
   $("tab-settings").setAttribute("aria-selected", String(which === "settings"));
+  if (which === "messages") loadInbox();
   const main = document.querySelector("main");
   if (main) main.scrollTop = 0;
 }
@@ -191,6 +264,7 @@ function renderQR() {
 
 function renderSettings() {
   if (!merchant) return;
+  renderNpub();
   if (document.activeElement !== $("s-shop")) $("s-shop").value = merchant.shop;
   if (document.activeElement !== $("s-mpesa")) $("s-mpesa").value = merchant.mpesaName;
   if (document.activeElement !== $("s-bio")) $("s-bio").value = merchant.bio || "";
@@ -561,6 +635,7 @@ function collectWorks() {
 async function boot() {
   lang = localStorage.getItem("art.lang") || "en";
   $("tab-qr").addEventListener("click", () => showScreen("qr"));
+  $("tab-messages").addEventListener("click", () => showScreen("messages"));
   $("tab-settings").addEventListener("click", () => showScreen("settings"));
   $("btn-print-card").addEventListener("click", () => {
     showScreen("qr");
@@ -720,6 +795,43 @@ async function boot() {
       await api("lock", { method: "POST", auth: true });
     } catch { /* the local session ends either way */ }
     signOut();
+  });
+
+  $("btn-rotate").addEventListener("click", async () => {
+    hideErr("rotate-err");
+    $("rotate-ok").hidden = true;
+    setBusy($("btn-rotate"), true);
+    try {
+      const d = await api("dm/rotate", { method: "POST", auth: true, body: {} });
+      merchant.npub = d.npub;
+      renderNpub();
+      showOk("rotate-ok");
+    } catch (e) {
+      if (e.status === 401) return signOut();
+      showErr("rotate-err", e);
+    }
+    setBusy($("btn-rotate"), false);
+  });
+
+  $("f-reply").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    hideErr("reply-err");
+    $("reply-ok").hidden = true;
+    setBusy($("btn-reply"), true);
+    try {
+      await api("dm/reply", { method: "POST", auth: true, body: { to: $("msg-to").value, text: $("msg-text").value } });
+      $("msg-text").value = "";
+      $("reply-ok").textContent = t("sent");
+      $("reply-ok").hidden = false;
+    } catch (e) {
+      if (e.status === 401) return signOut();
+      showErr("reply-err", e);
+    }
+    setBusy($("btn-reply"), false);
+  });
+  $("btn-reply-back").addEventListener("click", () => {
+    $("f-reply").hidden = true;
+    $("msg-list").hidden = false;
   });
 
   $("btn-bill-claim").addEventListener("click", claimBill);

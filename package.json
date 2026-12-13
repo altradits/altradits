@@ -2,7 +2,7 @@
   "name": "altradits-site",
   "private": true,
   "version": "0.1.0",
-  "description": "altradits.com: free Bitcoin tools, learning, and the Ye\u20bfente Lightning wallet",
+  "description": "altradits.com: free Bitcoin tools, learning, and the Ye₿ente Lightning wallet",
   "license": "MIT",
   "author": "Stanley Chege Thuita",
   "homepage": "https://altradits.com",
@@ -27,6 +27,7 @@
     "@branta-ops/branta": "4.8.0",
     "imapflow": "1.7.8",
     "nodemailer": "10.2.1",
+    "nostr-tools": "2.26.1",
     "qrcode": "1.5.4"
   },
   "main": "app.cjs"

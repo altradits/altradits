@@ -476,7 +476,15 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"], ["art/index.html", "art/app.js"], ["art/pay.html", "art/pay.js"]]) {
     const html = read(page), src = read(js);
     assert.match(html, /connect-src 'self'/, `${page}: the app calls only this site's API`);
-    assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+    if (page === "art/pay.html") {
+      // The one exception: buyer questions travel over Nostr, so the buyer
+      // page names exactly the DM relays (test/art-dm.test.mjs pins the set).
+      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+      assert.doesNotMatch(html, /connect-src[^;]*wss:(?!\/\/)/, `${page}: no wss wildcard`);
+    } else {
+      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+      assert.doesNotMatch(html, /connect-src[^;]*wss:/, `${page}: no relay host at all`);
+    }
     const noCanon = html.replace(/<link rel="canonical" href="https:\/\/altradits\.com\/[^"]*">/g, ""); // same-site crawler metadata, never loaded
     assert.doesNotMatch(noCanon, /(src|href)="http/, `${page}: no outside scripts, styles or images (store assets in the repo)`);
     assert.doesNotMatch(src, /fetch\(\s*["'`]https?:/, `${js}: fetch() takes same-site paths only`);

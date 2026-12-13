@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- csp-extra-connect: wss://relay.getalby.com/v1 wss://nos.lol wss://relay.primal.net wss://relay.snort.social -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' wss://relay.getalby.com/v1 wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Buy the work · Mchoro</title>
 <meta name="description" content="Pick a work and pay the artist in sats over Lightning. The artist receives M-Pesa, or sats straight to their own wallet.">
@@ -48,9 +49,22 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p style="text-align:center"><button type="button" class="link" id="btn-ask-open" data-i18n="ask">Ask the artist</button></p>
     <p class="foot" data-i18n="honest">Mchoro holds no money. M-Pesa sales convert sats for a 1% rail fee. Sats sales go straight to the artist.</p>
     <p class="help-line" id="help-pay" hidden><span data-i18n="helpIs">Help</span>: <span id="help-pay-contact"></span></p>
     <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
+  </section>
+  <section id="view-ask" hidden aria-labelledby="ask-title">
+    <h1 class="shop" id="ask-title" data-i18n="askTitle">Ask the artist</h1>
+    <p class="mpesa-name" id="ask-shop"></p>
+    <p class="hint" data-i18n="askHint">No account, no number. Your question travels sealed; only the artist opens it.</p>
+    <div id="ask-thread" class="works" role="group" aria-label="Thread"></div>
+    <div class="field"><label for="ask-text" data-i18n="question">Question</label>
+    <input id="ask-text" name="question" maxlength="500" required></div>
+    <p class="err" id="ask-err" role="alert" hidden></p>
+    <p class="ok-line" id="ask-ok" role="status" hidden></p>
+    <button type="button" class="btn" id="btn-ask-send" data-i18n="send">Send</button>
+    <p style="text-align:center"><button type="button" class="link" id="link-ask-back" data-i18n="backToWorks">Back to works</button></p>
   </section>
   <section id="view-invoice" hidden aria-labelledby="inv-title">
     <h1 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h1>
@@ -88,6 +102,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 </main>
 <noscript><p style="text-align:center">Paying needs JavaScript.</p></noscript>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/art/vendor/nostr.js"></script>
+<script src="/art/dm-vault.js"></script>
+<script src="/art/dm.js"></script>
 <script src="/art/pay.js"></script>
 </body>
 </html>

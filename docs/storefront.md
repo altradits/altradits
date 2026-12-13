@@ -112,3 +112,12 @@ rail. No new custodial dependency lands without one.
 Storefront first (real users, real revenue signal, 2 weeks), N1 second
 (builds on the same pay flow). Both land behind the existing test gates
 before any merge.
+
+## Buyer questions (NIP-17 DMs)
+
+Buyers ask without an account, a number, or an email. The buyer's key
+stays sealed on their phone; questions travel gift-wrapped to the
+relays, where the artist's app reads them. Artists answer from the
+Messages tab. Artist keys are server-held, PIN-gated, messaging-only,
+and rotatable in Settings. Altradits stores no message content: the
+relay network is the mailbox (test/art-dm.test.mjs).
