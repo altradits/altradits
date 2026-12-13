@@ -3,7 +3,7 @@
 [![Tests and security checks](https://github.com/altradits/altradits/actions/workflows/test.yml/badge.svg)](https://github.com/altradits/altradits/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-The code behind [altradits.com](https://altradits.com): free Bitcoin tools and learning for people new to Bitcoin, including **Ye₿ente**, a custodial Bitcoin Lightning wallet for everyday amounts, and the admin dashboard that runs the Lightning node behind it.
+The code behind [altradits.com](https://altradits.com): money without middlemen. Free Bitcoin tools and learning for people new to Bitcoin, one brand with faces (kTown shops, Mchoro artists, the Ye₿ente wallet, Roam travel, the Developer API), plus the admin dashboard that runs the Lightning node behind it.
 
 ## What lives here
 

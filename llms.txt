@@ -1,6 +1,6 @@
 # Altradits
 
-Altradits offers free Bitcoin tools and learning by Stanley Chege Thuita in Kisumu, Kenya.
+Altradits is money without middlemen: free Bitcoin tools and learning by Stanley Chege Thuita in Kisumu, Kenya. One brand; kTown, Mchoro, Yebente, Roam and the Developer API are its faces, never separate products.
 Site: https://altradits.com
 Code: https://github.com/altradits/altradits (MIT)
 
