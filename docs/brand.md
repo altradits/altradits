@@ -17,11 +17,10 @@ line; it does not replace it.
 ## The faces
 
 Each face serves one niche intimately, under altradits.com, in the
-house voice. Faces keep their creative touch (Mchoro's artistry, Roam's
-travel story) but never their own domains or accounts.
+house voice. Faces keep their creative touch (Roam's travel story) but
+never their own domains or accounts.
 
 - kTown (/ktown): the shop face. Free QR till, sats in, M-Pesa out.
-- Mchoro (/art): the artist face. Personal storefronts on the till engine.
 - Yebente (/yebente): the wallet face. Starter Lightning wallet, M-Pesa out.
 - Roam (/roam): the travel face. Rails checked before you pay, abroad.
 - Developer (/developer): the builder face. Lightning API, webhooks.
@@ -33,7 +32,7 @@ not products. The admin dashboard is not a face: it runs the node.
 ## Naming rules
 
 - A face name needs no availability check: it lives only as an
-  altradits.com path and in-app wording. kTown, Mchoro and Roam stay
+  altradits.com path and in-app wording. kTown and Roam stay
   exactly there (their .coms and handles are taken, checked Dec 2026).
 - A name meant to stand alone (its own domain, its own accounts)
   needs the full check first (AGENTS.md Names rule). No check, no name.
