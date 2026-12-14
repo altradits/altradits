@@ -105,3 +105,18 @@ lncli --lnddir=$HOME/.lnd-altradits --network=mainnet exportchanbackup --all --o
 - sh deploy/node-check.sh (in the Altradits repository): versions, sync, keys on disk, risky settings.
 - synced_to_chain must be true; if it turns false, payments fail (the 2022 btcd parsing bug stalled nodes exactly this way).
 - Upgrade promptly; read release notes for database migrations first.
+
+## 8. Restart
+On the Mac that runs the node:
+```
+lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
+lnd --lnddir=$HOME/.lnd-altradits
+```
+- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write.
+- The wallet unlocks itself at start from the password file (section 3). Channels stay open; peers reconnect on their own.
+- Verify it is back:
+```
+ln-ro getinfo
+sh deploy/node-check.sh
+```
+- getinfo must show synced_to_chain true and your channels active again. If it does not come back, read the log at $HOME/.lnd-altradits/logs/bitcoin/mainnet/lnd.log, check free disk space, and check the Bitcoin backend (Neutrino peers, or bitcoind running).
