@@ -107,7 +107,12 @@ lncli --lnddir=$HOME/.lnd-altradits --network=mainnet exportchanbackup --all --o
 - Upgrade promptly; read release notes for database migrations first.
 
 ## 8. Restart
-On the Mac that runs the node:
+On the Mac that runs the node. First, two one-time setup steps (skip them if a Terminal window already has both): the read-only shortcut, and the repository folder:
+```
+alias ln-ro='lncli --lnddir=$HOME/.lnd-altradits --macaroonpath=$HOME/.lnd-altradits/data/chain/bitcoin/mainnet/readonly.macaroon'
+cd $HOME/altradits
+```
+Put the alias line in $HOME/.zshrc too, so every Terminal window has it. Then stop and start:
 ```
 lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
 lnd --lnddir=$HOME/.lnd-altradits
