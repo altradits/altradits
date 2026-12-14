@@ -1,9 +1,9 @@
 /* The till frontend core: the QR, polling, wording, print and PNG logic
-shared by the kTown and Mchoro faces. Each face keeps its own pack (its
-words, its screens, its flows) and calls in here for the shared parts.
-Classic script, no modules: it sets window.Till. It takes its elements as
-arguments and never queries the page, so each face's ids stay checked
-against its own page. It never fetches: faces pass their own calls in. */
+behind the kTown app. The app keeps its own pack (its words, its screens,
+its flows) and calls in here for the shared parts. Classic script, no
+modules: it sets window.Till. It takes its elements as arguments and never
+queries the page, so the app's ids stay checked against its own page. It
+never fetches: the app passes its own calls in. */
 "use strict";
 window.Till = (() => {
 const $ = (id) => document.getElementById(id);
@@ -52,8 +52,8 @@ function slugShop(shop, fallback) {
   return shop.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || fallback;
 }
 
-// Word lists: the lines both faces say the same way. Each face merges its
-// own pack over these; the face wins per key.
+// Word lists: the lines the till says the same way everywhere. The app
+// merges its own pack over these; the app wins per key.
 const PAY_STR = {
   en: {
     loading: "Loading…", pay: "Pay",

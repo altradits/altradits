@@ -24,7 +24,7 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html", "sats-safari/index.html", "address-check/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|sats-safari)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
@@ -32,7 +32,7 @@ test("every page refuses to load inside another site's frame (a meta policy can'
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html", "yebente/app/index.html", "sats-safari/index.html", "address-check/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html", "sats-safari/index.html", "address-check/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -157,7 +157,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "art", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Art, Sats Safari and Address Check hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Sats Safari and Address Check hold only web content
   const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
@@ -214,7 +214,6 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     "assets/till-core.js",
     ...walk("sats-safari").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("address-check").filter((f) => /\.(html|js)$/.test(f)),
-    ...walk("art").filter((f) => /\.(html|js|css)$/.test(f)),
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
 });
@@ -474,18 +473,11 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
     assert.ok(api.includes(k), `api/ktown.js: rate limit ${k}... is in place`);
   assert.match(kt, /verified: Boolean\(merchant\.verified\)/, "lib/ktown.js: the pay page reads the verified mark from the LNURL answer");
   const ht = read(".htaccess");
-  for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"], ["art/index.html", "art/app.js"], ["art/pay.html", "art/pay.js"]]) {
+  for (const [page, js] of [["ktown/index.html", "ktown/app.js"], ["ktown/pay.html", "ktown/pay.js"]]) {
     const html = read(page), face = read(js), src = face + read("assets/till-core.js");
     assert.match(html, /connect-src 'self'/, `${page}: the app calls only this site's API`);
-    if (page === "art/pay.html") {
-      // The one exception: buyer questions travel over Nostr, so the buyer
-      // page names exactly the DM relays (test/art-dm.test.mjs pins the set).
-      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
-      assert.doesNotMatch(html, /connect-src[^;]*wss:(?!\/\/)/, `${page}: no wss wildcard`);
-    } else {
-      assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
-      assert.doesNotMatch(html, /connect-src[^;]*wss:/, `${page}: no relay host at all`);
-    }
+    assert.doesNotMatch(html, /connect-src 'self' https?:/, `${page}: no API host beside this site`);
+    assert.doesNotMatch(html, /connect-src[^;]*wss:/, `${page}: no relay host at all`);
     const noCanon = html.replace(/<link rel="canonical" href="https:\/\/altradits\.com\/[^"]*">/g, ""); // same-site crawler metadata, never loaded
     assert.doesNotMatch(noCanon, /(src|href)="http/, `${page}: no outside scripts, styles or images (store assets in the repo)`);
     assert.doesNotMatch(face, /fetch\(\s*["'`]https?:/, `${js}: fetch() takes same-site paths only`);
@@ -508,8 +500,6 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.doesNotMatch(read(`ktown/${qrLib}`), /<script/i, "ktown/: the QR library emits no scripts");
   assert.ok(srv.includes('"/ktown/index.html"') && srv.includes('"/ktown/pay.html"') && srv.includes('"/ktown/terms.html"'), "server.mjs: /ktown serves the app, /k/<id> the pay page, /ktown/terms the terms");
   assert.ok(ht.includes("ktown/index.html") && ht.includes("ktown/pay.html") && ht.includes("ktown/terms.html"), ".htaccess: the same three routes on the Apache stack");
-  assert.ok(srv.includes('"/art/index.html"') && srv.includes('"/art/pay.html"') && srv.includes('"/art/terms.html"'), "server.mjs: /art serves the studio app, /a/<id> the buyer page, /art/terms the terms");
-  assert.ok(ht.includes("art/index.html") && ht.includes("art/pay.html") && ht.includes("art/terms.html"), ".htaccess: the same three routes on the Apache stack");
   const mani = JSON.parse(read("ktown/manifest.webmanifest"));
   assert.equal(mani.start_url, "/ktown", "ktown/: the app installs at /ktown");
   assert.equal(mani.scope, "/ktown", "ktown/: installed scope stays inside the app");
@@ -536,7 +526,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(core, /toBlob\(res, "image\/png"\)/, "assets/till-core.js: the PNG renders locally");
   assert.match(core, /a\.download = /, "assets/till-core.js: the PNG downloads as a file");
   assert.match(core, /afterprint/, "assets/till-core.js: the print sheet is removed after printing");
-  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"])
+  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html"])
     assert.match(read(page), /name="theme-color" content="#0f1b2d"/, `${page}: the install theme color is set`);
   assert.match(srv, /api\[1\] !== "yebente" && api\[1\] !== "ktown"/, "server.mjs: kTown's API takes a sub-path");
   assert.ok(srv.indexOf("k-[A-Za-z0-9_-]{6,64}") !== -1 && srv.indexOf("k-[A-Za-z0-9_-]{6,64}") < srv.indexOf("handle@altradits.com"),
@@ -547,30 +537,28 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(kt, /if \(nameMatch && !merchant\.claimed\)/, "lib/ktown.js: a matched receipt claims the number, and nothing unclaims it");
   assert.match(kt, /takeoverEligible/, "lib/ktown.js: a stale unclaimed number with no paid receipt can be taken over");
   assert.match(kt, /deleteKeys\(\[`kt:\$\{old\.id\}`.*\]\)/, "lib/ktown.js: a takeover ends the old record, so its sessions and QR die with it");
-  assert.match(kt, /kt:slug:\$\{old\.slug\}/, "lib/ktown.js: a takeover frees the old slug, so links never point at the new studio");
-  assert.ok(kt.indexOf("deleteArtImages(old.id)") !== -1, "lib/ktown.js: a takeover deletes the old photos");
 });
 
-test("till faces share one core: pages load it before the face, logic lives once", () => {
+test("the till app shares one core: pages load it before the app, logic lives once", () => {
   const core = read("assets/till-core.js");
-  assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; faces pass their own calls in");
+  assert.doesNotMatch(core, /(?<![\w.])fetch\(/, "assets/till-core.js: never fetches; the app passes its own calls in");
   assert.doesNotMatch(core, /\$\("[a-z]/, "assets/till-core.js: takes its elements as arguments, never queries the page");
-  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["art/pay.html", "art/pay.js"], ["ktown/index.html", "ktown/app.js"], ["art/index.html", "art/app.js"]]) {
+  for (const [page, face] of [["ktown/pay.html", "ktown/pay.js"], ["ktown/index.html", "ktown/app.js"]]) {
     const html = read(page);
     assert.ok(html.indexOf('<script src="/assets/till-core.js">') > 0
       && html.indexOf('<script src="/assets/till-core.js">') < html.indexOf(`<script src="/${face}">`),
-      `${page}: the core loads before the face`);
+      `${page}: the core loads before the app`);
     const src = read(face);
     for (const re of [/qrcode\(0,/, /function drawQR/, /function framedQr/, /function pollOnce/, /pollTimer/, /pollCount/,
       /execCommand\("copy"\)/, /function mergeStr/, /PAY_STR = \{/, /APP_STR = \{/, /checkAgain: "Check again"/,
       /function pngSvg/, /const PNG = \{/, /function buildCard/, /function buildSheet/, /CHECK_EVERY = /, /RECENT_MS = /,
       /function hasPending/, /async function checkPending/, /const BTC_MARK = /, /const PHONE_ICON = /])
-      assert.doesNotMatch(src, re, `${face}: ${re} lives in the core, not the face`);
+      assert.doesNotMatch(src, re, `${face}: ${re} lives in the core, not the app`);
   }
 });
 
 test("link audit: the guide target, favicons and offline terms stay fixed", () => {
-  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "art/index.html", "art/pay.html", "art/terms.html"]) {
+  for (const page of ["ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
     const html = read(page);
     assert.doesNotMatch(html, /href="\/favicon\.ico"/, `${page}: no root favicon (it 404s; the shared assets icons are used)`);
     assert.match(html, /href="\/assets\/favicon\.svg"/, `${page}: the shared svg icon is linked`);
@@ -734,7 +722,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "art/index.html", "art/app.js", "art/pay.html", "art/pay.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "api/art.js"])
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("yebente/src/components/BuyBtcModal.tsx"), /example="707 172 370"/, "BuyBtcModal: the M-Pesa example is Stanley's test number");
@@ -745,7 +733,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   assert.match(read("demo/meta.mjs"), new RegExp(EMAIL), "demo/meta.mjs: the demo draft goes to Stanley's test email");
   // The retired samples are gone from everything people can see or copy.
   const retired = ["0712345678", "254712345678", "712 345 678", "0712 345 678", "you@email.com", "you@example.com", "their@email.com"];
-  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "art/index.html", "art/pay.html", "art/terms.html", "art/app.js", "assets/till-core.js", "admin.html",
+  const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "assets/till-core.js", "admin.html",
     "lib/ktown.js", "lib/rails.js", "docs/hackathon.md", "demo/meta.mjs",
     "yebente/src/components/BuyBtcModal.tsx", "yebente/src/components/CardTopupModal.tsx", "yebente/src/components/PhoneInput.tsx",
     "yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/services/payoutRails.ts"];
@@ -976,30 +964,7 @@ test("README states plainly how the site is built", () => {
   assert.match(md, /solved without AI/, "README: upstream work without AI is separated");
 });
 
-test("Mchoro brand is complete: name, hints, honest states, terms fee", () => {
-  for (const f of ["art/index.html", "art/pay.html", "art/terms.html"]) {
-    assert.match(read(f), /<title>[^<]*Mchoro[^<]*<\/title>/, `${f}: titled Mchoro`);
-  }
-  assert.match(read("art/app.js"), /lnaddrHint/, "app.js: address hint in both languages");
-  assert.match(read("art/pay.js"), /noWorks/, "pay.js: honest no-works state, not a retry prompt");
-  assert.match(read("art/app.js"), /settle === "sats"/, "app.js: sats-only sellers hide the M-Pesa mark");
-  assert.ok(fs.existsSync(path.join(root, "assets/card-mchoro.svg")), "portfolio card art ships");
-  assert.match(read("portfolio.html"), />Mchoro</, "portfolio: the Mchoro card");
-  assert.match(read("art/terms.html"), /Fourteen days to pay/, "terms: billing grace in English");
-  assert.match(read("art/terms.html"), /Siku kumi na nne kulipa/, "terms: billing grace in Kiswahili");
-});
-
-test("billing panel lives in the money tab as a separate module, no new tab", () => {
-  const html = read("admin.html"), js = read("assets/admin-billing.js");
-  assert.match(html, /aria-labelledby="hBilling"/, "admin.html: billing panel in the money tab");
-  assert.match(html, /id="billBody"/, "admin.html: claims render target");
-  assert.match(html, /id="billRefresh"/, "admin.html: refresh control");
-  assert.match(js, /from "\.\/admin\.js"/, "billing module shares admin.js helpers by import");
-  assert.doesNotMatch(js, /from "(?!.\/admin\.js)[^"]*"/, "billing module imports nothing else");
-  assert.doesNotMatch(js, /fetch\(|XMLHttpRequest|WebSocket/, "billing module talks only through the shared api()");
-  assert.doesNotMatch(js, /src="http|href="http/, "billing module loads nothing remote");
-  assert.match(js, /issue\("billing"/, "open claims surface in the cockpit");
-  assert.match(read("assets/admin.js"), /admin-billing\.js/, "dashboard loads the billing module");
+test("dashboard exports its helpers for split modules", () => {
   assert.match(read("assets/admin.js"), /export \{ \$, esc, api, issue, toast \}/, "dashboard exports its helpers for split modules");
 });
 

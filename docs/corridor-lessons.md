@@ -65,9 +65,9 @@ The flagship (docs/flagship.md) is guided by all Altradits activity, not
 just corridors. Each source below feeds flagship decisions on a fixed
 rhythm; the monthly questions in rule 5 gain these lines:
 
-1. Pilot sales (kTown, art). Which works and tills sell, at what
-   ticket, with what shortfall rate. Decides pricing, faces, and kill
-   rules. Source: payment records, never lost.
+1. Pilot sales (kTown). Which tills sell, at what ticket, with
+   what shortfall rate. Decides pricing and kill rules. Source:
+   payment records, never lost.
 2. Support topics. Every help contact and failed payment, grouped
    monthly. The top group picks the next fix or the next face.
 3. Trips and meetups (Malawi, Baraza, BitDevs). One dated note per
@@ -80,12 +80,13 @@ rhythm; the monthly questions in rule 5 gain these lines:
    that killed it, so it is never rebuilt by accident.
 6. Bitchat study (Dec 2026). Dual transport (BLE mesh plus Nostr),
    Tor by default, gift-wrapped NIP-17 mail, relay mailboxes, and
-   sealed store-and-forward. Adopted: NIP-17 buyer questions on the
-   art face, same relay set as NWC, sealed keys on device
-   (test/art-dm.test.mjs). Refused: BLE mesh (needs native apps,
-   browsers cannot); Cashu mints (custodial trust, breaks the
-   no-custodial-dead-ends rule, dated 2026-12-13). Protocol-level
-   interop means any NIP-17 client reads these threads.
+   sealed store-and-forward. Adopted for a week: NIP-17 buyer
+   questions on the art face, same relay set as NWC, sealed keys on
+   device; removed with the face on 14 Dec 2026 when Stanley cut
+   creatives support to focus on kTown, Yebente and Developer.
+   Refused: BLE mesh (needs native apps, browsers cannot); Cashu
+   mints (custodial trust, breaks the no-custodial-dead-ends rule,
+   dated 2026-12-13).
 
 ## Next slices in corridor order
 

@@ -3,12 +3,12 @@
 [![Tests and security checks](https://github.com/altradits/altradits/actions/workflows/test.yml/badge.svg)](https://github.com/altradits/altradits/actions/workflows/test.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-The code behind [altradits.com](https://altradits.com): money without middlemen. Free Bitcoin tools and learning for people new to Bitcoin, one brand with faces (kTown shops, Mchoro artists, the Ye₿ente wallet, Roam travel, the Developer API), plus the admin dashboard that runs the Lightning node behind it.
+The code behind [altradits.com](https://altradits.com): money without middlemen. Free Bitcoin tools and learning for people new to Bitcoin, one brand with faces (kTown shops, the Ye₿ente wallet, Roam travel, the Developer API), plus the admin dashboard that runs the Lightning node behind it.
 
 ## What lives here
 
 - `server.mjs`, `api/`: the website and its API (Node.js, no framework).
-- `ktown/`, `art/`, `lib/ktown.js`: one till engine with two faces: kTown shops and Mchoro artist storefronts. Same honesty rules, same receipts.
+- `ktown/`, `lib/ktown.js`: the kTown till engine: shops, QR, receipts. Same honesty rules as the rest of the site.
 - `lib/`: shared code: wallets, Lightning, receipts, mail, security.
 - `yebente/`: the Ye₿ente wallet app (React + Vite). The shipped build in `yebente/app` is committed with the source that produced it.
 - `assets/admin.js`, `admin.html`: the node operator dashboard.

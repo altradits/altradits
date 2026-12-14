@@ -15,8 +15,6 @@ const LOC2FILE = {
   "https://altradits.com/yebente": "yebente/app/index.html",
   "https://altradits.com/ktown": "ktown/index.html",
   "https://altradits.com/ktown/terms": "ktown/terms.html",
-  "https://altradits.com/art": "art/index.html",
-  "https://altradits.com/art/terms": "art/terms.html",
   "https://altradits.com/trivia": "trivia.html",
   "https://altradits.com/sats-safari/": "sats-safari/index.html",
   "https://altradits.com/address-check/": "address-check/index.html",
@@ -61,8 +59,8 @@ test("T1: sitemap lists ktown/terms, omits dashboard, dates every page", () => {
   }
 });
 
-test("T2: ktown and art pages carry exactly one canonical matching og:url", () => {
-  for (const [f, url] of [["ktown/index.html", "https://altradits.com/ktown"], ["ktown/terms.html", "https://altradits.com/ktown/terms"], ["art/index.html", "https://altradits.com/art"], ["art/terms.html", "https://altradits.com/art/terms"]]) {
+test("T2: ktown pages carry exactly one canonical matching og:url", () => {
+  for (const [f, url] of [["ktown/index.html", "https://altradits.com/ktown"], ["ktown/terms.html", "https://altradits.com/ktown/terms"]]) {
     const html = read(f);
     assert.equal((html.match(/rel="canonical"/g) || []).length, 1, `${f}: one canonical`);
     assert.ok(html.includes(`<link rel="canonical" href="${url}">`), `${f}: canonical is ${url}`);
@@ -70,8 +68,8 @@ test("T2: ktown and art pages carry exactly one canonical matching og:url", () =
   }
 });
 
-test("T4: sats-safari, address-check and art show the local card with alts", () => {
-  for (const f of ["sats-safari/index.html", "address-check/index.html", "art/index.html", "art/pay.html", "art/terms.html"]) {
+test("T4: sats-safari and address-check show the local card with alts", () => {
+  for (const f of ["sats-safari/index.html", "address-check/index.html"]) {
     const html = read(f);
     assert.ok(html.includes("og:image\" content=\"https://altradits.com/assets/social-card.png\""), `${f}: og:image`);
     assert.ok(html.includes("og:image:alt"), `${f}: og alt`);
@@ -81,7 +79,7 @@ test("T4: sats-safari, address-check and art show the local card with alts", () 
 });
 
 test("T5: every twitter:image has a matching twitter:image:alt (except admin)", () => {
-  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "art/index.html", "art/terms.html", "sats-safari/index.html", "address-check/index.html", "yebente/index.html", "yebente/app/index.html"];
+  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html", "yebente/index.html", "yebente/app/index.html"];
   for (const f of files) {
     if (f === "admin.html") continue;
     const html = read(f);
@@ -126,7 +124,7 @@ test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
 });
 
 test("T10: WebPage data parses with name and url only", () => {
-  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "trivia.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "kazi.html", "njia.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "art/index.html", "art/terms.html", "sats-safari/index.html", "address-check/index.html"];
+  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "trivia.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "kazi.html", "njia.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html"];
   for (const f of files) {
     const html = read(f);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));

@@ -4,16 +4,6 @@ kTown gives a Kisumu merchant "pay in sats" with nothing to learn and no hardwar
 
 kTown never holds money and is not a wallet. It is a thin LNURL-pay front for the merchant's Tando address (2547XXXXXXXX@bitcoin.co.ke). The sats go straight to Tando, and Tando converts them to M-Pesa for a 1% fee.
 
-## Faces: shops and studios
-
-One till engine (`lib/ktown.js`), two faces. kTown serves shops; Mchoro
-at `/art` serves artists with bio, priced works, and a settle choice
-(M-Pesa through Tando, or sats straight to the seller's own Lightning
-address). Sellers carry `face: "shop"` or `"studio"`, each face opens on
-its own switch (`KTOWN`, `ART`) with its own pilot cap and terms, and
-the LNURL front answers per face (`k-<id>`, `a-<id>`). Full artist plan:
-docs/storefront.md.
-
 ## Tando's API (checked live with read-only GET, Nov 2026)
 
 Docs: https://bitcoin.co.ke/send-money-to-kenya/docs/developer-api.html
@@ -74,10 +64,10 @@ frame check, Security watch reporter) applies unchanged.
   in print and in black and white.
 - `ktown/qrcode-generator-1.4.4.js`: QR encoder by Kazuhiko Arase, MIT
   licence (header kept), vendored so the QR renders locally with no network.
-- `assets/till-core.js`: the QR, polling, print, PNG and shared wording both
-  faces use (kTown and Mchoro load it before their own script). Each face
-  keeps its own pack: its words, its screens, its flows.
-- English and Kiswahili throughout, from a small word list in each face
+- `assets/till-core.js`: the QR, polling, print, PNG and shared wording
+  the app uses (kTown loads it before its own script). The app keeps its
+  own pack: its words, its screens, its flows.
+- English and Kiswahili throughout, from a small word list in the app
   pack over the core's shared words. Server error lines stay in English.
 - History converts into the merchant's currency with ≈ (display only; the KES
   figure is exact). Without rates, both pages fall back to KES silently.

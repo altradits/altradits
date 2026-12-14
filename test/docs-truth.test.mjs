@@ -39,7 +39,7 @@ test("the kTown docs carry no stale pilot size", () => {
 test("one brand everywhere it must appear: money without middlemen", () => {
   const LINE = "money without middlemen";
   assert.ok(read("docs/brand.md").includes(LINE), "brand doc states the line");
-  for (const face of ["kTown", "Mchoro", "Yebente", "Roam", "Developer"]) {
+  for (const face of ["kTown", "Yebente", "Roam", "Developer"]) {
     assert.ok(read("docs/brand.md").includes(face), `brand doc names the ${face} face`);
   }
   assert.ok(read("llms.txt").includes(`Altradits is ${LINE}`), "AI feed leads with the line");
