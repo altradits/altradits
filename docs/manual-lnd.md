@@ -107,7 +107,7 @@ lncli --lnddir=$HOME/.lnd-altradits --network=mainnet exportchanbackup --all --o
 - Upgrade promptly; read release notes for database migrations first.
 
 ## 8. Restart
-LND and the tunnel run supervised by launchd (~/Library/LaunchAgents/com.altradits.lnd.plist and com.altradits.ngrok.plist): they start at login and come back after a crash. Always restart through launchd, never by running `lnd` by hand (a hand copy fights the supervised one for the data lock).
+LND and the tunnel run supervised by launchd (~/Library/LaunchAgents/com.altradits.lnd.plist and com.altradits.ngrok.plist): they start at login and come back after any exit, clean or crash. The agent plist must carry `<key>KeepAlive</key><true/>` (check with `plutil -p ~/Library/LaunchAgents/com.altradits.lnd.plist`); anything weaker lets a clean stop leave the node down.
 
 First, two one-time setup steps (skip them if a Terminal window already has both): the read-only shortcut, and the repository folder:
 ```
@@ -121,6 +121,10 @@ Restart the node:
 launchctl kickstart -k gui/$(id -u)/com.altradits.lnd
 ```
 - The wallet unlocks itself at start from the password file (section 3). Channels stay open; peers reconnect on their own.
+- To stop it on purpose (maintenance), unload the agent; a bare `lncli stop` is relaunched within seconds:
+```
+launchctl bootout gui/$(id -u)/com.altradits.lnd
+```
 - Verify it is back:
 ```
 launchctl print gui/$(id -u)/com.altradits.lnd | grep "active count"
@@ -134,4 +138,14 @@ If the agent shows active count 0 while LND answers anyway, a hand-started copy 
 lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
 launchctl kickstart gui/$(id -u)/com.altradits.lnd
 ```
-- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write. (A clean stop alone never relaunches: that is how the agent ends up inactive.)
+- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write.
+
+If the agent itself is broken or missing, the manual fallback still works: unload the agent if it is loaded (a hand copy fights a supervised one for the data lock), stop any running copy, then run LND by hand and leave the terminal open:
+```
+launchctl bootout gui/$(id -u)/com.altradits.lnd
+lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
+lnd --lnddir=$HOME/.lnd-altradits
+```
+- Verify with `ln-ro getinfo` as above. To return to supervised running afterwards: `lncli stop` the hand copy, then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.altradits.lnd.plist`.
+
+Agents start at login: after a reboot the Mac must reach the desktop (unlock FileVault first if it is on), or the node stays down and the dashboard says so.
