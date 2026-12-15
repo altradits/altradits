@@ -107,21 +107,31 @@ lncli --lnddir=$HOME/.lnd-altradits --network=mainnet exportchanbackup --all --o
 - Upgrade promptly; read release notes for database migrations first.
 
 ## 8. Restart
-On the Mac that runs the node. First, two one-time setup steps (skip them if a Terminal window already has both): the read-only shortcut, and the repository folder:
+LND and the tunnel run supervised by launchd (~/Library/LaunchAgents/com.altradits.lnd.plist and com.altradits.ngrok.plist): they start at login and come back after a crash. Always restart through launchd, never by running `lnd` by hand (a hand copy fights the supervised one for the data lock).
+
+First, two one-time setup steps (skip them if a Terminal window already has both): the read-only shortcut, and the repository folder:
 ```
 alias ln-ro='lncli --lnddir=$HOME/.lnd-altradits --macaroonpath=$HOME/.lnd-altradits/data/chain/bitcoin/mainnet/readonly.macaroon'
 cd $HOME/altradits
 ```
-Put the alias line in $HOME/.zshrc too, so every Terminal window has it. Then stop and start:
+Put the alias line in $HOME/.zshrc too, so every Terminal window has it.
+
+Restart the node:
 ```
-lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
-lnd --lnddir=$HOME/.lnd-altradits
+launchctl kickstart -k gui/$(id -u)/com.altradits.lnd
 ```
-- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write.
 - The wallet unlocks itself at start from the password file (section 3). Channels stay open; peers reconnect on their own.
 - Verify it is back:
 ```
+launchctl print gui/$(id -u)/com.altradits.lnd | grep "active count"
 ln-ro getinfo
 sh deploy/node-check.sh
 ```
-- getinfo must show synced_to_chain true and your channels active again. If it does not come back, read the log at $HOME/.lnd-altradits/logs/bitcoin/mainnet/lnd.log, check free disk space, and check the Bitcoin backend (Neutrino peers, or bitcoind running).
+- Active count must be 1, and getinfo must show synced_to_chain true with your channels active again. If it does not come back, read $HOME/.lnd-altradits/logs/launchd-lnd.log and $HOME/.lnd-altradits/logs/bitcoin/mainnet/lnd.log, check free disk space, and check the Bitcoin backend (Neutrino peers, or bitcoind running).
+
+If the agent shows active count 0 while LND answers anyway, a hand-started copy is running unsupervised: stop it first, then start the supervised one:
+```
+lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
+launchctl kickstart gui/$(id -u)/com.altradits.lnd
+```
+- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write. (A clean stop alone never relaunches: that is how the agent ends up inactive.)
