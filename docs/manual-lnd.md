@@ -140,12 +140,10 @@ launchctl kickstart gui/$(id -u)/com.altradits.lnd
 ```
 - Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write.
 
-If the agent itself is broken or missing, the manual fallback still works: unload the agent if it is loaded (a hand copy fights a supervised one for the data lock), stop any running copy, then run LND by hand and leave the terminal open:
+If the agent itself is broken or missing, the manual fallback still works via the wrapper (it unloads the agent if loaded, stops any running copy gracefully, runs LND in the foreground, and puts supervision back when LND exits or the terminal closes):
 ```
-launchctl bootout gui/$(id -u)/com.altradits.lnd
-lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
-lnd --lnddir=$HOME/.lnd-altradits
+sh $HOME/altradits/deploy/node-manual.sh
 ```
-- Verify with `ln-ro getinfo` as above. To return to supervised running afterwards: `lncli stop` the hand copy, then `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.altradits.lnd.plist`.
+- Verify with `ln-ro getinfo` as above. Ctrl-C returns to supervised running; a kill -9 cannot be caught, so then reload the agent by hand (`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.altradits.lnd.plist`). Without the wrapper, the raw sequence is `launchctl bootout`, `lncli stop`, `lnd --lnddir`, then `lncli stop` plus `bootstrap` to return.
 
 Agents start at login: after a reboot the Mac must reach the desktop (unlock FileVault first if it is on), or the node stays down and the dashboard says so.
