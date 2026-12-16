@@ -1049,3 +1049,28 @@ test("ktown_delete: the shop's name confirms it; the record is archived, payment
   assert.equal((await post("register", { agree: true, phone: "0711000991", shop: "New Owner", mpesaName: "NEW N", pin: "715293" })).status, 200, "the number may sign up again");
   assert.equal((await apost({ action: "ktown_delete", id, confirm: "Closing Shop" })).status, 404, "deleting twice: already gone");
 });
+
+test("register keeps the post the shop came from (?ref and utm tags)", async () => {
+  const r = await post("register", { agree: true, phone: "0711333001", shop: "Source Shop", mpesaName: "SOURCE", pin: "715293",
+    ref: "linkedin-journey-12", utm_source: "linkedin", utm_medium: "post", utm_campaign: "journey" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const m = await kt.merchantForToken(r.body.session);
+  assert.deepEqual(m.source, { ref: "linkedin-journey-12", utm_source: "linkedin", utm_medium: "post", utm_campaign: "journey" });
+  assert.equal(r.body.merchant.source, undefined, "never shown back to the shop");
+  // Absent tags leave no field; long and dirty values are capped and cleaned.
+  const plain = await post("register", { agree: true, phone: "0711333002", shop: "Plain Shop", mpesaName: "PLAIN", pin: "715293" });
+  assert.equal(plain.status, 200);
+  assert.equal((await kt.merchantForToken(plain.body.session)).source, undefined);
+  const dirty = await post("register", { agree: true, phone: "0711333003", shop: "Dirty Shop", mpesaName: "DIRTY", pin: "715293",
+    ref: "x".repeat(200), utm_source: "a\nb" });
+  assert.equal(dirty.status, 200);
+  const dm = await kt.merchantForToken(dirty.body.session);
+  assert.equal(dm.source.ref.length, 64);
+  assert.equal(dm.source.utm_source, "a b");
+});
+
+test("the app sends the page's ?ref and utm tags with register", () => {
+  const app = fs.readFileSync(new URL("../ktown/app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("new URLSearchParams(location.search)"), "reads the page query");
+  for (const k of ["ref", "utm_source", "utm_medium", "utm_campaign"]) assert.ok(app.includes(`q.get("${k}")`), `sends ${k}`);
+});
