@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Fingerprint, Lock, ArrowLeft, Download, Eye, Copy, Check, Share2 } from 'lucide-react';
 import {
   needsMove, unlockServerWallet, moveToDeviceKey, startLogin, finishLogin, createServerWallet,
-  restoreServerWallet, requestEmailRecovery, finishEmailRecovery, forgetServerWallet, typoHintOf,
+  restoreServerWallet, requestEmailRecovery, finishEmailRecovery, fileAssistedCase, finishAssistedRecovery, forgetServerWallet, typoHintOf,
 } from '../services/altraditsWallet';
 import { biometricOn, approveUnlock } from '../services/biometric';
 import { downloadRecoveryCard, shareRecoveryCard, canShareCard } from '../services/recoveryCard';
@@ -11,7 +11,7 @@ import { readableError } from '../services/errorText';
 // The screen before the wallet. One secret for people: the 6-digit PIN (or the
 // fingerprint once it's on). Log in comes first; recovery is only for a lost
 // phone or a forgotten PIN.
-type Mode = 'start' | 'unlock' | 'login' | 'create' | 'words' | 'recover' | 'newpin';
+type Mode = 'start' | 'unlock' | 'login' | 'create' | 'words' | 'recover' | 'newpin' | 'case' | 'casecode';
 
 interface Props {
   locked: boolean; // this phone is trusted: unlock instead of log in
@@ -62,6 +62,12 @@ export const WalletGate: React.FC<Props> = ({ locked, externalEnabled, recoveryT
   const [error, setError] = useState('');
   const [note, setNote] = useState('');
   const [typo, setTypo] = useState<{ hint: string; address: string; resend: () => void } | null>(null);
+  const [caseContactKind, setCaseContactKind] = useState('email');
+  const [caseContact, setCaseContact] = useState('');
+  const [casePhones, setCasePhones] = useState('');
+  const [caseTx, setCaseTx] = useState('');
+  const [caseBal, setCaseBal] = useState('');
+  const [caseCode, setCaseCode] = useState('');
   useEffect(() => { if (recoveryToken) setMode('newpin'); }, [recoveryToken]);
   useEffect(() => { if (linked()) window.history.replaceState(null, '', window.location.pathname); }, []);
 
@@ -239,7 +245,52 @@ export const WalletGate: React.FC<Props> = ({ locked, externalEnabled, recoveryT
             <button type="button" className={primary} disabled={busy || (words.match(/[a-z]+/gi) || []).length < 12}
               onClick={() => run(async () => { twoPins(); await restoreServerWallet(words, pin); setWords(''); setPin(''); setPin2(''); onOpen(); })}>Recover with my words</button>
           </div>
+          <div className="space-y-2 pt-2 border-t border-[var(--yb-outline-variant)]/60">
+            <span className="block text-xs font-semibold text-[var(--yb-secondary)] pt-2">Still locked out?</span>
+            <p className="text-[11px] text-[var(--yb-on-surface-variant)]">No email and no words? Tell support what your wallet already knows and they will check it by hand.</p>
+            <button type="button" className={secondary} onClick={() => go('case')}>Ask support to recover me</button>
+          </div>
           {note && <p className="text-sm text-emerald-300">{note}</p>}
+        </>
+      )}
+
+      {mode === 'case' && (
+        <>
+          <div className="flex items-center gap-2">{back('recover')}<h1 className="text-lg font-bold">Recover with support</h1></div>
+          <p className="text-sm text-[var(--yb-on-surface-variant)]">Tell us what your wallet already knows. Support checks it against the wallet and reads you a one-time code. Never your PIN or your words: support will never ask for those.</p>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">Wallet name (the part before @)</span>
+            <input className={field} value={handle} autoCapitalize="none" autoCorrect="off" spellCheck={false} onChange={(e) => setHandle(e.target.value.slice(0, 40))} /></label>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">Where can support reach you?</span>
+            <input className={field} value={caseContact} onChange={(e) => setCaseContact(e.target.value.slice(0, 200))} /></label>
+          <div className="flex gap-2">
+            {[['email', 'Email'], ['phone', 'Phone'], ['inperson', 'In person']].map(([v, label]) => (
+              <button key={v} type="button" onClick={() => setCaseContactKind(v)}
+                className={`flex-1 h-10 rounded-full border text-xs font-semibold ${caseContactKind === v ? 'border-[var(--yb-primary)] text-[var(--yb-primary)]' : 'border-[var(--yb-outline-variant)] text-[var(--yb-on-surface-variant)]'}`}>{label}</button>
+            ))}
+          </div>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">M-Pesa numbers this wallet paid (if any)</span>
+            <input className={field} inputMode="tel" value={casePhones} onChange={(e) => setCasePhones(e.target.value.slice(0, 120))} /></label>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">A payment you remember (amount, to whom, when)</span>
+            <input className={field} value={caseTx} onChange={(e) => setCaseTx(e.target.value.slice(0, 300))} /></label>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">About how many sats sit in it?</span>
+            <input className={field} inputMode="numeric" value={caseBal} onChange={(e) => setCaseBal(e.target.value.replace(/[^0-9]/g, '').slice(0, 15))} /></label>
+          <button type="button" className={primary} disabled={busy || handle.trim().length < 2}
+            onClick={() => run(async () => { const r = await fileAssistedCase({ handle: handle.trim(), contactKind: caseContactKind, contact: caseContact.trim(), phones: casePhones, lastTx: caseTx, balanceGuess: caseBal }); setNote(r.message); })}>Send to support</button>
+          <p className="text-xs text-[var(--yb-on-surface-variant)]">Already have a support code? <button type="button" className={link} onClick={() => go('casecode')}>Enter it</button>.</p>
+          {note && <p className="text-sm text-emerald-300">{note}</p>}
+        </>
+      )}
+
+      {mode === 'casecode' && (
+        <>
+          <div className="flex items-center gap-2">{back('case')}<h1 className="text-lg font-bold">Enter your support code</h1></div>
+          <p className="text-sm text-[var(--yb-on-surface-variant)]">The 8-digit code support read to you. It works once. Then choose a new PIN: your other phones are signed out, and for 24 hours at most 1,000 sats can be sent.</p>
+          <label className="block"><span className="block text-xs text-[var(--yb-on-surface-variant)] mb-1.5">Support code</span>
+            <input className={`${field} font-mono tracking-[0.3em] text-center`} inputMode="numeric" maxLength={8} value={caseCode} onChange={(e) => setCaseCode(e.target.value.replace(/\D/g, '').slice(0, 8))} /></label>
+          <PinInput value={pin} onChange={setPin} label="New PIN" name="yb-case-pin" />
+          <PinInput value={pin2} onChange={setPin2} label="The same new PIN again" name="yb-case-pin2" />
+          <button type="button" className={primary} disabled={busy || caseCode.length < 8}
+            onClick={() => run(async () => { twoPins(); await finishAssistedRecovery(caseCode, pin); setCaseCode(''); setPin(''); setPin2(''); onRecoveryDone?.(); onOpen(); })}>Recover my wallet</button>
         </>
       )}
 

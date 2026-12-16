@@ -427,6 +427,25 @@ export async function POST(request) {
     try { return json({ ok: true, ...(await adminSuspendKey(clean(body.keyId, 64))) }); }
     catch (err) { return json({ error: err.message }, err.status || 400); }
   }
+  if (body.action === "yw_case_list") {
+    const ids = await listIds("ywacases", 100);
+    return json({ ok: true, cases: await getMany("ywac", ids) });
+  }
+  if (body.action === "yw_case_wallet") {
+    const { assistedCaseForAdmin } = await import("../lib/ywallet.js");
+    try { return json({ ok: true, ...(await assistedCaseForAdmin(clean(body.caseId, 64))) }); }
+    catch (err) { return json({ error: err.message }, err.status || 400); }
+  }
+  if (body.action === "yw_case_approve") {
+    const { approveAssistedCase } = await import("../lib/ywallet.js");
+    try { return json({ ok: true, ...(await approveAssistedCase(clean(body.caseId, 64), clean(body.walletId, 64))) }); }
+    catch (err) { return json({ error: err.message }, err.status || 400); }
+  }
+  if (body.action === "yw_case_deny") {
+    const { denyAssistedCase } = await import("../lib/ywallet.js");
+    try { return json({ ok: true, ...(await denyAssistedCase(clean(body.caseId, 64), body.note)) }); }
+    catch (err) { return json({ error: err.message }, err.status || 400); }
+  }
   if (body.action === "deadman_trip") {
     const { tripDeadman } = await import("../lib/deadman.js");
     try { return json(await tripDeadman({ trigger: "manual", reason: clean(body.reason, 200) || "Manual trigger from /admin", detail: clean(body.detail, 400) })); }
