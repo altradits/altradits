@@ -238,8 +238,10 @@ async function boot() {
     }
     setBusy($("btn-register"), true);
     try {
+      const q = new URLSearchParams(location.search);
       const d = await api("register", { method: "POST", body: {
         phone: $("r-phone").value, shop: $("r-shop").value, mpesaName: $("r-mpesa").value, pin: $("r-pin").value, agree: true, lang,
+        ref: q.get("ref") || undefined, utm_source: q.get("utm_source") || undefined, utm_medium: q.get("utm_medium") || undefined, utm_campaign: q.get("utm_campaign") || undefined,
       } });
       localStorage.setItem("kt.session", d.session);
       setMerchant(d.merchant);

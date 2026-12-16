@@ -147,7 +147,7 @@ export async function POST(request) {
         || (await hit(`rl:kt:regp:${phoneKey}`, 3600)) > 5
         || (await hit(`rl:kt:reg:all:${new Date().toISOString().slice(0, 13)}`, 3600)) > 100)
         return json({ success: false, error: "Too many sign-ups. Try again later." }, 429);
-      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang });
+      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang, ref: body.ref, utm_source: body.utm_source, utm_medium: body.utm_medium, utm_campaign: body.utm_campaign });
       return json({ success: true, merchant: kt.publicMerchant(r.merchant, site()), session: r.session });
     }
     if (path === "login") {
