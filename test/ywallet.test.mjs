@@ -379,6 +379,18 @@ test("send to an LNURL from a QR code; a Ye₿ente wallet's own QR is a free tra
   } finally { globalThis.fetch = realFetch; }
 });
 
+// The fake node answers on its own time: a fixed sleep races it under load
+// (CI, PR #782: the send had not arrived when the test flipped its state).
+// Wait until the send has reached the node, with a bound.
+async function waitForSend(hash) {
+  const end = Date.now() + 10000;
+  for (;;) {
+    if (payments.has(hash)) return;
+    if (Date.now() > end) throw new Error("the send never reached the fake node");
+    await new Promise((r) => setTimeout(r, 10));
+  }
+}
+
 test("a payment whose result isn't known in time stays pending until the node answers", async () => {
   const w = await yw.walletByHandle("payer");
   const token = (await (await call("POST", "wallet/create", { pin: "417306", handle: "slow" })).json()).token;
@@ -388,7 +400,7 @@ test("a payment whose result isn't known in time stays pending until the node an
   const lightning = await import("../lib/lightning.js");
   // Instead of waiting 65 s for the timeout, settle the in-flight state the way the app would see it.
   const p = call("POST", "wallet/send", { to: pr, pin: "417306" }, token);
-  await new Promise((r) => setTimeout(r, 300));
+  await waitForSend(hash);
   assert.equal((await yw.walletByHandle("slow")).balance, 2000 - 1000 - 10); // reserved while in flight
   payments.set(hash, "SUCCEEDED");
   assert.deepEqual(await lightning.paymentStatus(hash), { status: "succeeded", feeSats: 4 });
@@ -407,7 +419,7 @@ test("the sender's app learns the result the moment the node has one: paid, or n
   payMode = "hang";
   const a = invoice(1000), b = invoice(700);
   void call("POST", "wallet/send", { to: a.pr, pin: "528193" }, token);
-  await new Promise((r) => setTimeout(r, 300));
+  await waitForSend(a.hash);
   // Young: still on its way, and the node isn't asked while the send request may still be running.
   let r = await (await call("GET", `wallet/payment/${a.hash}`, null, token)).json();
   assert.deepEqual([r.success, r.status], [true, "pending"]);
@@ -419,7 +431,7 @@ test("the sender's app learns the result the moment the node has one: paid, or n
   // One that never reached the node: the tracker says it never started, so it fails and the sats come back at once.
   yw.setPayTimings({ settleAfterMs: 3 * 60e3 });
   void call("POST", "wallet/send", { to: b.pr, pin: "528193" }, token);
-  await new Promise((res) => setTimeout(res, 300));
+  await waitForSend(b.hash);
   const before = (await yw.walletByHandle("watcher")).balance;
   payments.delete(b.hash);
   yw.setPayTimings({ settleAfterMs: 0 });
@@ -469,7 +481,7 @@ test("a payment out keeps who it was meant for; one that never reached the node 
   payMode = "hang";
   const b = invoice(400);
   void call("POST", "wallet/send", { to: b.pr, pin: "639201" }, token);
-  await new Promise((res) => setTimeout(res, 300));
+  await waitForSend(b.hash);
   payments.delete(b.hash);
   yw.setPayTimings({ settleAfterMs: 0 });
   const st = await yw.paymentForWallet(me.id, b.hash);
