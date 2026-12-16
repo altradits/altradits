@@ -15,7 +15,7 @@ export async function POST(request) {
   if ((await hit(`rl:report:all:${new Date().toISOString().slice(0, 13)}`, 3600)) > 300) return ACCEPTED();
   const b = await readBody(request);
   const page = clean(b.page, 100), directive = clean(b.directive, 60), blocked = clean(b.blocked, 200);
-  if (!page.startsWith("/") || /^(chrome|moz|safari|webkit|ms-browser)-extension:/i.test(blocked)) return ACCEPTED();
+  if (!page.startsWith("/") || /^(chrome|moz|safari(-web)?|webkit|ms-browser)-extension:/i.test(blocked)) return ACCEPTED();
   await recordAttack("csp_violation", { where: page, ip, detail: `${directive || "policy"} blocked ${blocked || "inline code"}` });
   return ACCEPTED();
 }
