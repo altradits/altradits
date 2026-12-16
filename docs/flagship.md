@@ -69,6 +69,15 @@ Proposed next, needs explicit OK each: merge portfolio, players and
 friends trust content into one about page; archive sats-safari and
 njia to one page each unless the flagship serves travelers.
 
+Retired 16 Dec 2026 (triage #751; the art face left in #791).
+#742 art pilot, killed, no face to pilot on. #748 art Kiswahili
+review, moot, the art pages and docs/art-sw-review.md are gone.
+#745 shared till core, re-scoped, the second face is gone and the
+till engine is shops-only; revisit if a second till face returns.
+#614 wallet hero, superseded, the one-CTA calm hero shipped in #611
+and is pinned by wallet-guide-calm and quiet-hero tests; the 98
+rubric named in the issue exists nowhere in the repo.
+
 ## Kill rules
 
 Fewer than half of pilot shops still showing the till after 4 weeks.
