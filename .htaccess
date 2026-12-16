@@ -34,6 +34,8 @@ ErrorDocument 404 /404.html
   RewriteRule ^ktown/?$ ktown/index.html [L]
   RewriteRule ^ktown/terms/?$ ktown/terms.html [L]
   RewriteRule ^k/([A-Za-z0-9_-]+)/?$ ktown/pay.html [L]
+  # Ndalashi: the phone-number till at /ndalashi.
+  RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   RewriteRule ^developer/?$ developer.html [L]
   RewriteRule ^developer/(reference|dashboard)/?$ developer-$1.html [L]

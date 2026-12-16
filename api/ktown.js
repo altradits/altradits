@@ -43,7 +43,7 @@ async function lnurlPay(request, id) {
   if (!kt.ID_RE.test(id)) return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
   const { getJSON } = await import("../lib/store.js");
   const m = await getJSON(`kt:${id}`);
-  if (!m) return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
+  if (!m || m.face === "ndalashi") return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
   if ((await hit(`rl:kt:lnurl:${m.id}`, 600)) > 120 || (await hit(`rl:kt:lnurli:${ipKey(request)}`, 600)) > 60)
     return lnurlReply({ status: "ERROR", reason: "Too many requests." });
   try {
@@ -61,7 +61,7 @@ async function lnurlCallback(request, id) {
   if (!kt.ID_RE.test(id)) return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
   const { getJSON } = await import("../lib/store.js");
   const m = await getJSON(`kt:${id}`);
-  if (!m) return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
+  if (!m || m.face === "ndalashi") return lnurlReply({ status: "ERROR", reason: "Unknown QR code." }, 404);
   if ((await hit(`rl:kt:cb:${m.id}`, 600)) > 60 || (await hit(`rl:kt:cbi:${ipKey(request)}`, 600)) > 30)
     return lnurlReply({ status: "ERROR", reason: "Too many requests." });
   const q = new URL(request.url).searchParams;
@@ -82,6 +82,11 @@ async function receipt(request, hash) {
     || (await hit(`rl:kt:rch:${String(hash).toLowerCase()}`, 600)) > 100)
     return json({ success: false, error: "Too many checks. Try again later." }, 429);
   try {
+    const { getJSON } = await import("../lib/store.js");
+    const entryId = await getJSON(`kt:pay:${String(hash).toLowerCase()}`);
+    const entry = entryId && (await getJSON(`kte:${entryId}`));
+    const m = entry && (await getJSON(`kt:${entry.merchantId}`));
+    if (m && m.face === "ndalashi") return json({ success: false, error: "That payment isn't known." }, 404);
     return json({ success: true, ...(await kt.confirmPayment(hash)) });
   } catch (e) {
     return e.status ? json({ success: false, error: e.message }, e.status)

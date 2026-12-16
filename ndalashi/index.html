@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Ndalashi · Phone-number till</title>
+<meta name="description" content="Ndalashi: your M-Pesa number is the till. Enter it, set an amount, get a Lightning invoice. Bitcoin in, M-Pesa out.">
+<link rel="canonical" href="https://altradits.com/ndalashi">
+<meta property="og:title" content="Ndalashi · Phone-number till">
+<meta property="og:description" content="Your M-Pesa number is the till. Bitcoin in, M-Pesa out.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://altradits.com/ndalashi">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ndalashi. Your number is the till. altradits.com/ndalashi">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ndalashi · Phone-number till">
+<meta name="twitter:description" content="Your M-Pesa number is the till. Bitcoin in, M-Pesa out.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Ndalashi. Your number is the till. altradits.com/ndalashi">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<meta name="theme-color" content="#0f1b2d">
+<link rel="stylesheet" href="/ktown/style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
+</head>
+<body class="pay">
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high">
+  <div class="lang">
+    <button type="button" id="lang-en" aria-pressed="true">EN</button>
+    <button type="button" id="lang-sw" aria-pressed="false">SW</button>
+  </div>
+</header>
+<main class="wrap">
+  <p class="receive" id="loading" role="status">Loading…</p>
+  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
+  <section id="view-number" hidden aria-labelledby="num-title">
+    <h1 class="shop" id="num-title">Ndalashi</h1>
+    <p class="mpesa-name" data-i18n="tagline">Your number is the till.</p>
+    <label for="phone" data-i18n="phone">M-Pesa number</label>
+    <div class="row">
+      <input id="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
+    </div>
+    <p class="err" id="num-err" role="alert" hidden></p>
+    <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
+    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+    <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
+  </section>
+  <section id="view-amount" hidden aria-labelledby="till-number">
+    <h2 class="shop" id="till-number"></h2>
+    <p style="text-align:center"><button type="button" class="link" id="link-change" data-i18n="changeNumber">New number</button></p>
+    <label for="amount" data-i18n="amount">Amount</label>
+    <div class="row">
+      <input id="amount" inputmode="decimal" autocomplete="off" placeholder="100">
+      <select id="pay-currency" aria-label="Currency" disabled>
+        <option value="KES">KES</option>
+      </select>
+    </div>
+    <p class="hint" id="limits"></p>
+    <p class="receive" id="receive"></p>
+    <p class="err" id="pay-err" role="alert" hidden></p>
+    <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+  </section>
+  <section id="view-invoice" hidden aria-labelledby="inv-title">
+    <h2 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h2>
+    <div class="qr-card inv-qr" id="inv-qr" role="img" aria-label="Lightning invoice"></div>
+    <div class="copy-row">
+      <button type="button" class="btn small ghost" id="btn-copy" data-i18n="copy">Copy</button>
+      <a class="btn small" id="btn-open-wallet" href="#" data-i18n="openWallet">Open in wallet</a>
+    </div>
+    <p class="ok-line" id="copied" role="status" hidden style="text-align:center"></p>
+    <p class="receive" id="inv-wait"><small id="wait-text"></small></p>
+    <p class="err" id="inv-err" role="alert" hidden style="text-align:center"></p>
+    <p style="text-align:center"><button type="button" class="link" id="link-amount" data-i18n="newAmount">New amount</button></p>
+  </section>
+  <section id="view-paid" hidden aria-labelledby="paid-title" role="status">
+    <p class="paid" id="paid-title">✓</p>
+    <p class="mpesa-code" id="paid-code"></p>
+    <p class="receive"><small id="paid-sub"></small></p>
+    <p class="receive"><small id="paid-fee"></small></p>
+    <p class="receive"><small id="paid-sats"></small></p>
+    <p style="text-align:center"><button type="button" class="btn ghost small" id="link-paid-new" data-i18n="newPayment">New payment</button></p>
+    <p style="text-align:center"><button type="button" class="link" id="link-paid-number" data-i18n="changeNumber">New number</button></p>
+    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+  </section>
+</main>
+<noscript><p style="text-align:center">The till needs JavaScript.</p></noscript>
+<script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/assets/till-core.js"></script>
+<script src="/ndalashi/app.js"></script>
+</body>
+</html>

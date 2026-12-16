@@ -12,6 +12,8 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Customers scan the QR with any Lightning wallet and pay in sats. The shop gets Kenyan shillings in M-Pesa, with an M-Pesa code per payment.
 - kTown payout fee is 1 percent. It goes to the payout partner that converts sats to M-Pesa. The customer covers it on the kTown pay page, so the shop gets its full price.
 - kTown never holds money and is not a wallet. Sats go to the payout partner, which pays M-Pesa straight to the shop. Terms: https://altradits.com/ktown/terms
+- Ndalashi is a phone-number till. Enter any M-Pesa number, set an amount, get a Lightning invoice: https://altradits.com/ndalashi
+- Ndalashi never holds money and is not a wallet. Bitcoin in, M-Pesa out on the number, 1 percent to the payout partner.
 - Ye₿ente is a starter Lightning wallet for everyday amounts. Create: https://altradits.com/yebente#create. Guide: https://altradits.com/wallet-guide
 - Roam is the travel mode inside Ye₿ente. It checks payout rails across Africa before you pay, so no traveller goes dark: https://altradits.com/roam
 - Developer API: non-custodial Lightning invoices to your own address, with settlement checks and webhooks. Start: https://altradits.com/developer
