@@ -65,6 +65,8 @@ Success: quote-path health observed live, one new approved rail settling $1 with
 
 Landed: quote-path health probe plus float-based direct down signal (`lib/rails.js`, tested). Server invoice guard via `maxSats` (`wallet/send`, tested). Simplified Send journey: Where, Number, Amount, Review, one input per screen, one-word big buttons, fresh health plus journey reset on open, biometric first with PIN fallback (`SendMpesaModal.tsx`, typechecked, bundle rebuilt). Offline Help card fed by `GET /api/yebente/manual-rails` (Minmo registry data, MIT, cached for offline, bundled fallback).
 
+Evaluated the second rail (`docs/rail-evaluation.md`): Airtel Tanzania wins over Telebirr and Minmo. Entry plus health landed in `lib/airtel.js` and `lib/rails.js`, tested; payouts, float policy, and the live $1 settlement are the follow-up.
+
 ## Demo script (Stanley runs, about 15 minutes)
 
 1. Open Yebente Send Mobile. Rails list loads with fresh health.

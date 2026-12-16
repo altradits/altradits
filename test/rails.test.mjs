@@ -131,3 +131,40 @@ test("a rail invoice above its quote is refused before anything moves", async ()
   assert.match((await ok.json()).error, /isn't switched on yet/);
   assert.equal((await yw.walletByHandle("rails-maxsats")).balance, 20000);
 });
+
+test("airtel-tz stays hidden until the switch plus settings are all present", async () => {
+  const air = await import("../lib/airtel.js");
+  air.setAirtelFetcher(async () => Response.json({ access_token: "tok" }));
+  const ids = async () => (await rails()).map((r) => r.id);
+  assert.ok(!(await ids()).includes("airtel-tz"), "nothing configured: hidden");
+  process.env.AIRTEL_TZ = "on";
+  assert.ok(!(await ids()).includes("airtel-tz"), "switch without settings: hidden");
+  Object.assign(process.env, { AIRTEL_TZ_ENV: "sandbox", AIRTEL_TZ_CLIENT_ID: "id", AIRTEL_TZ_CLIENT_SECRET: "secret" });
+  assert.ok(!(await ids()).includes("airtel-tz"), "sandbox creds: hidden until test features show");
+  process.env.YEBENTE_SHOW_TEST_FEATURES = "on";
+  const list = await rails();
+  assert.ok(list.map((r) => r.id).includes("airtel-tz"), "a setting, no code: the button appears");
+  const tz = list.find((r) => r.id === "airtel-tz");
+  assert.deepEqual([tz.currency, tz.dial, tz.country], ["TZS", "255", "Tanzania"]);
+  for (const k of ["AIRTEL_TZ", "AIRTEL_TZ_ENV", "AIRTEL_TZ_CLIENT_ID", "AIRTEL_TZ_CLIENT_SECRET", "YEBENTE_SHOW_TEST_FEATURES"]) delete process.env[k];
+  air.setAirtelFetcher(async () => { throw new Error("no network in tests"); });
+});
+
+test("airtel health is the OAuth sign-in: Tando down reorders to airtel first", async () => {
+  const mod = await import("../lib/rails.js");
+  const air = await import("../lib/airtel.js");
+  Object.assign(process.env, { AIRTEL_TZ: "on", AIRTEL_TZ_ENV: "sandbox", AIRTEL_TZ_CLIENT_ID: "id", AIRTEL_TZ_CLIENT_SECRET: "secret", YEBENTE_SHOW_TEST_FEATURES: "on" });
+  air.setAirtelFetcher(async () => { throw new Error("no network in tests"); });
+  assert.equal((await rails()).find((r) => r.id === "airtel-tz").down, true, "sign-in refused: down");
+  air.setAirtelFetcher(async () => Response.json({ access_token: "tok" }));
+  assert.equal((await rails()).find((r) => r.id === "airtel-tz").down, false, "sign-in works: up");
+  // The simulated failover demo: Tando down, Airtel up, the list reorders.
+  mod.setRailFetcher(async (u) => ({ status: String(u).includes("bitcoin.co.ke") ? 503 : 200 }));
+  const list = await rails();
+  assert.deepEqual(list.map((r) => r.id), ["airtel-tz", "mpesa"]);
+  assert.equal(list[0].down, false);
+  assert.equal(list[1].down, true);
+  for (const k of ["AIRTEL_TZ", "AIRTEL_TZ_ENV", "AIRTEL_TZ_CLIENT_ID", "AIRTEL_TZ_CLIENT_SECRET", "YEBENTE_SHOW_TEST_FEATURES"]) delete process.env[k];
+  mod.setRailFetcher(async () => ({ status: 200 }));
+  air.setAirtelFetcher(async () => { throw new Error("no network in tests"); });
+});
