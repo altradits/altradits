@@ -661,6 +661,7 @@ test("Kazi board: switched off by default, moderated publishing, limits on every
   assert.match(srvLine("const page ="), /\|kazi[|)]/, "server.mjs: /kazi serves the board");
   assert.ok(srv.includes('kazi\\.html'), "server.mjs: the board page is whitelisted for serving");
   assert.ok(srv.includes('api[1] !== "kazi"'), "server.mjs: the board API keeps its sub-paths");
+  assert.ok(srv.includes('api[1] !== "lenders"'), "server.mjs: the lender sandbox keeps its sub-paths");
   assert.match(read(".htaccess"), /\|kazi[|)][^\n]*\/\?\$ \$1\.html/, ".htaccess: /kazi works on the Apache stack too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/kazi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: the board is listed with a date");
 });
