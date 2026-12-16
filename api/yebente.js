@@ -40,6 +40,8 @@
 //   GET  wallet/freeze?t=                 the freeze link in every security email (a button; POST freezes, no login)
 //   POST wallet/recover-email {email}     a one-time recovery link (#recover=) to each wallet confirmed with it
 //   POST wallet/recover-email/finish {token, pin, device}  new PIN, other phones signed out, 24 h hold
+//   POST wallet/recovery-case {handle, contactKind, contact, phones, lastTx, balanceGuess}  file an assisted case (same reply either way)
+//   POST wallet/recovery-case/finish {code, pin, device}  new PIN on a one-time support code, same guards
 //   POST wallet/recovery/cancel {pin}    a trusted phone cancels the pending email recovery (its links die)
 //   POST wallet/pin/change {pin, newPin}  a new PIN on a trusted phone (never the current one or the last 3)
 //   POST wallet/buy {kes, phone}          M-Pesa STK Push for sats into this wallet (YEBENTE_MPESA_BUY=on)
@@ -447,6 +449,18 @@ async function walletPost(request, action) {
     if ((await hit(`rl:yb:recf:${ipKey(request)}`, 3600)) > 30) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
     return json({ success: true, ...(await yw.finishEmailRecovery({ token: String(body.token || ""), pin: body.pin, device: body.device })) });
   }
+  if (action === "recovery-case") {
+    if ((await hit(`rl:yb:ac:${ipKey(request)}`, 3600)) > 10) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
+    const h = String(body.handle || "").trim().toLowerCase();
+    if (h && (await hit(`rl:yb:ach:${crypto.createHash("sha256").update(h).digest("hex").slice(0, 16)}`, 86400)) > 3)
+      return json({ success: false, error: "Too many attempts. Try again tomorrow." }, 429);
+    await yw.fileAssistedCase({ handle: body.handle, contactKind: body.contactKind, contact: body.contact, phones: body.phones, lastTx: body.lastTx, balanceGuess: body.balanceGuess });
+    return json({ success: true, message: "Received. Support will reach out on the contact you gave." });
+  }
+  if (action === "recovery-case/finish") {
+    if ((await hit(`rl:yb:acf:${ipKey(request)}`, 3600)) > 30) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
+    return json({ success: true, ...(await yw.finishAssistedRecovery({ code: body.code, pin: body.pin, device: body.device })) });
+  }
   if (action === "recovery/cancel") {
     const w = await me(request);
     if ((await hit(`rl:yb:recc:${w.id}`, 3600)) > 20) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
@@ -746,7 +760,7 @@ export async function POST(request) {
     if (path === "address/invoice") return await addressInvoice(request);
     if (path === "wallet/email-change-cancel") return await emailChangeCancelPost(request);
     if (path === "wallet/freeze") return await freezePost(request);
-    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
+    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|recovery-case|recovery-case\/finish|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
     if (wp) return await walletPost(request, wp[1]);
     const cb = path.match(/^mpesa\/callback\/([\w-]{16,128})$/);
     if (cb) return await callback(request, cb[1]);

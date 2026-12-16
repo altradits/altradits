@@ -256,3 +256,11 @@ export async function finishEmailRecovery(token: string, pin: string) {
   opened(r);
   return r;
 }
+export async function fileAssistedCase(details: { handle: string; contactKind: string; contact: string; phones: string; lastTx: string; balanceGuess: string }) {
+  return api<{ success: boolean; message: string }>('POST', 'recovery-case', details);
+}
+export async function finishAssistedRecovery(code: string, pin: string) {
+  const r = await api<{ wallet: ServerWallet; session?: string; deviceId?: string; token?: string }>('POST', 'recovery-case/finish', { code, pin, device: await devicePublicKey() });
+  opened(r);
+  return r;
+}
