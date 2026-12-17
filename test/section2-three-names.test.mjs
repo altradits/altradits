@@ -61,7 +61,7 @@ test("desktop gets an editorial grid, the section opens with a rule", () => {
     /@media \(min-width:860px\)\{\.names\{display:grid;grid-template-columns:[^}]*;gap:clamp\(/,
     "narrow rail plus wide content with a fluid gap at >=860px",
   );
-  assert.match(home, /\.names\{border-top:[^}]*padding-top:clamp\(/, "top rule with tight clamp padding");
+  assert.match(home, /\.names\{border-top:[^}]*padding:clamp\(4rem,6vw,5rem\) 0/, "top rule with 64-80px band padding");
   assert.match(home, /\.names-row\{[^}]*border-top:/, "divided rows");
 });
 
@@ -76,11 +76,11 @@ test("row hover lives inside the reduced-motion guard only", () => {
 
 test("rail matches the page spine, mobile links fill the touch target", () => {
   assert.ok(
-    home.includes(".names{display:grid;grid-template-columns:minmax(14rem,19rem)"),
+    home.includes(".names{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr)"),
     "rail column shares the page spine",
   );
-  assert.ok(home.includes(".names-link a{display:inline-block;padding:.55rem 0"), "mobile links fill the tap target");
-  assert.ok(home.includes(".names h2{margin:0 0 .5rem;text-wrap:balance}"), "heading wraps evenly in the rail");
+  assert.ok(home.includes(".names-link a{display:inline-block;white-space:nowrap;padding:.55rem 0"), "mobile links fill the tap target");
+  assert.ok(home.includes(".names h2{margin:0 0 .75rem;text-wrap:balance}"), "heading wraps evenly in the rail");
   assert.ok(home.includes(".names-link a{padding:0}"), "padding resets on desktop rows");
   const guards = [...home.matchAll(/@media \(prefers-reduced-motion:no-preference\)\{.*/g)].map((m) => m[0]);
   const guard = guards.join("\n");

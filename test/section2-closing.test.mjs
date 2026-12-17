@@ -45,7 +45,7 @@ test("closing styling is calm: top hairline, clamp padding, no dark panel", () =
 });
 
 test("closing uses an explicit editorial grid at desktop widths", () => {
-  assert.match(css, /@media \(min-width:860px\)\{\.closing\{display:grid;grid-template-columns:minmax\(14rem,19rem\) minmax\(0,1fr\);gap:0 clamp\(2rem,5vw,4rem\)/);
+  assert.match(css, /@media \(min-width:860px\)\{\.closing\{display:grid;grid-template-columns:minmax\(0,32fr\) minmax\(0,68fr\);gap:0 clamp\(3rem,4vw,4rem\)/);
   assert.match(css, /\.closing h2\{[^}]*grid-row:1\/3/);
   assert.match(css, /\.closing \.btn\{grid-column:2;justify-self:start\}/);
 });

@@ -45,7 +45,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 clamp(1rem,.35vw + 
 a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .wrap{width:min(100% - 2rem,1200px);margin:0 auto;padding:0 0 1rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0;padding:.8rem 0;flex-wrap:wrap;row-gap:.5rem;position:sticky;top:0;z-index:50;background:rgba(238,242,246,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0;padding:.75rem 0;flex-wrap:wrap;row-gap:.5rem;position:sticky;top:0;z-index:50;background:rgba(238,242,246,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top img{height:2.5rem;width:auto;display:block}
 .topnav{display:flex;gap:.35rem;flex-wrap:wrap;row-gap:.35rem;align-items:center}
 .topnav a{font-weight:600;text-decoration:none;color:var(--muted);white-space:nowrap;padding:.45rem .95rem;border-radius:99px}
@@ -79,7 +79,7 @@ h2{font:800 clamp(1.55rem,3.8vw,2.1rem)/1.14 'Bricolage Grotesque',sans-serif;ma
 h3{font:800 clamp(1.05rem,1.6vw,1.25rem)/1.25 'Bricolage Grotesque',sans-serif;margin:0}
 .intro{color:var(--muted);margin:0 0 1.4rem;max-width:56ch}
 
-.pilot{padding:clamp(3.25rem,6.5vw,5rem) 0;border-top:1.5px solid var(--line)}
+.pilot{padding:clamp(4rem,6vw,5rem) 0;border-top:1.5px solid var(--line)}
 .pilot h2{margin:0;max-width:13ch;font-size:clamp(1.9rem,3.8vw,2.65rem);line-height:1.08;text-wrap:balance}
 .pilot ol{list-style:none;margin:0;padding:0;max-width:none}
 .pilot li{display:flex;gap:clamp(1rem,3vw,1.75rem);align-items:baseline;padding:clamp(1.4rem,3vw,1.9rem) .75rem;margin:0 -.75rem;border-top:1.5px solid var(--line)}
@@ -88,61 +88,61 @@ h3{font:800 clamp(1.05rem,1.6vw,1.25rem)/1.25 'Bricolage Grotesque',sans-serif;m
 .pilot p{margin:0;color:var(--muted)}
 .pilot p b{display:block;font:800 clamp(1.15rem,2.6vw,1.4rem)/1.25 'Bricolage Grotesque',sans-serif;color:var(--ink);margin-bottom:.25rem}
 .pilot-head{margin:0 0 clamp(1.75rem,4vw,2.5rem)}
-@media (min-width:860px){.pilot{display:grid;grid-template-columns:.78fr 1.22fr;gap:clamp(2rem,5vw,4rem);align-items:start}.pilot h2{margin:0}.pilot-head{position:sticky;top:5.5rem;margin:0}}
+@media (min-width:860px){.pilot{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr);gap:clamp(3rem,4vw,4rem);align-items:start}.pilot h2{margin:0}.pilot-head{position:sticky;top:5.5rem;margin:0}}
 .pilot-link{display:inline-block;margin-top:1rem;font-weight:700;color:var(--btc-text);text-decoration:none}
 .pilot-link:hover{text-decoration:underline}
 @media (prefers-reduced-motion:no-preference){.pilot li{transition:background-color .18s ease,border-color .18s ease}.pilot .i{transition:transform .18s ease}.pilot li:hover{background-color:rgba(15,27,45,.04);border-top-color:var(--ink)}.pilot li:hover .i{transform:translateX(4px)}}
 
-.how{border-top:1px solid var(--line);margin-top:clamp(2.75rem,6vw,4.25rem);padding-top:clamp(1.25rem,3vw,2rem)}
+.how{border-top:1px solid var(--line);margin-top:0;padding:clamp(4rem,6vw,5rem) 0}
 .how h2{margin:0 0 .5rem;text-wrap:balance}
 .how .intro{margin:0}
-@media (min-width:860px){.how{display:grid;grid-template-columns:minmax(14rem,19rem) minmax(0,1fr);gap:clamp(2rem,5vw,4rem);align-items:start}}
+@media (min-width:860px){.how{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:clamp(3rem,4vw,4rem);align-items:start}}
 .steps{list-style:none;padding:0;margin:clamp(1.5rem,3vw,2rem) 0 0}
 @media (min-width:860px){.steps{margin-top:.25rem}}
-.steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1rem clamp(1.25rem,3vw,2rem);padding:clamp(1.5rem,3.5vw,2.25rem) .25rem;border-top:1px solid var(--line);align-items:baseline}
+.steps li{display:grid;grid-template-columns:2.5rem minmax(0,1fr);gap:1rem clamp(1.5rem,2.5vw,1.75rem);padding:clamp(1.5rem,2.5vw,1.75rem) .25rem;border-top:1px solid var(--line);align-items:baseline}
 .steps li:last-child{border-bottom:1px solid var(--line)}
-.steps .n{font:800 clamp(2rem,4vw,2.75rem)/1 'Bricolage Grotesque',sans-serif;color:var(--btc-text)}
-.steps p{margin:0;color:var(--muted);max-width:52ch}
-.steps p b{display:block;font:800 clamp(1.15rem,2vw,1.3rem)/1.25 'Bricolage Grotesque',sans-serif;color:var(--ink);margin-bottom:.35rem}
+.steps .n{font:800 clamp(1.75rem,2.5vw,2rem)/1 'Bricolage Grotesque',sans-serif;color:var(--btc-text)}
+.steps p{margin:0;color:var(--muted);max-width:52ch;font-size:clamp(.95rem,.3vw + .9rem,1rem);line-height:1.5}
+.steps p b{display:block;font:800 clamp(1.15rem,2vw,1.3rem)/1.25 'Bricolage Grotesque',sans-serif;color:var(--ink);margin-bottom:.45rem}
 @media (max-width:859px){.steps li{padding:clamp(1rem,3vw,1.4rem) 0;gap:.85rem 1rem}.steps .n{font-size:clamp(1.5rem,5vw,2rem)}.steps p b{font-size:clamp(1.05rem,2.5vw,1.2rem)}}
 
-.till-points{border-top:1px solid var(--line);margin-top:clamp(2.5rem,5vw,4rem);padding:clamp(1.5rem,3.5vw,2.25rem) 0 .25rem}
+.till-points{border-top:1px solid var(--line);margin-top:0;padding:clamp(4rem,6vw,5rem) 0}
 .till-points h2{margin:0 0 clamp(1.75rem,4vw,2.5rem)}
-.till-rows{display:grid;gap:clamp(1.75rem,4vw,2.75rem)}
-.till-rows article{border-top:1px solid var(--line);padding-top:1rem}
+.till-rows{display:grid}
+.till-rows article{border-top:1px solid var(--line);padding:clamp(1.5rem,2.5vw,1.75rem) 0}
 .till-rows article:first-child{border-top:0;padding-top:0}
 .till-rows h3{font-size:clamp(1.2rem,2vw,1.4rem)}
-.till-rows p{margin:.45rem 0 0;color:var(--muted);max-width:56ch}
-@media (min-width:860px){.till-points{display:grid;grid-template-columns:minmax(14rem,19rem) minmax(0,1fr);gap:clamp(2rem,5vw,4rem);align-items:start}.till-points h2{margin-bottom:0}}
+.till-rows p{margin:.45rem 0 0;color:var(--muted);max-width:56ch;font-size:clamp(.95rem,.3vw + .9rem,1rem);line-height:1.5}
+@media (min-width:860px){.till-points{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:clamp(3rem,4vw,4rem);align-items:start}.till-points h2{margin-bottom:0}}
 
-.names{border-top:1px solid var(--line);margin-top:clamp(2.5rem,5vw,3.5rem);padding-top:clamp(1.25rem,3vw,2rem)}
-.names h2{margin:0 0 .5rem;text-wrap:balance}
+.names{border-top:1px solid var(--line);margin-top:0;padding:clamp(4rem,6vw,5rem) 0}
+.names h2{margin:0 0 .75rem;text-wrap:balance}
 .names .intro{margin:0}
 .names-list{margin:clamp(1.5rem,4vw,2.5rem) 0 0;padding:0}
-.names-row{padding:clamp(1.1rem,2.6vw,1.6rem) .25rem;border-top:1px solid var(--line)}
+.names-row{padding:clamp(1.5rem,2.5vw,1.75rem) .25rem;border-top:1px solid var(--line)}
 .names-row:last-child{border-bottom:1px solid var(--line)}
 .names-term{margin:0}
-.names-term b{font:800 clamp(1.3rem,2.6vw,1.6rem)/1.2 'Bricolage Grotesque',sans-serif;color:var(--ink)}
-.names-detail{margin:.35rem 0 0;padding:0;color:var(--muted);max-width:56ch}
+.names-term b{font:800 clamp(1.25rem,2vw,1.4rem)/1.2 'Bricolage Grotesque',sans-serif;color:var(--ink)}
+.names-detail{margin:.35rem 0 0;padding:0;color:var(--muted);max-width:56ch;font-size:clamp(.95rem,.3vw + .9rem,1rem);line-height:1.5}
 .names-link{margin:.55rem 0 0;padding:0}
-.names-link a{display:inline-block;padding:.55rem 0;font-weight:700;text-decoration:none}
+.names-link a{display:inline-block;white-space:nowrap;padding:.55rem 0;font-weight:700;text-decoration:none}
 .names-link a:hover{text-decoration:underline}
-@media (min-width:560px){.names-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5rem;align-items:baseline}.names-term{grid-column:1;grid-row:1}.names-link{grid-column:2;grid-row:1;margin:0;text-align:right}.names-link a{padding:0}.names-detail{grid-column:1;grid-row:2}}
-@media (min-width:860px){.names{display:grid;grid-template-columns:minmax(14rem,19rem) minmax(0,1fr);gap:clamp(2rem,5vw,4rem);align-items:start}.names-list{margin:0}}
+@media (min-width:560px){.names-row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:1.5rem;align-items:center}.names-term{grid-column:1;grid-row:1}.names-link{grid-column:2;grid-row:1;margin:0;text-align:right}.names-link a{padding:0}.names-detail{grid-column:1;grid-row:2}}
+@media (min-width:860px){.names{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:clamp(3rem,4vw,4rem);align-items:start}.names-list{margin:0}}
 
-.faq{margin-top:clamp(2.5rem,5vw,4rem);max-width:60ch}
+.faq{margin-top:clamp(4rem,6vw,5rem);max-width:60ch}
 .faq details{background:var(--paper);border:1.5px solid var(--line);border-radius:.85rem;padding:.85rem 1.1rem;margin-bottom:.6rem}
 .faq details[open]{border-color:var(--ink)}
 .faq summary{font-weight:700;cursor:pointer}
 .faq p{margin:.55rem 0 0;color:var(--muted)}
 
-.closing{margin-top:clamp(2.5rem,5vw,4rem);border-top:1px solid var(--line);padding:clamp(2.5rem,5vw,4rem) 0}
+.closing{margin-top:0;border-top:1px solid var(--line);padding:clamp(4rem,6vw,5rem) 0}
 .closing h2{margin:0 0 .6rem;text-wrap:balance}
 .closing p{margin:0 0 1.6rem;color:var(--muted);max-width:56ch}
 .closing .btn{border-radius:99px;min-height:3.2rem;padding:.9rem 1.85rem}
-@media (min-width:860px){.closing{display:grid;grid-template-columns:minmax(14rem,19rem) minmax(0,1fr);gap:0 clamp(2rem,5vw,4rem);align-items:start}.closing h2{margin:0;grid-row:1/3}.closing p{grid-column:2}.closing .btn{grid-column:2;justify-self:start}}
+@media (min-width:860px){.closing{display:grid;grid-template-columns:minmax(0,32fr) minmax(0,68fr);gap:0 clamp(3rem,4vw,4rem);align-items:start}.closing h2{margin:0;grid-row:1/3}.closing p{grid-column:2}.closing .btn{grid-column:2;justify-self:start}}
 
-.sitefoot{padding:clamp(2rem,4vw,3rem) 0 clamp(2.5rem,5vw,3.5rem);color:var(--muted);font-size:.95rem;border-top:1px solid var(--line);margin-top:clamp(2.5rem,5vw,4rem)}
+.sitefoot{padding:clamp(2rem,4vw,3rem) 0 clamp(2.5rem,5vw,3.5rem);color:var(--muted);font-size:.95rem;border-top:1px solid var(--line);margin-top:clamp(3rem,5vw,4rem)}
 .sitefoot .footgrid{display:grid;grid-template-columns:1fr;gap:clamp(1.75rem,4vw,3.5rem);align-items:start}
 @media (min-width:860px){.sitefoot .footgrid{grid-template-columns:minmax(14rem,19rem) minmax(0,1fr);column-gap:clamp(2rem,5vw,4rem)}}
 .sitefoot .credit .who{margin:0;font-weight:700;font-size:1rem;color:var(--ink)}
