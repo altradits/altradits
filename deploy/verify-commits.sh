@@ -32,8 +32,12 @@ set -u
 # the repo's signing config, so merge-pr.sh fell back to --no-gpg-sign.
 # Signing config (user.signingkey, gpg.format) must travel with the merge
 # checkout; merges to main stay signed CLI merges.
+# Moved forward to 82af92e on 17 Dec 2026 past one unsigned web merge
+# (#811, Dependabot vite 8.3.4 -> 8.4.4 in yebente/): reviewed with green
+# CI, merged via GitHub's web button (which cannot carry the maintainer's
+# SSH signature). Merges to main stay signed CLI merges.
 # Never move this backwards.
-TRUST_ROOT=ba04d09d79a47a959d6c0ef6a2dde7396746adb0
+TRUST_ROOT=82af92edd92c61cadc124ee33c0095d77274182b
 REF="${1:-HEAD}"
 SIGNERS="${2:-.github/allowed_signers}"
 
