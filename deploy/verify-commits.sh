@@ -32,7 +32,11 @@ set -u
 # the repo's signing config, so merge-pr.sh fell back to --no-gpg-sign.
 # Signing config (user.signingkey, gpg.format) must travel with the merge
 # checkout; merges to main stay signed CLI merges.
-# Never move this backwards.
+# Restored to ba04d09 on 17 Dec 2026: the signed vouch merge puts reviewed
+# #811, #813 and #816 on a second parent, so the unsigned web merge 82af92e
+# (#811) leaves the first-parent line. The root no longer needs to sit past
+# it, and an older server copy of this script verifies the merged line.
+# Never move this backwards without a signed vouch.
 TRUST_ROOT=ba04d09d79a47a959d6c0ef6a2dde7396746adb0
 REF="${1:-HEAD}"
 SIGNERS="${2:-.github/allowed_signers}"
