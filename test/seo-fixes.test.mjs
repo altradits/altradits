@@ -15,6 +15,7 @@ const LOC2FILE = {
   "https://altradits.com/yebente": "yebente/app/index.html",
   "https://altradits.com/ktown": "ktown/index.html",
   "https://altradits.com/ktown/terms": "ktown/terms.html",
+  "https://altradits.com/ndalashi": "ndalashi/index.html",
   "https://altradits.com/trivia": "trivia.html",
   "https://altradits.com/sats-safari/": "sats-safari/index.html",
   "https://altradits.com/address-check/": "address-check/index.html",
@@ -79,7 +80,7 @@ test("T4: sats-safari and address-check show the local card with alts", () => {
 });
 
 test("T5: every twitter:image has a matching twitter:image:alt (except admin)", () => {
-  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html", "yebente/index.html", "yebente/app/index.html"];
+  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "sats-safari/index.html", "address-check/index.html", "yebente/index.html", "yebente/app/index.html"];
   for (const f of files) {
     if (f === "admin.html") continue;
     const html = read(f);
@@ -124,7 +125,7 @@ test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
 });
 
 test("T10: WebPage data parses with name and url only", () => {
-  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "trivia.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "kazi.html", "njia.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html"];
+  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "trivia.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "kazi.html", "njia.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "sats-safari/index.html", "address-check/index.html"];
   for (const f of files) {
     const html = read(f);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));

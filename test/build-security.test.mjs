@@ -157,7 +157,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Sats Safari and Address Check hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Ndalashi, Sats Safari and Address Check hold only web content
   const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
@@ -211,6 +211,7 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     "yebente/index.html",
     ...walk("yebente/src").filter((f) => /\.(tsx?|css)$/.test(f)),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
+    ...walk("ndalashi").filter((f) => /\.(html|js)$/.test(f)),
     "assets/till-core.js",
     ...walk("sats-safari").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("address-check").filter((f) => /\.(html|js)$/.test(f)),
@@ -723,7 +724,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js"])
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("yebente/src/components/BuyBtcModal.tsx"), /example="707 172 370"/, "BuyBtcModal: the M-Pesa example is Stanley's test number");
@@ -967,5 +968,28 @@ test("README states plainly how the site is built", () => {
 
 test("dashboard exports its helpers for split modules", () => {
   assert.match(read("assets/admin.js"), /export \{ \$, esc, api, issue, toast \}/, "dashboard exports its helpers for split modules");
+});
+
+test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same-site page only", () => {
+  const lib = read("lib/ndalashi.js"), api = read("api/ndalashi.js"), srv = read("server.mjs");
+  const html = read("ndalashi/index.html"), js = read("ndalashi/app.js");
+  assert.match(lib, /switchOn\("NDALASHI"\)/, "lib/ndalashi.js: waits on the NDALASHI switch");
+  assert.match(lib, /till\.face !== "ndalashi"/, "lib/ndalashi.js: receipt refuses non-Ndalashi entries");
+  assert.match(read("api/ktown.js"), /m\.face === "ndalashi"/, "api/ktown.js: refuses Ndalashi tills and receipts");
+  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:"])
+    assert.ok(api.includes(k), `api/ndalashi.js: rate limit ${k}... is in place`);
+  assert.match(html, /connect-src 'self'/, "ndalashi/index.html: calls only this site's API");
+  assert.doesNotMatch(html, /connect-src 'self' https?:/, "ndalashi/index.html: no API host beside this site");
+  assert.doesNotMatch(html, /src="http/, "ndalashi/index.html: no outside scripts or images");
+  assert.match(html, /window\.top !== window\.self/, "ndalashi/index.html: frame check in place");
+  assert.match(html, /placeholder="07XX XXX XXX"/, "ndalashi/index.html: undialable phone placeholder");
+  assert.equal((html.match(/<h1\b/g) || []).length, 1, "ndalashi/index.html: exactly one h1");
+  assert.doesNotMatch(js, /innerHTML/, "ndalashi/app.js: renders page data as text, never innerHTML");
+  for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/app.js: #${id} is missing from ndalashi/index.html`);
+  assert.ok(srv.includes('api[1] !== "ndalashi"'), "server.mjs: /api/ndalashi keeps its sub-paths");
+  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
+  assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
 });
 
