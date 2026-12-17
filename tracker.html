@@ -7,28 +7,28 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-tnD1k4wZ4iPB0sPD+8fb1izWiwMTGTfs1+4zHkJ4Mg8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-Z1sKkiinOYQUFSArWsCLc9VQ2v5b/rQ0bGSFKmRpLhQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <script src="/assets/report.js" defer></script>
 <script src="/assets/practice.js" defer></script>
 <link rel="canonical" href="https://altradits.com/tracker">
 <title>Open-source tracker · Altradits</title>
-<meta name="description" content="Stanley's public open-source tracker: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
+<meta name="description" content="Open-source work you can check: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
 <link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
-<meta property="og:title" content="Open-source tracker · Altradits">
-<meta property="og:description" content="Stanley's public open-source tracker: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
+<meta property="og:title" content="Open-source work you can check · Altradits">
+<meta property="og:description" content="Open-source work you can check: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
 <meta property="og:url" content="https://altradits.com/tracker">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Stanley open-source tracker progress">
+<meta property="og:image:alt" content="Open-source work you can check, tracker progress">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Open-source tracker · Altradits">
-<meta name="twitter:description" content="Stanley's public open-source tracker: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
+<meta name="twitter:title" content="Open-source work you can check · Altradits">
+<meta name="twitter:description" content="Open-source work you can check: eight Bitcoin and Lightning projects, one challenge each, solved without AI. Progress updates itself from GitHub.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
-<meta name="twitter:image:alt" content="Stanley open-source tracker progress">
+<meta name="twitter:image:alt" content="Open-source work you can check, tracker progress">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Open-source tracker", "url": "https://altradits.com/tracker"}</script>
 <style>
 /* Brand fonts, served from this site: Bricolage Grotesque and Figtree (SIL Open Font License 1.1, https://openfontlicense.org), latin and latin-ext (₿), variable weight */
@@ -208,7 +208,7 @@ button:disabled{opacity:.5;cursor:default}
 
   <header class="hero">
     <h1>Open-source work <em>you can check.</em></h1>
-    <p class="lead">Six projects nobody here owns. One challenge each, solved without AI, following each project's own rules. Every step ticks itself when GitHub shows it done.</p>
+    <p class="lead">Eight projects nobody here owns. One challenge each, solved without AI, following each project's own rules. Every step ticks itself when GitHub shows it done.</p>
   </header>
 
   <section class="chainbox" id="watchtower" aria-labelledby="hWatch">
@@ -245,7 +245,7 @@ button:disabled{opacity:.5;cursor:default}
     <h3 class="sub">Milestones</h3>
     <ol class="miles" id="miles"></ol>
     <h3 class="sub">Latest blocks</h3>
-    <div class="scroll"><table class="explorer"><thead><tr><th>Height</th><th>Block</th><th>Status</th><th>Hash</th></tr></thead><tbody id="blocks"></tbody></table></div>
+    <div class="scroll"><table class="explorer"><caption class="sr-only">Mined blocks, newest first</caption><thead><tr><th scope="col">Height</th><th scope="col">Block</th><th scope="col">Status</th><th scope="col">Hash</th></tr></thead><tbody id="blocks"></tbody></table></div>
     <button type="button" class="more" id="more" hidden>Show every block</button>
   </section>
 
@@ -321,10 +321,16 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
   catch (e) {
     const msg = `<p class="muted">${esc(e.message || "GitHub can't be reached right now.")}</p>`;
     $("#today").innerHTML = msg;
-    for (const id of ["reviews", "billboard", "journey", "remembered"]) {
+    for (const id of ["reviews", "billboard", "journey", "remembered", "rules", "projects", "done", "miles"]) {
       const el = document.getElementById(id);
-      if (el) el.innerHTML = `<li>${msg}</li>`;
+      if (el) el.innerHTML = `<li>${esc(e.message || "GitHub can't be reached right now.")}</li>`;
     }
+    for (const id of ["builder", "stats", "lane"]) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = msg;
+    }
+    const tb = document.getElementById("blocks");
+    if (tb) tb.innerHTML = `<tr><td colspan="4">${esc(e.message || "GitHub can't be reached right now.")}</td></tr>`;
     return;
   }
   const B = T.builder;
@@ -398,7 +404,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     if (C.list.length > 15) { $("#more").hidden = false; $("#more").onclick = () => { $("#blocks").innerHTML = C.list.map(row).join(""); $("#more").hidden = true; }; }
   }
   const n = T.next;
-  $("#today").innerHTML = n ? `<span class="tag">${n.focus ? "Today's task · the focus" : "Today's task"}</span><h2>${esc(n.name)}: ${esc(n.step.title)}</h2><p>${esc(n.step.text)}</p><p><b>Challenge:</b> ${esc(n.challenge)}</p><div class="links"><a href="${esc(n.start)}">Find a task</a><a href="${esc(n.guide)}">Read the guide</a><a href="/plan">My six-month plan</a></div>`
+  $("#today").innerHTML = n ? `<span class="tag">${n.focus ? "Today's task · the focus" : "Today's task"}</span><h2>${esc(n.name)}: ${esc(n.step.title)}</h2><p>${esc(n.step.text)}</p><p><b>Challenge:</b> ${esc(n.challenge)}</p><div class="links"><a href="${esc(n.start)}">Find a task</a><a href="${esc(n.guide)}">Read the guide</a><a href="/plan">What stays free</a></div>`
     : `<span class="tag">All steps done</span><h2>Every challenge is complete.</h2><p>Time to pick harder ones.</p>`;
   $("#stats").innerHTML = [[`${T.totals.steps} of ${T.totals.of}`, "steps done on the eight projects"], [T.streak, `day${T.streak === 1 ? "" : "s"} in a row`], [T.activeDays30, "active days, last 30"], [T.totals.merged, `pull requests merged, everywhere (${T.totals.mergedProjects} on the eight projects)`]]
     .map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
@@ -511,7 +517,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
       <div class="links"><a href="${esc(l.url)}">Connect: @${esc(l.login)}</a>${l.xUrl ? ` <a href="${esc(l.xUrl)}">Follow on X</a>` : ""}</div></li>`).join("");
     const you = `<li><div class="who"><div><h3>Where things stand</h3><small>${BB.you.reviews} reviews logged · ${BB.you.authors} authors reviewed · ${BB.you.merged} merged after review</small></div></div>
       <p>Your turn: every legend started with one review. Retype one above, run it on your own machine, post what you saw.</p>
-      <div class="links"><a href="https://github.com/lightningnetwork/lnd/pulls">Open LND PRs</a><a href="/plan">My six-month plan</a></div></li>`;
+      <div class="links"><a href="https://github.com/lightningnetwork/lnd/pulls">Open LND PRs</a><a href="/plan">What stays free</a></div></li>`;
     $("#billboard").innerHTML = cards + you;
   }
   const J = T.journey;
