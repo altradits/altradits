@@ -66,7 +66,7 @@ test("Detail view header: state badge, title, repo and number, author, commit, d
 });
 
 test("Detail view sections run in newbie order with before/after panels", () => {
-  const order = ["1. What the PR does", "2. Why it matters", "3. Tests I ran", "4. What the PR was missing", "5. How my review helped the merge"];
+  const order = ["1. What the PR does", "2. Why it matters", "3. Tests run", "4. What the PR was missing", "5. How the review helped the merge"];
   let at = -1;
   for (const h of order) {
     const i = page.indexOf(`<h4>${h}</h4>`);
@@ -83,7 +83,7 @@ test("Detail view timeline: reviewed date, comment link, merged or closed ending
   assert.ok(page.includes("const timeline = (r) =>"), "one timeline builder");
   assert.ok(page.includes('<ol class="timeline">'), "timeline renders as a list");
   assert.ok(page.includes("Reviewed ${esc(r.date)}"), "reviewed date first");
-  assert.ok(page.includes('<a href="${esc(r.comment)}">my comment</a>'), "comment linked");
+  assert.ok(page.includes('<a href="${esc(r.comment)}">the review comment</a>'), "comment linked");
   assert.ok(page.includes("Merged${r.mergedAt"), "merged date from the live join");
   assert.ok(page.includes("https://github.com/${esc(r.mergedBy)}"), "merger linked");
   assert.ok(page.includes("Closed without merging."), "closed fallback");

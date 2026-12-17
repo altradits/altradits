@@ -446,7 +446,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
       <p><b>Pain:</b> ${esc(r.pain || "")}</p>
       <h4>2. Why it matters</h4>
       <div class="oldnew"><div class="old"><h5>Before</h5><p>${esc(r.before || "")}</p></div><div class="new"><h5>After merge</h5><p>${esc(r.after || "")}</p></div></div>
-      <h4>3. Tests I ran</h4>
+      <h4>3. Tests run</h4>
       <ul>${r.ran.map((t, ti) => { const k = rkey(); t._k = k; return `<li><code>${esc(t.run)}</code> <button type="button" data-copy="${ri}:${ti}" aria-label="Copy: ${esc(t.run)}" aria-live="polite">Copy</button><br><span>${esc(t.saw)}</span><br><small class="muted">Why: ${esc(t.why || "")}</small><div data-pract="${k}"></div></li>`; }).join("")}</ul>
       <p>${esc(r.note || "")}</p>
       ${r.gap ? `<h4>4. What the PR was missing</h4><p>${esc(r.gap)}</p>` : ""}
