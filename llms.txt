@@ -37,12 +37,7 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Review tracker, every review tested on a real machine: https://altradits.com/tracker
 - First review guide, distilled from the log: https://altradits.com/lnd-review-guide
 - Journey: https://altradits.com/journey. Six month plan: https://altradits.com/plan
-- Friends and payout partners: https://altradits.com/friends. Small node learning to earn: https://altradits.com/njia
-
-## More
-
-- Task noticeboard: https://altradits.com/kazi. Free sats trivia: https://altradits.com/trivia
-- Address checker: https://altradits.com/address-check/. Sats safari game: https://altradits.com/sats-safari/
+- Friends and payout partners: https://altradits.com/friends
 
 ## Research
 

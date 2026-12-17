@@ -16,9 +16,6 @@ const LOC2FILE = {
   "https://altradits.com/ktown": "ktown/index.html",
   "https://altradits.com/ktown/terms": "ktown/terms.html",
   "https://altradits.com/ndalashi": "ndalashi/index.html",
-  "https://altradits.com/trivia": "trivia.html",
-  "https://altradits.com/sats-safari/": "sats-safari/index.html",
-  "https://altradits.com/address-check/": "address-check/index.html",
   "https://altradits.com/library": "library.html",
   "https://altradits.com/bitcoin-core": "bitcoin-core.html",
   "https://altradits.com/bitcoin": "bitcoin.html",
@@ -27,7 +24,6 @@ const LOC2FILE = {
   "https://altradits.com/plan": "plan.html",
   "https://altradits.com/research": "research.html",
   "https://altradits.com/portfolio": "portfolio.html",
-  "https://altradits.com/njia": "njia.html",
   "https://altradits.com/wallet-guide": "wallet-guide.html",
   "https://altradits.com/tracker": "tracker.html",
   "https://altradits.com/journey": "journey.html",
@@ -35,7 +31,6 @@ const LOC2FILE = {
   "https://altradits.com/contact": "contact.html",
   "https://altradits.com/developer": "developer.html",
   "https://altradits.com/developer/reference": "developer-reference.html",
-  "https://altradits.com/kazi": "kazi.html",
   "https://altradits.com/cite": "cite.html",
   "https://altradits.com/bitcoin-core-checklist": "bitcoin-core-checklist.html",
   "https://altradits.com/lnd-review-guide": "lnd-review-guide.html",
@@ -69,18 +64,8 @@ test("T2: ktown pages carry exactly one canonical matching og:url", () => {
   }
 });
 
-test("T4: sats-safari and address-check show the local card with alts", () => {
-  for (const f of ["sats-safari/index.html", "address-check/index.html"]) {
-    const html = read(f);
-    assert.ok(html.includes("og:image\" content=\"https://altradits.com/assets/social-card.png\""), `${f}: og:image`);
-    assert.ok(html.includes("og:image:alt"), `${f}: og alt`);
-    assert.ok(html.includes("twitter:image\" content=\"https://altradits.com/assets/social-card.png\""), `${f}: twitter image`);
-    assert.ok(html.includes("twitter:image:alt"), `${f}: twitter alt`);
-  }
-});
-
 test("T5: every twitter:image has a matching twitter:image:alt (except admin)", () => {
-  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "sats-safari/index.html", "address-check/index.html", "yebente/index.html", "yebente/app/index.html"];
+  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "yebente/index.html", "yebente/app/index.html"];
   for (const f of files) {
     if (f === "admin.html") continue;
     const html = read(f);
@@ -94,7 +79,7 @@ test("T5: every twitter:image has a matching twitter:image:alt (except admin)", 
 });
 
 test("T6: the 13 generic alts now name their own page", () => {
-  const files = ["bitcoin-core.html", "bitcoin.html", "contact.html", "donate.html", "friends.html", "journey.html", "library.html", "plan.html", "players.html", "receipt.html", "research.html", "trivia.html", "wallet-guide.html"];
+  const files = ["bitcoin-core.html", "bitcoin.html", "contact.html", "donate.html", "friends.html", "journey.html", "library.html", "plan.html", "players.html", "receipt.html", "research.html", "wallet-guide.html"];
   for (const f of files) {
     const html = read(f);
     assert.ok(!html.includes("send money anywhere, keep all of it"), `${f}: generic gone`);
@@ -105,17 +90,11 @@ test("T6: the 13 generic alts now name their own page", () => {
   }
 });
 
-test("T7/T8: ktown and sats-safari keep exactly one h1 with text unchanged", () => {
+test("T7/T8: ktown keeps exactly one h1 with text unchanged", () => {
   const kt = read("ktown/index.html");
   assert.equal((kt.match(/<h1/g) || []).length, 1, "ktown one h1");
   assert.ok(kt.includes('<h1 class="shop" id="qr-shop">kTown</h1>'), "ktown keeps L43 h1");
   assert.ok(kt.includes('<h2 class="shop" id="set-title" data-i18n="settings">Settings</h2>'), "ktown demotes settings");
-  const ss = read("sats-safari/index.html");
-  assert.equal((ss.match(/<h1/g) || []).length, 1, "sats-safari one h1");
-  assert.ok(ss.includes('<h1 id="menu-h" data-i18n="meta.title">Sats Safari</h1>'), "keeps Sats Safari h1");
-  for (const id of ["map-h", "parents-h", "level-name"]) {
-    assert.ok(ss.includes(`id="${id}"`), `${id} kept`);
-  }
 });
 
 test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
@@ -125,7 +104,7 @@ test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
 });
 
 test("T10: WebPage data parses with name and url only", () => {
-  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "trivia.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "kazi.html", "njia.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "sats-safari/index.html", "address-check/index.html"];
+  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html"];
   for (const f of files) {
     const html = read(f);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));

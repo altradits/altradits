@@ -2717,9 +2717,7 @@ function renderNjia(V) {
   renderNjiaPrivacy(V); renderNjiaSteps(V); renderNjiaDash(V); renderNjiaLedger(V);
   if (!$("#njiaPreview").hidden) renderNjiaPreview(V);
   const res = (V.steps || []).find((s) => s.key === "reserve");
-  issue("njia-reserve", res && res.status === "blocked" ? "crit" : null, `Earn: on-chain reserve below ${satsF(10000)}.`, "earn:hEarnSteps");
   const priv = (V.steps || []).find((s) => s.key === "privacy");
-  issue("njia-privacy", priv && priv.status === "blocked" ? "warn" : null, "Earn: a public channel names the business while the page hides it.", "earn:hEarnSteps");
 }
 async function loadNjia(force = false) {
   try {
@@ -2797,41 +2795,6 @@ $("#fPrice")?.addEventListener("submit", async (e) => {
   catch (err) { $("#priceErr").textContent = err.message; }
 });
 try { const t = new Date().toISOString().slice(0, 10); if ($("#lDate") && !$("#lDate").value) $("#lDate").value = t; if ($("#pDate") && !$("#pDate").value) $("#pDate").value = t; } catch {}
-// Kazi board moderation: waiting tasks with Approve, open tasks with Hide.
-// Every task word goes through esc(); flags and word-screen notes show so a
-// glance decides. Waiting tasks raise a "needs you" item until cleared.
-const kaziMoney = (n, unit) => unit === "KES" ? `KSh ${num(n)}` : `${num(n)} SATS`;
-function kaziCard(t, waiting) {
-  const notes = [...(t.flags ? [`${t.flags} flag${t.flags === 1 ? "" : "s"}`] : []), ...(t.screenReasons || [])];
-  return `<div class="panel" style="margin:.6rem 0" data-kazi="${esc(t.id)}">`
-    + `<h3 class="sub">${esc(t.title)} · ${esc(kaziMoney(t.reward, t.unit))}</h3>`
-    + `<p class="sm muted">${esc(t.location)} · ${esc(t.poster)} · ${esc(t.contact)} · ${esc(ago(t.createdAt))}</p>`
-    + `<p style="white-space:pre-wrap">${esc(t.desc)}</p>`
-    + (notes.length ? `<p class="sm"><b>Notes:</b> ${esc(notes.join(", "))}</p>` : "")
-    + ((t.reasons || []).length ? `<p class="sm"><b>Flags:</b> ${esc(t.reasons.join(" | "))}</p>` : "")
-    + `<div class="row"><button type="button" class="btn ${waiting ? "primary" : ""}" data-kazi-act="${waiting ? "approve" : "hide"}" data-id="${esc(t.id)}">${waiting ? "Approve" : "Hide"}</button></div></div>`;
-}
-async function loadKazi() {
-  try {
-    const { tasks } = await api("", { action: "kazi_list" });
-    const waiting = tasks.filter((t) => t.status === "pending"), open = tasks.filter((t) => t.status === "open");
-    $("#kaziPendingCount").textContent = waiting.length ? `${waiting.length} waiting` : "";
-    $("#kaziOpenCount").textContent = open.length ? `${open.length} open` : "";
-    $("#kaziPending").innerHTML = waiting.length ? waiting.map((t) => kaziCard(t, true)).join("") : '<p class="sm muted">Nothing waits. New tasks land here.</p>';
-    $("#kaziOpen").innerHTML = open.length ? open.map((t) => kaziCard(t, false)).join("") : '<p class="sm muted">Nothing on the board.</p>';
-    issue("kazi", waiting.length ? "soon" : null, `${waiting.length} Kazi task${waiting.length === 1 ? "" : "s"} wait${waiting.length === 1 ? "s" : ""} for review.`, "kazi:hKazi");
-  } catch (err) { $("#kaziPending").innerHTML = `<p class="sm muted">${esc(err.message)}</p>`; }
-}
-document.querySelector('[data-pane="kazi"]').addEventListener("click", async (e) => {
-  const btn = e.target.closest("[data-kazi-act]");
-  if (!btn) return;
-  try {
-    await api("", { action: btn.dataset.kaziAct === "approve" ? "kazi_approve" : "kazi_hide", id: btn.dataset.id });
-    toast(btn.dataset.kaziAct === "approve" ? "Task approved. It is on the board." : "Task hidden.");
-    loadKazi();
-  } catch (err) { toast(err.message, true, 6000); }
-});
-
 // ---- kTown shops and their A4 posters. The QR is drawn here, on Stanley's
 // screen, from the same link the shop's own app shows: nothing is sent anywhere.
 let KTOWN = [];
@@ -3162,13 +3125,13 @@ function renderCockpit() {
     : !N || N.error ? ckTile({ label: "Node", value: "Not answering", state: "crit", sub: "Wake the Mac and check LND and the tunnel.", go: "node:hNode" })
     : ckTile({ label: "Node", value: N.synced ? "Synced" : "Catching up", state: N.synced && N.activeChannels > 0 ? "good" : "warn", sub: `Block ${num(N.blockHeight)} · ${num(N.activeChannels)} channel${N.activeChannels === 1 ? "" : "s"} · ${num(N.peers)} peer${N.peers === 1 ? "" : "s"}`, go: "node:hNode" }));
   const R = C?.reach;
-  if (!C) tiles.push(ckTile({ label: "Online, 14 days", wait: !CK.Cerr, error: CK.Cerr, go: "earn:" }));
-  else if (!C.reachOn || !R?.samples) tiles.push(ckTile({ label: "Online, 14 days", value: "Not measured", sub: "Set NJIA=on in DirectAdmin: the server then checks the node every 5 minutes.", go: "earn:" }));
+  if (!C) tiles.push(ckTile({ label: "Online, 14 days", wait: !CK.Cerr, error: CK.Cerr, go: "node:" }));
+  else if (!C.reachOn || !R?.samples) tiles.push(ckTile({ label: "Online, 14 days", value: "Not measured", sub: "Set NJIA=on in DirectAdmin: the server then checks the node every 5 minutes.", go: "node:" }));
   else {
     const bars = R.days.filter((d) => d.checks).map((d) => { const p = Math.round((d.ok / d.checks) * 100); return `<i style="height:${Math.max(4, p)}%" tabindex="0" data-tip="${esc(dayLabel(d.day))}: ${p}% reached (${num(d.ok)} of ${num(d.checks)} checks)"></i>`; }).join("");
     const last3 = R.days.slice(-3).filter((d) => d.checks), recent = last3.length ? Math.round((last3.reduce((t, d) => t + d.ok, 0) / last3.reduce((t, d) => t + d.checks, 0)) * 100) : null;
     tiles.push(ckTile({ label: "Online, 14 days", value: `${R.pct}%`, state: R.pct >= 98 ? "good" : R.pct >= 90 ? "warn" : "crit", sub: `${recent === null ? "" : `Last 3 days ${recent}%. `}Routing needs 98%.`,
-      extra: `<span class="ck-days" role="img" aria-label="Share of checks that reached the node, per day">${bars}<b class="ck-goal" style="bottom:98%"></b></span>`, go: "earn:" }));
+      extra: `<span class="ck-days" role="img" aria-label="Share of checks that reached the node, per day">${bars}<b class="ck-goal" style="bottom:98%"></b></span>`, go: "node:" }));
   }
   tiles.push(!P ? ckTile({ label: "Sending power", wait: true, go: "channels:hPower" }) : (() => {
     const share = P.spendable > 0 ? Math.min(100, Math.round((P.owedSats / P.spendable) * 100)) : 100;
@@ -3509,7 +3472,7 @@ async function load() {
   $("#loginErr").textContent = "";
   $("#login").hidden = true; $("#app").hidden = false;
   loadKtown(); // the shop list needs no node: show it at once
-  const panels = Promise.allSettled([loadPower(), loadChannels(), loadSecurity(), loadMoney(), loadDeveloper(), loadActivity(), loadExplorer(), loadPnl(), loadWallets(), loadB2c(), loadCockpit(), loadOpenPay(), loadRecentPay(), loadDestinations(), loadChoumi(), loadMarketing(), loadKazi()]);
+  const panels = Promise.allSettled([loadPower(), loadChannels(), loadSecurity(), loadMoney(), loadDeveloper(), loadActivity(), loadExplorer(), loadPnl(), loadWallets(), loadB2c(), loadCockpit(), loadOpenPay(), loadRecentPay(), loadDestinations(), loadChoumi(), loadMarketing()]);
   const over = api("").then((D) => {
     KES_PER_BTC = D.kesPerBtc;
     OVERVIEW = D;

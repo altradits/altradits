@@ -15,7 +15,7 @@ const LIFTED = ["library.html", "bitcoin-core.html", "bitcoin.html", "players.ht
   "tracker.html", "journey.html", "wallet-guide.html", "developer.html",
   "developer-reference.html", "donate.html",
   "research.html", "portfolio.html", "friends.html", "plan.html",
-  "kazi.html", "njia.html", "trivia.html", "contact.html"];
+  "contact.html"];
 const NEW = ["cite.html", "bitcoin-core-checklist.html", "lnd-review-guide.html",
   "whitepaper-companion.html",
   "lightning-node.html", "buy-bitcoin.html", "send-to-kenya.html", "lightning.html",
@@ -38,7 +38,7 @@ test("T2: llms.txt covers the whole public site with exact fees", () => {
   for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
       "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
       "/tracker", "/journey", "/plan", "/research", "/cite", "/contact",
-      "/roam", "/friends", "/kazi", "/trivia", "/njia"]) {
+      "/roam", "/friends"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
   assert.ok(llms.includes("CITATION.cff"), "llms.txt mentions CITATION.cff");

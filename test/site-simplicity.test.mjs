@@ -43,12 +43,12 @@ test("every public page shares one concise mission footer without switched-off c
   }
 });
 
-test("sitemap ranks kTown and home first, and demotes switched-off features", () => {
+test("sitemap ranks kTown and home first, and retired features are out", () => {
   const sm = read("sitemap.xml");
   assert.match(sm, /<loc>https:\/\/altradits\.com\/<\/loc><lastmod>[^<]+<\/lastmod><priority>1\.0<\/priority>/);
   assert.match(sm, /<loc>https:\/\/altradits\.com\/ktown<\/loc><lastmod>[^<]+<\/lastmod><priority>1\.0<\/priority>/);
-  for (const off of ["kazi", "njia", "trivia"]) {
-    assert.match(sm, new RegExp(`<loc>https://altradits\\.com/${off}</loc><lastmod>[^<]+</lastmod><priority>0\\.2</priority>`), `sitemap: switched-off /${off} stays at 0.2`);
+  for (const off of ["kazi", "njia", "trivia", "address-check", "sats-safari"]) {
+    assert.ok(!sm.includes(`altradits.com/${off}`), `sitemap: retired /${off} is out`);
   }
 });
 
