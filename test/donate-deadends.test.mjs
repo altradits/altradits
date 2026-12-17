@@ -173,6 +173,8 @@ test("donate: on-chain backup address is static, warned, and copies plainly", as
   assert.ok(html.includes('<code id="btcaddr">bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496</code>'), "backup address is in the static page, no server needed");
   assert.ok(html.includes('href="bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496"'), "wallet link uses the same address");
   assert.ok(html.includes("Bitcoin only. Do not send other coins or tokens here."), "wrong-coin warning");
+  assert.ok(html.includes('id="btcqr" role="img" aria-label="QR code for the on-chain backup address"'), "backup QR is labelled for scanners and readers");
+  assert.ok(html.includes('id="btcqr" role="img" aria-label="QR code for the on-chain backup address"><svg'), "backup QR svg embedded static");
   let mode = "ok";
   const { els } = boot({
     clipboard: { writeText: (v) => { assert.equal(v, "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496", "copies the backup address"); return mode === "ok" ? Promise.resolve() : Promise.reject(new Error("denied")); } },
