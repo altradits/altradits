@@ -592,8 +592,8 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente</a>'), "home: the nav links Ye₿ente");
-  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Ye₿ente</a>'), "wallet-guide: marks Ye₿ente current in the three-face nav");
+  assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
+  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the three-face nav");
   assert.ok(home.includes('<a href="/yebente">Ye₿ente wallet</a>'), "home: the footer links the wallet");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   assert.match(read("yebente/src/components/WalletSettingsModal.tsx"), /href="\/wallet-guide"/, "wallet settings: signed-in users reach the guide");
@@ -804,7 +804,7 @@ test("trivia stakes: off by default, plain refusal, locks open only at the end, 
 
 test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
   for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), `${f}: top nav shows the three faces`);
+    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Phone</a></nav>'), `${f}: top nav shows the three faces`);
     assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
     assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
     assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
@@ -933,7 +933,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), "wallet-guide.html: top nav shows the three faces, Ye₿ente current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Phone</a></nav>'), "wallet-guide.html: top nav shows the three faces, Wallet current");
   assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html", "journey.html"]) {
@@ -994,7 +994,7 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
-  assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Phone</a>'), "index.html: homepage top nav links Phone (Ndalashi)");
 });
 
 test("clicking the Altradits logo on any page or application returns home", () => {

@@ -14,8 +14,8 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const PAGES = ["developer.html", "developer-reference.html", "developer-dashboard.html"];
 
 test("every page with a site nav shows the three faces; Developer pages keep Developer in the footer", async () => {
-  const NAV = '<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>';
-  const NAV_CUR = '<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>';
+  const NAV = '<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Phone</a></nav>';
+  const NAV_CUR = '<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Phone</a></nav>';
   for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".html"))) {
     const html = read(f);
     if (!html.includes('<nav class="topnav"')) continue;
