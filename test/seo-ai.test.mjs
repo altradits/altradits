@@ -16,7 +16,7 @@ const LIFTED = ["library.html", "bitcoin-core.html", "bitcoin.html", "players.ht
   "developer-reference.html", "donate.html",
   "research.html", "portfolio.html", "friends.html", "plan.html",
   "contact.html"];
-const NEW = ["cite.html", "bitcoin-core-checklist.html", "lnd-review-guide.html",
+const NEW = ["bitcoin-core-checklist.html", "lnd-review-guide.html",
   "whitepaper-companion.html",
   "lightning-node.html", "buy-bitcoin.html", "send-to-kenya.html", "lightning.html",
   "merchant-licensing.html", "roam.html"];
@@ -37,7 +37,7 @@ test("T2: llms.txt covers the whole public site with exact fees", () => {
   const llms = read("llms.txt");
   for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
       "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
-      "/tracker", "/journey", "/plan", "/research", "/cite", "/contact",
+      "/tracker", "/journey", "/plan", "/research", "/contact",
       "/roam", "/friends"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
@@ -110,16 +110,6 @@ test("T5: journey Person works for Altradits, research Article is dated from its
   assert.equal(art.datePublished, "2026-11-05");
   assert.match(research, /5 Nov 2026/, "date matches the page's own meta wording");
   assert.equal(art.author.name, "Stanley Chege Thuita");
-});
-
-test("T6: the cite page renders, is listed, and is routed on both stacks", () => {
-  const html = read("cite.html");
-  assert.ok(html.includes('id="credit"') && html.includes('id="copycredit"'), "credit line plus copy button");
-  assert.ok(html.includes("/contact"), "questions go to /contact");
-  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/cite<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/);
-  assert.ok(PUB.test("/cite.html"), "Node allowlists cite.html");
-  assert.match(read("server.mjs"), /journey|library|[^)]*cite/, "Node routes /cite");
-  assert.match(read(".htaccess"), /cite/, "Apache routes /cite");
 });
 
 test("T7: the OpenAPI contract is served as JSON on both stacks", () => {
@@ -212,10 +202,10 @@ test("T13: legend cards link entries plus GitHub and thank with lessons", () => 
   assert.equal(first.lesson, "L");
   const res = b.legends.find((l) => l.login === "ziggie1984").titles[0];
   assert.equal(res.pr, "https://github.com/a/b/issues/9");
-  const html = read("tracker.html");
-  assert.ok(html.includes("t.anchor || t.url"), "cards prefer the review entry");
-  assert.ok(html.includes("On GitHub"), "cards link the pull request");
-  assert.ok(html.includes("What I learned:"), "thanks quote the lesson");
+  const js = read("assets/tracker.js");
+  assert.ok(js.includes("t.anchor || t.url"), "cards prefer the review entry");
+  assert.ok(js.includes("On GitHub"), "cards link the pull request");
+  assert.ok(js.includes("Lesson learned:"), "thanks quote the lesson");
   const rem = read("data/remembrance.js");
   assert.ok(rem.includes("Hal Finney") && rem.includes("1956-2014"), "remembrance entry unchanged");
 });

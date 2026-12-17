@@ -31,7 +31,6 @@ const LOC2FILE = {
   "https://altradits.com/contact": "contact.html",
   "https://altradits.com/developer": "developer.html",
   "https://altradits.com/developer/reference": "developer-reference.html",
-  "https://altradits.com/cite": "cite.html",
   "https://altradits.com/bitcoin-core-checklist": "bitcoin-core-checklist.html",
   "https://altradits.com/lnd-review-guide": "lnd-review-guide.html",
   "https://altradits.com/whitepaper-companion": "whitepaper-companion.html",

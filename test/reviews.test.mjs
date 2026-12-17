@@ -10,7 +10,7 @@ import { REVIEWS } from "../data/reviews.js";
 import { buildReviews } from "../lib/tracker.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const page = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
+const page = fs.readFileSync(path.join(root, "tracker.html"), "utf8") + fs.readFileSync(path.join(root, "assets/tracker.js"), "utf8");
 
 test("every review entry is complete and links to GitHub", () => {
   assert.ok(REVIEWS.length > 0, "the log is backfilled");
