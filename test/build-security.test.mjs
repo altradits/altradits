@@ -804,7 +804,7 @@ test("trivia stakes: off by default, plain refusal, locks open only at the end, 
 
 test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
   for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">POS</a></nav>'), `${f}: top nav shows the three faces`);
+    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a></nav>'), `${f}: top nav shows the three faces`);
     assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
     assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
     assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
@@ -933,7 +933,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">QR</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">POS</a></nav>'), "wallet-guide.html: top nav shows the three faces, Wallet current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a></nav>'), "wallet-guide.html: top nav shows the three faces, Wallet current");
   assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html", "journey.html"]) {
@@ -994,7 +994,7 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
-  assert.ok(read("index.html").includes('<a href="/ndalashi">POS</a>'), "index.html: homepage top nav links POS (Ndalashi)");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Till</a>'), "index.html: homepage top nav links Till (Ndalashi)");
 });
 
 test("clicking the Altradits logo on any page or application returns home", () => {
