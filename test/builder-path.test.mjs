@@ -10,7 +10,7 @@ import path from "node:path";
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-builder-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) delete process.env[k];
 
-const t = await import("../lib/tracker.js");
+const t = await import("../services/tracker/lib/tracker.js");
 const bp = await import("../data/builder-path.js");
 
 // Wednesday 2026-11-18, 09:00 UTC: noon in Nairobi, so today is 2026-11-18.

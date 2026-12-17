@@ -115,6 +115,15 @@ const server = http.createServer(async (req, res) => {
   const url = publicUrl(req);
   try {
     if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }).end("ok"); dueJobs(); return; }
+    if (url.pathname === "/api/tracker") {
+      if (req.method !== "GET") { res.writeHead(405).end("Method not allowed"); return; }
+      try {
+        const r = await fetch(`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`, { signal: AbortSignal.timeout(15000) });
+        const body = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" }).end(body);
+      } catch { res.writeHead(502, { "Content-Type": "application/json" }).end('{"error":"Tracker is warming up. Try again in a moment."}'); }
+      return;
+    }
     // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Kazi's, the Developer API and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/dev/v1/…).
     const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
     if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "dev" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
@@ -236,7 +245,7 @@ async function maybeRunDaily() {
   console.log("daily backup", await backupNow().catch((e) => `failed: ${e.message}`));
   const { autoClean } = await import("./lib/cleanup.js");
   console.log("daily clean-up", await autoClean().catch((e) => `failed: ${e.message}`));
-  await import("./lib/tracker.js").then((t) => t.tracker()).catch((e) => console.error("tracker", e.message)); // fresh for Stan's report
+  await fetch(`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`, { signal: AbortSignal.timeout(15000) }).then((r) => r.text()).catch((e) => console.error("tracker warm", e.message)); // fresh for Stan's report
   const { sendStanReport } = await import("./lib/stan.js");
   console.log("Stan's report", await sendStanReport().then((r) => r.status).catch((e) => `failed: ${e.message}`));
 }

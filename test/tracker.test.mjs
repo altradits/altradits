@@ -9,8 +9,8 @@ import path from "node:path";
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-tracker-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) delete process.env[k];
 
-const t = await import("../lib/tracker.js");
-const { TRACK, DONE } = await import("../data/tracker.js");
+const t = await import("../services/tracker/lib/tracker.js");
+const { TRACK, DONE } = await import("../services/tracker/data/tracker.js");
 const now = Date.parse("2026-11-01T12:00:00Z"), day = (d) => new Date(now - d * 864e5).toISOString();
 let n = 0;
 const item = (repo, title, extra = {}) => ({ repository_url: `https://api.github.com/repos/${repo}`, number: ++n, title, html_url: `https://github.com/${repo}/pull/${n}`, created_at: day(1), state: "open", pull_request: {}, ...extra });
@@ -95,7 +95,7 @@ test("cached for 30 minutes with one shared refresh, and the last result is kept
 });
 
 test("a cached result from older code is refreshed at once, not kept for a day", async () => {
-  const store = await import("../lib/store.js");
+  const store = await import("../services/tracker/lib/store.js");
   await store.setJSON("tracker:cache", { updatedAt: new Date(now).toISOString(), projects: [], totals: { steps: 0, of: 0, merged: 0 } }); // no version, no chain
   assert.equal(await t.trackerCached(), null, "Stan doesn't read it either");
   const r = await t.tracker(now + 60e3);

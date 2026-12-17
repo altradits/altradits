@@ -47,8 +47,10 @@ const FIXED_FETCH = {
   "lib/store.js": ["REST_URL"], // Upstash, from the environment
   "lib/lightning.js": ["url", '"https://open.er-api.com/v6/latest/USD"', "`${base}/fee-estimates`", "`${base}/v1/fees/recommended`", "`${base}/address/${address}`", "`${base}/address/${address}/txs`", "`${base}/blocks/tip/height`"], // price and mempool APIs (CHAIN_APIS)
   "lib/email.js": ['"https://api.resend.com/emails"'],
-  "lib/tracker.js": ["`https://api.github.com${path}`"], // GitHub's public API, a constant host
+  "services/tracker/lib/tracker.js": ["`https://api.github.com${path}`"], // GitHub's public API, a constant host
   "lib/refresh.js": ["`https://api.github.com${path}`"], // same public API for the refresh loop; paths built from logged repo+number only
+  "server.mjs": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`'], // tracker service on loopback (services/tracker)
+  "lib/stan.js": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`'], // Stan's report reads the tracker service
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
@@ -284,9 +286,9 @@ test("live-server URLs never come from visitor headers, static answers only GET/
 });
 
 test("links rendered as href come only from trusted hosts, and QR pictures carry no scripts", () => {
-  assert.match(read("lib/tracker.js"), /typeof i\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "lib/tracker.js: only GitHub's own addresses become links");
-  assert.match(read("lib/tracker.js"), /typeof r\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "lib/tracker.js: review addresses are checked too, with the pull request as fallback");
-  assert.match(read("lib/tracker.js"), /`https:\/\/github\.com\/\$\{LEARNING_REPO\}/, "lib/tracker.js: log proof links are built from a constant, never API text");
+  assert.match(read("services/tracker/lib/tracker.js"), /typeof i\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: only GitHub's own addresses become links");
+  assert.match(read("services/tracker/lib/tracker.js"), /typeof r\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: review addresses are checked too, with the pull request as fallback");
+  assert.match(read("services/tracker/lib/tracker.js"), /`https:\/\/github\.com\/\$\{LEARNING_REPO\}/, "services/tracker/lib/tracker.js: log proof links are built from a constant, never API text");
   assert.match(read("assets/tracker.js"), /href="\$\{esc\(c\.proof\.url\)\}"/, "assets/tracker.js: calendar proof links go through esc()");
   assert.match(read("assets/tracker.js"), /href="\$\{esc\(y\.proof\.url\)\}"/, "assets/tracker.js: yesterday's proof link goes through esc()");
   const qr = read("lib/lightning.js").slice(read("lib/lightning.js").indexOf("export async function qrSvg"));

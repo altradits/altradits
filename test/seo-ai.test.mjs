@@ -5,8 +5,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { REVIEWS } from "../data/reviews.js";
-import { buildBillboard } from "../lib/tracker.js";
+import { REVIEWS } from "../services/tracker/data/reviews.js";
+import { buildBillboard } from "../services/tracker/lib/tracker.js";
 
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
@@ -206,7 +206,7 @@ test("T13: legend cards link entries plus GitHub and thank with lessons", () => 
   assert.ok(js.includes("t.anchor || t.url"), "cards prefer the review entry");
   assert.ok(js.includes("On GitHub"), "cards link the pull request");
   assert.ok(js.includes("Lesson learned:"), "thanks quote the lesson");
-  const rem = read("data/remembrance.js");
+  const rem = read("services/tracker/data/remembrance.js");
   assert.ok(rem.includes("Hal Finney") && rem.includes("1956-2014"), "remembrance entry unchanged");
 });
 

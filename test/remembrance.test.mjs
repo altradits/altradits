@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REMEMBERED } from "../data/remembrance.js";
+import { REMEMBERED } from "../services/tracker/data/remembrance.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -27,7 +27,7 @@ test("every remembered builder has years, a project, and linked sources", () => 
 });
 
 test("the api serves it and the page renders it", () => {
-  assert.match(read("api/tracker.js"), /remembrance: REMEMBERED/);
+  assert.match(read("services/tracker/server.mjs"), /remembrance: REMEMBERED/);
   assert.match(read("tracker.html"), /id="remembered"/);
   assert.match(read("assets/tracker.js"), /T\.remembrance\.map/);
 });

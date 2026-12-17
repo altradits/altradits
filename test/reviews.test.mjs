@@ -6,8 +6,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REVIEWS } from "../data/reviews.js";
-import { buildReviews } from "../lib/tracker.js";
+import { REVIEWS } from "../services/tracker/data/reviews.js";
+import { buildReviews } from "../services/tracker/lib/tracker.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const page = fs.readFileSync(path.join(root, "tracker.html"), "utf8") + fs.readFileSync(path.join(root, "assets/tracker.js"), "utf8");

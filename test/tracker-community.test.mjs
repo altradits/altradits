@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const { TRACK, DONE } = await import("../data/tracker.js");
+const { TRACK, DONE } = await import("../services/tracker/data/tracker.js");
 const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
 
 test("eight tracked projects; the Kisumu site carries guide, start, challenge", () => {
