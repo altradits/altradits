@@ -13,14 +13,15 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const PAGES = ["developer.html", "developer-reference.html", "developer-dashboard.html"];
 
-test("every page with a site nav links to Developer", async () => {
+test("every page with a site nav shows the three faces; Developer pages keep Developer in the footer", async () => {
+  const NAV = '<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>';
+  const NAV_CUR = '<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>';
   for (const f of fs.readdirSync(ROOT).filter((x) => x.endsWith(".html"))) {
     const html = read(f);
-    // The home page sells kTown only, so its menu leaves Developer out.
-    if (f === "index.html" || !html.includes('<nav class="topnav"')) continue;
-    assert.ok(html.includes('<a href="/developer"'), `${f}: nav links to /developer`);
+    if (!html.includes('<nav class="topnav"')) continue;
+    assert.ok(html.includes(f === "wallet-guide.html" ? NAV_CUR : NAV), `${f}: top nav shows the three faces`);
   }
-  for (const f of PAGES) assert.ok(read(f).includes('<a href="/developer" aria-current="page">Developer</a>'), `${f}: marks Developer current`);
+  for (const f of PAGES) assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
 });
 
 test("the pages carry their policy, reporter, frame check and share tags", async () => {

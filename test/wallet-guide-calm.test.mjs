@@ -60,8 +60,8 @@ test("first section below the hero breathes behind a hairline", () => {
 test("pinned page facts still hold", () => {
   assert.equal([...html.matchAll(/<details>/g)].length, 10, "10 FAQs stay");
   const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-  assert.equal([...nav.matchAll(/<a\b/g)].length, 5, "topnav stays 5");
+  assert.equal([...nav.matchAll(/<a\b/g)].length, 3, "topnav stays 3");
   const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-  assert.equal([...foot.matchAll(/<a\b/g)].length, 11, "footer stays 11");
+  assert.equal([...foot.matchAll(/<a\b/g)].length, 14, "footer stays 14");
   assert.ok(!html.includes("\u2014"), "no em-dashes in copy");
 });

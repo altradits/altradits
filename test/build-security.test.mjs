@@ -592,8 +592,8 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente</a>'), "home: the nav links YeBente");
-  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Ye₿ente</a>'), "wallet-guide: marks YeBente current in the three-face nav");
+  assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente</a>'), "home: the nav links Ye₿ente");
+  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Ye₿ente</a>'), "wallet-guide: marks Ye₿ente current in the three-face nav");
   assert.ok(home.includes('<a href="/yebente">Ye₿ente wallet</a>'), "home: the footer links the wallet");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   assert.match(read("yebente/src/components/WalletSettingsModal.tsx"), /href="\/wallet-guide"/, "wallet settings: signed-in users reach the guide");
@@ -933,8 +933,8 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), "wallet-guide.html: top nav shows the three faces, YeBente current");
-  assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens YeBente");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), "wallet-guide.html: top nav shows the three faces, Ye₿ente current");
+  assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html", "journey.html"]) {
     assert.doesNotMatch(read(f), /<a\b[^>]*href="\/"[^>]*>[^<]*(?:wallet|Ye₿ente)[^<]*<\/a>/i, `${f}: wallet links go to /yebente, never /`);
