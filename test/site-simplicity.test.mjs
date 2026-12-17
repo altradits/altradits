@@ -17,11 +17,11 @@ test("every inner page uses the unified three-face top nav", () => {
   for (const f of INNER) {
     const html = read(f);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-    for (const href of ["/ktown", "/wallet-guide", "/ndalashi"]) {
+    for (const href of ["/ktown", "/wallet-guide", "/ndalashi", "/donate"]) {
       assert.ok(nav.includes(`href="${href}"`), `${f}: topnav links ${href}`);
     }
     const links = [...nav.matchAll(/<a\b/g)].length;
-    assert.equal(links, 3, `${f}: topnav stays focused at the three faces`);
+    assert.equal(links, 4, `${f}: topnav stays focused at the three faces plus Donate`);
   }
 });
 

@@ -137,7 +137,7 @@ test("T10: WebPage data parses with name and url only", () => {
   }
 });
 
-test("T11: keyword links exist, footer stays 14, topnav stays 3", () => {
+test("T11: keyword links exist, footer stays 14, topnav stays 4", () => {
   assert.ok(read("wallet-guide.html").includes('<a href="/bitcoin">See how receiving works</a>'), "wallet-guide links /bitcoin");
   assert.ok(read("bitcoin.html").includes('<a href="/wallet-guide">'), "bitcoin links /wallet-guide");
   assert.ok(read("bitcoin.html").includes('<a href="/bitcoin-core">'), "bitcoin links /bitcoin-core");
@@ -148,7 +148,7 @@ test("T11: keyword links exist, footer stays 14, topnav stays 3", () => {
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
     assert.equal([...foot.matchAll(/<a\b/g)].length, 14, `${f}: footer 14`);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-    assert.equal([...nav.matchAll(/<a\b/g)].length, 3, `${f}: topnav 3`);
+    assert.equal([...nav.matchAll(/<a\b/g)].length, 4, `${f}: topnav 4`);
   }
 });
 

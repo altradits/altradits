@@ -804,7 +804,7 @@ test("trivia stakes: off by default, plain refusal, locks open only at the end, 
 
 test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
   for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a></nav>'), `${f}: top nav shows the three faces`);
+    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), `${f}: top nav shows the three faces plus Donate`);
     assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
     assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
     assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
@@ -933,7 +933,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a></nav>'), "wallet-guide.html: top nav shows the three faces, Wallet current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Donate, Wallet current");
   assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html", "journey.html"]) {

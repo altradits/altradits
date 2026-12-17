@@ -54,6 +54,8 @@ function boot({ fetchImpl, clipboard }) {
     "#fallback": makeEl("fallback", { hidden: true }),
     "#fbqr": makeEl("fbqr"),
     "#fbaddr": makeEl("fbaddr"),
+    "#copybtc": makeEl("copybtc", { textContent: "Copy address" }),
+    "#btcaddr": makeEl("btcaddr", { textContent: "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496" }),
   };
   let intervalFn = null;
   let cleared = 0;
@@ -165,4 +167,22 @@ test("donate: clipboard success, denial, and missing API speak plainly; new invo
   const noClip = boot({ fetchImpl: async () => ({ json: async () => ({}) }) });
   noClip.els["#copy"].dispatch("click");
   assert.equal(noClip.els["#copy"].textContent, "Copy failed", "missing clipboard API says Copy failed");
+});
+
+test("donate: on-chain backup address is static, warned, and copies plainly", async () => {
+  assert.ok(html.includes('<code id="btcaddr">bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496</code>'), "backup address is in the static page, no server needed");
+  assert.ok(html.includes('href="bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496"'), "wallet link uses the same address");
+  assert.ok(html.includes("Bitcoin only. Do not send other coins or tokens here."), "wrong-coin warning");
+  let mode = "ok";
+  const { els } = boot({
+    clipboard: { writeText: (v) => { assert.equal(v, "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496", "copies the backup address"); return mode === "ok" ? Promise.resolve() : Promise.reject(new Error("denied")); } },
+    fetchImpl: async () => ({ json: async () => ({}) }),
+  });
+  els["#copybtc"].dispatch("click");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(els["#copybtc"].textContent, "Copied", "backup copy confirms");
+  mode = "deny";
+  els["#copybtc"].dispatch("click");
+  await new Promise((r) => setImmediate(r));
+  assert.equal(els["#copybtc"].textContent, "Copy failed", "backup copy denial speaks plainly");
 });

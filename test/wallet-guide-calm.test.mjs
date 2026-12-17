@@ -30,6 +30,8 @@ test("keep learning is a pill row, not another 3-card grid", () => {
     assert.ok(paths.includes(`href="${href}"`), `pill links ${href}`);
   }
   assert.equal([...html.matchAll(/<ul class="cards/g)].length, 4, "four card grids left");
+  assert.ok(html.includes("<h2>Four names, one project</h2>"), "names section counts four");
+  assert.ok(html.includes('<a href="/ndalashi">Get Ndalashi →</a>'), "Ndalashi card links on");
   assert.ok(html.includes(".proofs.paths li{padding:0;border-color:var(--ink)}"), "pill chrome sits on the link");
   assert.ok(html.includes(".proofs.paths a{display:inline-flex;align-items:center;gap:.4rem;min-height:2.75rem;padding:.5rem 1.05rem;text-decoration:none;color:var(--ink);font-weight:700}"), "whole pills tap at 44px");
   assert.ok(html.includes(".proofs.paths a:hover{background:rgba(15,27,45,.06);transform:translateY(-1px)}"), "pills lift on hover");
@@ -60,7 +62,7 @@ test("first section below the hero breathes behind a hairline", () => {
 test("pinned page facts still hold", () => {
   assert.equal([...html.matchAll(/<details>/g)].length, 10, "10 FAQs stay");
   const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-  assert.equal([...nav.matchAll(/<a\b/g)].length, 3, "topnav stays 3");
+  assert.equal([...nav.matchAll(/<a\b/g)].length, 4, "topnav stays 4 (3 faces + Donate)");
   const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
   assert.equal([...foot.matchAll(/<a\b/g)].length, 14, "footer stays 14");
   assert.ok(!html.includes("\u2014"), "no em-dashes in copy");

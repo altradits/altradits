@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-Oc5fbz39y9DU4B45mE88HAjO0bCLy6j7UffJb6Q2eLI='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-fMyry7s+JBOntky2bSS4lLYS+nIPNFZlTkYLAzrk9Hs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <link rel="canonical" href="https://altradits.com/donate">
 <title>Support Stanley's open-source Bitcoin work · Altradits</title>
@@ -86,7 +86,7 @@ textarea{font:12px ui-monospace,Menlo,monospace}
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a></nav></div>
+  <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav></div>
 
   <header class="hero">
     <h1>Support my <em>open-source Bitcoin work.</em></h1>
@@ -115,6 +115,12 @@ textarea{font:12px ui-monospace,Menlo,monospace}
       <p>Or send any amount to this Lightning address:</p>
       <div class="qr" id="fbqr"></div>
       <p class="addr" id="fbaddr"></p>
+    </div>
+    <div id="btcbackup">
+      <p>Or send Bitcoin on-chain to this address:</p>
+      <p class="addr"><code id="btcaddr">bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496</code></p>
+      <div class="ctas"><button type="button" class="btn ghost" id="copybtc">Copy address</button><a class="btn ghost" href="bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496">Open in wallet</a></div>
+      <p>Bitcoin only. Do not send other coins or tokens here.</p>
     </div>
   </section>
 
@@ -160,6 +166,10 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
   $("#copy").addEventListener("click", () => {
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText($("#bolt").value).then(() => { $("#copy").textContent = "Copied"; }, () => { $("#copy").textContent = "Copy failed"; });
     else $("#copy").textContent = "Copy failed";
+  });
+  $("#copybtc")?.addEventListener("click", () => {
+    if (navigator.clipboard?.writeText) navigator.clipboard.writeText($("#btcaddr").textContent).then(() => { $("#copybtc").textContent = "Copied"; }, () => { $("#copybtc").textContent = "Copy failed"; });
+    else $("#copybtc").textContent = "Copy failed";
   });
   $("#again").addEventListener("click", () => { clearInterval(poll); $("#invoice").hidden = true; $("#again").hidden = true; clearInvoice(); $("#sats").focus(); });
 })();
