@@ -46,7 +46,7 @@ test("rows are open with hairline dividers and large numerals", () => {
 
 test("ink leads sit over muted detail with a capped measure", () => {
   assert.match(style, /\.steps p\{[^}]*color:var\(--muted\)/, "detail text is muted");
-  assert.match(style, /\.steps p\{[^}]*max-width:34rem/, "Detail measure is capped");
+  assert.match(style, /\.steps p\{[^}]*max-width:52ch/, "Detail measure is capped");
   assert.match(style, /\.steps p b\{[^}]*color:var\(--ink\)/, "Titles are ink");
 });
 
@@ -54,7 +54,7 @@ test("desktop gets an explicit editorial grid, small screens compact", () => {
   assert.ok(style.includes("@media (min-width:860px){.how{display:grid"), "rail plus content grid at 860px and up");
   assert.match(style, /grid-template-columns:minmax\(14rem,19rem\) minmax\(0,1fr\)/, "narrow rail, wide content");
   assert.match(style, /gap:clamp\(2rem,5vw,4rem\)/, "fluid gap between rail and rows");
-  assert.ok(style.includes("@media (max-width:859px){.steps li{padding:1.15rem 0"), "small-screen compaction rule");
+  assert.ok(style.includes("@media (max-width:859px){.steps li{padding:clamp(1rem,3vw,1.4rem) 0"), "small-screen compaction rule");
 });
 
 test("review: rules run flush and the heading balances", () => {
