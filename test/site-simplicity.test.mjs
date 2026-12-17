@@ -1,5 +1,5 @@
 // Site simplicity guard (#818, was Part of #577): every inner page shares
-// one three-face top nav (QR, Wallet, Phone) and every public page
+// one three-face top nav (QR, Wallet, POS) and every public page
 // shares one concise mission footer without switched-off clutter.
 // Run: node --test test/site-simplicity.test.mjs
 import { test } from "node:test";
