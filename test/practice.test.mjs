@@ -39,7 +39,7 @@ test("hints report leading characters without revealing the rest", () => {
 });
 
 test("the tracker page ships and mounts the practice terminal", () => {
-  const html = read("tracker.html");
+  const html = read("tracker.html") + read("assets/tracker.js");
   assert.match(html, /<script src="\/assets\/practice\.js" defer><\/script>/, "page loads the module deferred");
   assert.match(html, /PracticeTerminal\.mount\(el, t\)/, "every logged command gets a terminal");
   assert.match(read("assets/practice.js"), /recorded output/, "honest label: rehearsal, not execution");

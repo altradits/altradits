@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
+const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8") + fs.readFileSync(path.join(root, "assets/tracker.js"), "utf8");
 
 test("each logged command renders a copy button with a log reference", () => {
   assert.match(html, /<button type="button" data-copy="\$\{ri\}:\$\{ti\}" aria-label="Copy: \$\{esc\(t\.run\)\}" aria-live="polite">Copy<\/button>/);

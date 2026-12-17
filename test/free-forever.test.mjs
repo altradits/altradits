@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
+const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8") + fs.readFileSync(path.join(root, "assets/tracker.js"), "utf8");
 
 test("the creed credits Brand with a source link", () => {
   assert.match(html, /Information wants to be free\./);
