@@ -204,7 +204,7 @@ th{font-family:'Bricolage Grotesque',sans-serif}
 {"event": "invoice.settled", "invoice": {…}, "deliveredAt": "…"}</pre>
 
   <h2 id="fees">Top-ups, balance, statement</h2>
-  <p class="intro">Session, or a key (<code>invoices:create</code> to top up, <code>invoices:read</code> to read). Top-ups are live only, 100 sats minimum, invoiced from Stanley's node. Fees deduct 0.5% rounded up, minimum 1 sat, when an invoice settles. Credits are non-refundable, except on account close: unused live balance pays out to a verified destination within 7 days.</p>
+  <p class="intro">Session, or a key (<code>invoices:create</code> to top up, <code>invoices:read</code> to read). Top-ups are live only, 100 sats minimum, invoiced from the node behind this API. Fees deduct 0.5% rounded up, minimum 1 sat, when an invoice settles. Credits are non-refundable, except on account close: unused live balance pays out to a verified destination within 7 days.</p>
   <div class="ep"><span class="method">POST</span><code>/topups</code> <span class="pill">Live</span></div>
   <p class="intro">Body: <code>{"sats"}</code>. Returns the node invoice. Pay it, then poll the top-up. Frozen in a lockdown (503). Accepts <code>Idempotency-Key</code>.</p>
   <div class="ep"><span class="method get">GET</span><code>/topups?limit&amp;cursor</code> <span class="pill">Live</span></div>

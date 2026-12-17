@@ -87,7 +87,7 @@ textarea{min-height:8rem;resize:vertical}
 
   <header class="hero">
     <h1>Write to <em>the team.</em></h1>
-    <p class="lead">Students, partners, donors, anyone. Pick what it is about and your message reaches the right department. Choumi leads the team that reads every message, and Stanley approves every reply.</p>
+    <p class="lead">Students, partners, donors, anyone. Pick what it is about and your message reaches the right department. Every message is read, and every reply is checked before it is sent.</p>
   </header>
 
   <section class="form" aria-labelledby="hForm">
@@ -96,7 +96,7 @@ textarea{min-height:8rem;resize:vertical}
         <legend id="hForm">1. Your message</legend>
         <label for="name">Your name</label>
         <input id="name" name="name" type="text" maxlength="80" autocomplete="name" required>
-        <label for="email">Your email (we reply here)</label>
+        <label for="email">Your email (replies go here)</label>
         <input id="email" name="email" type="email" maxlength="120" autocomplete="email" required>
         <label for="topic">What is it about?</label>
         <select id="topic" name="topic" required>
@@ -109,7 +109,7 @@ textarea{min-height:8rem;resize:vertical}
         </select>
         <label for="message">Message</label>
         <textarea id="message" name="message" maxlength="2000" required></textarea>
-        <div class="cost"><b>Sending costs $1 in sats.</b> One small Lightning payment per message keeps bots and spam out, so a human team reads real messages. Nothing is stored until you pay. Your dollar goes further too: it funds our Lightning node, the always-on computer that carries every Ye₿ente payment. Running one takes real money and locked-up bitcoin, so every dollar keeps payments fast and nearly free for everyone. You get a receipt by email.</div>
+        <div class="cost"><b>Sending costs $1 in sats.</b> One small Lightning payment per message keeps bots and spam out, so a human team reads real messages. Nothing is stored until you pay. Your dollar goes further too: it keeps the node behind Ye₿ente payments always on. Running one takes real money and locked-up bitcoin, so every dollar keeps payments fast and nearly free for everyone. You get a receipt by email.</div>
         <button class="btn" type="submit" id="toPay">Continue to the $1 payment</button>
         <p class="err" id="err" role="alert"></p>
       </fieldset>
@@ -135,7 +135,7 @@ textarea{min-height:8rem;resize:vertical}
     <div id="done" hidden>
       <p><span class="okflag">Sent</span></p>
       <h2>Your message is with the right team.</h2>
-      <p class="intro">Choumi's team reads every message. Every reply needs Stanley's approval, so please give us a little time.</p>
+      <p class="intro">Every message is read by a person. Please give every reply a little time: each one is checked before it is sent.</p>
       <p class="intro"><a href="/">Back to the homepage</a></p>
     </div>
   </section>

@@ -19,7 +19,7 @@ const links = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => {
 });
 
 test("the wallet link names the app, not the bare word", () => {
-  assert.ok(links.some((l) => l.href === "/yebente" && l.name === "Ye₿ente, my open-source wallet"),
+  assert.ok(links.some((l) => l.href === "/yebente" && l.name === "Ye₿ente, a starter wallet you can open in a minute"),
     "journey.html: the wallet link carries its sentence");
   assert.ok(!links.some((l) => l.href === "/yebente" && l.name === "Ye₿ente"),
     "journey.html: no bare Ye₿ente points at the wallet");
