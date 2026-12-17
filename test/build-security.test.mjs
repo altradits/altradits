@@ -776,7 +776,7 @@ test("trivia: the switch gates writes, the server owns play, the page calls only
   assert.match((srv.split("\n").find((l) => l.trim().startsWith("const page =")) || ""), /\|trivia[|)]/, "server.mjs: /trivia serves the page, /trivia.html redirects to it");
   assert.match(read(".htaccess"), /\|trivia[|)][^\n]*\/\?\$ \$1\.html/, ".htaccess: the same route on the Apache stack");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/trivia<\/loc>/, "sitemap.xml: the game is listed");
-  assert.ok(read("portfolio.html").includes("/assets/trivia-shot.png"), "portfolio.html: the card shows a real screenshot");
+  assert.ok(!read("portfolio.html").includes("/assets/trivia-shot.png"), "portfolio.html: trivia card retired from the listing");
   assert.ok(fs.existsSync(path.join(root, "assets/trivia-shot.png")), "assets/trivia-shot.png: the card screenshot is stored in the repo");
 });
 

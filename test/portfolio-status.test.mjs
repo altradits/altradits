@@ -26,6 +26,7 @@ test("flagship statuses carry no button chrome", () => {
     [".is-ktown .status", "color:var(--btc-text)"],
     [".is-yebente .status", "color:#5B2A86"],
     [".is-dev .status", "color:var(--blue)"],
+    [".is-ndalashi .status", "color:var(--ok)"],
   ]) {
     const r = (css.match(new RegExp(rule.replaceAll(".", "\\.") + "\\{[^}]*\\}")) || [""])[0];
     assert.ok(r, `${rule} rule found`);
@@ -39,17 +40,21 @@ test("statuses keep their words and flagship order", () => {
   for (const w of [
     "For shops · Pilot in Kisumu",
     "For everyday people · Early access",
+    "For anyone · Phone-number till",
     "For builders · Sandbox free",
   ]) {
     assert.ok(html.includes(`<span class="status">${w}</span>`), `label kept: ${w}`);
   }
   assert.ok(
     html.indexOf("For shops") < html.indexOf("For everyday people") &&
-      html.indexOf("For everyday people") < html.indexOf("For builders"),
+      html.indexOf("For everyday people") < html.indexOf("For anyone") &&
+      html.indexOf("For anyone") < html.indexOf("For builders"),
     "flagship order kept",
   );
-  assert.ok(
-    (html.match(/<span class="status">/g) || []).length >= 9,
-    "gallery statuses untouched",
+  assert.equal(
+    (html.match(/<span class="status">/g) || []).length, 4,
+    "only the four flagship statuses remain",
   );
+  for (const gone of ["Address Check", "Sats Safari", "Kabuna", "YeboBank", "Kazi", "Njia", "Mempool Mayhem"])
+    assert.ok(!html.includes(`<h2>${gone}</h2>`), `removed from portfolio: ${gone}`);
 });

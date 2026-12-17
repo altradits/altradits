@@ -52,21 +52,20 @@ test("sitemap ranks kTown and home first, and demotes switched-off features", ()
   }
 });
 
-test("portfolio leads with the three core products and folds experiments into details", () => {
+test("portfolio leads with the four products and API, nothing folded away", () => {
   const html = read("portfolio.html");
-  const split = html.indexOf('<details class="more-apps">');
-  assert.ok(split > 0, "portfolio.html: secondary apps fold inside details");
-  const top = html.slice(0, split);
-  for (const href of ["/ktown", "/yebente", "/developer"]) {
-    assert.ok(top.includes(`href="${href}"`), `portfolio.html: core grid features ${href}`);
+  assert.ok(!html.includes('<details class="more-apps">'), "portfolio.html: no folded secondary gallery");
+  for (const href of ["/ktown", "/yebente", "/ndalashi", "/developer"]) {
+    assert.ok(html.includes(`href="${href}"`), `portfolio.html: grid features ${href}`);
   }
-  const topCards = [...top.matchAll(/<a class="card"/g)].length;
-  assert.equal(topCards, 3, "portfolio.html: top grid stays focused at the 3 core products");
-  for (const cls of ["is-ktown", "is-yebente", "is-dev"]) {
-    assert.ok(top.includes(cls), `portfolio.html: flagship card carries ${cls} mood styling`);
+  const topCards = [...html.matchAll(/<a class="card"/g)].length;
+  assert.equal(topCards, 4, "portfolio.html: grid holds the four listings");
+  for (const cls of ["is-ktown", "is-yebente", "is-ndalashi", "is-dev"]) {
+    assert.ok(html.includes(cls), `portfolio.html: flagship card carries ${cls} mood styling`);
   }
-  for (const guide of ['href="/"', 'href="/wallet-guide"', 'href="/developer/reference"']) {
-    assert.ok(top.includes(guide), `portfolio.html: flagship subbar links ${guide}`);
+  for (const guide of ['href="/"', 'href="/wallet-guide"', 'href="/#names-h"', 'href="/developer/reference"']) {
+    assert.ok(html.includes(guide), `portfolio.html: flagship subbar links ${guide}`);
   }
-  assert.ok(top.includes('/assets/yebente-home.png'), "portfolio.html: Ye₿ente card showcases the live home screen");
+  assert.ok(html.includes('/assets/yebente-home.png'), "portfolio.html: Ye₿ente card showcases the live home screen");
 });
+
