@@ -363,7 +363,7 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
 </head>
 <body>
 <form class="login" id="login" hidden>
-  <img src="/assets/logo.png" alt="Altradits" width="325" height="119">
+  <a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a>
   <label for="tok"><b>Admin token</b></label>
   <input id="tok" type="password" autocomplete="current-password" required>
   <div class="row"><button class="btn primary" type="submit">Open the dashboard</button></div>
@@ -377,7 +377,7 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
   <p class="sm muted qs-hint">↑ ↓ to choose · Enter to open · Esc to close</p>
 </dialog>
   <header>
-    <div class="brand"><a href="/"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><h1>Node dashboard</h1><span style="position:relative"><button type="button" class="pill" id="health" aria-expanded="false" aria-controls="alerts">Checking…</button><div class="alerts" id="alerts" hidden><h3>What needs you</h3><ul id="alertList"></ul></div></span></div>
+    <div class="brand"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><h1>Node dashboard</h1><span style="position:relative"><button type="button" class="pill" id="health" aria-expanded="false" aria-controls="alerts">Checking…</button><div class="alerts" id="alerts" hidden><h3>What needs you</h3><ul id="alertList"></ul></div></span></div>
     <div class="row"><label class="switch"><input type="checkbox" id="explain" checked> Explain everything</label><span class="sm muted" id="checked"></span><button type="button" class="btn" id="qsOpen" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K">Search <kbd>Ctrl K</kbd></button><button type="button" class="btn" id="theme" aria-label="Colour theme">Theme: Auto</button><button type="button" class="btn" id="refresh"><span class="spin" aria-hidden="true">↻</span>Refresh</button><button type="button" class="btn" id="logout">Sign out</button></div>
   </header>
 
@@ -1196,7 +1196,7 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
 </div>
 <dialog id="rcpt" aria-labelledby="rcptTitle">
   <div class="rcpt-head">
-    <img src="/assets/logo.png" alt="Altradits" width="325" height="119">
+    <a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a>
     <div><div class="rcpt-name">Altradits</div>
     <div class="rcpt-tag">Open-source Bitcoin &amp; Lightning engineering in Kenya</div>
     <div class="rcpt-contact">Kisumu, Kenya · hello@altradits.com · altradits.com</div></div>

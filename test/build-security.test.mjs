@@ -991,5 +991,23 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
+});
+
+test("clicking the Altradits logo on any page or application returns home", () => {
+  const htmlFiles = [
+    ...fs.readdirSync(root).filter((f) => f.endsWith(".html")),
+    ...["ktown", "ndalashi", "sats-safari", "address-check"]
+      .flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith(".html")).map((f) => `${d}/${f}`)),
+  ];
+  for (const f of htmlFiles) {
+    const html = read(f);
+    for (const m of html.matchAll(/<img\b[^>]*src="\/assets\/logo\.png"[^>]*>/g)) {
+      const before = html.slice(Math.max(0, m.index - 120), m.index);
+      const after = html.slice(m.index + m[0].length, m.index + m[0].length + 10);
+      assert.match(before, /<a\b[^>]*href="\/"[^>]*>\s*$/, `${f}: logo image must be wrapped in <a href="/">`);
+      assert.match(after, /^\s*<\/a>/, `${f}: logo link must close right after the image`);
+    }
+  }
 });
 
