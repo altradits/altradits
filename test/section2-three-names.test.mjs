@@ -1,4 +1,4 @@
-// Three names, one project: airy definition list with divided rows, not cards.
+// Four names, one project: airy definition list with divided rows, not cards.
 // The h2 plus name list on the homepage. Names stay bold, each row links
 // onward to its pinned destination, and row hover lives in the motion guard.
 // Run: node --test test/section2-three-names.test.mjs
@@ -11,21 +11,22 @@ const ROOT = process.cwd();
 const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const section = (home.match(/<section class="names"[\s\S]*?<\/section>/) || [""])[0];
 
-test("the section keeps its h2 and all three names as bold leads", () => {
+test("the section keeps its h2 and all four names as bold leads", () => {
   assert.ok(section, "homepage carries the names section");
-  assert.ok(section.includes('<h2 id="names-h">Three names, one project</h2>'), "h2 kept");
-  for (const name of ["Altradits", "Ye₿ente", "kTown"]) {
+  assert.ok(section.includes('<h2 id="names-h">Four names, one project</h2>'), "h2 kept");
+  for (const name of ["Altradits", "Ye₿ente", "kTown", "Ndalashi"]) {
     assert.ok(section.includes(`<b>${name}</b>`), `names ${name}`);
   }
 });
 
 test("each name links onward to its pinned destination, one link per row", () => {
   const rows = [...section.matchAll(/<div class="names-row">([\s\S]*?)<\/div>/g)].map((m) => m[1]);
-  assert.equal(rows.length, 3, `three rows, found ${rows.length}`);
+  assert.equal(rows.length, 4, `four rows, found ${rows.length}`);
   for (const [row, name, href, label] of [
     [rows[0], "Altradits", "/portfolio", "See all apps"],
     [rows[1], "Ye₿ente", "/wallet-guide", "Ye₿ente guide"],
     [rows[2], "kTown", "/ktown", "Get kTown"],
+    [rows[3], "Ndalashi", "/ndalashi", "Get Ndalashi"],
   ]) {
     assert.ok(row.includes(`<b>${name}</b>`), `${name} leads its row`);
     assert.equal((row.match(/<a /g) || []).length, 1, `${name}: one link in the row`);
@@ -42,8 +43,8 @@ test("repeated destinations keep identical labels", () => {
 
 test("rows are a definition list with muted detail under ink leads", () => {
   assert.ok(section.includes('<dl class="names-list">'), "definition list kept");
-  assert.equal((section.match(/<dt class="names-term">/g) || []).length, 3, "three terms");
-  assert.equal((section.match(/<dd class="names-detail">/g) || []).length, 3, "three detail lines");
+  assert.equal((section.match(/<dt class="names-term">/g) || []).length, 4, "four terms");
+  assert.equal((section.match(/<dd class="names-detail">/g) || []).length, 4, "four detail lines");
   assert.ok(home.includes(".names-term b{font:800"), "names set in Bricolage 800");
   assert.ok(home.includes(".names-detail{"), "detail line styled");
   assert.match(home, /\.names-detail\{[^}]*color:var\(--muted\)/, "detail is muted under the ink lead");
