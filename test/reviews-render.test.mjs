@@ -27,5 +27,5 @@ test("terminals mount after every paint, never twice", () => {
 
 test("api failure leaves a message in every live section", () => {
   const html = fs.readFileSync(path.join(root, "tracker.html"), "utf8");
-  assert.match(html, /\["reviews", "billboard", "journey", "remembered"\]/);
+  assert.match(html, /\["reviews", "billboard", "journey", "remembered", "rules", "projects", "done", "miles"\]/);
 });
