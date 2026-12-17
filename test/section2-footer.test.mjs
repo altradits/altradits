@@ -10,13 +10,13 @@ const html = fs.readFileSync("index.html", "utf8");
 const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
 const css = (html.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
 
-test("footer keeps all 11 links, icons and order", () => {
+test("footer keeps all 14 links, icons and order", () => {
   assert.ok(foot.length > 100, "footer markup found");
-  assert.equal([...foot.matchAll(/<a\b/g)].length, 11, "whitepaper + 6 core links + 4 social icons");
+  assert.equal([...foot.matchAll(/<a\b/g)].length, 14, "whitepaper + 9 core links + 4 social icons");
   assert.deepEqual(
     [...foot.matchAll(/href="([^"]*)"/g)].map((m) => m[1]),
-    ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ktown/terms", "/yebente", "/wallet-guide",
-      "/developer", "/contact", "https://github.com/altradits",
+    ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide",
+      "/developer", "/library", "/roam", "/contact", "https://github.com/altradits",
       "https://www.linkedin.com/in/stanmobitech/", "https://x.com/altradits",
       "https://www.tiktok.com/@5tan_lee"],
   );
@@ -27,13 +27,14 @@ test("footer keeps all 11 links, icons and order", () => {
   assert.ok(html.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "guide anchor byte-identical");
 });
 
-test("footer reads as three groups: credit line, labelled nav, social row", () => {
-  assert.ok(foot.includes('<div class="credit">'), "credit group");
-  assert.ok(foot.includes("© Altradits"), "credit line kept");
-  assert.ok(foot.includes('<nav class="footnav" aria-label="Footer">'), "labelled nav");
-  assert.ok(foot.includes('<div class="socials">'), "social icon row");
-  assert.ok(!foot.includes("·"), "no middot separators: flex gaps do the spacing");
-  assert.ok(foot.indexOf("© Altradits") < foot.indexOf("bitcoin.org/bitcoin.pdf"), "ink lead first, muted credit under it");
+test("footer reads as the one site-wide footer: whitepaper line, inline links, social row", () => {
+  assert.ok(foot.includes('<p class="wp">Built on the'), "whitepaper line first");
+  assert.ok(foot.includes("© Altradits ·"), "credit line kept inline");
+  assert.ok(foot.includes('<a href="/ndalashi">Ndalashi</a>'), "Ndalashi in the footer");
+  assert.ok(foot.includes('<a href="/library">Library</a>'), "Library in the footer");
+  assert.ok(foot.includes('<a href="/roam">Roam</a>'), "Roam in the footer");
+  assert.ok(!foot.includes("footgrid") && !foot.includes("footnav"), "no homepage-only footer groups");
+  assert.ok(foot.indexOf("bitcoin.org/bitcoin.pdf") < foot.indexOf("© Altradits"), "whitepaper line before the credit");
 });
 
 test("desktop gets the editorial grid, small screens stack through one query", () => {

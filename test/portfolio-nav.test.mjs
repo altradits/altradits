@@ -1,6 +1,6 @@
-// Portfolio top nav (#667): the kTown pillar link and the Get kTown primary
-// CTA share one destination by design. The unified 4-pillar nav (Part of
-// #577) requires both on every inner page, so the "repeat" stays.
+// Three-face top nav (#818): kTown, YeBente and Ndalashi only, on every
+// public page. The old Get kTown launch CTA retired with the unified nav;
+// hero and in-page CTAs are unchanged, so /ktown appears exactly once here.
 // Run: node --test test/portfolio-nav.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -10,9 +10,11 @@ import path from "node:path";
 const html = fs.readFileSync(path.join(process.cwd(), "portfolio.html"), "utf8");
 const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
 
-test("portfolio keeps the kTown pillar link and the Get kTown CTA", () => {
+test("portfolio top nav shows the three faces only", () => {
   assert.ok(nav.length > 50, "topnav present");
-  assert.ok(nav.includes('<a href="/ktown">kTown</a>'), "pillar link present");
-  assert.ok(nav.includes('<a class="launch" href="/ktown">Get kTown</a>'), "primary CTA present");
-  assert.equal([...nav.matchAll(/href="\/ktown"/g)].length, 2, "exactly the pillar and the CTA point at /ktown");
+  assert.equal([...nav.matchAll(/<a\b/g)].length, 3, "exactly three links");
+  assert.ok(nav.includes('<a href="/ktown">kTown</a>'), "kTown link present");
+  assert.ok(nav.includes('<a href="/wallet-guide">Ye₿ente</a>'), "YeBente link present");
+  assert.ok(nav.includes('<a href="/ndalashi">Ndalashi</a>'), "Ndalashi link present");
+  assert.equal([...nav.matchAll(/href="\/ktown"/g)].length, 1, "only the kTown link points at /ktown");
 });

@@ -592,7 +592,8 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Guide</a>'), "home: the nav links the guide");
+  assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente</a>'), "home: the nav links YeBente");
+  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Ye₿ente</a>'), "wallet-guide: marks YeBente current in the three-face nav");
   assert.ok(home.includes('<a href="/yebente">Ye₿ente wallet</a>'), "home: the footer links the wallet");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   assert.match(read("yebente/src/components/WalletSettingsModal.tsx"), /href="\/wallet-guide"/, "wallet settings: signed-in users reach the guide");
@@ -803,7 +804,8 @@ test("trivia stakes: off by default, plain refusal, locks open only at the end, 
 
 test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
   for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<a href="/developer" aria-current="page">Developer</a>'), `${f}: marks Developer current`);
+    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), `${f}: top nav shows the three faces`);
+    assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
     assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
     assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
   }
@@ -931,7 +933,8 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.match(guide, /<a class="launch" href="\/yebente">Open Ye₿ente<\/a>/, "wallet-guide.html: top CTA opens Ye₿ente");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide" aria-current="page">Ye₿ente</a><a href="/ndalashi">Ndalashi</a></nav>'), "wallet-guide.html: top nav shows the three faces, YeBente current");
+  assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens YeBente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html", "journey.html"]) {
     assert.doesNotMatch(read(f), /<a\b[^>]*href="\/"[^>]*>[^<]*(?:wallet|Ye₿ente)[^<]*<\/a>/i, `${f}: wallet links go to /yebente, never /`);
