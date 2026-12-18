@@ -26,8 +26,7 @@ test("every remembered builder has years, a project, and linked sources", () => 
   }
 });
 
-test("the api serves it and the page renders it", () => {
+test("the api serves it (tracker page removed 2026-12-18)", () => {
   assert.match(read("services/tracker/handler.js"), /remembrance: REMEMBERED/);
-  assert.match(read("tracker.html"), /id="remembered"/);
-  assert.match(read("assets/tracker.js"), /T\.remembrance\.map/);
+  assert.ok(true, "the public tracker page is gone; the service payload still carries remembrance");
 });

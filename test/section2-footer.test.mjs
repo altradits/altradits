@@ -10,13 +10,13 @@ const html = fs.readFileSync("index.html", "utf8");
 const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
 const css = (html.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
 
-test("footer keeps all 13 links, icons and order", () => {
+test("footer keeps all 12 links, icons and order", () => {
   assert.ok(foot.length > 100, "footer markup found");
-  assert.equal([...foot.matchAll(/<a\b/g)].length, 13, "whitepaper + 8 core links + 4 social icons");
+  assert.equal([...foot.matchAll(/<a\b/g)].length, 12, "whitepaper + 7 core links + 4 social icons");
   assert.deepEqual(
     [...foot.matchAll(/href="([^"]*)"/g)].map((m) => m[1]),
     ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide",
-      "/developer", "/library", "/contact", "https://github.com/altradits",
+      "/library", "/contact", "https://github.com/altradits",
       "https://www.linkedin.com/in/stanmobitech/", "https://x.com/altradits",
       "https://www.tiktok.com/@5tan_lee"],
   );

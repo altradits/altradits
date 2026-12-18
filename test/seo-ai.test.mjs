@@ -12,11 +12,11 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const PUB = eval(read("server.mjs").match(/const PUBLIC = (\/.*\/);/)[1]);
 const LIFTED = ["library.html", "bitcoin-core.html", "bitcoin.html", "players.html",
-  "tracker.html", "wallet-guide.html", "developer.html",
-  "developer-reference.html", "donate.html",
+  "wallet-guide.html",
+  "donate.html",
   "portfolio.html", "friends.html",
   "contact.html"];
-const NEW = ["bitcoin-core-checklist.html", "lnd-review-guide.html",
+const NEW = ["bitcoin-core-checklist.html",
   "whitepaper-companion.html",
   "lightning-node.html", "send-to-kenya.html", "lightning.html",
   "merchant-licensing.html"];
@@ -25,7 +25,7 @@ const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+jso
 
 test("T1: public content pages are indexable, private shells stay noindex", () => {
   for (const f of LIFTED) assert.doesNotMatch(read(f), /noindex/, `${f}: lifted`);
-  for (const f of ["admin.html", "404.html", "receipt.html", "developer-dashboard.html"]) {
+  for (const f of ["admin.html", "404.html", "receipt.html"]) {
     assert.match(read(f), /<meta name="robots" content="noindex">/, `${f}: still noindex`);
   }
   const robots = read("robots.txt");
@@ -35,9 +35,9 @@ test("T1: public content pages are indexable, private shells stay noindex", () =
 
 test("T2: llms.txt covers the whole public site with exact fees", () => {
   const llms = read("llms.txt");
-  for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
-      "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
-      "/tracker", "/contact", "/friends"]) {
+  for (const p of ["/ktown", "/yebente", "/wallet-guide",
+      "/library", "/bitcoin-core", "/bitcoin", "/players",
+      "/contact", "/friends"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
   assert.ok(llms.includes("CITATION.cff"), "llms.txt mentions CITATION.cff");
@@ -109,7 +109,6 @@ test("T7: the OpenAPI contract is served as JSON on both stacks", () => {
   assert.ok(read("docs/.htaccess").includes("developer-openapi.json"), "docs carve-out serves the file");
   assert.match(read("docs/.htaccess"), /Require all denied/, "the rest of docs stays denied");
   assert.ok(read("llms.txt").includes("/developer/openapi.json"), "llms.txt links the contract");
-  assert.ok(read("developer-reference.html").includes('href="/developer/openapi.json"'), "reference links it");
 });
 
 test("T8: library stages share by anchor, ticks persist only in the browser", () => {
@@ -140,22 +139,6 @@ test("T9: the Core checklist stays inside the full guide", () => {
   assert.match(read("sitemap.xml"), /bitcoin-core-checklist<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/);
 });
 
-test("T10: the review guide cites only logged reviews with proof", () => {
-  const html = read("lnd-review-guide.html");
-  assert.ok(html.includes(`${REVIEWS.length} reviews`), "stated count matches the log");
-  const dates = REVIEWS.map((r) => r.date).sort();
-  assert.ok(html.includes(`${dates[0]} to ${dates[dates.length - 1]}`), "stated span matches the log");
-  const byComment = new Map(REVIEWS.map((r) => [r.comment, r]));
-  const proofs = [...html.matchAll(/href="(https:\/\/github\.com\/[^"]+#(?:issuecomment|pullrequestreview)-[^"]+)"/g)].map((m) => m[1]);
-  assert.equal(proofs.length, REVIEWS.length, "one proof link per logged review");
-  for (const u of proofs) assert.ok(byComment.has(u), `proof resolves to the log: ${u}`);
-  for (const r of REVIEWS) {
-    const anchor = `review-${r.repo.replace(/[^a-z0-9]+/gi, "-")}-${r.number}`;
-    assert.ok(html.includes(`tracker#${anchor}`), `entry linked: ${anchor}`);
-    assert.ok(html.includes(r.lesson), `lesson quoted: ${r.title}`);
-  }
-});
-
 test("T12: the companion links the canonical paper only, plus Kiswahili", () => {
   const html = read("whitepaper-companion.html");
   assert.ok(html.includes("https://bitcoin.org/bitcoin.pdf"), "paper linked canonically");
@@ -177,10 +160,6 @@ test("T13: legend cards link entries plus GitHub and thank with lessons", () => 
   assert.equal(first.lesson, "L");
   const res = b.legends.find((l) => l.login === "ziggie1984").titles[0];
   assert.equal(res.pr, "https://github.com/a/b/issues/9");
-  const js = read("assets/tracker.js");
-  assert.ok(js.includes("t.anchor || t.url"), "cards prefer the review entry");
-  assert.ok(js.includes("On GitHub"), "cards link the pull request");
-  assert.ok(js.includes("Lesson learned:"), "thanks quote the lesson");
   const rem = read("services/tracker/data/remembrance.js");
   assert.ok(rem.includes("Hal Finney") && rem.includes("1956-2014"), "remembrance entry unchanged");
 });

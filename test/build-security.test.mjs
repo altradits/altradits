@@ -290,8 +290,6 @@ test("links rendered as href come only from trusted hosts, and QR pictures carry
   assert.match(read("services/tracker/lib/tracker.js"), /typeof i\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: only GitHub's own addresses become links");
   assert.match(read("services/tracker/lib/tracker.js"), /typeof r\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: review addresses are checked too, with the pull request as fallback");
   assert.match(read("services/tracker/lib/tracker.js"), /`https:\/\/github\.com\/\$\{(LEARNING_REPO|learningRepo)\}/, "services/tracker/lib/tracker.js: log proof links are built from a constant or the validated username, never API text");
-  assert.match(read("assets/tracker.js"), /href="\$\{esc\(c\.proof\.url\)\}"/, "assets/tracker.js: calendar proof links go through esc()");
-  assert.match(read("assets/tracker.js"), /href="\$\{esc\(y\.proof\.url\)\}"/, "assets/tracker.js: yesterday's proof link goes through esc()");
   const qr = read("lib/lightning.js").slice(read("lib/lightning.js").indexOf("export async function qrSvg"));
   assert.match(qr, /startsWith\("<svg"\)/, "lib/lightning.js qrSvg: check the picture starts with <svg");
   assert.match(qr, /<script\|on\\w\+/, "lib/lightning.js qrSvg: refuse scripts and event handlers in the SVG");
@@ -662,19 +660,12 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
     assert.ok(!read(f).includes(s), `${f}: retired sample ${s} is still visible${f.startsWith("yebente/app/") ? " (rebuild: cd yebente && npm run build)" : ""}`);
 });
 
-test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
-  for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), `${f}: top nav shows the three faces plus Donate`);
-    assert.ok(read(f).includes('<a href="/developer">Developer</a>'), `${f}: footer links Developer`);
-    assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
-    assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
-  }
+test("Developer API proxy stays wired; its pages are gone (three apps only)", () => {
   const srv = read("server.mjs");
-  assert.match(srv, /developer\\.html\|developer-reference\\.html\|developer-dashboard\\.html/, "server.mjs PUBLIC serves the Developer files");
   assert.match(srv, /startsWith\("\/api\/dev\/"\)/, "server.mjs: the Developer API takes a sub-path");
   assert.match(srv, /DEVELOPER_SERVICE_URL/, "server.mjs: /api/dev proxies to the Developer service");
   assert.match(srv, /pump-webhooks/, "server.mjs: health pings pump Developer webhook retries");
-  assert.match(read(".htaccess"), /developer\/\(reference\|dashboard\)/, ".htaccess: the reference and dashboard resolve on the Apache stack");
+  assert.doesNotMatch(srv, /developer\.html/, "server.mjs: no Developer pages served");
 });
 
 test("the deploy writes a marker the file check defers to, and the marker is never web content", () => {

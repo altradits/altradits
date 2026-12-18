@@ -23,13 +23,9 @@ const LOC2FILE = {
   "https://altradits.com/friends": "friends.html",
   "https://altradits.com/portfolio": "portfolio.html",
   "https://altradits.com/wallet-guide": "wallet-guide.html",
-  "https://altradits.com/tracker": "tracker.html",
   "https://altradits.com/donate": "donate.html",
   "https://altradits.com/contact": "contact.html",
-  "https://altradits.com/developer": "developer.html",
-  "https://altradits.com/developer/reference": "developer-reference.html",
   "https://altradits.com/bitcoin-core-checklist": "bitcoin-core-checklist.html",
-  "https://altradits.com/lnd-review-guide": "lnd-review-guide.html",
   "https://altradits.com/whitepaper-companion": "whitepaper-companion.html",
   "https://altradits.com/lightning-node": "lightning-node.html",
   "https://altradits.com/send-to-kenya": "send-to-kenya.html",
@@ -92,14 +88,8 @@ test("T7/T8: ktown keeps exactly one h1 with text unchanged", () => {
   assert.ok(kt.includes('<h2 class="shop" id="set-title" data-i18n="settings">Settings</h2>'), "ktown demotes settings");
 });
 
-test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
-  assert.match(read("developer-dashboard.html"), /<meta name="robots" content="noindex">/, "noindex present");
-  assert.ok(read("server.mjs").includes("developer-dashboard.html"), "server keeps the route");
-  assert.ok(!read("sitemap.xml").includes("developer/dashboard"), "sitemap omits it");
-});
-
 test("T10: WebPage data parses with name and url only", () => {
-  const files = ["contact.html", "donate.html", "friends.html", "receipt.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html"];
+  const files = ["contact.html", "donate.html", "friends.html", "receipt.html", "portfolio.html", "bitcoin-core-checklist.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html"];
   for (const f of files) {
     const html = read(f);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -111,16 +101,15 @@ test("T10: WebPage data parses with name and url only", () => {
   }
 });
 
-test("T11: keyword links exist, footer stays 13, topnav stays 4", () => {
+test("T11: keyword links exist, footer stays 12, topnav stays 4", () => {
   assert.ok(read("wallet-guide.html").includes('<a href="/bitcoin">See how receiving works</a>'), "wallet-guide links /bitcoin");
   assert.ok(read("bitcoin.html").includes('<a href="/wallet-guide">'), "bitcoin links /wallet-guide");
   assert.ok(read("bitcoin.html").includes('<a href="/bitcoin-core">'), "bitcoin links /bitcoin-core");
-  assert.ok(read("developer.html").includes('<a href="/developer/reference">'), "developer links reference");
   assert.ok(read("ktown/index.html").includes('<a href="/ktown/terms"'), "ktown links terms");
-  for (const f of ["wallet-guide.html", "bitcoin.html", "developer.html"]) {
+  for (const f of ["wallet-guide.html", "bitcoin.html"]) {
     const html = read(f);
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-    assert.equal([...foot.matchAll(/<a\b/g)].length, 13, `${f}: footer 13`);
+    assert.equal([...foot.matchAll(/<a\b/g)].length, 12, `${f}: footer 12`);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
     assert.equal([...nav.matchAll(/<a\b/g)].length, 4, `${f}: topnav 4`);
   }
