@@ -20,7 +20,7 @@ const WEEKLY = "Weekly report to quality@ and stan@ (Monday)";
 const DAILY = "Daily digest to quality@, stan@ copied (17:00 EAT)";
 
 const head = (name, title, source) => ({ name, title, role: title, kind: "ai", source });
-const emp = (name, title, jurisdiction, source) => ({ name, title, jurisdiction, source });
+const emp = (name, title, jurisdiction, source) => ({ name, title, jurisdiction, qualifications: jurisdiction, source });
 
 // Defaults shared by every sending department; each entry overrides what differs.
 const dept = (d) => ({
@@ -306,6 +306,25 @@ export const COMMS = [
     channels: { external: [], internal: ["QA notes to departments, stan@ copied", "Weekly failure summary to every head", "Monthly review to Stanley (altradits@gmail.com)"] },
   }),
 ];
+
+// Qualifications per head, by name: what this person is qualified to run.
+// Staff carry their jurisdiction as their qualifications (see emp above).
+const HEAD_QUALS = {
+  "Choumi Yakunte": ["QA review of every deliverable with the 32-expert panel (data/qa-experts.js)", "Internal communications: daily combined report and security alerts to Stanley", "Level 3 escalation decisions within 4 working hours"],
+  "Ruth Mwangi": ["Front-office triage and routing within 2 working hours", "Partner, press and community enquiries (BitDevs Kisumu, Zone01, Btrust)"],
+  "Grace Wanjiru": ["Social and content drafts grounded in real commits and seminars", "Content calendars and draft queues for Stanley's approval"],
+  "Daniel Tesfaye": ["Operations and admin: statements, receipts, backups", "Grant and funding reports with deadlines in writing"],
+  "Faith Achieng": ["Stanley's calendar protection and day-before reminders", "Travel and event options as three priced choices, never booked without approval"],
+  "Samuel Bekele": ["YeBente user help from the approved answer bank", "Partner notes and plain-language Lightning guidance"],
+  "Brian Otieno": ["Web, automation and Bitcoin: node health checks read-only", "PR review prep and failure alerts with off switches"],
+  "Peter Rotich": ["Payment reconciliation against the node and statement", "Receipts sent at once after the node confirms; books monthly"],
+  "Catherine Haile": ["Privacy requests within 10 working days", "Security incident coordination: one log, one owner"],
+  "Hannah Alemu": ["Marketing drafts only; Stanley posts everything himself", "Brand Guardian gate: no invented claims, no selling"],
+  "Joseph Mekonnen": ["Deliverable review against department checklists with evidence", "Pass or needs-work decisions; second failures escalate to Choumi"],
+};
+for (const c of COMMS) {
+  c.head.qualifications = HEAD_QUALS[c.head.name] || [`Leads the ${c.name} department`, `Playbook: ${c.head.source}`];
+}
 
 export const commsFor = (id) => COMMS.find((c) => c.id === id) || COMMS.find((c) => c.id === "office");
 

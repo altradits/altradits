@@ -221,3 +221,17 @@
   }
   $("#updated").textContent = `Read from GitHub ${new Date(T.updatedAt).toLocaleString()}${T.stale ? " (GitHub didn't answer just now; showing the last result)" : ""}. Refreshes every 30 minutes.`;
 })();
+
+const subForm = $("#tracksub");
+if (subForm) subForm.addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const msg = $("#tracksubMsg");
+  const email = $("#tracksubEmail").value.trim();
+  msg.textContent = "Subscribing…";
+  try {
+    const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+    const data = await r.json().catch(() => ({}));
+    msg.textContent = r.ok ? (data.already ? "You are already subscribed. Check your inbox for today’s task." : "Subscribed. Today’s task is on its way to your inbox.") : (data.error || "That did not work. Try again.");
+    if (r.ok) subForm.reset();
+  } catch { msg.textContent = "That did not work. Try again."; }
+});

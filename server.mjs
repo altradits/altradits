@@ -315,6 +315,6 @@ function dueJobs() {
   checking = true;
   // Developer webhooks: retry queued deliveries (a cheap no-op when the queue is empty).
   const devWebhooks = fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`, { method: "POST", headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}`, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(15000) }).then(async (r) => { if (!r.ok) throw new Error(`dev service ${r.status}`); }).catch((e) => console.error("dev webhooks", e.message));
-  const builderReminder = import("./lib/builder-reminder.js").then((b) => b.maybeSendBuilderReminder()).catch((e) => console.error("builder reminder", e.message));
+  const builderReminder = import("./lib/builder-reminder.js").then(async (b) => { await b.maybeSendBuilderReminder(); await b.maybeSendStudentReminders(); }).catch((e) => console.error("builder reminder", e.message));
   Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), devWebhooks, builderReminder]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
 }
