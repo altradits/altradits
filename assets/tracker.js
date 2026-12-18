@@ -89,7 +89,7 @@
     if (C.list.length > 15) { $("#more").hidden = false; $("#more").onclick = () => { $("#blocks").innerHTML = C.list.map(row).join(""); $("#more").hidden = true; }; }
   }
   const n = T.next;
-  $("#today").innerHTML = n ? `<span class="tag">${n.focus ? "Today's task · the focus" : "Today's task"}</span><h2>${esc(n.name)}: ${esc(n.step.title)}</h2><p>${esc(n.step.text)}</p><p><b>Challenge:</b> ${esc(n.challenge)}</p><div class="links"><a href="${esc(n.start)}">Find a task</a><a href="${esc(n.guide)}">Read the guide</a><a href="/plan">What stays free</a></div>`
+  $("#today").innerHTML = n ? `<span class="tag">${n.focus ? "Today's task · the focus" : "Today's task"}</span><h2>${esc(n.name)}: ${esc(n.step.title)}</h2><p>${esc(n.step.text)}</p><p><b>Challenge:</b> ${esc(n.challenge)}</p><div class="links"><a href="${esc(n.start)}">Find a task</a><a href="${esc(n.guide)}">Read the guide</a></div>`
     : `<span class="tag">All steps done</span><h2>Every challenge is complete.</h2><p>Time to pick harder ones.</p>`;
   $("#stats").innerHTML = [[`${T.totals.steps} of ${T.totals.of}`, "steps done on the eight projects"], [T.streak, `day${T.streak === 1 ? "" : "s"} in a row`], [T.activeDays30, "active days, last 30"], [T.totals.merged, `pull requests merged, everywhere (${T.totals.mergedProjects} on the eight projects)`]]
     .map(([b, s]) => `<div class="stat"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
@@ -202,7 +202,7 @@
       <div class="links"><a href="${esc(l.url)}">Connect: @${esc(l.login)}</a>${l.xUrl ? ` <a href="${esc(l.xUrl)}">Follow on X</a>` : ""}</div></li>`).join("");
     const you = `<li><div class="who"><div><h3>Where things stand</h3><small>${BB.you.reviews} reviews logged · ${BB.you.authors} authors reviewed · ${BB.you.merged} merged after review</small></div></div>
       <p>Your turn: every legend started with one review. Retype one above, run it on your own machine, post what you saw.</p>
-      <div class="links"><a href="https://github.com/lightningnetwork/lnd/pulls">Open LND PRs</a><a href="/plan">What stays free</a></div></li>`;
+      <div class="links"><a href="https://github.com/lightningnetwork/lnd/pulls">Open LND PRs</a></div></li>`;
     $("#billboard").innerHTML = cards + you;
   }
   const J = T.journey;

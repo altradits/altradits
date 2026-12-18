@@ -10,13 +10,13 @@ const html = fs.readFileSync("index.html", "utf8");
 const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
 const css = (html.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
 
-test("footer keeps all 14 links, icons and order", () => {
+test("footer keeps all 13 links, icons and order", () => {
   assert.ok(foot.length > 100, "footer markup found");
-  assert.equal([...foot.matchAll(/<a\b/g)].length, 14, "whitepaper + 9 core links + 4 social icons");
+  assert.equal([...foot.matchAll(/<a\b/g)].length, 13, "whitepaper + 8 core links + 4 social icons");
   assert.deepEqual(
     [...foot.matchAll(/href="([^"]*)"/g)].map((m) => m[1]),
     ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide",
-      "/developer", "/library", "/roam", "/contact", "https://github.com/altradits",
+      "/developer", "/library", "/contact", "https://github.com/altradits",
       "https://www.linkedin.com/in/stanmobitech/", "https://x.com/altradits",
       "https://www.tiktok.com/@5tan_lee"],
   );
@@ -32,7 +32,6 @@ test("footer reads as the one site-wide footer: whitepaper line, inline links, s
   assert.ok(foot.includes("© Altradits ·"), "credit line kept inline");
   assert.ok(foot.includes('<a href="/ndalashi">Ndalashi</a>'), "Ndalashi in the footer");
   assert.ok(foot.includes('<a href="/library">Library</a>'), "Library in the footer");
-  assert.ok(foot.includes('<a href="/roam">Roam</a>'), "Roam in the footer");
   assert.ok(!foot.includes("footgrid") && !foot.includes("footnav"), "no homepage-only footer groups");
   assert.ok(foot.indexOf("bitcoin.org/bitcoin.pdf") < foot.indexOf("© Altradits"), "whitepaper line before the credit");
 });

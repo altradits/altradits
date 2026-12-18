@@ -64,6 +64,6 @@ test("pinned page facts still hold", () => {
   const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
   assert.equal([...nav.matchAll(/<a\b/g)].length, 4, "topnav stays 4 (3 faces + Donate)");
   const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-  assert.equal([...foot.matchAll(/<a\b/g)].length, 14, "footer stays 14");
+  assert.equal([...foot.matchAll(/<a\b/g)].length, 13, "footer stays 13");
   assert.ok(!html.includes("\u2014"), "no em-dashes in copy");
 });

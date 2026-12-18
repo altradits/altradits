@@ -29,7 +29,7 @@ test("every public page shares one concise mission footer without switched-off c
   for (const f of ["index.html", ...INNER]) {
     const html = read(f);
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-    for (const href of ["/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide", "/developer", "/library", "/roam", "/contact"]) {
+    for (const href of ["/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide", "/developer", "/library", "/contact"]) {
       assert.ok(foot.includes(`href="${href}"`), `${f}: footer links ${href}`);
     }
     for (const href of ["https://github.com/altradits", "https://x.com/altradits", "https://www.tiktok.com/@5tan_lee", "https://www.linkedin.com/in/stanmobitech/"]) {
@@ -39,7 +39,7 @@ test("every public page shares one concise mission footer without switched-off c
       assert.ok(!foot.includes(`href="${off}"`), `${f}: footer omits switched-off ${off}`);
     }
     const links = [...foot.matchAll(/<a\b/g)].length;
-    assert.equal(links, 14, `${f}: footer stays concise (whitepaper + 9 core links + 4 social icons)`);
+    assert.equal(links, 13, `${f}: footer stays concise (whitepaper + 8 core links + 4 social icons)`);
   }
 });
 

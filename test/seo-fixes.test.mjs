@@ -21,12 +21,9 @@ const LOC2FILE = {
   "https://altradits.com/bitcoin": "bitcoin.html",
   "https://altradits.com/players": "players.html",
   "https://altradits.com/friends": "friends.html",
-  "https://altradits.com/plan": "plan.html",
-  "https://altradits.com/research": "research.html",
   "https://altradits.com/portfolio": "portfolio.html",
   "https://altradits.com/wallet-guide": "wallet-guide.html",
   "https://altradits.com/tracker": "tracker.html",
-  "https://altradits.com/journey": "journey.html",
   "https://altradits.com/donate": "donate.html",
   "https://altradits.com/contact": "contact.html",
   "https://altradits.com/developer": "developer.html",
@@ -35,7 +32,6 @@ const LOC2FILE = {
   "https://altradits.com/lnd-review-guide": "lnd-review-guide.html",
   "https://altradits.com/whitepaper-companion": "whitepaper-companion.html",
   "https://altradits.com/lightning-node": "lightning-node.html",
-  "https://altradits.com/buy-bitcoin": "buy-bitcoin.html",
   "https://altradits.com/send-to-kenya": "send-to-kenya.html",
   "https://altradits.com/lightning": "lightning.html",
   "https://altradits.com/merchant-licensing": "merchant-licensing.html",
@@ -77,8 +73,8 @@ test("T5: every twitter:image has a matching twitter:image:alt (except admin)", 
   }
 });
 
-test("T6: the 13 generic alts now name their own page", () => {
-  const files = ["bitcoin-core.html", "bitcoin.html", "contact.html", "donate.html", "friends.html", "journey.html", "library.html", "plan.html", "players.html", "receipt.html", "research.html", "wallet-guide.html"];
+test("T6: generic alts now name their own page", () => {
+  const files = ["bitcoin-core.html", "bitcoin.html", "contact.html", "donate.html", "friends.html", "library.html", "players.html", "receipt.html", "wallet-guide.html"];
   for (const f of files) {
     const html = read(f);
     assert.ok(!html.includes("send money anywhere, keep all of it"), `${f}: generic gone`);
@@ -103,7 +99,7 @@ test("T9: dashboard is noindex, still routed, absent from sitemap", () => {
 });
 
 test("T10: WebPage data parses with name and url only", () => {
-  const files = ["contact.html", "donate.html", "friends.html", "plan.html", "receipt.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html"];
+  const files = ["contact.html", "donate.html", "friends.html", "receipt.html", "developer.html", "developer-reference.html", "portfolio.html", "tracker.html", "bitcoin-core-checklist.html", "lnd-review-guide.html", "ktown/index.html", "ktown/terms.html", "ndalashi/index.html"];
   for (const f of files) {
     const html = read(f);
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
@@ -115,7 +111,7 @@ test("T10: WebPage data parses with name and url only", () => {
   }
 });
 
-test("T11: keyword links exist, footer stays 14, topnav stays 4", () => {
+test("T11: keyword links exist, footer stays 13, topnav stays 4", () => {
   assert.ok(read("wallet-guide.html").includes('<a href="/bitcoin">See how receiving works</a>'), "wallet-guide links /bitcoin");
   assert.ok(read("bitcoin.html").includes('<a href="/wallet-guide">'), "bitcoin links /wallet-guide");
   assert.ok(read("bitcoin.html").includes('<a href="/bitcoin-core">'), "bitcoin links /bitcoin-core");
@@ -124,7 +120,7 @@ test("T11: keyword links exist, footer stays 14, topnav stays 4", () => {
   for (const f of ["wallet-guide.html", "bitcoin.html", "developer.html"]) {
     const html = read(f);
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-    assert.equal([...foot.matchAll(/<a\b/g)].length, 14, `${f}: footer 14`);
+    assert.equal([...foot.matchAll(/<a\b/g)].length, 13, `${f}: footer 13`);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
     assert.equal([...nav.matchAll(/<a\b/g)].length, 4, `${f}: topnav 4`);
   }

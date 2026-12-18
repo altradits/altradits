@@ -15,7 +15,6 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Ndalashi is a phone-number till. Enter any M-Pesa number, set an amount, get a Lightning invoice: https://altradits.com/ndalashi
 - Ndalashi never holds money and is not a wallet. Bitcoin in, M-Pesa out on the number, 1 percent to the payout partner.
 - Ye₿ente is a starter Lightning wallet for everyday amounts. Create: https://altradits.com/yebente#create. Guide: https://altradits.com/wallet-guide
-- Roam is the travel mode inside Ye₿ente. It checks payout rails across Africa before you pay, so no traveller goes dark: https://altradits.com/roam
 - Developer API: non-custodial Lightning invoices to your own address, with settlement checks and webhooks. Start: https://altradits.com/developer
 - Developer API live use costs 0.5 percent, prepaid in sats. The sandbox is free. Reference: https://altradits.com/developer/reference. Dashboard: https://altradits.com/developer/dashboard. Contract: https://altradits.com/developer/openapi.json
 
@@ -27,7 +26,6 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Whitepaper companion, in plain words plus Kiswahili: https://altradits.com/whitepaper-companion
 - Projects to follow: https://altradits.com/players
 - Run a Lightning node (LND): https://altradits.com/lightning-node
-- Buy bitcoin with M-Pesa: https://altradits.com/buy-bitcoin
 - Send money to Kenya: https://altradits.com/send-to-kenya
 - Lightning in plain words: https://altradits.com/lightning
 - Shop licensing questions: https://altradits.com/merchant-licensing
@@ -36,12 +34,10 @@ Open access: every public page welcomes all readers: people, search engines, and
 
 - Review tracker, every review tested on a real machine: https://altradits.com/tracker
 - First review guide, distilled from the log: https://altradits.com/lnd-review-guide
-- Journey: https://altradits.com/journey. Six month plan: https://altradits.com/plan
 - Friends and payout partners: https://altradits.com/friends
 
 ## Research
 
-- Product research from 5 Nov 2026, with the Kenya VASP timeline: https://altradits.com/research
 
 ## Cite
 

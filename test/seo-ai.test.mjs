@@ -12,14 +12,14 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const PUB = eval(read("server.mjs").match(/const PUBLIC = (\/.*\/);/)[1]);
 const LIFTED = ["library.html", "bitcoin-core.html", "bitcoin.html", "players.html",
-  "tracker.html", "journey.html", "wallet-guide.html", "developer.html",
+  "tracker.html", "wallet-guide.html", "developer.html",
   "developer-reference.html", "donate.html",
-  "research.html", "portfolio.html", "friends.html", "plan.html",
+  "portfolio.html", "friends.html",
   "contact.html"];
 const NEW = ["bitcoin-core-checklist.html", "lnd-review-guide.html",
   "whitepaper-companion.html",
-  "lightning-node.html", "buy-bitcoin.html", "send-to-kenya.html", "lightning.html",
-  "merchant-licensing.html", "roam.html"];
+  "lightning-node.html", "send-to-kenya.html", "lightning.html",
+  "merchant-licensing.html"];
 const ldBlocks = (html) => [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
   .map((m) => JSON.parse(m[1]));
 
@@ -37,8 +37,7 @@ test("T2: llms.txt covers the whole public site with exact fees", () => {
   const llms = read("llms.txt");
   for (const p of ["/ktown", "/yebente", "/wallet-guide", "/developer", "/developer/reference",
       "/developer/dashboard", "/library", "/bitcoin-core", "/bitcoin", "/players",
-      "/tracker", "/journey", "/plan", "/research", "/contact",
-      "/roam", "/friends"]) {
+      "/tracker", "/contact", "/friends"]) {
     assert.ok(llms.includes(p), `llms.txt mentions ${p}`);
   }
   assert.ok(llms.includes("CITATION.cff"), "llms.txt mentions CITATION.cff");
@@ -96,20 +95,6 @@ test("T4: CITATION.cff cites traced values only", () => {
   assert.match(cff, /^date-released: 2026-11-27$/m, "owner-decided release date");
   assert.match(cff, /^\s+orcid: https:\/\/orcid\.org\/0009-0001-1828-4852$/m, "owner-verified ORCID");
   assert.match(cff, /^\s+email: altradits@gmail\.com$/m, "owner-confirmed contact");
-});
-
-test("T5: journey Person works for Altradits, research Article is dated from its meta", () => {
-  const person = ldBlocks(read("journey.html")).find((b) => b["@type"] === "Person");
-  assert.equal(person.name, "Stanley Chege Thuita");
-  assert.equal(person.worksFor.name, "Altradits");
-  assert.equal(person.worksFor.url, "https://altradits.com/");
-  const research = read("research.html");
-  const title = research.match(/<title>(.*) \u00b7 Altradits<\/title>/)[1];
-  const art = ldBlocks(research).find((b) => b["@type"] === "Article");
-  assert.equal(art.headline, title, "headline comes from the title tag");
-  assert.equal(art.datePublished, "2026-11-05");
-  assert.match(research, /5 Nov 2026/, "date matches the page's own meta wording");
-  assert.equal(art.author.name, "Stanley Chege Thuita");
 });
 
 test("T7: the OpenAPI contract is served as JSON on both stacks", () => {
@@ -171,16 +156,6 @@ test("T10: the review guide cites only logged reviews with proof", () => {
   }
 });
 
-test("T11: the VASP timeline dates carry sources", () => {
-  const html = read("research.html");
-  const keys = html.slice(html.indexOf("<h3>Key dates</h3>"), html.indexOf("<h3>Fees today</h3>"));
-  for (const [date, host] of [["4 Nov 2025", "ensafrica.com"], ["22 Jul 2026", "vellum.co.ke"],
-      ["4 Nov 2026", "cryptonewsfocus.com"]]) {
-    const line = keys.split("\n").find((l) => l.includes(date));
-    assert.ok(line && line.includes(host), `${date} links ${host}`);
-  }
-});
-
 test("T12: the companion links the canonical paper only, plus Kiswahili", () => {
   const html = read("whitepaper-companion.html");
   assert.ok(html.includes("https://bitcoin.org/bitcoin.pdf"), "paper linked canonically");
@@ -208,24 +183,6 @@ test("T13: legend cards link entries plus GitHub and thank with lessons", () => 
   assert.ok(js.includes("Lesson learned:"), "thanks quote the lesson");
   const rem = read("services/tracker/data/remembrance.js");
   assert.ok(rem.includes("Hal Finney") && rem.includes("1956-2014"), "remembrance entry unchanged");
-});
-
-test("T14: the Roam page renders, is listed, and is routed on both stacks", () => {
-  const html = read("roam.html");
-  assert.doesNotMatch(html, /noindex/, "roam.html: indexable");
-  assert.match(html, /<title>Roam: free Bitcoin wallet for travellers in Africa/, "title carries the money words");
-  assert.ok(html.includes('href="/yebente#create"'), "funnel link opens the free wallet");
-  const faq = ldBlocks(html).find((b) => b["@type"] === "FAQPage");
-  assert.equal(faq.mainEntity.length, 3, "three questions");
-  for (const q of faq.mainEntity) {
-    assert.ok(html.includes(`<h2>${q.name}</h2>`), `visible question matches schema: ${q.name}`);
-    assert.ok(html.includes(q.acceptedAnswer.text.slice(0, 40)), `visible answer matches schema: ${q.name}`);
-  }
-  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/roam<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/);
-  assert.ok(read("llms.txt").includes("/roam"), "llms.txt mentions /roam");
-  assert.ok(PUB.test("/roam.html"), "Node allowlists roam.html");
-  assert.match(read("server.mjs"), /merchant-licensing\|roam/, "Node routes /roam");
-  assert.match(read(".htaccess"), /merchant-licensing\|roam/, "Apache routes /roam");
 });
 
 test("house style: no em-dashes in the new and touched copy", () => {
