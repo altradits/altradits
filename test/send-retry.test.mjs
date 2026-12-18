@@ -14,4 +14,8 @@ test("the built bundle carries both History pointers for uncertain sends", () =>
   const bundle = fs.readdirSync(path.join(ROOT, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   const hits = bundle && read(`yebente/app/assets/${bundle}`).match(/may have gone through/g);
   assert.ok(hits && hits.length >= 2, "the built bundle carries both History pointers");
+  const js = bundle ? read(`yebente/app/assets/${bundle}`) : "";
+  assert.ok(js.includes("cannot watch this invoice"), "untracked invoices get the plain note, not a forever spinner");
+  assert.ok(js.includes("Waiting for payment"), "tracked invoices keep the spinner");
+  assert.ok(js.includes("Remove this phone"), "per-device Remove buttons name their phone");
 });
