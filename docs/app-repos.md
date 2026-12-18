@@ -4,9 +4,9 @@ Each Altradits app now has an independent, runnable home so open-source
 users can run the same service for their own users that Altradits runs
 for its own:
 
-- Ye₿ente wallet: https://github.com/altradits/yebente-wallet
-  (name `yebente` was already taken by a different project, so the
-  wallet is `yebente-wallet`)
+- Ye₿ente wallet: https://github.com/altradits/yebente
+  (the earlier, different `yebente` project now lives at
+  https://github.com/altradits/yebente-original-wallet)
 - kTown shop till: https://github.com/altradits/ktown
 - Ndalashi till: https://github.com/altradits/ndalashi
 
