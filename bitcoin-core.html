@@ -85,6 +85,8 @@ th,td{text-align:left;border-bottom:1px solid var(--line);padding:.45rem .5rem;v
 .links li{margin:.3rem 0}
 .topnav a.launch{background:var(--btc);color:var(--ink);padding:.45rem 1.1rem;border-radius:99px;font-weight:700;box-shadow:0 6px 14px -6px rgba(247,147,26,.8)}
 .topnav a.launch:hover{color:var(--ink);background:#ffa94d}
+.tscroll{overflow-x:auto;max-width:100%}
+code{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -114,13 +116,13 @@ th,td{text-align:left;border-bottom:1px solid var(--line);padding:.45rem .5rem;v
   </ol>
 
   <h2 id="before">1. Before you start</h2>
-  <table>
+  <div class="tscroll"><table>
     <tr><th>Your system</th><td>Windows 10 (version 1903) or newer, macOS 14 or newer, or Linux (kernel 3.17 or newer), as tested for this release (<a href="https://bitcoincore.org/en/releases/32.1/">release notes</a>).</td></tr>
     <tr><th>Disk</th><td>Over 750 GB for the whole chain, on a fast disk (an SSD helps a lot). Short on space? Pruning keeps only recent blocks, about 7 GB, and still checks everything (<a href="https://bitcoin.org/en/full-node#reduce-storage">bitcoin.org</a>).</td></tr>
     <tr><th>Memory</th><td>2 GB or more. Building from source needs at least 1.5 GB free while compiling.</td></tr>
     <tr><th>Internet</th><td>Several hundred GB downloaded the first time; afterwards about 20 GB a month down, and possibly 200 GB or more up (<a href="https://bitcoin.org/en/full-node#minimum-requirements">bitcoin.org</a>).</td></tr>
     <tr><th>Time</th><td>Install: 10 minutes. First sync: hours to days, depending on your disk and connection. The node can stop and resume any time.</td></tr>
-  </table>
+  </table></div>
   <p>Pick one path:</p>
   <div class="paths">
     <a href="#download"><b>Path A: download and verify</b><span>For most people. The ready-made app, checked against the developers' signatures. 15 minutes.</span></a>
@@ -258,12 +260,12 @@ ctest --test-dir build -j $(nproc)</code></pre>
 }</span></code></pre>
   <div class="expect"><b>Expect:</b> <code>blocks</code> climbing towards <code>headers</code>, and <code>verificationprogress</code> towards 1. When it is done, <code>initialblockdownload</code> turns <code>false</code>: your node has checked every block since 2009 by itself.</div>
   <p>Watch it work: the log is <code>debug.log</code> in the data folder, with a line <code>UpdateTip: new best=…</code> for each block.</p>
-  <table>
+  <div class="tscroll"><table>
     <tr><th>System</th><th>Data folder (bitcoin.conf and debug.log live here)</th></tr>
     <tr><td>Windows</td><td><code>%LOCALAPPDATA%\Bitcoin\</code></td></tr>
     <tr><td>macOS</td><td><code>~/Library/Application Support/Bitcoin/</code></td></tr>
     <tr><td>Linux</td><td><code>~/.bitcoin/</code></td></tr>
-  </table>
+  </table></div>
   <p>Stop it cleanly with <code>bitcoin-cli stop</code> (or close the window and wait): shutting down can take a minute.</p>
 
   <h2 id="config">5. Configure it safely</h2>
