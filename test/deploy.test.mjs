@@ -93,7 +93,7 @@ test("retired /wallet: gone from disk, redirects home in Node and in Apache", ()
 
 test("pages are revalidated on every visit, so updates show at once (Apache serves them directly)", () => {
   const root = new URL("..", import.meta.url).pathname;
-  for (const f of [".htaccess", "yebente/public/.htaccess", "yebente/app/.htaccess"]) {
+  for (const f of [".htaccess", "yebente/app/.htaccess"]) {
     assert.match(fs.readFileSync(path.join(root, f), "utf8"), /<FilesMatch "\\\.html\$">\s*Header set Cache-Control "no-cache"/, f);
   }
 });

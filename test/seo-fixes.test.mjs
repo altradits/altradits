@@ -64,7 +64,7 @@ test("T2: ktown pages carry exactly one canonical matching og:url", () => {
 });
 
 test("T5: every twitter:image has a matching twitter:image:alt (except admin)", () => {
-  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "yebente/index.html", "yebente/app/index.html"];
+  const files = [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")), "ktown/index.html", "ktown/terms.html", "ndalashi/index.html", "yebente/app/index.html"];
   for (const f of files) {
     if (f === "admin.html") continue;
     const html = read(f);

@@ -239,7 +239,7 @@ const server = http.createServer(async (req, res) => {
     const file = path.join(ROOT, rel);
     const headers = { ...SECURITY, "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
     if (rel === "/admin.html") Object.assign(headers, { "X-Robots-Tag": "noindex", "Content-Security-Policy": cspFor(file) });
-    // Ye₿ente: the same policy as yebente/public/.htaccess (Apache serves it in production).
+    // Ye₿ente: the same policy as yebente/app/.htaccess (Apache serves it in production).
     if (rel === "/yebente/app/index.html") Object.assign(headers, { "Content-Security-Policy": YEBENTE_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Font files never change under the same name: keep them a year.
     headers["Cache-Control"] = rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") ? "public, max-age=31536000, immutable" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/yebente/app/icons/") ? "public, max-age=86400" : "no-cache";

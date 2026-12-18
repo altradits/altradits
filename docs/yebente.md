@@ -1,5 +1,5 @@
 # Ye₿ente wallets
-Ye₿ente (/yebente) is a Bitcoin app with custodial Lightning wallets kept by Altradits on its own node. Balances live in a ledger on the server (lib/ywallet.js), never in the browser. The app source is yebente/src (React, Vite); its build in yebente/app is committed and served as files.
+Ye₿ente (/yebente) is a Bitcoin app with custodial Lightning wallets kept by Altradits on its own node. Balances live in a ledger on the server (lib/ywallet.js), never in the browser. The served build in yebente/app is committed and served as files; the standalone wallet repo is https://github.com/altradits/yebente (the earlier TypeScript wallet lives at https://github.com/altradits/yebente-original-wallet).
 
 ## The ledger
 - Every balance change runs under one ledger lock, so two requests can never spend the same sats; every change writes a history entry.
