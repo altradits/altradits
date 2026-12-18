@@ -206,7 +206,7 @@ test("nothing is tickable by hand: the API takes no input that changes a verdict
     if (p.startsWith("/repos/")) return { private: false, visibility: "public" };
     return { items: [] };
   });
-  const api = await import("../api/tracker.js");
+  const api = await import("../services/tracker/handler.js");
   assert.deepEqual(Object.keys(api), ["GET"], "no POST, no PUT, nothing that writes");
   const req = (url) => new Request(url, { headers: { "x-remote-addr": "127.0.0.1" } });
   const plain = await api.GET(req("https://altradits.com/api/tracker")).then((r) => r.json());
