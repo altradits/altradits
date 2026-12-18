@@ -27,7 +27,7 @@ test("every remembered builder has years, a project, and linked sources", () => 
 });
 
 test("the api serves it and the page renders it", () => {
-  assert.match(read("services/tracker/server.mjs"), /remembrance: REMEMBERED/);
+  assert.match(read("services/tracker/handler.js"), /remembrance: REMEMBERED/);
   assert.match(read("tracker.html"), /id="remembered"/);
   assert.match(read("assets/tracker.js"), /T\.remembrance\.map/);
 });
