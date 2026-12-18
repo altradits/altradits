@@ -315,7 +315,7 @@ const HEAD_QUALS = {
   "Grace Wanjiru": ["Social and content drafts grounded in real commits and seminars", "Content calendars and draft queues for Stanley's approval"],
   "Daniel Tesfaye": ["Operations and admin: statements, receipts, backups", "Grant and funding reports with deadlines in writing"],
   "Faith Achieng": ["Stanley's calendar protection and day-before reminders", "Travel and event options as three priced choices, never booked without approval"],
-  "Samuel Bekele": ["YeBente user help from the approved answer bank", "Partner notes and plain-language Lightning guidance"],
+  "Samuel Bekele": ["Ye₿ente user help from the approved answer bank", "Partner notes and plain-language Lightning guidance"],
   "Brian Otieno": ["Web, automation and Bitcoin: node health checks read-only", "PR review prep and failure alerts with off switches"],
   "Peter Rotich": ["Payment reconciliation against the node and statement", "Receipts sent at once after the node confirms; books monthly"],
   "Catherine Haile": ["Privacy requests within 10 working days", "Security incident coordination: one log, one owner"],

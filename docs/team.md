@@ -272,7 +272,7 @@ Ye₿ente user help and partner conversations (Tando, Minmo, My First Bitcoin). 
 ### Samuel Bekele — Head of Community Care (head)
 
 Qualifications:
-- YeBente user help from the approved answer bank
+- Ye₿ente user help from the approved answer bank
 - Partner notes and plain-language Lightning guidance
 
 Email stamp:
@@ -375,7 +375,7 @@ Maintains support and payment confirmation records.
 ### Samuel Bekele — Head of Receipts (head)
 
 Qualifications:
-- YeBente user help from the approved answer bank
+- Ye₿ente user help from the approved answer bank
 - Partner notes and plain-language Lightning guidance
 
 Email stamp:
