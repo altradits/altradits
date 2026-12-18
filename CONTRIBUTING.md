@@ -1,16 +1,21 @@
 # Contributing to Altradits
 
-This project handles real money, so it is run the way Bitcoin Core is run: anyone may propose a change, every change is reviewed in the open before it is merged, and only signed merges by a maintainer ever reach the live site. Today there is one maintainer (Stanley, @altradits), who reviews his own work by the same rules a stranger's would face. The detailed, step-by-step way to review is in docs/review-guide.md (also in admin → Stan → Library).
+This project handles real money, so it is run the way Bitcoin Core is run: anyone may propose a change, every change is reviewed in the open before it is merged, and only reviewed merges by a maintainer reach the live site. Today there is one maintainer (Stanley, @altradits), who reviews his own work by the same rules a stranger's would face. The detailed, step-by-step way to review is in docs/review-guide.md (also in admin → Stan → Library).
 
 ## The roles
 - **Contributor:** anyone who opens an issue or a pull request (PR).
 - **Reviewer:** anyone who reads a PR and says what they think, with the terms below. Reviews from anyone count; reasoning counts more than rank.
-- **Maintainer:** decides when there is enough review to merge, and signs the merge. The only person whose key is in .github/allowed_signers.
+- **Maintainer:** decides when there is enough review to merge, and merges with `deploy/merge-pr.sh`. Today that is one person: Stanley (@altradits).
 
 ## Before you write code
 1. Look for an existing issue. If there is none, open one: describe the problem, not the solution. One issue per feature; it closes when the work is finished, not on the first PR.
 2. For anything that touches money, wallets, keys, access or public endpoints, get a Concept ACK on the issue first. Big changes without agreement on the idea waste everyone's time.
 3. Security problems never go in issues or PRs: see SECURITY.md.
+
+## Running locally
+- **Node.js 20 or newer**, then `npm ci` for the exact pinned dependencies.
+- `npm run dev` starts the site on http://localhost:3000. No configuration is needed on your own machine: missing secrets fall back to local stand-ins there only, and the data store is files, not a database server.
+- `npm test` runs the full suite, the same command CI runs. Run it before pushing.
 
 ## Making the change
 - **One topic per PR.** A PR does one thing. Refactors and moves never mix with behaviour changes; whitespace never mixes with anything.
@@ -51,18 +56,16 @@ The maintainer merges when:
 - there is at least one substantive ACK on the latest commit, with the review checklist done;
 - every NACK has been answered (by changes, or a clear explanation of why the concern doesn't apply);
 - for money, wallets, keys, access and deploy changes: the review guide's security checklist is done. While there is only one maintainer, give these a fresh-eyes pass: ideally the final review happens hours after the work was finished, not straight after.
-Merges are made with sh deploy/merge-pr.sh <number>: it fetches exactly the reviewed commit, makes a signed merge commit with a one-line message, runs the tests on the merged result, verifies every signature, and only then pushes. Never squash, never force-push, never merge through the GitHub button.
+Merges are made with sh deploy/merge-pr.sh <number>: it fetches exactly the reviewed commit, refuses if anything changed or the checks are not green, makes a merge commit with a one-line message, runs the tests on the merged result, and only then pushes. Never squash, never force-push, never merge through the GitHub button.
 
 ## Signing and trust
-> Current mode: signatures optional and silent. Stanley's Mac signs its commits and merges; other machines (the school laptop) work unsigned, and nothing checks or warns. sh deploy/verify-commits.sh shows which commits are signed, by hand. To make it strict later: add each machine's key to .github/allowed_signers, add the check back to .githooks/pre-push, deploy/merge-pr.sh and the deploy workflow, and create ~/.altradits-allowed-signers on the server.
+Signatures are optional and nothing gates on them (removed 2026-12-18): merges, CI, deploys and branch protection do not check commit signatures, and contributors never need a signing key.
 
-- Every commit on main after the trust root (deploy/verify-commits.sh) is signed by a key in .github/allowed_signers, like Bitcoin Core's verify-commits.
-- The live server checks signatures with its own copy of the trusted keys and refuses to deploy anything else.
-- A key is added or removed only in a commit signed by an existing trusted key, and the server's copy is updated by hand.
-- Contributors don't need signing keys: the maintainer's signed merge vouches for reviewed work.
+- `deploy/verify-commits.sh` remains as an optional manual check, and `.github/allowed_signers` lists keys that have been trusted for it. Run it by hand any time you want to see which commits are signed.
+- To make signatures strict again: add each machine's key to `.github/allowed_signers`, restore the check in `.githooks/pre-push`, `deploy/merge-pr.sh` and CI, and keep trusted keys outside the repo on the server for a deploy gate. The deploy workflow now also proves the new head is live, so a refused deploy fails its run instead of passing silently.
 
 ## Releases
-Releases are signed tags (git tag -s vYYYY.MM.DD) on main, with a short changelog of what users will notice. The Ye₿ente build that ships (yebente/app) is committed with the source that produced it.
+Releases are tags (vYYYY.MM.DD) on main, with a short changelog of what users will notice. The Ye₿ente build that ships (yebente/app) is committed with the source that produced it.
 
 ## License
 By contributing you agree that your work is released under the MIT license in LICENSE.
