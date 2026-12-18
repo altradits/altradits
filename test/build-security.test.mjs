@@ -143,20 +143,17 @@ test("every Markdown file at the top level is denied to the web server", () => {
     assert.ok(new RegExp(`^(${deny})$`).test(f), `${f}: add it to the FilesMatch deny list in .htaccess`);
 });
 
-test("signing stays available as a manual check; merges and CI no longer gate on it, maintainer bots are wired", () => {
+test("signing stays available as a manual check; merges and CI no longer gate on it, and no bot LND does not use is wired in", () => {
   assert.match(read(".github/allowed_signers"), /^altradits@gmail\.com namespaces="git" ssh-ed25519 /m, "a trusted signing key");
   assert.match(read("deploy/verify-commits.sh"), /TRUST_ROOT=82af92edd92c61cadc124ee33c0095d77274182b/, "the trust root never moves backwards");
   assert.doesNotMatch(read("deploy/cron.sh"), /sh deploy\/verify-commits\.sh/, "the deploy no longer gates on signatures (removed 2026-12-18)");
   assert.match(read("deploy/verify-commits.sh"), /deploy\/verify-sshsig\.mjs" "\$c" "\$SIGNERS"/, "servers with old OpenSSH verify signatures in Node");
   assert.doesNotMatch(read(".github/workflows/test.yml"), /verify-commits/, "CI no longer gates on signed commits (removed 2026-12-18)");
   assert.match(read(".githooks/pre-push"), /force-push/, "the local gate refuses force-pushes to main");
-  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml") && x !== "labeler.yml"))
+  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml")))
     assert.doesNotMatch(read(`.github/workflows/${f}`), /\bwrite\b/, `.github/workflows/${f}: no workflow has write access`);
-  const lab = read(".github/workflows/labeler.yml");
-  assert.match(lab, /pull-requests:\s*write/, "labeler.yml: the one scoped write is labelling pull requests");
-  assert.doesNotMatch(lab, /contents:\s*write/, "labeler.yml: never writes code");
-  const dep = read(".github/dependabot.yml");
-  for (const eco of ["npm", "github-actions"]) assert.ok(dep.includes(`package-ecosystem: "${eco}"`), `dependabot.yml: watches ${eco}`);
+  for (const f of [".github/dependabot.yml", ".github/labeler.yml", ".github/workflows/labeler.yml", ".github/workflows/welcome.yml", ".github/workflows/stale.yml"])
+    assert.ok(!fs.existsSync(path.join(root, f)), `${f}: removed 2026-12-18, LND uses none of these bots (#828)`);
 });
 
 test("no AI co-authors: the check runs in CI, before every push and on every commit message", () => {
