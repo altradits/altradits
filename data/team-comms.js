@@ -334,7 +334,7 @@ export const commsFor = (id) => COMMS.find((c) => c.id === id) || COMMS.find((c)
 // links except the form. Stanley sends it with one click from the reply inbox,
 // which is the approval; the security filter still screens it before it leaves.
 const FORM = "https://altradits.com/contact";
-const SHIELD = "Sending through the form costs $1 in sats, which keeps spam out and helps run our Bitcoin node.";
+const SHIELD = "Sending through the form costs 1,000 sats, which keeps spam out and helps run our Bitcoin node.";
 const reject = (head, title, topic) => ({
   subject: `Please write to us through the contact form`,
   text: `Hi there,\n\nThis is ${head}, ${title} at Altradits. We do not read or act on replies to our emails, so your message about ${topic} did not reach the team.\n\nPlease send it again through our contact form at ${FORM} and choose the topic that fits best. ${SHIELD}\n\nThank you for understanding.`,

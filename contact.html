@@ -7,15 +7,15 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-M3Jizsq6DkQDYvkJj+KhCQ+qyO1l/Os0xUzPo/T0+mM='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-QYrGZpwh7xxrvWtDTF5hkrsj8wXb9CfrZfH1pTLdHl8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <link rel="canonical" href="https://altradits.com/contact">
 <title>Write to the team · Altradits</title>
-<meta name="description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A $1 spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
+<meta name="description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A 1,000-sat spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
 <link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
 <meta property="og:title" content="Write to the team · Altradits">
-<meta property="og:description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A $1 spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
+<meta property="og:description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A 1,000-sat spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
 <meta property="og:url" content="https://altradits.com/contact">
 <meta property="og:type" content="website">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
@@ -24,7 +24,7 @@
 <meta property="og:image:alt" content="Write to the team">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Write to the team · Altradits">
-<meta name="twitter:description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A $1 spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
+<meta name="twitter:description" content="Contact Altradits: wallet help, learning, partnerships, funding, safety. A 1,000-sat spam shield applies. Choumi's team reads every message and Stanley approves every reply.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="Write to the team">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "Write to the team", "url": "https://altradits.com/contact"}</script>
@@ -109,12 +109,12 @@ textarea{min-height:8rem;resize:vertical}
         </select>
         <label for="message">Message</label>
         <textarea id="message" name="message" maxlength="2000" required></textarea>
-        <div class="cost"><b>Sending costs $1 in sats.</b> One small Lightning payment per message keeps bots and spam out, so a human team reads real messages. Nothing is stored until you pay. Your dollar goes further too: it keeps the node behind Ye₿ente payments always on. Running one takes real money and locked-up bitcoin, so every dollar keeps payments fast and nearly free for everyone. You get a receipt by email.</div>
-        <button class="btn" type="submit" id="toPay">Continue to the $1 payment</button>
+        <div class="cost"><b>Sending costs 1,000 sats.</b> One small Lightning payment per message keeps bots and spam out, so a human team reads real messages. Nothing is stored until you pay. It goes further too: it keeps the node behind Ye₿ente payments always on. Running one takes real money and locked-up bitcoin, so every payment keeps payments fast and nearly free for everyone. You get a receipt by email.</div>
+        <button class="btn" type="submit" id="toPay">Continue to payment</button>
         <p class="err" id="err" role="alert"></p>
       </fieldset>
       <fieldset id="stepPay" hidden>
-        <legend>2. Pay $1 in sats</legend>
+        <legend>2. Pay 1,000 sats</legend>
         <p class="intro" id="payNote">Scan with any Lightning wallet.</p>
         <div class="qr" id="qr"></div>
         <textarea id="bolt" readonly rows="3" aria-label="Lightning invoice"></textarea>
@@ -172,7 +172,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
   };
   const showPay = (q) => {
     showQr(q.qr); $("#bolt").value = q.bolt11; $("#open").href = "lightning:" + encodeURIComponent(q.bolt11);
-    $("#payNote").textContent = `Scan with any Lightning wallet: $${q.usd} (${Number(q.sats).toLocaleString("en-US")} sats).`;
+    $("#payNote").textContent = `Scan with any Lightning wallet: ${Number(q.sats).toLocaleString("en-US")} sats.`;
     $("#stepWrite").hidden = true; $("#stepPay").hidden = false; $("#stepSend").hidden = true; $("#state").textContent = "Waiting for payment…";
   };
   const showSend = () => {
@@ -228,7 +228,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     catch { $("#err").textContent = "No connection. Try again."; $("#toPay").disabled = false; return; }
     if (r.error) { $("#err").textContent = r.error; $("#toPay").disabled = false; return; }
     quote = r;
-    saveDraft({ fields, quote: { hash: r.hash, bolt11: r.bolt11, qr: r.qr, sats: r.sats, usd: r.usd, expiresAt: r.expiresAt } });
+    saveDraft({ fields, quote: { hash: r.hash, bolt11: r.bolt11, qr: r.qr, sats: r.sats, expiresAt: r.expiresAt } });
     showPay(r); startPoll();
   });
   $("#copy").addEventListener("click", () => navigator.clipboard?.writeText($("#bolt").value).then(() => { $("#copy").textContent = "Copied"; }));

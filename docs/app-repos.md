@@ -1,4 +1,4 @@
-# Apps in their own repos
+# Apps: inside Altradits, and open for others to run
 
 Each Altradits app now has an independent, runnable home so open-source
 users can run the same service for their own users that Altradits runs
@@ -31,14 +31,16 @@ the team brain (Stan/Choumi workers, Deadman's Switch), the tracker
 and Developer services, the switch-gated lender sandbox API, and
 dormant ledger libraries that hold payment records.
 
-## Cutover state
+## Where the apps live (Stanley's call, 2026-12-18)
 
-The seeds were extracted from this repo and boot-tested standalone
-(static app, health, locked 402, unlock invoice). This repo keeps
-serving the apps from `yebente/`, `ktown/` and `ndalashi/` until
-Stanley merges the cutover, so the live site never breaks mid-move.
-After cutover, fixes land in the app repos first and this repo keeps
-only the site, the team brain, and the tracker and Developer services.
+Ye₿ente, kTown and Ndalashi stay inside this repo. They are the only
+applications inside Altradits, and the AI team runs them here: the
+Choumi workers, the Deadman's Switch, and Stan's daily report watch
+their money, health and queues like everything else in this repo.
+There is no cutover away. The standalone repos above exist so
+open-source users can run the same apps for their own users, with the
+20 sats unlock paying the operator of that instance. Fixes land here
+first; the standalone repos are distribution copies.
 
 Each app repo carries its own `server.mjs`, `lib/` closure, `.env.example`
 and README. The email, attacks and safety-switch modules are app-local
