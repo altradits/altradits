@@ -143,15 +143,20 @@ test("every Markdown file at the top level is denied to the web server", () => {
     assert.ok(new RegExp(`^(${deny})$`).test(f), `${f}: add it to the FilesMatch deny list in .htaccess`);
 });
 
-test("signing stays available: the trusted-keys file, the verify script and the server option stay in place", () => {
+test("signing stays available as a manual check; merges and CI no longer gate on it, maintainer bots are wired", () => {
   assert.match(read(".github/allowed_signers"), /^altradits@gmail\.com namespaces="git" ssh-ed25519 /m, "a trusted signing key");
   assert.match(read("deploy/verify-commits.sh"), /TRUST_ROOT=82af92edd92c61cadc124ee33c0095d77274182b/, "the trust root never moves backwards");
-  assert.match(read("deploy/cron.sh"), /verify-commits\.sh origin\/main "\$SIGNERS"/, "the server refuses unsigned code");
+  assert.doesNotMatch(read("deploy/cron.sh"), /sh deploy\/verify-commits\.sh/, "the deploy no longer gates on signatures (removed 2026-12-18)");
   assert.match(read("deploy/verify-commits.sh"), /deploy\/verify-sshsig\.mjs" "\$c" "\$SIGNERS"/, "servers with old OpenSSH verify signatures in Node");
-  assert.match(read(".github/workflows/test.yml"), /if:\s*github\.event_name == 'push'\s*\n\s*run:\s*sh deploy\/verify-commits\.sh HEAD \.github\/allowed_signers/, "CI verifies signed commits on push to main");
+  assert.doesNotMatch(read(".github/workflows/test.yml"), /verify-commits/, "CI no longer gates on signed commits (removed 2026-12-18)");
   assert.match(read(".githooks/pre-push"), /force-push/, "the local gate refuses force-pushes to main");
-  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml")))
+  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml") && x !== "labeler.yml"))
     assert.doesNotMatch(read(`.github/workflows/${f}`), /\bwrite\b/, `.github/workflows/${f}: no workflow has write access`);
+  const lab = read(".github/workflows/labeler.yml");
+  assert.match(lab, /pull-requests:\s*write/, "labeler.yml: the one scoped write is labelling pull requests");
+  assert.doesNotMatch(lab, /contents:\s*write/, "labeler.yml: never writes code");
+  const dep = read(".github/dependabot.yml");
+  for (const eco of ["npm", "github-actions"]) assert.ok(dep.includes(`package-ecosystem: "${eco}"`), `dependabot.yml: watches ${eco}`);
 });
 
 test("no AI co-authors: the check runs in CI, before every push and on every commit message", () => {
@@ -781,12 +786,13 @@ test("closing a modal returns focus to its opener", () => {
   assert.ok(hits && hits.length >= 7, "yebente/app: the built bundle carries focus return (rebuild: cd yebente && npm run build)");
 });
 
-test("merges stay signed, tested and verified; kTown ranks with the front pages", () => {
+test("merges stay exact-head and tested on the merged result; kTown ranks with the front pages", () => {
   const sh = read("deploy/merge-pr.sh");
   assert.ok(sh.includes('[ -d node_modules ]'), "merge-pr.sh: refuses without dependencies installed");
-  assert.doesNotMatch(sh, /--no-gpg-sign/, "merge-pr.sh: no unsigned fallback");
-  assert.match(sh, /merge -q --no-ff -S/, "merge-pr.sh: the merge itself is signed");
-  assert.ok(sh.includes('verify-commits.sh" HEAD'), "merge-pr.sh: the merged result passes the signature check");
+  assert.doesNotMatch(sh, /merge -q --no-ff -S/, "merge-pr.sh: signing is not required to merge");
+  assert.doesNotMatch(sh, /verify-commits\.sh" HEAD/, "merge-pr.sh: no signature gate on the merged result");
+  assert.ok(sh.includes("rev-parse FETCH_HEAD"), "merge-pr.sh: merges exactly the reviewed commit");
+  assert.ok(sh.includes("npm test --silent"), "merge-pr.sh: tests run on the merged result");
   assert.match(read("sitemap.xml"), /ktown<\/loc><lastmod>[^<]*<\/lastmod><priority>1\.0<\/priority>/, "sitemap.xml: kTown ranks with the front pages");
 });
 

@@ -37,7 +37,7 @@ Product direction lives in `docs/discovery-prompt.md` Part 1 and binds every bui
 
 - **Merging:** only when Stanley says "merge", only with `sh deploy/merge-pr.sh <N> --push`. Wait for `gh pr checks` to pass. Never `gh pr merge`, never force-push.
 - **Commits:** `git -c user.name=altradits -c user.email=altradits@gmail.com commit`. No AI co-author, "Generated with" or similar lines from any tool (`deploy/no-ai-coauthor.sh` and CI refuse them). Run `git config core.hooksPath .githooks` once per clone.
-- **Signed code:** every first-parent commit on `main` after `TRUST_ROOT` must be signed by a key in `.github/allowed_signers` (`deploy/verify-commits.sh`); CI checks it on every push to `main`.
+- **Signed code:** optional since 2026-12-18 (Stanley's call). `deploy/verify-commits.sh` stays as a manual check; merges are protected by the exact-head merge script, tests on the merged result, required CI on main, and the force-push refusal.
 - **Issues:** one issue per feature; "Part of #N" on partial PRs, "Closes #N" on the finishing PR. Never close issues by hand.
 - **Security first:** if a feature and safety conflict, take the safe option and say what was given up. `test/build-security.test.mjs` rules are only extended, never deleted. Run `node deploy/page-csp.mjs` after editing any page. Pin every dependency.
 - **The node:** never read the LND admin macaroon; use only `readonly.macaroon`. Never move funds, open or close channels, or change node settings.
