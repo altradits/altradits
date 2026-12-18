@@ -2,6 +2,7 @@
 // Production: HostAfrica "Setup Node.js App" (Passenger) starts it via app.cjs.
 // Local:      npm run dev, then open http://localhost:3000
 import { clientIp, etagMatches, adminAuthed } from "./lib/http.js";
+import { deployedHead } from "./lib/deployed.js";
 import http from "node:http";
 import fs from "node:fs";
 import crypto from "node:crypto";
@@ -114,7 +115,7 @@ const OLD_ORDERS = "bio captions schedule graphics reel newsletter blog product-
 const server = http.createServer(async (req, res) => {
   const url = publicUrl(req);
   try {
-    if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }).end("ok"); dueJobs(); return; }
+    if (url.pathname === "/healthz") { const sha = deployedHead(ROOT); res.writeHead(200, { "Content-Type": "text/plain" }).end(sha ? `ok ${sha}` : "ok"); dueJobs(); return; }
     if (url.pathname === "/api/tracker") {
       if (req.method !== "GET") { res.writeHead(405).end("Method not allowed"); return; }
       try {

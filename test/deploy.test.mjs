@@ -119,6 +119,34 @@ test("the marketing schedule and templates are served locally, and nothing else 
     "/assets/marketing/", "/assets/other/x.png"]) assert.equal(PUBLIC.test(bad), false, bad);
 });
 
+test("deployedHead reads the serving commit from the deploy marker", async () => {
+  const { deployedHead } = await import("../lib/deployed.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "altradits-marker-"));
+  const put = (m) => fs.writeFileSync(path.join(dir, ".deploy-marker.json"), JSON.stringify(m));
+  const A = "a".repeat(40), B = "b".repeat(40);
+  assert.equal(deployedHead(dir), "", "no marker yet");
+  put({ state: "done", oldHead: A, newHead: B, changed: "true" });
+  assert.equal(deployedHead(dir), B, "done: the new head serves");
+  put({ state: "in-progress", oldHead: A, newHead: "", changed: "false" });
+  assert.equal(deployedHead(dir), A, "in progress: the old head still serves");
+  put({ state: "done", oldHead: A, newHead: "abc123", changed: "true" });
+  assert.equal(deployedHead(dir), "", "a short newHead reads as unknown, never guessed");
+  put("not json");
+  assert.equal(deployedHead(dir), "", "garbage marker reads as unknown");
+});
+
+test("the deploy workflow fails until the pushed head is the live one", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const yml = fs.readFileSync(path.join(root, ".github/workflows/deploy.yml"), "utf8");
+  assert.match(yml, /EXPECTED_SHA: \$\{\{ github\.sha \}\}/, "the workflow expects the pushed commit");
+  assert.match(yml, /Live site runs \$EXPECTED_SHA/, "healthz must name the expected sha");
+  assert.match(yml, /exit 1/, "a deploy that never lands the new head fails the run");
+  const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
+  assert.match(src, /deployedHead\(ROOT\)/, "healthz reports the deployed head");
+  const cron = fs.readFileSync(path.join(root, "deploy/cron.sh"), "utf8");
+  assert.ok(cron.includes("{ git fetch -q origin main && git reset -q --hard origin/main; }; sh deploy/cron.sh"), "the cron bootstrap refreshes the script before running it");
+});
+
 test("the admin API accepts full-size pictures, other APIs stay capped", () => {
   const root = new URL("..", import.meta.url).pathname;
   const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");

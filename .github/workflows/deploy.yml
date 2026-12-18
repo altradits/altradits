@@ -17,7 +17,7 @@ permissions:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - name: Trigger deploy on the server
         env:
@@ -36,7 +36,17 @@ jobs:
           echo "::error::The server did not accept the deploy request (possibly blocked by the host's bot protection). The 5-minute cron backup will still try."
           exit 1
 
-      - name: Confirm the site is healthy
+      - name: Confirm the new head is live
+        env:
+          EXPECTED_SHA: ${{ github.sha }}
         run: |
-          sleep 45
-          curl -fsS --max-time 30 https://altradits.com/healthz
+          for attempt in $(seq 1 24); do
+            body=$(curl -fsS --max-time 30 https://altradits.com/healthz 2>/dev/null || true)
+            echo "attempt $attempt: $body"
+            case "$body" in
+              *"$EXPECTED_SHA"*) echo "Live site runs $EXPECTED_SHA."; exit 0 ;;
+            esac
+            sleep 15
+          done
+          echo "::error::Live site still does not run $EXPECTED_SHA after 6 minutes. Check ~/deploy.log on the server."
+          exit 1
