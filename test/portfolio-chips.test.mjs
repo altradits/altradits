@@ -30,9 +30,6 @@ test("chips keep their words in card order", () => {
     "Opens in 60s",
     "M-Pesa cash-out",
     "PIN + backup",
-    "Non-custodial",
-    "Free sandbox",
-    "0.5% live only",
   ];
   for (const w of wants) {
     assert.ok(html.includes(`<span>${w}</span>`), `chip kept: ${w}`);

@@ -52,18 +52,18 @@ test("sitemap ranks kTown and home first, and retired features are out", () => {
   }
 });
 
-test("portfolio leads with the four products and API, nothing folded away", () => {
+test("portfolio leads with the three apps, nothing folded away", () => {
   const html = read("portfolio.html");
   assert.ok(!html.includes('<details class="more-apps">'), "portfolio.html: no folded secondary gallery");
-  for (const href of ["/ktown", "/yebente", "/ndalashi", "/developer"]) {
+  for (const href of ["/ktown", "/yebente", "/ndalashi"]) {
     assert.ok(html.includes(`href="${href}"`), `portfolio.html: grid features ${href}`);
   }
   const topCards = [...html.matchAll(/<a class="card"/g)].length;
-  assert.equal(topCards, 4, "portfolio.html: grid holds the four listings");
-  for (const cls of ["is-ktown", "is-yebente", "is-ndalashi", "is-dev"]) {
+  assert.equal(topCards, 3, "portfolio.html: grid holds the three apps");
+  for (const cls of ["is-ktown", "is-yebente", "is-ndalashi"]) {
     assert.ok(html.includes(cls), `portfolio.html: flagship card carries ${cls} mood styling`);
   }
-  for (const guide of ['href="/"', 'href="/wallet-guide"', 'href="/#names-h"', 'href="/developer/reference"']) {
+  for (const guide of ['href="/"', 'href="/wallet-guide"', 'href="/#names-h"']) {
     assert.ok(html.includes(guide), `portfolio.html: flagship subbar links ${guide}`);
   }
   assert.ok(html.includes('/assets/yebente-home.png'), "portfolio.html: Ye₿ente card showcases the live home screen");
