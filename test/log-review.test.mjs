@@ -176,23 +176,23 @@ test("CLI --help exits clean", () => {
 
 test("CLI --json logs end to end on a scratch root", async () => {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "log-review-"));
-  fs.mkdirSync(path.join(tmp, "data"), { recursive: true });
+  fs.mkdirSync(path.join(tmp, "services/tracker/data"), { recursive: true });
   const seed = { ...good(), number: 7, date: "2026-11-22", author: "seed", comment: "https://github.com/lightningnetwork/lnd/pull/7#issuecomment-0" };
   const { renderEntry: render } = await import("../lib/reviewlog.js");
-  fs.writeFileSync(path.join(tmp, "data/reviews.js"), `export const REVIEWS = [\n${render(seed)}];\n`);
-  fs.writeFileSync(path.join(tmp, "data/legends.js"), "export const LEGENDS = [\n];\n");
+  fs.writeFileSync(path.join(tmp, "services/tracker/data/reviews.js"), `export const REVIEWS = [\n${render(seed)}];\n`);
+  fs.writeFileSync(path.join(tmp, "services/tracker/data/legends.js"), "export const LEGENDS = [\n];\n");
   fs.writeFileSync(path.join(tmp, "lnd-review-guide.html"),
     '<meta content="The method behind 1 tested reviews."><p>log <a href="/tracker">public review log</a>: 1 reviews, 2026-11-22 to 2026-11-22, each tested.</p><h2>1 lessons from the log</h2><a href="https://github.com/lightningnetwork/lnd/pull/7#issuecomment-0">Proof on GitHub</a></small></li>');
   const entry = { ...good(), number: 8, author: "newdev", comment: "https://github.com/lightningnetwork/lnd/pull/8#issuecomment-1" };
   execFileSync("node", [path.join(ROOT, "bin/log-review.mjs"), "--root", tmp, "--json", "--no-test"], { input: JSON.stringify(entry) });
-  const mod = await import(pathToFileURL(path.join(tmp, "data/reviews.js")).href);
+  const mod = await import(pathToFileURL(path.join(tmp, "services/tracker/data/reviews.js")).href);
   assert.equal(mod.REVIEWS.length, 2);
   for (const r of mod.REVIEWS) assert.deepEqual(validateEntry(r), []);
   const guide = fs.readFileSync(path.join(tmp, "lnd-review-guide.html"), "utf8");
   assert.ok(guide.includes("2 tested reviews"));
   assert.ok(guide.includes("2 reviews, 2026-11-22 to 2026-12-11"));
   assert.ok(guide.includes("https://github.com/lightningnetwork/lnd/pull/8#issuecomment-1"));
-  const legends = fs.readFileSync(path.join(tmp, "data/legends.js"), "utf8");
+  const legends = fs.readFileSync(path.join(tmp, "services/tracker/data/legends.js"), "utf8");
   assert.ok(legends.includes('login: "newdev"'));
   fs.rmSync(tmp, { recursive: true, force: true });
 });

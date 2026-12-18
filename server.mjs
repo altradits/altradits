@@ -36,7 +36,7 @@ if (!SERVER) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg", ".pdf": "application/pdf", ".wasm": "application/wasm" };
 // Only these paths are ever served: never .git, .env, lib/, data files.
-const PUBLIC = /^\/(404\.html|index\.html|admin\.html|journey\.html|library\.html|players\.html|tracker\.html|friends\.html|plan\.html|research\.html|portfolio\.html|donate\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|kazi\.html|njia\.html|bitcoin-core\.html|contact\.html|receipt\.html|developer\.html|developer-reference\.html|developer-dashboard\.html|trivia\.html|cite\.html|bitcoin-core-checklist\.html|lnd-review-guide\.html|whitepaper-companion\.html|lightning-node\.html|buy-bitcoin\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|roam\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|address-check\/(?:index\.html|sw\.js)|sats-safari\/(?:index\.html|i18n\/[\w.-]+\.json|[\w.-]+\.(?:js|css))|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|[\w.-]+\.js)|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
+const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|[\w.-]+\.js)|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
 // HSTS: browsers that have visited once only ever use HTTPS here (no includeSubDomains,
 // so other subdomains such as mail are unaffected). COOP: no other site keeps a handle
 // on our windows.
@@ -115,9 +115,35 @@ const server = http.createServer(async (req, res) => {
   const url = publicUrl(req);
   try {
     if (url.pathname === "/healthz") { res.writeHead(200, { "Content-Type": "text/plain" }).end("ok"); dueJobs(); return; }
-    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Kazi's, the Developer API and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/dev/v1/…).
+    if (url.pathname === "/api/tracker") {
+      if (req.method !== "GET") { res.writeHead(405).end("Method not allowed"); return; }
+      try {
+        const r = await fetch(`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`, { signal: AbortSignal.timeout(15000) });
+        const body = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" }).end(body);
+      } catch { res.writeHead(502, { "Content-Type": "application/json" }).end('{"error":"Tracker is warming up. Try again in a moment."}'); }
+      return;
+    }
+    if (url.pathname === "/api/dev" || url.pathname.startsWith("/api/dev/")) {
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const c of req) { size += c.length; if (size > 100_000) { res.writeHead(413, { "Content-Type": "application/json" }).end('{"error":"That file is too large."}'); return; } chunks.push(c); }
+        const r = await fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}${url.pathname}${url.search}`, {
+          method: req.method,
+          headers: { authorization: req.headers.authorization || "", "content-type": req.headers["content-type"] || "application/json", ...(req.headers["idempotency-key"] ? { "idempotency-key": req.headers["idempotency-key"] } : {}) },
+          body: req.method === "GET" ? undefined : Buffer.concat(chunks),
+          signal: AbortSignal.timeout(20000),
+          redirect: "manual",
+        });
+        const body = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" }).end(body);
+      } catch (e) { res.writeHead(502, { "Content-Type": "application/json" }).end('{"ok":false,"code":"server_error","error":"Developer API is warming up. Try again in a moment."}'); }
+      return;
+    }
+    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
     const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "kazi" && api[1] !== "dev" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
@@ -169,23 +195,15 @@ const server = http.createServer(async (req, res) => {
     // Clean addresses: /library, /journey… for pages. Old *.html addresses
     // redirect to the clean ones; pages that sold tasks and kits (the agency
     // moved to altradits/chouMi) redirect to their nearest page here.
-    const GONE = { cv: "journey", products: "library", templates: "library", va: "", hunt: "", join: "", team: "", portal: "", proposal: "", collect: "", hourly: "", "bitcoin-setup": "bitcoin", lightning: "bitcoin", wallet: "",
+    const GONE = { cv: "library", products: "library", templates: "library", va: "", hunt: "", join: "", team: "", portal: "", proposal: "", collect: "", hourly: "", "bitcoin-setup": "bitcoin", lightning: "bitcoin", wallet: "",
       // Old order links (one per task), shared in posts and emails: home.
       ...Object.fromEntries(OLD_ORDERS.map((s) => [s, ""])) };
     const old = url.pathname.match(/^\/([a-z-]+)(?:\.html|\/)?$/);
     if (old && req.method === "GET" && old[1] in GONE) { res.writeHead(301, { Location: `/${GONE[old[1]]}` }).end(); return; }
     if (/^\/(?:r|h)\/[a-z0-9]{4,12}\/?$/.test(url.pathname) && req.method === "GET") { res.writeHead(301, { Location: "/" }).end(); return; }
-    const oldPage = url.pathname.match(/^\/(journey|library|players|friends|plan|research|portfolio|tracker|admin|donate|bitcoin|bitcoin-core|contact|receipt|wallet-guide|kazi|njia|trivia|cite|bitcoin-core-checklist|lnd-review-guide|whitepaper-companion|lightning-node|buy-bitcoin|send-to-kenya|lightning|merchant-licensing|roam)\.html$/);
+    const oldPage = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)\.html$/);
     if (oldPage && req.method === "GET") { res.writeHead(301, { Location: `/${oldPage[1]}${url.search}` }).end(); return; }
-    const oldDev = url.pathname.match(/^\/developer-(reference|dashboard)\.html$/);
-    if (oldDev && req.method === "GET") { res.writeHead(301, { Location: `/developer/${oldDev[1]}${url.search}` }).end(); return; }
-    const oldDevTop = url.pathname.match(/^\/developer\.html$/);
-    if (oldDevTop && req.method === "GET") { res.writeHead(301, { Location: `/developer${url.search}` }).end(); return; }
-    const page = url.pathname.match(/^\/(journey|library|players|friends|plan|research|portfolio|tracker|admin|donate|bitcoin|bitcoin-core|contact|receipt|wallet-guide|kazi|njia|trivia|cite|bitcoin-core-checklist|lnd-review-guide|whitepaper-companion|lightning-node|buy-bitcoin|send-to-kenya|lightning|merchant-licensing|roam)\/?$/);
-    // Developer: the page at /developer, the reference and the dashboard below it.
-    const dev = url.pathname.match(/^\/developer\/?$/) ? "/developer.html"
-      : url.pathname.match(/^\/developer\/reference\/?$/) ? "/developer-reference.html"
-      : url.pathname.match(/^\/developer\/dashboard\/?$/) ? "/developer-dashboard.html" : null;
+    const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)\/?$/);
     // Developer: the OpenAPI contract as JSON, for agents and codegen.
     const oas = url.pathname.match(/^\/developer\/openapi\.json$/) ? "/docs/developer-openapi.json" : null;
     // Ye₿ente: the built app in yebente/app, served at /yebente.
@@ -197,17 +215,7 @@ const server = http.createServer(async (req, res) => {
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
     // Ndalashi: the phone-number till at /ndalashi.
     const nd = url.pathname.match(/^\/ndalashi(?:\/(?:index\.html)?)?$/) ? "/ndalashi/index.html" : null;
-    // Address Check: the tool lives at /address-check/ (trailing slash), so its
-    // service worker (scope /address-check/) also covers the page itself and
-    // the tool works offline. The bare path redirects there.
-    if (url.pathname === "/address-check") { res.writeHead(301, { Location: `/address-check/${url.search}` }).end(); return; }
-    const ac = url.pathname.match(/^\/address-check\/(?:index\.html)?$/) ? "/address-check/index.html" : null;
-    // Sats Safari: the game lives at /sats-safari/ (trailing slash), so its
-    // service worker (scope /sats-safari/) also covers the page itself and
-    // the game plays offline. The bare path redirects there.
-    if (url.pathname === "/sats-safari") { res.writeHead(301, { Location: `/sats-safari/${url.search}` }).end(); return; }
-    const ss = url.pathname.match(/^\/sats-safari\/(?:index\.html)?$/) ? "/sats-safari/index.html" : null;
-    const rel = kt ? kt : nd ? nd : dev ? dev : oas ? oas : ss ? ss : ac ? ac : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
+    const rel = kt ? kt : nd ? nd : oas ? oas : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
     // Unknown addresses: a page miss answers our 404 page (still a 404); a
     // missing file answers plain text, as before.
     if (!PUBLIC.test(rel)) {
@@ -223,7 +231,7 @@ const server = http.createServer(async (req, res) => {
     const file = path.join(ROOT, rel);
     const headers = { ...SECURITY, "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" };
     if (rel === "/admin.html") Object.assign(headers, { "X-Robots-Tag": "noindex", "Content-Security-Policy": cspFor(file) });
-    // Ye₿ente: the same policy as yebente/public/.htaccess (Apache serves it in production).
+    // Ye₿ente: the same policy as yebente/app/.htaccess (Apache serves it in production).
     if (rel === "/yebente/app/index.html") Object.assign(headers, { "Content-Security-Policy": YEBENTE_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Font files never change under the same name: keep them a year.
     headers["Cache-Control"] = rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") ? "public, max-age=31536000, immutable" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/yebente/app/icons/") ? "public, max-age=86400" : "no-cache";
@@ -246,7 +254,7 @@ async function maybeRunDaily() {
   console.log("daily backup", await backupNow().catch((e) => `failed: ${e.message}`));
   const { autoClean } = await import("./lib/cleanup.js");
   console.log("daily clean-up", await autoClean().catch((e) => `failed: ${e.message}`));
-  await import("./lib/tracker.js").then((t) => t.tracker()).catch((e) => console.error("tracker", e.message)); // fresh for Stan's report
+  await fetch(`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`, { signal: AbortSignal.timeout(15000) }).then((r) => r.text()).catch((e) => console.error("tracker warm", e.message)); // fresh for Stan's report
   const { sendStanReport } = await import("./lib/stan.js");
   console.log("Stan's report", await sendStanReport().then((r) => r.status).catch((e) => `failed: ${e.message}`));
 }
@@ -261,8 +269,6 @@ async function maybeRunHourly() {
     import("./lib/channels.js").then((c) => c.watchChannels()).catch((e) => console.error("channels", e.message));
     import("./lib/attacks.js").then((a) => a.checkSolvency()).catch((e) => console.error("solvency", e.message));
   }
-  // Njia: the hourly public summary and daily forwarding snapshot (no-op unless NJIA=on).
-  import("./lib/njia.js").then((m) => m.hourly()).catch((e) => console.error("njia hourly", e.message));
   import("./lib/bounces.js").then((b) => b.checkBounces()).then((r) => r.bounced && console.log("bounces", r)).catch((e) => console.error("bounces", e.message));
   // kTown: confirm recent pending payments for every shop, not only when a shop opens its app.
   import("./lib/ktown.js").then((k) => k.confirmAllPending()).catch((e) => console.error("ktown confirm", e.message));
@@ -295,16 +301,12 @@ if (SERVER) setTimeout(() => import("./lib/cleanup.js").then((c) => c.retireAgen
 
 // The host stops an idle app, so the 10-minute timers alone can miss a day.
 // Every /healthz ping (the deploy cron, every 5 minutes) also runs what's due.
-// Njia reachability: one cheap getinfo per 5-minute ping, only when NJIA is on.
-function maybeRunNjiaSample() {
-  return import("./lib/njia.js").then((m) => m.sample()).catch((e) => console.error("njia sample", e.message));
-}
 let checking = false;
 function dueJobs() {
   if (checking) return;
   checking = true;
   // Developer webhooks: retry queued deliveries (a cheap no-op when the queue is empty).
-  const devWebhooks = import("./lib/devapi.js").then((d) => d.pumpWebhooks()).catch((e) => console.error("dev webhooks", e.message));
+  const devWebhooks = fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`, { method: "POST", headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}`, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(15000) }).then(async (r) => { if (!r.ok) throw new Error(`dev service ${r.status}`); }).catch((e) => console.error("dev webhooks", e.message));
   const builderReminder = import("./lib/builder-reminder.js").then((b) => b.maybeSendBuilderReminder()).catch((e) => console.error("builder reminder", e.message));
-  Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), maybeRunNjiaSample(), devWebhooks, builderReminder]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
+  Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), devWebhooks, builderReminder]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
 }

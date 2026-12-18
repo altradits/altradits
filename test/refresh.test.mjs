@@ -11,7 +11,7 @@ import path from "node:path";
 
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-refresh-")));
 for (const k of ["GITHUB_TOKEN", "UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR"]) delete process.env[k];
-const { VERSION } = await import("../lib/tracker.js");
+const { VERSION } = await import("../services/tracker/lib/tracker.js");
 const R = await import("../lib/refresh.js");
 const { refreshStates, applyEdits, buildInbox } = await import("../lib/reviewlog.js");
 
@@ -153,9 +153,10 @@ test("refresh command plans and writes through fixtures, then goes quiet", async
   const cli = await import("../bin/log-review.mjs");
   const { renderEntry } = await import("../lib/reviewlog.js");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "altradits-refresh-e2e-"));
+  fs.mkdirSync(path.join(dir, "services/tracker/data"), { recursive: true });
   fs.mkdirSync(path.join(dir, "data"));
   const a = entry({ number: 1 });
-  fs.writeFileSync(path.join(dir, "data/reviews.js"), `export const REVIEWS = [\n${renderEntry(a)}\n];\n`);
+  fs.writeFileSync(path.join(dir, "services/tracker/data/reviews.js"), `export const REVIEWS = [\n${renderEntry(a)}\n];\n`);
   const gh = async (p) => {
     if (p === "/repos/octo/demo/pulls/1") return { state: "closed", merged_at: "2026-12-10T10:00:00Z", merged_by: { login: "boss" }, closed_at: "2026-12-10T10:00:00Z" };
     if (p.endsWith("/comments?per_page=100")) return [];
@@ -165,7 +166,7 @@ test("refresh command plans and writes through fixtures, then goes quiet", async
   await cli.cmdRefresh({ dryRun: true, root: dir }, gh);
   assert.ok(!fs.existsSync(path.join(dir, "data/inbox.json")), "dry run writes nothing");
   await cli.cmdRefresh({ dryRun: false, root: dir }, gh);
-  const after = fs.readFileSync(path.join(dir, "data/reviews.js"), "utf8");
+  const after = fs.readFileSync(path.join(dir, "services/tracker/data/reviews.js"), "utf8");
   assert.ok(after.includes('followup: "Merged Dec 10.", mergedBy: "boss",'));
   assert.ok(JSON.parse(fs.readFileSync(path.join(dir, "data/inbox.json"), "utf8")).version === 1);
 });

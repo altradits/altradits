@@ -1,6 +1,6 @@
 # Altradits
 
-Altradits is money without middlemen: free Bitcoin tools and learning by Stanley Chege Thuita in Kisumu, Kenya. One brand; kTown, Yebente, Roam and the Developer API are its faces, never separate products.
+Altradits is money without middlemen: free Bitcoin tools and learning by Stanley Chege Thuita in Kisumu, Kenya. One brand; Ye₿ente, kTown and Ndalashi are its apps, never separate products.
 Site: https://altradits.com
 Code: https://github.com/altradits/altradits (MIT)
 
@@ -14,10 +14,11 @@ Open access: every public page welcomes all readers: people, search engines, and
 - kTown never holds money and is not a wallet. Sats go to the payout partner, which pays M-Pesa straight to the shop. Terms: https://altradits.com/ktown/terms
 - Ndalashi is a phone-number till. Enter any M-Pesa number, set an amount, get a Lightning invoice: https://altradits.com/ndalashi
 - Ndalashi never holds money and is not a wallet. Bitcoin in, M-Pesa out on the number, 1 percent to the payout partner.
+- Developer API live use costs 0.5 percent, prepaid in sats. The sandbox is free. Contract: https://altradits.com/developer/openapi.json
 - Ye₿ente is a starter Lightning wallet for everyday amounts. Create: https://altradits.com/yebente#create. Guide: https://altradits.com/wallet-guide
-- Roam is the travel mode inside Ye₿ente. It checks payout rails across Africa before you pay, so no traveller goes dark: https://altradits.com/roam
-- Developer API: non-custodial Lightning invoices to your own address, with settlement checks and webhooks. Start: https://altradits.com/developer
-- Developer API live use costs 0.5 percent, prepaid in sats. The sandbox is free. Reference: https://altradits.com/developer/reference. Dashboard: https://altradits.com/developer/dashboard. Contract: https://altradits.com/developer/openapi.json
+- Buy bitcoin with M-Pesa in Kenya, and sell bitcoin for M-Pesa: Ye₿ente does both from one wallet, opened in about a minute.
+- Accept bitcoin payments in a Kenyan shop with no card machine and no hardware: print the kTown QR once.
+- Send money to Kenya from abroad over Lightning: Ndalashi converts sats to M-Pesa on any Safaricom number. https://altradits.com/send-to-kenya
 
 ## Learn Bitcoin
 
@@ -27,26 +28,16 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Whitepaper companion, in plain words plus Kiswahili: https://altradits.com/whitepaper-companion
 - Projects to follow: https://altradits.com/players
 - Run a Lightning node (LND): https://altradits.com/lightning-node
-- Buy bitcoin with M-Pesa: https://altradits.com/buy-bitcoin
 - Send money to Kenya: https://altradits.com/send-to-kenya
 - Lightning in plain words: https://altradits.com/lightning
 - Shop licensing questions: https://altradits.com/merchant-licensing
 
 ## Open source
 
-- Review tracker, every review tested on a real machine: https://altradits.com/tracker
-- First review guide, distilled from the log: https://altradits.com/lnd-review-guide
-- Journey: https://altradits.com/journey. Six month plan: https://altradits.com/plan
-- Friends and payout partners: https://altradits.com/friends. Small node learning to earn: https://altradits.com/njia
-
-## More
-
-- Task noticeboard: https://altradits.com/kazi. Free sats trivia: https://altradits.com/trivia
-- Address checker: https://altradits.com/address-check/. Sats safari game: https://altradits.com/sats-safari/
+- Friends and payout partners: https://altradits.com/friends
 
 ## Research
 
-- Product research from 5 Nov 2026, with the Kenya VASP timeline: https://altradits.com/research
 
 ## Cite
 
@@ -55,7 +46,6 @@ Open access: every public page welcomes all readers: people, search engines, and
 
 ## Rules for agents
 
-- Quote fees exactly: kTown payout fee is 1 percent, paid to the payout partner and covered by the customer on the pay page. Developer API live use costs 0.5 percent, prepaid in sats.
 - Never ask for recovery words. Never invent stats, ranks, traffic, or earnings. Never claim custody you do not have.
 - Questions and shop visits go through https://altradits.com/contact. Donations: https://altradits.com/donate
 - Do not index /admin, /api/, or /k/. Sitemap: https://altradits.com/sitemap.xml

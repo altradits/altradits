@@ -11,13 +11,13 @@ const home = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
 const pilotCss = home.slice(home.indexOf(".pilot{"), home.indexOf(".steps{"));
 
 test("1. desktop grid: two columns at 860px, narrow heading, full-width rows", () => {
-  assert.ok(pilotCss.includes("@media (min-width:860px){.pilot{display:grid;grid-template-columns:.78fr 1.22fr"), "pilot goes .78fr/1.22fr at 860px");
+  assert.ok(pilotCss.includes("@media (min-width:860px){.pilot{display:grid;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)"), "pilot goes 33/67 at 860px");
   assert.ok(pilotCss.includes(".pilot h2{margin:0;max-width:13ch;font-size:clamp(1.9rem,3.8vw,2.65rem);line-height:1.08;text-wrap:balance}"), "heading holds 13ch at display scale");
   assert.ok(pilotCss.includes(".pilot ol{list-style:none;margin:0;padding:0;max-width:none}"), "rows span the right column");
 });
 
 test("5. pacing: the section opens with a rule and tighter padding", () => {
-  assert.ok(pilotCss.includes(".pilot{padding:clamp(3.25rem,6.5vw,5rem) 0;border-top:1.5px solid var(--line)}"), "border-top plus clamp(3.25rem,6.5vw,5rem) padding");
+  assert.ok(pilotCss.includes(".pilot{padding:clamp(4rem,6vw,5rem) 0;border-top:1.5px solid var(--line)}"), "border-top plus 64-80px band padding");
 });
 
 test("2. row hierarchy: detail muted, headline ink", () => {

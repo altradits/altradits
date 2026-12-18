@@ -2,7 +2,7 @@
 
 altradits.com is Stanley Chege Thuita's open-source Bitcoin home: free tools, a free
 library, and his journey towards full-time open-source work. The tools and
-library are free. Contact messages cost $1, and the Developer API takes a 0.5%
+library are free. Contact messages cost 1,000 sats, and the Developer API takes a 0.5%
 service charge.
 
 **Pages**

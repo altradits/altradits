@@ -1,0 +1,28 @@
+# PR labelling rules (actions/labeler): the triage half of the maintainer
+# bots, in the spirit of LND's litbot. Labels by what a change touches so
+# review starts sorted. This workflow never merges anything.
+yebente:
+  - changed-files:
+      - any-glob-to-any-file: ["yebente/**", "api/yebente.js", "lib/ywallet.js"]
+ktown:
+  - changed-files:
+      - any-glob-to-any-file: ["ktown/**", "api/ktown.js", "lib/ktown.js", "lib/bitika.js"]
+ndalashi:
+  - changed-files:
+      - any-glob-to-any-file: ["ndalashi/**", "api/ndalashi.js", "lib/ndalashi.js"]
+security:
+  - changed-files:
+      - any-glob-to-any-file:
+          ["lib/lightning.js", "lib/netsafe.js", "lib/attacks.js", "lib/deadman.js", "api/admin.js", ".github/**", "deploy/**", "SECURITY.md"]
+services:
+  - changed-files:
+      - any-glob-to-any-file: ["services/**"]
+tests:
+  - changed-files:
+      - any-glob-to-any-file: ["test/**"]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: ["docs/**", "*.md"]
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file: ["package.json", "package-lock.json", "services/*/package.json"]

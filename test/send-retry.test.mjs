@@ -10,17 +10,12 @@ import path from "node:path";
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
-test("uncertain sends end as Done, refusals keep Retry", () => {
-  const api = read("yebente/src/services/altraditsWallet.ts");
-  assert.match(api, /err\.status = 0/, "thrown network errors carry their status");
-  assert.match(api, /err\.status = res\.status/, "thrown answers carry their status");
-  const et = read("yebente/src/services/errorText.ts");
-  assert.match(et, /export function sendUncertain/, "uncertain outcomes have one rule");
-  assert.match(et, /s >= 500/, "server-side failures count as uncertain");
-  const modal = read("yebente/src/components/SendBtcModal.tsx");
-  assert.match(modal, /setFatal\(unknown\)/, "uncertain sends turn fatal");
-  assert.match(modal, /fatal \? 'Done' : 'Retry'/, "fatal errors offer Done, refusals offer Retry");
+test("the built bundle carries both History pointers for uncertain sends", () => {
   const bundle = fs.readdirSync(path.join(ROOT, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   const hits = bundle && read(`yebente/app/assets/${bundle}`).match(/may have gone through/g);
-  assert.ok(hits && hits.length >= 2, "the built bundle carries both History pointers (rebuild: cd yebente && npm run build)");
+  assert.ok(hits && hits.length >= 2, "the built bundle carries both History pointers");
+  const js = bundle ? read(`yebente/app/assets/${bundle}`) : "";
+  assert.ok(js.includes("cannot watch this invoice"), "untracked invoices get the plain note, not a forever spinner");
+  assert.ok(js.includes("Waiting for payment"), "tracked invoices keep the spinner");
+  assert.ok(js.includes("Remove this phone"), "per-device Remove buttons name their phone");
 });

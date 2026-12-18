@@ -13,10 +13,10 @@ process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-dev1-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR", "JOBS_ALLOW_LOCAL", "PASSENGER_APP_ENV", "NODE_ENV", "DEVAPI", "DEVAPI_SANDBOX", "ADMIN_TOKEN"]) delete process.env[k];
 Object.assign(process.env, { DEVAPI: "on", DEVAPI_SANDBOX: "on", SITE_URL: "https://altradits.test", ADMIN_TOKEN: "dev-test-admin-token" });
 
-const dev = await import("../lib/devapi.js");
-const api = await import("../api/dev.js");
-const store = await import("../lib/store.js");
-const email = await import("../lib/email.js");
+const dev = await import("../services/developer/lib/devapi.js");
+const api = await import("../services/developer/handler.js");
+const store = await import("../services/developer/lib/store.js");
+const email = await import("../services/developer/lib/email.js");
 
 const outbox = [];
 email.setMailer({ sendMail: async (m) => { outbox.push(m); return { accepted: [m.to] }; } });
@@ -122,7 +122,7 @@ test("code request and guess limits, and the Security watch sees guessing", asyn
   for (let i = 0; i < 11; i++) await call("POST", "v1/accounts/verify-code", { body: { email: "guess@example.com", code: "12345678" } });
   const banned = await call("POST", "v1/accounts/verify-code", { body: { email: "guess@example.com", code: "12345678" } });
   assert.equal(banned.status, 429);
-  const { securityView } = await import("../lib/attacks.js");
+  const { securityView } = await import("../services/developer/lib/attacks.js");
   const kinds = (await securityView(200)).events.map((e) => e.kind);
   assert.ok(kinds.includes("dev_code_guessing"), "code guessing lands in the Security watch");
 });

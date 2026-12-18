@@ -17,23 +17,16 @@ test("pay fatals remember their key and re-render on switch", () => {
   assert.match(js, /if \(!\$\("fatal"\)\.hidden && fatalKey\) fatal\(t\(fatalKey\), fatalKey\)/, "switching re-renders");
 });
 
-test("an empty hold says sending resumes", () => {
-  const tsx = read("yebente/src/components/HoldNotice.tsx");
-  assert.match(tsx, /hold\.left <= 0/, "empty is handled");
-  assert.ok(tsx.includes("sending resumes after"), "the words read true");
-});
-
 test("boot fatals keep tryLater so it re-renders on switch", () => {
   const js = read("ktown/pay.js");
   assert.ok(js.includes('(!e.said && (e.status || !e.message)) ? "tryLater" : null'), "server and network errors keep their key");
 });
 
 test("the wallet cache is bumped with the rebuilt shell", () => {
-  const versions = ["yebente/public/sw.js", "yebente/app/sw.js"].map((f) => {
+  const versions = ["yebente/app/sw.js"].map((f) => {
     const m = read(f).match(/const CACHE = "yebente-v(\d+)";/);
     assert.ok(m, `${f}: carries a versioned cache`);
     return Number(m[1]);
   });
-  assert.equal(versions[0], versions[1], "source and bundle shells match");
   assert.ok(versions[0] >= 7, "cache sits past main and the open v6 lane");
 });

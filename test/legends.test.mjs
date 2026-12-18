@@ -4,8 +4,8 @@
 // Run: node --test test/legends.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGENDS } from "../data/legends.js";
-import { buildBillboard } from "../lib/tracker.js";
+import { LEGENDS } from "../services/tracker/data/legends.js";
+import { buildBillboard } from "../services/tracker/lib/tracker.js";
 
 test("every legend is a linkable GitHub login", () => {
   assert.ok(LEGENDS.length > 0);

@@ -16,7 +16,7 @@ process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-log-review-")));
 for (const k of ["GITHUB_TOKEN", "UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR"]) delete process.env[k];
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const cli = await import("../bin/log-review.mjs");
-const { VERSION } = await import("../lib/tracker.js");
+const { VERSION } = await import("../services/tracker/lib/tracker.js");
 
 const good = () => ({
   repo: "lightningnetwork/lnd", number: 99999, kind: "review", date: "2026-12-11",
@@ -134,14 +134,15 @@ test("arg parsing: commands, flags, errors", () => {
 
 test("end to end: the binary logs a fixture entry into a temp copy", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "altradits-log-e2e-"));
+  fs.mkdirSync(path.join(dir, "services/tracker/data"), { recursive: true });
   fs.mkdirSync(path.join(dir, "data"));
   const body = (await import("../lib/reviewlog.js")).renderEntry;
   const r1 = { repo: "octo/demo", number: 1, kind: "review", date: "2026-12-01", commit: "abc1234", title: "fix: thing",
     claim: "It works.", author: "octocat", pain: "It broke.", before: "Red.", after: "Green.",
     ran: [{ run: "make test", saw: "ok", why: "Run it." }], note: "Good.", lesson: "Test first.", gap: "Full suite.",
     followup: null, mergedBy: null, comment: "https://github.com/octo/demo/pull/1#issuecomment-1" };
-  fs.writeFileSync(path.join(dir, "data/reviews.js"), `export const REVIEWS = [\n${body(r1)}];\n`);
-  fs.writeFileSync(path.join(dir, "data/legends.js"), `export const LEGENDS = [\n  { login: "octocat", name: null, project: "lnd", x: null },\n];\n`);
+  fs.writeFileSync(path.join(dir, "services/tracker/data/reviews.js"), `export const REVIEWS = [\n${body(r1)}];\n`);
+  fs.writeFileSync(path.join(dir, "services/tracker/data/legends.js"), `export const LEGENDS = [\n  { login: "octocat", name: null, project: "lnd", x: null },\n];\n`);
   fs.writeFileSync(path.join(dir, "lnd-review-guide.html"), GUIDE.replace("2 tested reviews", "1 tested reviews")
     .replace("2 reviews, 2026-12-01 to 2026-12-02", "1 reviews, 2026-12-01 to 2026-12-01")
     .replace("<h2>2 lessons from the log</h2>", "<h2>1 lessons from the log</h2>")
@@ -156,7 +157,7 @@ test("end to end: the binary logs a fixture entry into a temp copy", async () =>
   const out = execFileSync(process.execPath, [bin, "--json", "--root", dir], { input: JSON.stringify(entry), env, encoding: "utf8" });
   assert.match(out, /now 2/, "entry appended");
   // The temp files satisfy the real rule sets (mirrors reviews.test.mjs test 1).
-  const { REVIEWS } = await import(`${pathToFileURL(path.join(dir, "data/reviews.js")).href}?t=e2e`);
+  const { REVIEWS } = await import(`${pathToFileURL(path.join(dir, "services/tracker/data/reviews.js")).href}?t=e2e`);
   assert.equal(REVIEWS.length, 2);
   for (const r of REVIEWS) {
     assert.match(r.repo, /^[\w-]+\/[\w.-]+$/);
@@ -173,7 +174,7 @@ test("end to end: the binary logs a fixture entry into a temp copy", async () =>
     assert.ok(!JSON.stringify(r).includes("\u2014"), "no em-dashes in generated data");
   }
   // Legends rules (mirrors legends.test.mjs test 1).
-  const { LEGENDS } = await import(`${pathToFileURL(path.join(dir, "data/legends.js")).href}?t=e2e`);
+  const { LEGENDS } = await import(`${pathToFileURL(path.join(dir, "services/tracker/data/legends.js")).href}?t=e2e`);
   assert.equal(LEGENDS.length, 2, "new author added once");
   for (const l of LEGENDS) {
     assert.match(l.login, /^[\w-]+$/);

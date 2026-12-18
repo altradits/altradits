@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-QPPd7mAfXNsmIWgd2wad5Z/x5LqJmht3LQCSG7a+G8A='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-KSQQ8Rf4Gi/KhAb4Wz24YyRvlMnGEKkhO/S6ee2IsVQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <link rel="canonical" href="https://altradits.com/receipt">
 <title>Receipt · Altradits</title>
@@ -79,7 +79,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     document.getElementById("rNo").textContent = r.no;
     document.getElementById("rDate").textContent = r.date;
     document.getElementById("rFor").textContent = r.for;
-    document.getElementById("rSats").textContent = `${Number(r.sats).toLocaleString("en-US")} sats ($1)`;
+    document.getElementById("rSats").textContent = `${Number(r.sats).toLocaleString("en-US")} sats`;
     document.getElementById("rPayer").textContent = r.payer;
     document.title = `Receipt ${r.no} · Altradits`;
     document.getElementById("rcpt").hidden = false;

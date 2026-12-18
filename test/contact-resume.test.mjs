@@ -15,7 +15,7 @@ test("typing stashes a browser-local draft, a sent message clears it", () => {
   assert.match(html, /DRAFT_KEY = "altradits-contact-draft-v1"/, "contact.html: the draft has one key");
   assert.match(html, /addEventListener\("input", stashWords\)/, "contact.html: typing stashes words");
   assert.match(html, /localStorage\.setItem\(DRAFT_KEY/, "contact.html: the draft stays in this browser");
-  assert.match(html, /saveDraft\({ fields, quote: \{ hash: r\.hash, bolt11: r\.bolt11, qr: r\.qr, sats: r\.sats, usd: r\.usd, expiresAt: r\.expiresAt \} \}\)/,
+  assert.match(html, /saveDraft\({ fields, quote: \{ hash: r\.hash, bolt11: r\.bolt11, qr: r\.qr, sats: r\.sats, expiresAt: r\.expiresAt \} \}\)/,
     "contact.html: the quote joins the draft with its expiry");
   assert.match(html, /clearDraft\(\);\n    \$\("#msgForm"\)\.hidden = true/, "contact.html: a sent message clears the draft");
 });

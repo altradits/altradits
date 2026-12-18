@@ -28,5 +28,5 @@ test("each card links out under its own name", () => {
 
 test("the Minmo card keeps its second link", () => {
   const minmo = cards.find((c) => c.includes("<h3>Minmo</h3>"));
-  assert.ok(minmo.includes(">My merged work</a>"), "players.html: My merged work kept");
+  assert.ok(minmo.includes(">Merged work you can check</a>"), "players.html: Merged work you can check kept");
 });

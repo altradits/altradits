@@ -79,7 +79,7 @@ test("old addresses: agency pages and every old task order redirect, in Node and
   const orders = srv.match(/const OLD_ORDERS = "([^"]+)"/)[1].split(" ");
   assert.ok(orders.length >= 60 && orders.includes("inbox-cleanup") && orders.includes("try"));
   for (const s of orders) assert.ok(ht.includes(`|${s}|`) || ht.includes(`(${s}|`) || ht.includes(`|${s})`), `${s} redirects in Apache too`);
-  assert.match(ht, /RewriteRule \^cv\(\\\.html\)\?\/\?\$ \/journey \[R=301,L\]/);
+  assert.match(ht, /RewriteRule \^cv\(\\\.html\)\?\/\?\$ \/library \[R=301,L\]/);
 });
 
 test("retired /wallet: gone from disk, redirects home in Node and in Apache", () => {
@@ -93,7 +93,7 @@ test("retired /wallet: gone from disk, redirects home in Node and in Apache", ()
 
 test("pages are revalidated on every visit, so updates show at once (Apache serves them directly)", () => {
   const root = new URL("..", import.meta.url).pathname;
-  for (const f of [".htaccess", "yebente/public/.htaccess", "yebente/app/.htaccess"]) {
+  for (const f of [".htaccess", "yebente/app/.htaccess"]) {
     assert.match(fs.readFileSync(path.join(root, f), "utf8"), /<FilesMatch "\\\.html\$">\s*Header set Cache-Control "no-cache"/, f);
   }
 });

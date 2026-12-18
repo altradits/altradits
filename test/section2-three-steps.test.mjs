@@ -40,21 +40,21 @@ test("rows are open with hairline dividers and large numerals", () => {
   assert.ok(style.includes(".steps li{display:grid"), "rows lay out as open grids");
   assert.ok(style.includes("border-top:1px solid var(--line)"), "hairline dividers between rows");
   assert.ok(style.includes(".steps li:last-child{border-bottom:1px solid var(--line)}"), "the last row closes the list");
-  assert.match(style, /\.steps \.n\{font:800 clamp\(2rem,4vw,2\.75rem\)/, "large Bricolage numerals");
+  assert.match(style, /\.steps \.n\{font:800 clamp\(1.75rem,2\.5vw,2rem\)/, "28-32px Bricolage numerals");
   assert.ok(home.includes('<span class="n" aria-hidden="true">'), "numerals hide from readers (the list already counts)");
 });
 
 test("ink leads sit over muted detail with a capped measure", () => {
   assert.match(style, /\.steps p\{[^}]*color:var\(--muted\)/, "detail text is muted");
-  assert.match(style, /\.steps p\{[^}]*max-width:34rem/, "Detail measure is capped");
+  assert.match(style, /\.steps p\{[^}]*max-width:52ch/, "Detail measure is capped");
   assert.match(style, /\.steps p b\{[^}]*color:var\(--ink\)/, "Titles are ink");
 });
 
 test("desktop gets an explicit editorial grid, small screens compact", () => {
   assert.ok(style.includes("@media (min-width:860px){.how{display:grid"), "rail plus content grid at 860px and up");
-  assert.match(style, /grid-template-columns:minmax\(14rem,19rem\) minmax\(0,1fr\)/, "narrow rail, wide content");
-  assert.match(style, /gap:clamp\(2rem,5vw,4rem\)/, "fluid gap between rail and rows");
-  assert.ok(style.includes("@media (max-width:859px){.steps li{padding:1.15rem 0"), "small-screen compaction rule");
+  assert.match(style, /grid-template-columns:minmax\(0,32fr\) minmax\(0,68fr\)/, "32/68 asymmetric split");
+  assert.match(style, /gap:clamp\(3rem,4vw,4rem\)/, "48-64px column gap");
+  assert.ok(style.includes("@media (max-width:859px){.steps li{padding:clamp(1rem,3vw,1.4rem) 0"), "small-screen compaction rule");
 });
 
 test("review: rules run flush and the heading balances", () => {
@@ -62,9 +62,9 @@ test("review: rules run flush and the heading balances", () => {
   assert.match(style, /\.how h2\{[^}]*text-wrap:balance/, "heading wraps evenly");
 });
 
-test("the section opens with a top rule and tight clamp padding", () => {
+test("the section opens with a top rule and full band padding", () => {
   assert.match(style, /\.how\{border-top:1px solid var\(--line\)/, "top rule");
-  assert.match(style, /\.how\{[^}]*padding-top:clamp\(1\.25rem,3vw,2rem\)/, "tight clamp padding under the rule");
+  assert.match(style, /\.how\{[^}]*padding:clamp\(4rem,6vw,5rem\) 0/, "64-80px band padding under the rule");
 });
 
 test("row hover lives inside the reduced-motion guard", () => {

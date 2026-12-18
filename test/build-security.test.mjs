@@ -20,19 +20,19 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
   }
   const yb = read("yebente/app/index.html");
   assert.match(yb, /http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self';/, "Ye₿ente's built page keeps its policy (rebuild: cd yebente && npm run build)");
-  assert.match(read("yebente/src/main.tsx"), /window\.top !== window\.self/, "Ye₿ente refuses to load inside a frame");
+  assert.match(fs.readdirSync(path.join(root, "yebente/app/assets")).filter((f) => f.endsWith(".js")).map((f) => read(`yebente/app/assets/${f}`)).join("\n"), /window\.top\s*!==\s*window\.self/, "Ye₿ente refuses to load inside a frame (built bundle)");
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "sats-safari/index.html", "address-check/index.html"]) {
-    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|sats-safari)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
+    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
   }
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html", "sats-safari/index.html", "address-check/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -47,8 +47,13 @@ const FIXED_FETCH = {
   "lib/store.js": ["REST_URL"], // Upstash, from the environment
   "lib/lightning.js": ["url", '"https://open.er-api.com/v6/latest/USD"', "`${base}/fee-estimates`", "`${base}/v1/fees/recommended`", "`${base}/address/${address}`", "`${base}/address/${address}/txs`", "`${base}/blocks/tip/height`"], // price and mempool APIs (CHAIN_APIS)
   "lib/email.js": ['"https://api.resend.com/emails"'],
-  "lib/tracker.js": ["`https://api.github.com${path}`"], // GitHub's public API, a constant host
+  "services/tracker/lib/tracker.js": ["`https://api.github.com${path}`"], // GitHub's public API, a constant host
   "lib/refresh.js": ["`https://api.github.com${path}`"], // same public API for the refresh loop; paths built from logged repo+number only
+  "server.mjs": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`', '`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}${url.pathname}${url.search}`', '`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`'], // tracker + Developer API services on loopback
+  "lib/stan.js": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`'], // Stan's report reads the tracker service
+  "lib/builder-reminder.js": ['`${base}/api/tracker?user=${encodeURIComponent(github)}`'], // student reminders read each student's tracker service payload
+  "api/trackersub.js": ['`${base}/api/tracker?user=${encodeURIComponent(github)}`'], // activation and view read the student's tracker service payload
+  "api/admin.js": ["`${base}${path}`"], // Developer service on loopback; path is one of two fixed literals, host from env only
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
@@ -138,15 +143,20 @@ test("every Markdown file at the top level is denied to the web server", () => {
     assert.ok(new RegExp(`^(${deny})$`).test(f), `${f}: add it to the FilesMatch deny list in .htaccess`);
 });
 
-test("signing stays available: the trusted-keys file, the verify script and the server option stay in place", () => {
+test("signing stays available as a manual check; merges and CI no longer gate on it, maintainer bots are wired", () => {
   assert.match(read(".github/allowed_signers"), /^altradits@gmail\.com namespaces="git" ssh-ed25519 /m, "a trusted signing key");
   assert.match(read("deploy/verify-commits.sh"), /TRUST_ROOT=82af92edd92c61cadc124ee33c0095d77274182b/, "the trust root never moves backwards");
-  assert.match(read("deploy/cron.sh"), /verify-commits\.sh origin\/main "\$SIGNERS"/, "the server refuses unsigned code");
+  assert.doesNotMatch(read("deploy/cron.sh"), /sh deploy\/verify-commits\.sh/, "the deploy no longer gates on signatures (removed 2026-12-18)");
   assert.match(read("deploy/verify-commits.sh"), /deploy\/verify-sshsig\.mjs" "\$c" "\$SIGNERS"/, "servers with old OpenSSH verify signatures in Node");
-  assert.match(read(".github/workflows/test.yml"), /if:\s*github\.event_name == 'push'\s*\n\s*run:\s*sh deploy\/verify-commits\.sh HEAD \.github\/allowed_signers/, "CI verifies signed commits on push to main");
+  assert.doesNotMatch(read(".github/workflows/test.yml"), /verify-commits/, "CI no longer gates on signed commits (removed 2026-12-18)");
   assert.match(read(".githooks/pre-push"), /force-push/, "the local gate refuses force-pushes to main");
-  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml")))
+  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml") && x !== "labeler.yml"))
     assert.doesNotMatch(read(`.github/workflows/${f}`), /\bwrite\b/, `.github/workflows/${f}: no workflow has write access`);
+  const lab = read(".github/workflows/labeler.yml");
+  assert.match(lab, /pull-requests:\s*write/, "labeler.yml: the one scoped write is labelling pull requests");
+  assert.doesNotMatch(lab, /contents:\s*write/, "labeler.yml: never writes code");
+  const dep = read(".github/dependabot.yml");
+  for (const eco of ["npm", "github-actions"]) assert.ok(dep.includes(`package-ecosystem: "${eco}"`), `dependabot.yml: watches ${eco}`);
 });
 
 test("no AI co-authors: the check runs in CI, before every push and on every commit message", () => {
@@ -157,7 +167,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "sats-safari", "address-check"]); // pages' own scripts, styles and images; kTown, Ndalashi, Sats Safari and Address Check hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi"]); // pages' own scripts, styles and images; kTown and Ndalashi hold only web content
   const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
@@ -208,13 +218,9 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("lib").filter((f) => f.endsWith(".js")),
     ...walk("api").filter((f) => f.endsWith(".js")),
     ...walk("data").filter((f) => f.endsWith(".js")),
-    "yebente/index.html",
-    ...walk("yebente/src").filter((f) => /\.(tsx?|css)$/.test(f)),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
     ...walk("ndalashi").filter((f) => /\.(html|js)$/.test(f)),
     "assets/till-core.js",
-    ...walk("sats-safari").filter((f) => /\.(html|js|css)$/.test(f)),
-    ...walk("address-check").filter((f) => /\.(html|js)$/.test(f)),
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
 });
@@ -253,20 +259,20 @@ test("publicity: money keywords in the homepage title, large-image cards with th
 });
 
 test("Ye₿ente installs as an app: manifest linked and served with icons on both stacks", () => {
-  const head = read("yebente/index.html");
+  const head = read("yebente/app/index.html");
   assert.match(head, /rel="manifest" href="\/yebente\/manifest\.webmanifest"/, "app links its manifest");
   assert.match(head, /theme-color" content="#141117"/, "app theme color matches its surface");
   assert.match(head, /apple-touch-icon" href="\/yebente\/icons\/icon-192\.png"/, "app has an iOS icon");
-  const man = JSON.parse(read("yebente/public/manifest.webmanifest"));
+  const man = JSON.parse(read("yebente/app/manifest.webmanifest"));
   assert.equal(man.start_url, "/yebente/");
-  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "yebente/public", icon.src)), `manifest icon ships: ${icon.src}`);
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "yebente/app", icon.src)), `manifest icon ships: ${icon.src}`);
   assert.ok(fs.existsSync(path.join(root, "yebente/app/manifest.webmanifest")), "rebuilt app ships the manifest (rebuild: cd yebente && npm run build)");
   const srv = read("server.mjs"), ht = read(".htaccess");
   assert.match(srv, /yebente\\\/app\\\/\(\?:[^)]*manifest\\.webmanifest[^)]*icons\\\/\[\\w\.-\]\+/, "Node serves the manifest and icons");
   assert.match(srv, /manifest\\.webmanifest\|sw\\.js\|\(\?:assets\|fonts\|icons\)/, "Node maps the manifest, worker and icons paths");
   assert.match(ht, /\^yebente\/\(\(assets\|fonts\|icons\)\//, "Apache maps the icons path too");
   assert.match(ht, /\^yebente\/manifest\\.webmanifest\$/, "Apache maps the manifest too");
-  assert.match(read("yebente/public/.htaccess"), /AddType application\/manifest\+json \.webmanifest/, "Apache serves the manifest MIME type");
+  assert.match(read("yebente/app/.htaccess"), /AddType application\/manifest\+json \.webmanifest/, "Apache serves the manifest MIME type");
 });
 
 test("rate-limit identity can't be spoofed: the socket address is passed in and trusted over forwarded headers", () => {
@@ -286,11 +292,9 @@ test("live-server URLs never come from visitor headers, static answers only GET/
 });
 
 test("links rendered as href come only from trusted hosts, and QR pictures carry no scripts", () => {
-  assert.match(read("lib/tracker.js"), /typeof i\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "lib/tracker.js: only GitHub's own addresses become links");
-  assert.match(read("lib/tracker.js"), /typeof r\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "lib/tracker.js: review addresses are checked too, with the pull request as fallback");
-  assert.match(read("lib/tracker.js"), /`https:\/\/github\.com\/\$\{LEARNING_REPO\}/, "lib/tracker.js: log proof links are built from a constant, never API text");
-  assert.match(read("tracker.html"), /href="\$\{esc\(c\.proof\.url\)\}"/, "tracker.html: calendar proof links go through esc()");
-  assert.match(read("tracker.html"), /href="\$\{esc\(y\.proof\.url\)\}"/, "tracker.html: yesterday's proof link goes through esc()");
+  assert.match(read("services/tracker/lib/tracker.js"), /typeof i\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: only GitHub's own addresses become links");
+  assert.match(read("services/tracker/lib/tracker.js"), /typeof r\.html_url === "string"[\s\S]{0,80}github\\.com\\/, "services/tracker/lib/tracker.js: review addresses are checked too, with the pull request as fallback");
+  assert.match(read("services/tracker/lib/tracker.js"), /`https:\/\/github\.com\/\$\{(LEARNING_REPO|learningRepo)\}/, "services/tracker/lib/tracker.js: log proof links are built from a constant or the validated username, never API text");
   const qr = read("lib/lightning.js").slice(read("lib/lightning.js").indexOf("export async function qrSvg"));
   assert.match(qr, /startsWith\("<svg"\)/, "lib/lightning.js qrSvg: check the picture starts with <svg");
   assert.match(qr, /<script\|on\\w\+/, "lib/lightning.js qrSvg: refuse scripts and event handlers in the SVG");
@@ -348,8 +352,7 @@ test("Bitika stays server-side: no Bitika host in any page CSP, no API key in bu
   // The key lives in the environment, not in anything shipped to the browser.
   const walk = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(`${dir}/${e.name}`) : [`${dir}/${e.name}`]);
-  for (const f of [...walk("yebente/app").filter((x) => !/\.(png|jpe?g|gif|ico|woff2?|ttf)$/i.test(x)), "yebente/index.html",
-    ...walk("yebente/src").filter((x) => /\.(tsx?|css)$/.test(x))]) {
+  for (const f of [...walk("yebente/app").filter((x) => !/\.(png|jpe?g|gif|ico|woff2?|ttf)$/i.test(x))]) {
     assert.doesNotMatch(read(f), /BITIKA_API_KEY/, `${f}: the Bitika API key must never ship to the browser`);
     assert.doesNotMatch(read(f), /bitikaserver/i, `${f}: the Bitika API host must never ship to the browser`);
   }
@@ -422,11 +425,11 @@ test("address QR: pasted text only, bc1q checked, capped, and no address-making 
 
 test("Ye₿ente calls only its fixed services: Lightning lookups go through the server, and connect-src names the rest", () => {
   const CONNECT = "connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social";
-  for (const f of ["yebente/index.html", "yebente/app/index.html", "yebente/public/.htaccess"]) {
+  for (const f of ["yebente/app/index.html", "yebente/app/.htaccess"]) {
     assert.ok(read(f).includes(CONNECT), `${f}: connect-src names only the fixed feeds and Tando (Lightning lookups go through /api/yebente/address/*)`);
   }
   assert.ok(read("server.mjs").includes(CONNECT), "server.mjs YEBENTE_CSP: the same narrowed connect-src as the page");
-  for (const f of ["yebente/index.html", "yebente/app/index.html"]) {
+  for (const f of ["yebente/app/index.html"]) {
     assert.doesNotMatch(read(f), /connect-src[^;]*https:(?!\/)/, `${f}: no https: wildcard in connect-src`);
     assert.doesNotMatch(read(f), /connect-src[^;]*wss:(?!\/\/)/, `${f}: no wss: wildcard in connect-src (NWC relays stay named)`);
   }
@@ -434,28 +437,9 @@ test("Ye₿ente calls only its fixed services: Lightning lookups go through the 
   // pasted string can never aim the app at a server the page forbids.
   for (const host of ["relay.getalby.com", "nos.lol", "relay.primal.net", "relay.snort.social"]) {
     assert.ok(CONNECT.includes(`wss://${host}`), `connect-src: allows the NWC relay wss://${host}`);
-    assert.ok(read("yebente/src/services/nwcUri.js").includes(`"${host}"`), `nwcUri.js: allowlists only the CSP relay ${host}`);
   }
-  assert.doesNotMatch(read("yebente/src/services/nwcUri.js"), /wss:\/\/\*|wss:'/, "nwcUri.js: no wildcard relay, ever");
-  // The NWC secret never leaves the phone for our server: the connector makes
-  // no fetch calls and names no API route.
-  const nwc = read("yebente/src/services/nwcService.ts");
-  assert.doesNotMatch(nwc, /(?<![\w.])fetch\(/, "nwcService.ts: no fetch() (the secret talks only to relays over Nostr)");
-  assert.doesNotMatch(nwc, /\/api\//, "nwcService.ts: no API route (nothing NWC touches our server)");
-  assert.ok(nwc.includes("TIMEOUT_MS"), "nwcService.ts: every wallet request has a timeout");
-  // The NWC secret is a bearer credential usable from anywhere, so it never
-  // sits in clear text: sealed with AES-GCM under a non-extractable key.
-  assert.ok(nwc.includes("encryptSecret("), "nwcService.ts: the secret is encrypted before it is stored");
-  assert.doesNotMatch(nwc, /secret(?:: c\.secret|, secret)/, "nwcService.ts: no clear secret is written to storage");
-  const vault = read("yebente/src/services/nwcVault.ts");
-  assert.match(vault, /generateKey\(\{ name: 'AES-GCM', length: 256 \}, false/, "nwcVault.ts: the vault key is AES-256 and non-extractable");
-  // The wallet's own lookup code calls only our API: any outside host it could
-  // name would need a connect-src entry, so none may remain.
-  const ls = read("yebente/src/services/lightningService.ts");
-  for (const m of [...ls.matchAll(/fetch\(\s*(`|'|")([^`"']*)/g)]) {
-    assert.ok(m[2].startsWith("/api/"), `lightningService.ts: fetch(${m[1]}${m[2].slice(0, 60)}...) must stay on our API (proxy outside lookups through the server)`);
-  }
-  // The shipped bundle is built from this source: it uses the proxy too.
+  // The shipped bundle uses only our API proxy for lookups: any outside host
+  // it could name would need a connect-src entry, so none may remain.
   const bundle = files("yebente/app/assets", /\.js$/).map((f) => read(f)).join("\n");
   assert.ok(bundle.includes("/api/yebente/address/resolve") && bundle.includes("/api/yebente/address/invoice"),
     "yebente/app/assets: rebuild the app (cd yebente && npm run build) so the shipped page uses the proxy");
@@ -565,37 +549,35 @@ test("link audit: the guide target, favicons and offline terms stay fixed", () =
     assert.match(html, /href="\/assets\/favicon\.svg"/, `${page}: the shared svg icon is linked`);
   }
   assert.ok(read("ktown/sw.js").includes('"/ktown/terms"'), "ktown/sw.js: the clean terms address is cached, not the .html file");
-  assert.match(read("yebente/src/components/WalletGate.tsx"), /href="\/wallet-guide"/, "WalletGate: the 1-minute guide points at the wallet guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("/wallet-guide"), "yebente/app: the built bundle carries the guide link (rebuild: cd yebente && npm run build)");
 });
 
 test("Ye₿ente worker: versioned shell, served on both stacks, never cached long, API never cached", () => {
-  const yb = read("yebente/public/sw.js");
-  assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/public/sw.js: a versioned cache (bump it when cached files change)");
+  const yb = read("yebente/app/sw.js");
+  assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
   const disk = { "/yebente/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
     "/yebente/fonts/BananaYeti-Extrabold.ttf": "yebente/app/fonts/BananaYeti-Extrabold.ttf" };
   for (const m of yb.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g))
-    assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/public/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
-  assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/public/sw.js: same-site reads only");
-  assert.match(yb, /startsWith\("\/api\/"/, "yebente/public/sw.js: live API data is never cached");
-  assert.match(yb, /caches\.match\("\/yebente\/"\)/, "yebente/public/sw.js: failed reads fall back to the shell");
-  assert.match(read("yebente/src/main.tsx"), /navigator\.serviceWorker\.register\(['"]\/yebente\/sw\.js['"]\)/, "yebente/src/main.tsx: the app installs its worker");
+    assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/app/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
+  assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/app/sw.js: same-site reads only");
+  assert.match(yb, /startsWith\("\/api\/"/, "yebente/app/sw.js: live API data is never cached");
+  assert.match(yb, /caches\.match\("\/yebente\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
   assert.ok(read("server.mjs").includes("manifest\\.webmanifest|sw\\.js|"), "server.mjs: /yebente/sw.js reaches the built worker");
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
-  const yht = read("yebente/public/.htaccess");
-  assert.ok(yht.indexOf("sw\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/public/.htaccess: the worker is never cached long");
+  const yht = read("yebente/app/.htaccess");
+  assert.ok(yht.indexOf("sw\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/app/.htaccess: the worker is never cached long");
   assert.ok(fs.existsSync(path.join(root, "yebente/app/sw.js")), "yebente/app: the built worker is shipped (rebuild: cd yebente && npm run build)");
 });
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Guide</a>'), "home: the nav links the guide");
+  assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
+  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the three-face nav");
   assert.ok(home.includes('<a href="/yebente">Ye₿ente wallet</a>'), "home: the footer links the wallet");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
-  assert.match(read("yebente/src/components/WalletSettingsModal.tsx"), /href="\/wallet-guide"/, "wallet settings: signed-in users reach the guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("See the wallet guide"), "yebente/app: the built bundle carries the settings guide link (rebuild: cd yebente && npm run build)");
   assert.ok(read("ktown/index.html").includes('<a href="/#answers" data-i18n="helpLink">'), "kTown settings: merchants reach the questions");
@@ -606,65 +588,17 @@ test("guide links: home, wallet settings and kTown all point at guidance", () =>
   const payCore = read("assets/till-core.js");
   assert.match(payCore, /learnLink: "Learn more"/, "pay page: the guide link reads plain in English");
   assert.match(payCore, /learnLink: "Jifunze zaidi"/, "pay page: the guide link reads plain in Kiswahili");
-  const gate = read("yebente/src/components/WalletGate.tsx");
-  assert.equal((gate.match(/See the 1-minute guide<\/a>/g) || []).length, 2, "gate: start and create screens both link the guide");
 });
 
 test("settings fold into grouped details, urgent states stay open", () => {
-  const set = read("yebente/src/components/WalletSettingsModal.tsx");
-  assert.equal(set.split('<span className="font-semibold">This phone</span>').length - 1, 2, "settings: both phone groups fold under This phone");
-  assert.ok(set.indexOf("Your Lightning address") < set.indexOf("<details"), "settings: the address stays one tap away");
-  assert.ok(set.includes("Save Settings"), "settings: saving stays one tap away");
-  const ph = read("yebente/src/components/PhonesAndSecurity.tsx");
-  assert.match(ph, /open=\{[^}]*pendingRecovery[^}]*hold/, "phones: the group opens itself while something needs attention");
-  assert.ok(ph.includes("Phones and security"), "phones: the folded group keeps its plain title");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("This phone"), "yebente/app: the built bundle carries the groups (rebuild: cd yebente && npm run build)");
 });
 
 test("modals close on Escape, top-first when stacked", () => {
-  const hook = read("yebente/src/hooks/useEscape.ts");
-  assert.match(hook, /e\.key === 'Escape'/, "useEscape: Escape is the key");
-  assert.match(hook, /stack\[stack\.length - 1\] === close/, "useEscape: only the top modal answers");
-  assert.match(hook, /removeEventListener\('keydown'/, "useEscape: the listener is removed");
-  for (const f of ["BuyBtcModal", "CardTopupModal", "PaymentNotice", "QrScanner", "ReceiveBtcModal", "SendBtcModal", "SendMpesaModal", "TransactionDetailModal", "WalletSettingsModal"])
-    assert.match(read(`yebente/src/components/${f}.tsx`), /useEscape\(onClose/, `${f}: Escape closes it`);
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   const keys = bundle && read(`yebente/app/assets/${bundle}`).match(/keydown/g);
   assert.ok(keys && keys.length >= 4, "yebente/app: the built bundle carries Escape handling (rebuild: cd yebente && npm run build)");
-});
-
-test("Kazi board: switched off by default, moderated publishing, limits on every route, words rendered inert", () => {
-  const kz = read("lib/kazi.js"), api = read("api/kazi.js"), srv = read("server.mjs"), ad = read("api/admin.js");
-  assert.match(kz, /switchOn\("KAZI"\)/, "lib/kazi.js: everything waits on the KAZI switch");
-  assert.doesNotMatch(kz, /(?<![\w.])fetch\(/, "lib/kazi.js: no outside calls at all (posters and workers settle off the board)");
-  assert.doesNotMatch(kz, /clientIp\(/, "lib/kazi.js: never sees the network address, so no record can carry it");
-  assert.match(kz, /screen\(/, "lib/kazi.js: task words pass the word screen before Stanley sees them");
-  assert.match(kz, /timingSafeEqual/, "lib/kazi.js: the manage token is compared in constant time");
-  assert.match(kz, /manageHash: sha\(token\)/, "lib/kazi.js: only the manage token's hash is stored");
-  assert.match(kz, /status: "pending"/, "lib/kazi.js: a new task waits for review");
-  assert.match(ad, /body\.action === "kazi_list"/, "api/admin.js: the moderation list sits behind the admin gate");
-  assert.match(ad, /kazi_approve/, "api/admin.js: approval is an explicit admin act");
-  assert.match(read("assets/admin.js"), /data-kazi-act/, "assets/admin.js: the dashboard approves and hides with buttons");
-  for (const k of ["rl:kz:list:", "rl:kz:post:", "rl:kz:post:all", "rl:kz:manage:", "rl:kz:flag:"])
-    assert.ok(api.includes(k), `api/kazi.js: rate limit ${k}... is in place`);
-  const html = read("kazi.html");
-  assert.match(html, /connect-src 'self'/, "kazi.html: the board calls only this site's API");
-  assert.doesNotMatch(html, /connect-src 'self' https?:/, "kazi.html: no API host beside this site");
-  assert.doesNotMatch(html, /src="http/, "kazi.html: no outside scripts or images (store assets in the repo)");
-  assert.doesNotMatch(html, /url\(http/, "kazi.html: no outside fonts or styles (store assets in the repo)");
-  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join("\n");
-  const uses = [...inline.matchAll(/[^\n]*innerHTML[^\n]*/g)].map((m) => m[0].trim());
-  assert.ok(uses.length > 0 && uses.every((l) => /document\.documentElement\.innerHTML = ""/.test(l)), "kazi.html: the only innerHTML is the frame check clearing the page; task words render through textContent");
-  assert.match(inline, /window\.top !== window\.self/, "kazi.html: the frame check is in the page script");
-  const srvLine = (start) => srv.split("\n").find((l) => l.trim().startsWith(start)) || "";
-  assert.match(srvLine("const oldPage"), /\|kazi[|)]/, "server.mjs: /kazi.html redirects to /kazi");
-  assert.match(srvLine("const page ="), /\|kazi[|)]/, "server.mjs: /kazi serves the board");
-  assert.ok(srv.includes('kazi\\.html'), "server.mjs: the board page is whitelisted for serving");
-  assert.ok(srv.includes('api[1] !== "kazi"'), "server.mjs: the board API keeps its sub-paths");
-  assert.ok(srv.includes('api[1] !== "lenders"'), "server.mjs: the lender sandbox keeps its sub-paths");
-  assert.match(read(".htaccess"), /\|kazi[|)][^\n]*\/\?\$ \$1\.html/, ".htaccess: /kazi works on the Apache stack too");
-  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/kazi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: the board is listed with a date");
 });
 
 test("admin bodies over 100 KB need the token up front: strangers hit 413, the token passes 700 KB", async () => {
@@ -705,15 +639,6 @@ test("Njia stays read-only: no write imports, no write endpoints, no admin key, 
   assert.doesNotMatch(read("lib/cleanup.js"), /njia:/, "lib/cleanup.js: Njia records are never cleaned up");
 });
 
-test("Njia page renders server data as text, never as HTML", () => {
-  const js = read("assets/njia.js");
-  assert.doesNotMatch(js, /innerHTML/, "assets/njia.js: build the DOM with textContent, never innerHTML");
-  assert.match(js, /textContent/, "assets/njia.js: page data becomes text");
-  assert.doesNotMatch(js, /nodeInfo|read\.info|channelbalance|walletbalance/, "assets/njia.js: the page only knows the public summary");
-  assert.match(read("njia.html"), /\/assets\/njia\.js/, "njia.html: loads the page script");
-  assert.match(read("api/njia.js"), /deadmanActive\(\)/, "api/njia.js: lockdown hides the summary");
-});
-
 test("sample contacts anyone can see or copy are Stanley's own, never a stranger's number", () => {
   // A made-up number like 0712345678 belongs to a real stranger: anyone who
   // copies one from a page, an example or a doc and sends money loses it. So
@@ -727,91 +652,25 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
-  assert.match(read("yebente/src/components/BuyBtcModal.tsx"), /example="707 172 370"/, "BuyBtcModal: the M-Pesa example is Stanley's test number");
-  for (const f of ["yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/components/CardTopupModal.tsx"])
-    assert.match(read(f), new RegExp(`placeholder="${EMAIL}"`), `${f}: the email placeholder is Stanley's test email`);
   assert.match(read("admin.html"), new RegExp(`placeholder="${EMAIL}"`), "admin.html: the erase-box placeholder is Stanley's test email");
   assert.match(read("docs/hackathon.md"), new RegExp(EMAIL), "docs/hackathon.md: the draft goes to Stanley's test email");
   assert.match(read("demo/meta.mjs"), new RegExp(EMAIL), "demo/meta.mjs: the demo draft goes to Stanley's test email");
   // The retired samples are gone from everything people can see or copy.
   const retired = ["0712345678", "254712345678", "712 345 678", "0712 345 678", "you@email.com", "you@example.com", "their@email.com"];
   const visible = ["ktown/index.html", "ktown/pay.html", "ktown/terms.html", "ktown/app.js", "assets/till-core.js", "admin.html",
-    "lib/ktown.js", "lib/rails.js", "docs/hackathon.md", "demo/meta.mjs",
-    "yebente/src/components/BuyBtcModal.tsx", "yebente/src/components/CardTopupModal.tsx", "yebente/src/components/PhoneInput.tsx",
-    "yebente/src/components/WalletGate.tsx", "yebente/src/components/WalletSettingsModal.tsx", "yebente/src/services/payoutRails.ts"];
+    "lib/ktown.js", "lib/rails.js", "docs/hackathon.md", "demo/meta.mjs"];
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   if (bundle) visible.push(`yebente/app/assets/${bundle}`);
   for (const f of visible) for (const s of retired)
     assert.ok(!read(f).includes(s), `${f}: retired sample ${s} is still visible${f.startsWith("yebente/app/") ? " (rebuild: cd yebente && npm run build)" : ""}`);
 });
 
-test("trivia: the switch gates writes, the server owns play, the page calls only this site", () => {
-  const live = read("lib/trivia-live.js"), api = read("api/trivia.js"), srv = read("server.mjs");
-  assert.match(read("lib/trivia.js"), /switchOn\("TRIVIA"\)/, "lib/trivia.js: live play waits on the TRIVIA switch");
-  assert.match(live, /requireTrivia\(\)/, "lib/trivia-live.js: starting and answering need the switch on");
-  for (const k of ["rl:trv:ans:", "rl:trv:join:", "rl:trv:fund:", "rl:trv:read:"])
-    assert.ok(api.includes(k), `api/trivia.js: rate limit ${k}... is in place`);
-  assert.match(live, /deadlineMs - QUESTION_MS/, "lib/trivia-live.js: reply timing is measured on the server clock");
-  assert.match(live, /settleBattle\(meta\.battle/, "lib/trivia-live.js: battle sats move once per settled round");
-  assert.match(live, /after !== before\) throw err\("Battle sats mismatch\."\s*, 500\)/, "lib/trivia-live.js: a broken battle total fails closed");
-  assert.match(api, /action === "answer"/, "api/trivia.js: answers arrive as an action, checked on the server");
-  const html = read("trivia.html"), js = read("assets/trivia.js");
-  assert.match(html, /connect-src 'self'/, "trivia.html: the page calls only this site's API");
-  assert.doesNotMatch(html, /connect-src 'self' https?:/, "trivia.html: no API host beside this site");
-  assert.doesNotMatch(html, /src="http/, "trivia.html: no outside scripts or images (store assets in the repo)");
-  assert.doesNotMatch(html, /rel="stylesheet" href="http/, "trivia.html: no outside styles (store assets in the repo)");
-  assert.doesNotMatch(js, /fetch\(\s*["'`]https?:/, "assets/trivia.js: fetch() takes same-site paths only");
-  assert.ok(js.includes("/api/trivia"), "assets/trivia.js: live play runs through /api/trivia");
-  assert.match(js, /esc\(/, "assets/trivia.js: server words are escaped before they reach the page");
-  assert.match(html, /name="theme-color" content="#EEF2F6"/, "trivia.html: the theme color is set");
-  assert.doesNotMatch(html, /stak/i, "trivia.html: staked mode stays unshown while off");
-  assert.doesNotMatch(js, /stak/i, "assets/trivia.js: staked mode stays unshown while off");
-  assert.doesNotMatch(html, /\bearn\b/i, "trivia.html: no earnings promises");
-  for (const id of ["game", "join-form", "live-status", "q-choices", "board-body", "fund-form", "books-btn"])
-    assert.ok(html.includes(`id="${id}"`), `trivia.html: #${id} is missing`);
-  for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
-    assert.ok(html.includes(`id="${id}"`), `assets/trivia.js: #${id} is missing from trivia.html`);
-  assert.ok(srv.includes("trivia\\.html"), "server.mjs: the page is served as public content");
-  assert.match((srv.split("\n").find((l) => l.trim().startsWith("const page =")) || ""), /\|trivia[|)]/, "server.mjs: /trivia serves the page, /trivia.html redirects to it");
-  assert.match(read(".htaccess"), /\|trivia[|)][^\n]*\/\?\$ \$1\.html/, ".htaccess: the same route on the Apache stack");
-  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/trivia<\/loc>/, "sitemap.xml: the game is listed");
-  assert.ok(read("portfolio.html").includes("/assets/trivia-shot.png"), "portfolio.html: the card shows a real screenshot");
-  assert.ok(fs.existsSync(path.join(root, "assets/trivia-shot.png")), "assets/trivia-shot.png: the card screenshot is stored in the repo");
-});
-
-test("trivia stakes: off by default, plain refusal, locks open only at the end, never on the public page", () => {
-  const sk = read("lib/trivia-stakes.js"), api = read("api/trivia.js"), ln = read("lib/lightning.js");
-  assert.match(read("lib/trivia.js"), /switchOn\("TRIVIA_STAKES"\)/, "lib/trivia.js: staked play waits on the TRIVIA_STAKES switch");
-  assert.match(sk, /Staked play is off/, "lib/trivia-stakes.js: one plain refusal when off");
-  assert.match(sk, /requireStakes\(\)/, "lib/trivia-stakes.js: every staked endpoint needs the switch on");
-  assert.match(sk, /Stakes settle when the game ends/, "lib/trivia-stakes.js: locks open only at the end");
-  assert.match(read("lib/trivia-live.js"), /Every seat locks the same stake before the game starts/, "lib/trivia-live.js: a staked game starts only when every seat is locked");
-  assert.doesNotMatch(sk, /ADMIN_MACAROON/, "lib/trivia-stakes.js: never the admin key (hold invoices need the invoice macaroon)");
-  assert.ok(api.includes("rl:trv:stake:"), "api/trivia.js: the stake rate limit is in place");
-  assert.match(api, /action === "stake"/, "api/trivia.js: stakes arrive as an action, locked on the server");
-  assert.match(ln, /\/v2\/invoices\/hodl/, "lib/lightning.js: hold invoices are made with AddHoldInvoice");
-  assert.match(ln, /\/v2\/invoices\/settle/, "lib/lightning.js: locks are collected with SettleInvoice");
-  assert.match(ln, /\/v2\/invoices\/cancel/, "lib/lightning.js: locks are refunded with CancelInvoice");
-  assert.match(read("api/admin.js"), /trivia_stake_set/, "api/admin.js: Stanley sets the equal stake");
-  assert.match(read("api/admin.js"), /trivia_stake_settle/, "api/admin.js: Stanley settles at the end");
-  assert.match(read("api/admin.js"), /trivia_stake_cancel/, "api/admin.js: Stanley can cancel the locks");
-  assert.match(read("docs/trivia.md"), /stays off until the licences are in place and the lawyer/, "docs/trivia.md: staked play stays off until licences plus lawyer written OK");
-  const html = read("trivia.html"), js = read("assets/trivia.js");
-  assert.doesNotMatch(html, /stak/i, "trivia.html: staked mode stays unshown while off");
-  assert.doesNotMatch(js, /stak/i, "assets/trivia.js: staked mode stays unshown while off");
-});
-
-test("Developer pages are wired like the others: nav, routes, policy, no secrets in the open", () => {
-  for (const f of ["developer.html", "developer-reference.html", "developer-dashboard.html"]) {
-    assert.ok(read(f).includes('<a href="/developer" aria-current="page">Developer</a>'), `${f}: marks Developer current`);
-    assert.match(read(f), /<meta http-equiv="Content-Security-Policy" content="[^"]+">/, `${f}: carries its policy tag`);
-    assert.doesNotMatch(read(f), /ak_(live|test)_[A-Za-z0-9_-]{32}/, `${f}: no real API key in the open (keys carry 32 secret characters)`);
-  }
+test("Developer API proxy stays wired; its pages are gone (three apps only)", () => {
   const srv = read("server.mjs");
-  assert.match(srv, /developer\\.html\|developer-reference\\.html\|developer-dashboard\\.html/, "server.mjs PUBLIC serves the Developer files");
-  assert.match(srv, /api\[1\] !== "dev"/, "server.mjs: the Developer API takes a sub-path");
-  assert.match(srv, /pumpWebhooks/, "server.mjs: health pings pump Developer webhook retries");
-  assert.match(read(".htaccess"), /developer\/\(reference\|dashboard\)/, ".htaccess: the reference and dashboard resolve on the Apache stack");
+  assert.match(srv, /startsWith\("\/api\/dev\/"\)/, "server.mjs: the Developer API takes a sub-path");
+  assert.match(srv, /DEVELOPER_SERVICE_URL/, "server.mjs: /api/dev proxies to the Developer service");
+  assert.match(srv, /pump-webhooks/, "server.mjs: health pings pump Developer webhook retries");
+  assert.doesNotMatch(srv, /developer\.html/, "server.mjs: no Developer pages served");
 });
 
 test("the deploy writes a marker the file check defers to, and the marker is never web content", () => {
@@ -846,47 +705,30 @@ test("the deadman acknowledgement link: hashed token, constant-time compare, sin
 });
 
 test("a lockdown freezes Developer top-ups but never invoice creation (receiving always works)", () => {
-  const dev = read("lib/devapi.js");
+  const dev = read("services/developer/lib/devapi.js");
   const fn = (name) => {
     const at = dev.indexOf(`export async function ${name}(`);
     const next = dev.indexOf("\nexport async function ", at + 1);
     return dev.slice(at, next === -1 ? undefined : next);
   };
-  assert.doesNotMatch(fn("createInvoice"), /checkLockdown\(\)/, "lib/devapi.js createInvoice: receiving stays live during a lockdown");
-  assert.match(fn("createTopup"), /await checkLockdown\(\)/, "lib/devapi.js createTopup: top-ups freeze during a lockdown");
-  assert.match(dev, /lockdown_freeze/, "lib/devapi.js: the freeze still has its stable error code");
+  assert.doesNotMatch(fn("createInvoice"), /checkLockdown\(\)/, "services/developer/lib/devapi.js createInvoice: receiving stays live during a lockdown");
+  assert.match(fn("createTopup"), /await checkLockdown\(\)/, "services/developer/lib/devapi.js createTopup: top-ups freeze during a lockdown");
+  assert.match(dev, /lockdown_freeze/, "services/developer/lib/devapi.js: the freeze still has its stable error code");
 });
 
 test("masked entry: PINs, codes and words never show while typed, and hide with the page", () => {
-  const gate = read("yebente/src/components/WalletGate.tsx");
-  assert.match(gate, /<input type="password"[^>]*autoComplete="one-time-code"/, "WalletGate: the login code masks while typed, SMS fill still on");
-  assert.match(gate, /<input type="password"[^>]*value=\{words\}/, "WalletGate: recovery words mask while typed");
-  assert.doesNotMatch(gate, /<textarea[^>]*value=\{words\}/, "WalletGate: words are never typed into a visible box");
-  for (const f of ["yebente/src/components/SendBtcModal.tsx", "yebente/src/components/SendMpesaModal.tsx", "yebente/src/components/PhonesAndSecurity.tsx"])
-    assert.match(read(f), /type="password"/, `${f}: PIN boxes mask`);
   assert.equal((read("ktown/index.html").match(/type="password"/g) || []).length, 3, "kTown: all three PIN boxes mask");
   assert.match(read("admin.html"), /id="tok" type="password"/, "admin: the token box masks");
-  const main = read("yebente/src/main.tsx");
-  assert.match(main, /dataset\.private = '1'/, "wallet: secrets blur when the page hides");
-  assert.match(main, /delete .*dataset\.private/, "wallet: secrets return when the page shows");
-  assert.match(main, /visibilitychange/, "wallet: hiding the page veils secrets");
-  assert.match(read("yebente/src/index.css"), /html\[data-private\] \.yb-sensitive/, "wallet: the veil style survives");
+  const builtCss = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.css$/.test(f));
+  assert.ok(builtCss && read(`yebente/app/assets/${builtCss}`).includes(".yb-sensitive"), "wallet: the veil style survives in the built styles");
 });
 
 test("reduced motion stops the celebration animations", () => {
-  const css = read("yebente/src/index.css");
-  assert.match(css, /\.yb-chant, \.yb-slam, \.yb-slam-sub, \.yb-rise \{ animation: none !important; \}/, "wallet: celebrations rest under reduced motion");
   const built = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.css$/.test(f));
   assert.ok(built && read(`yebente/app/assets/${built}`).includes(".yb-chant,.yb-slam"), "yebente/app: the built styles carry the guard (rebuild: cd yebente && npm run build)");
 });
 
 test("M-Pesa failures say what happened and never invite a double spend", () => {
-  const modal = read("yebente/src/components/SendMpesaModal.tsx");
-  assert.match(modal, /statusFails >= 3/, "direct: repeated check failures stop the wait");
-  assert.match(modal, /pollRes\.terminal/, "rail: a refused payout shows as failed, not pending");
-  assert.match(modal, /fatal \? 'Done' : 'Retry'/, "moved money never offers a blind retry");
-  assert.match(modal, /may have gone through/, "unknown outcomes point at History");
-  assert.match(read("yebente/src/services/payoutRails.ts"), /terminal: true/, "rail: failures are marked terminal");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("may have gone through"), "yebente/app: the built bundle carries the failure words (rebuild: cd yebente && npm run build)");
 });
@@ -917,9 +759,6 @@ test("brand clarity: home and guide say what the three names are", () => {
 });
 
 test("top bar links the wallet guide from the main screen", () => {
-  const top = read("yebente/src/components/TopBar.tsx");
-  assert.match(top, /<a[^>]*href="\/wallet-guide"/, "top bar: the help icon opens the guide");
-  assert.match(top, /aria-label="Help"/, "top bar: the icon is labelled for screen readers");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("Help"), "yebente/app: the built bundle carries the help icon (rebuild: cd yebente && npm run build)");
 });
@@ -931,9 +770,10 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.match(guide, /<a class="launch" href="\/yebente">Open Ye₿ente<\/a>/, "wallet-guide.html: top CTA opens Ye₿ente");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Donate, Wallet current");
+  assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
-  for (const f of ["bitcoin.html", "journey.html"]) {
+  for (const f of ["bitcoin.html"]) {
     assert.doesNotMatch(read(f), /<a\b[^>]*href="\/"[^>]*>[^<]*(?:wallet|Ye₿ente)[^<]*<\/a>/i, `${f}: wallet links go to /yebente, never /`);
   }
   const ht = read(".htaccess");
@@ -941,22 +781,18 @@ test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links poi
 });
 
 test("closing a modal returns focus to its opener", () => {
-  const hook = read("yebente/src/hooks/useFocusReturn.ts");
-  assert.match(hook, /document\.activeElement/, "useFocusReturn: remembers the opener");
-  assert.match(hook, /prev\?\.focus\?\.\(\)/, "useFocusReturn: focuses it again on close");
-  for (const f of ["BuyBtcModal", "CardTopupModal", "PaymentNotice", "QrScanner", "ReceiveBtcModal", "SendBtcModal", "SendMpesaModal", "TransactionDetailModal", "WalletSettingsModal"])
-    assert.match(read(`yebente/src/components/${f}.tsx`), /useFocusReturn\(/, `${f}: focus returns on close`);
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   const hits = bundle && read(`yebente/app/assets/${bundle}`).match(/activeElement/g);
   assert.ok(hits && hits.length >= 7, "yebente/app: the built bundle carries focus return (rebuild: cd yebente && npm run build)");
 });
 
-test("merges stay signed, tested and verified; kTown ranks with the front pages", () => {
+test("merges stay exact-head and tested on the merged result; kTown ranks with the front pages", () => {
   const sh = read("deploy/merge-pr.sh");
   assert.ok(sh.includes('[ -d node_modules ]'), "merge-pr.sh: refuses without dependencies installed");
-  assert.doesNotMatch(sh, /--no-gpg-sign/, "merge-pr.sh: no unsigned fallback");
-  assert.match(sh, /merge -q --no-ff -S/, "merge-pr.sh: the merge itself is signed");
-  assert.ok(sh.includes('verify-commits.sh" HEAD'), "merge-pr.sh: the merged result passes the signature check");
+  assert.doesNotMatch(sh, /merge -q --no-ff -S/, "merge-pr.sh: signing is not required to merge");
+  assert.doesNotMatch(sh, /verify-commits\.sh" HEAD/, "merge-pr.sh: no signature gate on the merged result");
+  assert.ok(sh.includes("rev-parse FETCH_HEAD"), "merge-pr.sh: merges exactly the reviewed commit");
+  assert.ok(sh.includes("npm test --silent"), "merge-pr.sh: tests run on the merged result");
   assert.match(read("sitemap.xml"), /ktown<\/loc><lastmod>[^<]*<\/lastmod><priority>1\.0<\/priority>/, "sitemap.xml: kTown ranks with the front pages");
 });
 
@@ -991,13 +827,13 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
-  assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Till</a>'), "index.html: homepage top nav links Till (Ndalashi)");
 });
 
 test("clicking the Altradits logo on any page or application returns home", () => {
   const htmlFiles = [
     ...fs.readdirSync(root).filter((f) => f.endsWith(".html")),
-    ...["ktown", "ndalashi", "sats-safari", "address-check"]
+    ...["ktown", "ndalashi"]
       .flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith(".html")).map((f) => `${d}/${f}`)),
   ];
   for (const f of htmlFiles) {

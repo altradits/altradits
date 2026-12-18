@@ -312,8 +312,8 @@ async function cmdLog({ json, dryRun, root, noTest }) {
     for (const e of errors) output.write(`bad ${e}\n`);
     throw new Error("entry refused");
   }
-  const rPath = path.join(root, "data/reviews.js");
-  const lPath = path.join(root, "data/legends.js");
+  const rPath = path.join(root, "services/tracker/data/reviews.js");
+  const lPath = path.join(root, "services/tracker/data/legends.js");
   const gPath = path.join(root, "lnd-review-guide.html");
   const rSrc = fs.readFileSync(rPath, "utf8");
   const lSrc = fs.readFileSync(lPath, "utf8");
@@ -343,8 +343,8 @@ async function cmdLog({ json, dryRun, root, noTest }) {
   const legend = ensureLegend(lSrc, { login: entry.author, name, project });
   const guide = guideEdits(gSrc, entry, REVIEWS);
   if (dryRun) {
-    output.write(`--- data/reviews.js: append 1 entry (now ${REVIEWS.length + 1})\n${block}\n`);
-    output.write(legend.added ? `--- data/legends.js: add ${entry.author}\n` : `--- data/legends.js: ${entry.author} already listed\n`);
+    output.write(`--- services/tracker/data/reviews.js: append 1 entry (now ${REVIEWS.length + 1})\n${block}\n`);
+    output.write(legend.added ? `--- services/tracker/data/legends.js: add ${entry.author}\n` : `--- services/tracker/data/legends.js: ${entry.author} already listed\n`);
     output.write(`--- lnd-review-guide.html: ${guide.count} reviews, ${guide.span}\n${guide.li}\n`);
     return;
   }
@@ -359,7 +359,7 @@ async function cmdLog({ json, dryRun, root, noTest }) {
 // ---- refresh: live state plus inbox
 
 async function cmdRefresh({ dryRun, root }, gh = ghFetch) {
-  const rPath = path.join(root, "data/reviews.js");
+  const rPath = path.join(root, "services/tracker/data/reviews.js");
   const iPath = path.join(root, "data/inbox.json");
   const { REVIEWS } = await import(`${pathToFileURL(rPath).href}?t=${Date.now()}`);
   const pairs = pairsFromReviews(REVIEWS);
@@ -375,7 +375,7 @@ async function cmdRefresh({ dryRun, root }, gh = ghFetch) {
   const { fresh, urls } = buildInbox(items, seen, SELF);
   const freshDesc = [...fresh].sort((a, b) => String(b.at).localeCompare(String(a.at)));
   if (dryRun) {
-    output.write(edits.length ? `--- data/reviews.js: ${edits.length} followup edit(s)\n` : "--- data/reviews.js: already current\n");
+    output.write(edits.length ? `--- services/tracker/data/reviews.js: ${edits.length} followup edit(s)\n` : "--- services/tracker/data/reviews.js: already current\n");
     for (const e of edits) output.write(`  ${e.comment}\n    followup: ${e.followup === null ? "null" : JSON.stringify(e.followup)}  mergedBy: ${e.mergedBy === null ? "null" : e.mergedBy}\n`);
     for (const h of hints) output.write(`hint: ${h}\n`);
     output.write(`${formatInbox(freshDesc)}\n`);

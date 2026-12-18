@@ -70,7 +70,7 @@ test("rate-limit identity: forwarded headers are ignored on a direct connection 
 });
 
 test("tracker links: only GitHub's own addresses become links, even if the API reply carries others", async () => {
-  const { computeTracker, setGitHubFetcher } = await import("../lib/tracker.js");
+  const { computeTracker, setGitHubFetcher } = await import("../services/tracker/lib/tracker.js");
   const item = (url) => ({ repository_url: "https://api.github.com/repos/foo/bar", number: 1, title: "x", html_url: url,
     created_at: "2026-01-01T00:00:00Z", pull_request: { merged_at: null }, state: "open" });
   setGitHubFetcher(async (path) => {
