@@ -18,6 +18,8 @@ const email = await import("../lib/email.js");
 const reminder = await import("../lib/builder-reminder.js");
 const store = await import("../lib/store.js");
 const svcTracker = await import("../services/tracker/lib/tracker.js");
+const help = await import("../lib/student-help.js");
+const { STUDENT_FAQS } = await import("../data/student-faq.js");
 
 const outbox = [];
 email.setMailer({ sendMail: async (m) => { outbox.push(m); return { accepted: [m.to] }; } });
@@ -180,9 +182,69 @@ test("previewFor gives today's task taste and the packages, free", () => {
   assert.equal(api.effectiveStatus({ status: "active" }, "2026-11-10"), "active", "legacy one-time records stay active");
 });
 
+test("answer bank integrity: every entry owned by a named care team member with a stamp", () => {
+  const team = help.studentTeam();
+  const names = new Set([team.head.name, ...team.staff.map((s) => s.name)]);
+  assert.equal(team.address, "care@altradits.com");
+  assert.ok(team.staff.length >= 3, "a team, not one person");
+  for (const e of STUDENT_FAQS) {
+    assert.ok(names.has(e.owner), `${e.id}: owner ${e.owner} is on the team`);
+    assert.ok(e.question && e.answer.length > 40, `${e.id}: answer outlined`);
+    assert.ok(e.links.length >= 1 && e.links.every((l) => l.url.startsWith("/") || l.url.startsWith("https://")), `${e.id}: links safe`);
+    assert.doesNotMatch(e.answer, /—/, `${e.id}: no em-dashes`);
+  }
+  for (const m of [team.head, ...team.staff]) assert.ok(m.signature[0] === m.name && m.signature[2].includes("care@altradits.com"), `${m.name}: stamp active`);
+});
+
+test("FAQ matching picks the right answer with no AI in the loop", () => {
+  assert.equal(help.searchFaq("how does my streak work")?.id, "streak");
+  assert.equal(help.searchFaq("how much do I pay per day")?.id, "payment");
+  assert.equal(help.searchFaq("how is a day proven done")?.id, "prove");
+  assert.equal(help.searchFaq("my builder-log repository is private")?.id, "private");
+  assert.equal(help.searchFaq("when do reminder mails arrive")?.id, "reminders");
+  assert.equal(help.searchFaq("quantum blockchain moon"), null);
+});
+
+test("paid students ask and get the bank answer signed by its owner; unknowns are recorded once", async () => {
+  paid = true;
+  const sub = await post({ email: "ask@example.com", github: "askstudent" });
+  const conf = await post({ token: sub.json.token });
+  assert.equal(conf.json.status, "active");
+  const ask = async (question) => {
+    const r = await api.POST(new Request("https://altradits.test/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: sub.json.token, question }) }));
+    return { status: r.status, json: await r.json() };
+  };
+  const a = await ask("how does my streak work?");
+  assert.equal(a.json.found, true);
+  assert.equal(a.json.answeredBy.name, "Esther Omondi");
+  assert.match(a.json.answeredBy.signature.join(" "), /care@altradits\.com/);
+  assert.match(a.json.answer, /rest/i);
+  const before = outbox.length;
+  const u = await ask("what is the quantum blockchain moon landing schedule");
+  assert.equal(u.json.found, false);
+  assert.match(u.json.answer, /not in our answer bank yet/);
+  assert.equal(u.json.team.staff.length >= 3, true);
+  const key = sha(`ask@example.com|what is the quantum blockchain moon landing schedule`);
+  assert.ok(await store.getJSON(`studentq:${key}`), "unmatched question recorded for the weekly review");
+  assert.equal(outbox.filter((m) => /Student question/.test(m.subject)).length, 1, "team alerted once");
+  await ask("what is the quantum blockchain moon landing schedule");
+  assert.equal(outbox.filter((m) => /Student question/.test(m.subject)).length, 1, "same question again: no second alert");
+  assert.equal(outbox.length >= before, true);
+  paid = false;
+});
+
+test("unpaid students cannot ask: preview instead", async () => {
+  const sub = await post({ email: "free@example.com", github: "freestudent" });
+  const r = await api.POST(new Request("https://altradits.test/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: sub.json.token, question: "how does my streak work?" }) }));
+  assert.equal(r.status, 402);
+  const j = await r.json();
+  assert.equal(j.status, "pending");
+  assert.ok(j.preview.task.title);
+});
+
 test("tracker page carries the student unlock UI", () => {
   const html = fs.readFileSync(new URL("../tracker.html", import.meta.url), "utf8");
-  for (const id of ["tracksub", "tracksubEmail", "tracksubGithub", "payBox", "payQr", "payPaid", "myTracker", "stuToday", "stuCal"])
+  for (const id of ["tracksub", "tracksubEmail", "tracksubGithub", "payBox", "payQr", "payPaid", "myTracker", "stuToday", "stuCal", "stuAsk", "stuAskQ", "stuAnswer", "stuPreview"])
     assert.ok(html.includes(`id="${id}"`), id);
   assert.match(html, /20 sats/);
   const js = fs.readFileSync(new URL("../assets/tracker.js", import.meta.url), "utf8");

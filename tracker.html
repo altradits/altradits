@@ -264,6 +264,13 @@ button:disabled{opacity:.5;cursor:default}
       <div class="today" id="stuToday"></div>
       <h3 class="sub">Your recent days</h3>
       <ul id="stuCal"></ul>
+      <form id="stuAsk">
+        <label for="stuAskQ">Ask the student team</label>
+        <p class="hint">Community Care answers from the student answer bank. No waiting on a bot.</p>
+        <input id="stuAskQ" type="text" required maxlength="500" placeholder="e.g. How does my streak work?">
+        <button type="submit" class="btn">Ask</button>
+      </form>
+      <div id="stuAnswer" role="status"></div>
     </div>
   </section>
 

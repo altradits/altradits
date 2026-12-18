@@ -299,6 +299,20 @@ if (subForm) {
       else msg.textContent = r.ok ? "Not paid yet. Finish the payment, then tap again." : (data.error || "That did not work. Try again.");
     } catch { msg.textContent = "That did not work. Try again."; }
   });
+  const askForm = $("#stuAsk");
+  if (askForm) askForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const box = $("#stuAnswer");
+    box.textContent = "Asking the team…";
+    try {
+      const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: studentToken, question: $("#stuAskQ").value.trim() }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { box.textContent = data.error || "That did not work. Try again."; return; }
+      const links = (data.links || []).map((l) => `<a href="${esc2(l.url)}">${esc2(l.label)}</a>`).join(" · ");
+      const by = data.answeredBy ? `<p class="hint">${esc2(data.answeredBy.name)}, ${esc2(data.answeredBy.title)} · ${(data.answeredBy.signature || []).map(esc2).join(" · ")}</p>` : "";
+      box.innerHTML = `<p>${esc2(data.answer)}</p><p class="hint">${links}</p>${by}`;
+    } catch { box.textContent = "That did not work. Try again."; }
+  });
   const linkToken = new URLSearchParams(location.search).get("student") || studentToken;
   if (linkToken) openStudent(linkToken);
 }

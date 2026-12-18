@@ -16,7 +16,9 @@
 import crypto from "node:crypto";
 import { json, readBody, clean, newId, EMAIL_RE, clientIp } from "../lib/http.js";
 import { getJSON, setJSON, pushId, hit } from "../lib/store.js";
-import { sendEmail } from "../lib/email.js";
+import { sendEmail, OWNER_EMAIL } from "../lib/email.js";
+import { searchFaq, studentTeam, FALLBACK_ANSWER } from "../lib/student-help.js";
+import { signatureFor } from "../lib/team.js";
 import { validGhUser } from "../services/tracker/lib/tracker.js";
 import { dayAt, phaseAt } from "../data/builder-path.js";
 import { nairobiClock } from "../lib/builder-reminder.js";
@@ -133,9 +135,45 @@ async function confirmReply(rec, operatorCode) {
   return json({ ok: true, status: "active", student: { github: rec.github, email: rec.email }, paidUntil: rec.paidUntil || null, builder });
 }
 
+
+// Student care team: paid students ask, the answer bank answers. No AI
+// model is called. Unmatched questions are recorded once and alert the
+// team inbox, so the bank grows from real questions each week.
+async function askStudentTeam(body) {
+  const rec = await loadByToken(clean(body.token || "", 64));
+  if (!rec) return json({ error: "That link does not match a student. Subscribe first." }, 403);
+  const state = effectiveStatus(rec);
+  if (state !== "active") return json({ error: "Asking the student team is part of a paid day. Today's preview is free; pay to unlock answers and morning reminders.", status: state, preview: previewFor(), packages: PACKAGES }, 402);
+  if ((await hit(`rl:trackask:${sha(rec.email)}`, 3600)) > 30) return json({ error: "Too many questions in an hour. Try again later." }, 429);
+  const question = clean(body.question, 500);
+  if (question.length < 8) return json({ error: "Ask a little more: a full sentence helps us match you to the right answer." }, 400);
+  const team = studentTeam();
+  const entry = searchFaq(question);
+  if (entry) {
+    const owner = entry.owner;
+    const member = [team.head, ...team.staff].find((m) => m.name === owner);
+    return json({ ok: true, found: true, answer: entry.answer, question: entry.question, links: entry.links,
+      answeredBy: { name: owner, title: member?.title || "", signature: signatureFor("growth", owner) }, team });
+  }
+  const id = sha(`${rec.email}|${question.toLowerCase()}`);
+  if (!(await getJSON(`studentq:${id}`))) {
+    await setJSON(`studentq:${id}`, { email: rec.email, github: rec.github, question, at: new Date().toISOString(), answered: false });
+    await pushId("studentq", id);
+  }
+  if ((await hit(`rl:studentq-alert:${id}`, 86400)) === 1) {
+    await sendEmail({
+      to: OWNER_EMAIL, kind: "owner", fromDept: "growth", sender: signatureFor("growth", "Esther Omondi"),
+      subject: `[Student question] ${question.slice(0, 80)}`,
+      text: `@${rec.github} (${rec.email}) asked a question that is not in the student answer bank:\n\n${question}\n\nRecorded for the weekly answer-bank review. Add an approved answer to data/student-faq.js and this stops coming up.`,
+    }).catch(() => {});
+  }
+  return json({ ok: true, found: false, answer: FALLBACK_ANSWER, links: [{ label: "Contact form: Learning Bitcoin and students", url: `${site()}/contact?topic=learn` }], team });
+}
+
 export async function POST(request) {
   if ((await hit(`rl:tracksub:${clientIp(request)}`, 3600)) > 20) return json({ error: "Too many tries. Try again in an hour." }, 429);
   const body = await readBody(request).catch(() => ({}));
+  if (body.question) return askStudentTeam(body);
   if (body.token) {
     const rec = await loadByToken(clean(body.token, 64));
     if (!rec) return json({ error: "That link does not match a student. Subscribe first." }, 403);
