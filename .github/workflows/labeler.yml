@@ -4,8 +4,10 @@ name: Label pull requests
 # so review starts sorted. Read-only on code; the only write permission is
 # labelling pull requests. It never merges, comments as a person, or
 # approves: merges stay with deploy/merge-pr.sh and Stanley's word.
+# Trigger is pull_request (not _target) so the bot works on the PR that
+# introduces it; fork PRs get a read-only token and simply stay unlabelled.
 on:
-  pull_request_target:
+  pull_request:
 
 permissions:
   contents: read
