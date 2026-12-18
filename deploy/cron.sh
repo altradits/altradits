@@ -2,9 +2,13 @@
 # Deploys main to altradits.com. Triggered two ways: instantly by the GitHub
 # Action in .github/workflows/deploy.yml (via POST /api/deploy), and as a
 # backup by DirectAdmin cron every 5 minutes:
-#   */5 * * * * cd /home/altradit/domains/altradits.com/public_html && { [ -f deploy/cron.sh ] || { git fetch -q origin main && git reset -q --hard origin/main; }; } && sh deploy/cron.sh >> /home/altradit/deploy.log 2>&1
-# It hard-resets to origin/main (so hand edits on the server can never block a
-# deploy), installs dependencies when they change, and restarts the Node app.
+#   */5 * * * * cd /home/altradit/domains/altradits.com/public_html && { git fetch -q origin main && git reset -q --hard origin/main; }; sh deploy/cron.sh >> /home/altradit/deploy.log 2>&1
+# The cron line fetches and resets BEFORE running this script, so the server
+# always runs the newest copy of it. A stale script can then never trap
+# itself (the 2026-12-18 signing-gate deadlock: the old copy refused the
+# deploy that carried its own removal). It hard-resets to origin/main (so
+# hand edits on the server can never block a deploy), installs dependencies
+# when they change, and restarts the Node app.
 set -e
 cd "$(dirname "$0")/.."
 APP_DIR=$(pwd)
