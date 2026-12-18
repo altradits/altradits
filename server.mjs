@@ -124,9 +124,26 @@ const server = http.createServer(async (req, res) => {
       } catch { res.writeHead(502, { "Content-Type": "application/json" }).end('{"error":"Tracker is warming up. Try again in a moment."}'); }
       return;
     }
-    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Kazi's, the Developer API and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/dev/v1/…).
+    if (url.pathname === "/api/dev" || url.pathname.startsWith("/api/dev/")) {
+      try {
+        const chunks = [];
+        let size = 0;
+        for await (const c of req) { size += c.length; if (size > 100_000) { res.writeHead(413, { "Content-Type": "application/json" }).end('{"error":"That file is too large."}'); return; } chunks.push(c); }
+        const r = await fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}${url.pathname}${url.search}`, {
+          method: req.method,
+          headers: { authorization: req.headers.authorization || "", "content-type": req.headers["content-type"] || "application/json", ...(req.headers["idempotency-key"] ? { "idempotency-key": req.headers["idempotency-key"] } : {}) },
+          body: req.method === "GET" ? undefined : Buffer.concat(chunks),
+          signal: AbortSignal.timeout(20000),
+          redirect: "manual",
+        });
+        const body = Buffer.from(await r.arrayBuffer());
+        res.writeHead(r.status, { "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" }).end(body);
+      } catch (e) { res.writeHead(502, { "Content-Type": "application/json" }).end('{"ok":false,"code":"server_error","error":"Developer API is warming up. Try again in a moment."}'); }
+      return;
+    }
+    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
     const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "dev" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
@@ -297,7 +314,7 @@ function dueJobs() {
   if (checking) return;
   checking = true;
   // Developer webhooks: retry queued deliveries (a cheap no-op when the queue is empty).
-  const devWebhooks = import("./lib/devapi.js").then((d) => d.pumpWebhooks()).catch((e) => console.error("dev webhooks", e.message));
+  const devWebhooks = fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`, { method: "POST", headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}`, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(15000) }).then(async (r) => { if (!r.ok) throw new Error(`dev service ${r.status}`); }).catch((e) => console.error("dev webhooks", e.message));
   const builderReminder = import("./lib/builder-reminder.js").then((b) => b.maybeSendBuilderReminder()).catch((e) => console.error("builder reminder", e.message));
   Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), devWebhooks, builderReminder]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
 }

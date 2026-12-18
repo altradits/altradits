@@ -36,8 +36,8 @@
 //   GET  v1/balance
 //   GET  v1/statement?limit&cursor
 //   POST v1/sandbox/settle {invoiceId}   the settle simulator (test key or session)
-import { readBody, clientIp } from "../lib/http.js";
-import { hit } from "../lib/store.js";
+import { readBody, clientIp } from "./lib/http.js";
+import { hit } from "./lib/store.js";
 import crypto from "node:crypto";
 
 const sub = (request) => decodeURIComponent(new URL(request.url).pathname.replace(/^\/api\/dev\/?/, ""));
@@ -51,9 +51,16 @@ const fail = (e, fallback = "bad_request") => {
 };
 const authOf = (request) => String(request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
 const ipKey = (request) => crypto.createHash("sha256").update(clientIp(request) || "").digest("hex").slice(0, 16);
+// The main admin talks to this service over loopback with ADMIN_TOKEN.
+// Constant-time compare on hashes, so the token itself never leaks by timing.
+function requireAdmin(request) {
+  const want = crypto.createHash("sha256").update(String(process.env.ADMIN_TOKEN || "")).digest();
+  const got = crypto.createHash("sha256").update(authOf(request)).digest();
+  if (!process.env.ADMIN_TOKEN || !crypto.timingSafeEqual(want, got)) throw Object.assign(new Error("Admin sign-in again."), { code: "unauthorized", status: 401 });
+}
 
 async function sessionAccount(request) {
-  const { accountForSession } = await import("../lib/devapi.js");
+  const { accountForSession } = await import("./lib/devapi.js");
   const a = await accountForSession(authOf(request));
   if (!a) throw Object.assign(new Error("Sign in again."), { code: "unauthorized", status: 401 });
   return a;
@@ -63,7 +70,7 @@ async function sessionAccount(request) {
 // dashboard session. Unknown keys are key-guessing: logged for the Security
 // watch (deduped per connection per minute inside recordAttack).
 async function keyAuth(request, scope, where) {
-  const { authKey, requireScope } = await import("../lib/devapi.js");
+  const { authKey, requireScope } = await import("./lib/devapi.js");
   try {
     const auth = await authKey(authOf(request));
     requireScope(auth.key, scope);
@@ -72,7 +79,7 @@ async function keyAuth(request, scope, where) {
     // Only key-shaped tokens count as guessing: a dashboard session sent to
     // a key route is a client bug, not an attack.
     if (e.code === "invalid_key" && authOf(request).startsWith("ak_")) {
-      const { recordAttack } = await import("../lib/attacks.js");
+      const { recordAttack } = await import("./lib/attacks.js");
       recordAttack("dev_key_guess", { where, ip: clientIp(request) }).catch(() => {});
     }
     throw e;
@@ -102,81 +109,86 @@ async function keyOrSessionScope(request, scope, where) {
 export async function GET(request) {
   const path = sub(request);
   if (path === "" || path === "v1" || path === "v1/health") {
-    const { devapiOn, devSandboxOn } = await import("../lib/devapi.js");
+    const { devapiOn, devSandboxOn } = await import("./lib/devapi.js");
     return reply({ ok: true, version: "v1", api: devapiOn() ? "on" : "off", sandbox: devSandboxOn() ? "on" : "off" });
   }
   if (!path.startsWith("v1/")) return reply({ ok: false, code: "bad_version", error: "Unknown API version. The current version is v1." }, 404);
   const p = path.slice(3);
   try {
+    if (p === "admin/view") {
+      requireAdmin(request);
+      const { developerAdminView } = await import("./lib/devapi.js");
+      return reply({ ok: true, view: await developerAdminView() });
+    }
     if (p === "accounts/me") {
       const a = await sessionAccount(request);
       if ((await hit(`rl:dev:mei:${ipKey(request)}`, 600)) > 300) return reply({ ok: false, code: "rate_limited", error: "Too many requests. Try again later." }, 429);
-      const { publicAccount } = await import("../lib/devapi.js");
+      const { publicAccount } = await import("./lib/devapi.js");
       return reply({ ok: true, account: publicAccount(a) });
     }
     if (p === "keys") {
       const a = await sessionAccount(request);
       if ((await hit(`rl:dev:keyl:${a.id}`, 600)) > 60) return reply({ ok: false, code: "rate_limited", error: "Too many requests. Try again later." }, 429);
-      const { listKeys } = await import("../lib/devapi.js");
+      const { listKeys } = await import("./lib/devapi.js");
       return reply({ ok: true, keys: await listKeys(a.id) });
     }
     if (p === "destinations") {
       const a = await sessionAccount(request);
       if ((await hit(`rl:dev:destl:${a.id}`, 600)) > 60) return reply({ ok: false, code: "rate_limited", error: "Too many requests. Try again later." }, 429);
-      const { listDestinations } = await import("../lib/devapi.js");
+      const { listDestinations } = await import("./lib/devapi.js");
       return reply({ ok: true, destinations: await listDestinations(a.id) });
     }
     if (p === "invoices") {
       const auth = await keyOrSessionScope(request, "invoices:read", "Developer API invoices");
       if ((await hit(`rl:dev:invli:${ipKey(request)}`, 600)) > 300) return reply({ ok: false, code: "rate_limited", error: "Too many requests. Try again later." }, 429);
-      const { listInvoices } = await import("../lib/devapi.js");
+      const { listInvoices } = await import("./lib/devapi.js");
       const q = new URL(request.url).searchParams;
       return reply({ ok: true, ...(await listInvoices(auth, { limit: q.get("limit"), cursor: q.get("cursor") })) });
     }
     const inv = p.match(/^invoices\/([A-Za-z0-9_-]{1,80})$/);
     if (inv) {
       const auth = await keyOrSessionScope(request, "invoices:read", "Developer API invoice");
-      const { getInvoice } = await import("../lib/devapi.js");
+      const { getInvoice } = await import("./lib/devapi.js");
       return reply({ ok: true, ...(await getInvoice(auth, inv[1])) });
     }
     const vfy = p.match(/^verify\/([0-9a-fA-F]{1,80})$/);
     if (vfy) {
       const auth = await keyOrSessionScope(request, "invoices:read", "Developer API verify");
-      const { verifyByHash } = await import("../lib/devapi.js");
+      const { verifyByHash } = await import("./lib/devapi.js");
       return reply({ ok: true, ...(await verifyByHash(auth, vfy[1])) });
     }
     if (p === "webhooks") {
       const { account, sandbox } = await keyOrSession(request, "Developer API webhooks");
-      const { listWebhooks } = await import("../lib/devapi.js");
+      const { listWebhooks } = await import("./lib/devapi.js");
       return reply({ ok: true, webhooks: await listWebhooks(account.id, { sandbox }) });
     }
     const del = p.match(/^webhooks\/([A-Za-z0-9_-]{1,80})\/deliveries$/);
     if (del) {
       const { account } = await keyOrSession(request, "Developer API deliveries");
-      const { listDeliveries } = await import("../lib/devapi.js");
+      const { listDeliveries } = await import("./lib/devapi.js");
       const q = new URL(request.url).searchParams;
       return reply({ ok: true, ...(await listDeliveries(account.id, del[1], { limit: q.get("limit"), cursor: q.get("cursor") })) });
     }
     if (p === "topups") {
       const { account } = await keyOrSessionScope(request, "invoices:read", "Developer API top-ups");
-      const { listTopups } = await import("../lib/devapi.js");
+      const { listTopups } = await import("./lib/devapi.js");
       const q = new URL(request.url).searchParams;
       return reply({ ok: true, ...(await listTopups(account.id, { limit: q.get("limit"), cursor: q.get("cursor") })) });
     }
     const top = p.match(/^topups\/([A-Za-z0-9_-]{1,80})$/);
     if (top) {
       const { account } = await keyOrSessionScope(request, "invoices:read", "Developer API top-ups");
-      const { getTopup } = await import("../lib/devapi.js");
+      const { getTopup } = await import("./lib/devapi.js");
       return reply({ ok: true, ...(await getTopup(account.id, top[1])) });
     }
     if (p === "balance") {
       const { account } = await keyOrSessionScope(request, "invoices:read", "Developer API balance");
-      const { getBalance } = await import("../lib/devapi.js");
+      const { getBalance } = await import("./lib/devapi.js");
       return reply({ ok: true, balance: await getBalance(account.id) });
     }
     if (p === "statement") {
       const { account } = await keyOrSessionScope(request, "invoices:read", "Developer API statement");
-      const { getStatement } = await import("../lib/devapi.js");
+      const { getStatement } = await import("./lib/devapi.js");
       const q = new URL(request.url).searchParams;
       return reply({ ok: true, ...(await getStatement(account.id, { limit: q.get("limit"), cursor: q.get("cursor") })) });
     }
@@ -191,7 +203,18 @@ export async function POST(request) {
   if (!path.startsWith("v1/")) return reply({ ok: false, code: "bad_version", error: "Unknown API version. The current version is v1." }, 404);
   const p = path.slice(3);
   try {
-    const dev = await import("../lib/devapi.js");
+    const dev = await import("./lib/devapi.js");
+    if (p === "admin/pump-webhooks") {
+      requireAdmin(request);
+      const r = await dev.pumpWebhooks();
+      return reply({ ok: true, pumped: r ?? true });
+    }
+    if (p === "admin/suspend-key") {
+      requireAdmin(request);
+      const body = await readBody(request);
+      const r = await dev.adminSuspendKey(String(body.keyId || "").slice(0, 64));
+      return reply({ ok: true, ...r });
+    }
     if (p === "accounts/request-code") {
       if ((await hit(`rl:dev:codei:${ipKey(request)}`, 3600)) > 20) return reply({ ok: false, code: "rate_limited", error: "Too many codes. Try again in an hour." }, 429);
       const body = await readBody(request);
@@ -206,7 +229,7 @@ export async function POST(request) {
     }
     if (p === "accounts/sign-out") {
       const a = await sessionAccount(request);
-      const { deleteKeys } = await import("../lib/store.js");
+      const { deleteKeys } = await import("./lib/store.js");
       await deleteKeys([`dev:sess:${crypto.createHash("sha256").update(authOf(request)).digest("hex")}`]);
       return reply({ ok: true, signedOut: true, account: { id: a.id } });
     }

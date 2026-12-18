@@ -32,6 +32,22 @@ function authorized(request) {
 
 const deny = () => json({ error: process.env.ADMIN_TOKEN ? "Wrong admin token." : "Set ADMIN_TOKEN in your environment first." }, 401);
 
+// The Developer API lives in its own service (services/developer). The admin
+// reads and suspends through it over loopback with the admin token, so this
+// process never imports service code. Unreachable service = plain 503.
+async function devService(path, body) {
+  const base = String(process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643").replace(/\/$/, "");
+  const r = await fetch(`${base}${path}`, {
+    method: body ? "POST" : "GET",
+    headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}`, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(15000),
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok || data.ok === false) throw Object.assign(new Error(data.error || "Developer service error."), { status: r.status || 502 });
+  return data;
+}
+
 // Wrong tokens are throttled: 20 per connection per 15 minutes, then a pause.
 async function gate(request) {
   const ip = clientIp(request);
@@ -194,8 +210,8 @@ async function compute(request) {
   }
   if (view === "emails") return json({ emails: (await getMany("email", await listIds("emails", 100))).map(({ text, ...e }) => e) });
   if (view === "developer") {
-    const { developerAdminView } = await import("../lib/devapi.js");
-    return json(await developerAdminView());
+    try { return json((await devService("/v1/admin/view")).view); }
+    catch (err) { return json({ error: `Developer service: ${err.message}` }, 503); }
   }
 
   const { nodeInfo, nodeDetails, chainTip, outboundSats, inboundSats, onchainFeeRates, openChannelPoints } = await import("../lib/lightning.js");
@@ -376,9 +392,8 @@ export async function POST(request) {
     return json({ address, qr: await qrSvg(address) });
   }
   if (body.action === "dev_suspend_key") {
-    const { adminSuspendKey } = await import("../lib/devapi.js");
-    try { return json({ ok: true, ...(await adminSuspendKey(clean(body.keyId, 64))) }); }
-    catch (err) { return json({ error: err.message }, err.status || 400); }
+    try { return json(await devService("/v1/admin/suspend-key", { keyId: clean(body.keyId, 64) })); }
+    catch (err) { return json({ error: err.message }, err.status === 401 ? 503 : err.status || 400); }
   }
   if (body.action === "yw_case_list") {
     const ids = await listIds("ywacases", 100);

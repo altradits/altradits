@@ -74,8 +74,8 @@ The sandbox runs while mainnet is off.
 
 ## Files
 
-- `lib/devapi.js`: accounts, keys, destinations, invoices, webhooks,
-  fees, simulator. `api/dev.js`: `/api/dev/v1/*`.
+- `services/developer/lib/devapi.js`: accounts, keys, destinations, invoices, webhooks,
+  fees, simulator. `services/developer/handler.js`: `/api/dev/v1/*`.
 - `docs/developer-openapi.json`: the OpenAPI 3.1 contract (spec version 1.4.0).
   The reference page restates it; `test/developer-pages.test.mjs`
   fails when a path is missing from either.

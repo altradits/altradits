@@ -49,8 +49,9 @@ const FIXED_FETCH = {
   "lib/email.js": ['"https://api.resend.com/emails"'],
   "services/tracker/lib/tracker.js": ["`https://api.github.com${path}`"], // GitHub's public API, a constant host
   "lib/refresh.js": ["`https://api.github.com${path}`"], // same public API for the refresh loop; paths built from logged repo+number only
-  "server.mjs": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`'], // tracker service on loopback (services/tracker)
+  "server.mjs": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`', '`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}${url.pathname}${url.search}`', '`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`'], // tracker + Developer API services on loopback
   "lib/stan.js": ['`${process.env.TRACKER_SERVICE_URL || "http://127.0.0.1:8642"}/api/tracker`'], // Stan's report reads the tracker service
+  "api/admin.js": ["`${base}${path}`"], // Developer service on loopback; path is one of two fixed literals, host from env only
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
@@ -713,8 +714,9 @@ test("Developer pages are wired like the others: nav, routes, policy, no secrets
   }
   const srv = read("server.mjs");
   assert.match(srv, /developer\\.html\|developer-reference\\.html\|developer-dashboard\\.html/, "server.mjs PUBLIC serves the Developer files");
-  assert.match(srv, /api\[1\] !== "dev"/, "server.mjs: the Developer API takes a sub-path");
-  assert.match(srv, /pumpWebhooks/, "server.mjs: health pings pump Developer webhook retries");
+  assert.match(srv, /startsWith\("\/api\/dev\/"\)/, "server.mjs: the Developer API takes a sub-path");
+  assert.match(srv, /DEVELOPER_SERVICE_URL/, "server.mjs: /api/dev proxies to the Developer service");
+  assert.match(srv, /pump-webhooks/, "server.mjs: health pings pump Developer webhook retries");
   assert.match(read(".htaccess"), /developer\/\(reference\|dashboard\)/, ".htaccess: the reference and dashboard resolve on the Apache stack");
 });
 
@@ -750,15 +752,15 @@ test("the deadman acknowledgement link: hashed token, constant-time compare, sin
 });
 
 test("a lockdown freezes Developer top-ups but never invoice creation (receiving always works)", () => {
-  const dev = read("lib/devapi.js");
+  const dev = read("services/developer/lib/devapi.js");
   const fn = (name) => {
     const at = dev.indexOf(`export async function ${name}(`);
     const next = dev.indexOf("\nexport async function ", at + 1);
     return dev.slice(at, next === -1 ? undefined : next);
   };
-  assert.doesNotMatch(fn("createInvoice"), /checkLockdown\(\)/, "lib/devapi.js createInvoice: receiving stays live during a lockdown");
-  assert.match(fn("createTopup"), /await checkLockdown\(\)/, "lib/devapi.js createTopup: top-ups freeze during a lockdown");
-  assert.match(dev, /lockdown_freeze/, "lib/devapi.js: the freeze still has its stable error code");
+  assert.doesNotMatch(fn("createInvoice"), /checkLockdown\(\)/, "services/developer/lib/devapi.js createInvoice: receiving stays live during a lockdown");
+  assert.match(fn("createTopup"), /await checkLockdown\(\)/, "services/developer/lib/devapi.js createTopup: top-ups freeze during a lockdown");
+  assert.match(dev, /lockdown_freeze/, "services/developer/lib/devapi.js: the freeze still has its stable error code");
 });
 
 test("masked entry: PINs, codes and words never show while typed, and hide with the page", () => {

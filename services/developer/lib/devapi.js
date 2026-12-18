@@ -33,9 +33,9 @@ import net from "node:net";
 import { getJSON, setJSON, pushId, listIds, getMany, hit } from "./store.js";
 import { publicFetch } from "./netsafe.js";
 import { oneLine, clean, EMAIL_RE, emailTypo, typoMessage } from "./http.js";
-import { switchOn } from "./ywallet.js";
+import { switchOn } from "./flags.js";
 import { parseLnAddress } from "./lnaddr.js";
-import { bolt11Msats, bolt11PaymentHash, bolt11DescriptionHash } from "./lightning.js";
+import { bolt11Msats, bolt11PaymentHash, bolt11DescriptionHash } from "./bolt11.js";
 
 export const devapiOn = () => switchOn("DEVAPI");
 export const devSandboxOn = () => switchOn("DEVAPI_SANDBOX");
@@ -420,8 +420,8 @@ export function publicInvoice(inv) {
 }
 
 async function checkLockdown() {
-  const { deadmanActive } = await import("./deadman.js");
-  if (deadmanActive()) throw err("Top-ups are frozen during the security lockdown.", "lockdown_freeze", 503);
+  const { devLockdownOn } = await import("./deadman.js");
+  if (await devLockdownOn()) throw err("Top-ups are frozen during the security lockdown.", "lockdown_freeze", 503);
 }
 
 // At most 1 BTC per invoice: far above what LNURL-pay wallets accept, and
