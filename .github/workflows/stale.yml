@@ -1,0 +1,31 @@
+name: Stale labelling
+
+# Maintainer-bot housekeeping: after 60 quiet days an issue or pull
+# request gets a stale label and a polite note; 14 further quiet days
+# close it. Security and pinned work never go stale. This saves the
+# maintainer from triaging dead threads by hand; merging stays manual.
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0, pinned by commit
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          days-before-stale: 60
+          days-before-close: 14
+          operations-per-run: 50
+          stale-issue-message: "This has had no activity for a while. If it still matters, a short comment keeps it open. Otherwise it will close automatically soon."
+          stale-pr-message: "This pull request has had no activity for a while. If the work continues, a short comment keeps it open. Otherwise it will close automatically soon; reopening with a rebase is always welcome."
+          exempt-issue-labels: "security,pinned"
+          exempt-pr-labels: "security,pinned"

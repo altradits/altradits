@@ -150,11 +150,17 @@ test("signing stays available as a manual check; merges and CI no longer gate on
   assert.match(read("deploy/verify-commits.sh"), /deploy\/verify-sshsig\.mjs" "\$c" "\$SIGNERS"/, "servers with old OpenSSH verify signatures in Node");
   assert.doesNotMatch(read(".github/workflows/test.yml"), /verify-commits/, "CI no longer gates on signed commits (removed 2026-12-18)");
   assert.match(read(".githooks/pre-push"), /force-push/, "the local gate refuses force-pushes to main");
-  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml") && x !== "labeler.yml"))
+  const BOT_WORKFLOWS = ["labeler.yml", "stale.yml", "welcome.yml"];
+  for (const f of fs.readdirSync(path.join(root, ".github/workflows")).filter((x) => x.endsWith(".yml") && !BOT_WORKFLOWS.includes(x)))
     assert.doesNotMatch(read(`.github/workflows/${f}`), /\bwrite\b/, `.github/workflows/${f}: no workflow has write access`);
   const lab = read(".github/workflows/labeler.yml");
   assert.match(lab, /pull-requests:\s*write/, "labeler.yml: the one scoped write is labelling pull requests");
   assert.doesNotMatch(lab, /contents:\s*write/, "labeler.yml: never writes code");
+  for (const f of ["stale.yml", "welcome.yml"]) {
+    const w = read(`.github/workflows/${f}`);
+    assert.doesNotMatch(w, /contents:\s*write/, `${f}: bot writes are scoped to issues and pull requests`);
+    for (const action of ["actions/stale@", "actions/first-interaction@"]) if (w.includes(action)) assert.match(w, new RegExp(`${action.replace("/", "\\/").replace("@", "@[0-9a-f]{40}")}`), `${f}: bot action pinned by commit`);
+  }
   const dep = read(".github/dependabot.yml");
   for (const eco of ["npm", "github-actions"]) assert.ok(dep.includes(`package-ecosystem: "${eco}"`), `dependabot.yml: watches ${eco}`);
 });

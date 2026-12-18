@@ -1,0 +1,26 @@
+name: Welcome first-timers
+
+# Maintainer-bot greeting: thanks first-time issue authors and pull
+# request authors by name, once, automatically. It never labels beyond
+# that, never touches code, and never merges.
+on:
+  issues:
+    types: [opened]
+  pull_request_target:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  welcome:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/first-interaction@1c4688942c71f71d4f5502a26ea67c331730fa4d # v3.1.0, pinned by commit
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          issue-message: "Welcome, and thank you for reporting this. A maintainer reads every report in order. Small focused reports with the smallest safe reproduction pass fastest; see CONTRIBUTING.md. Never post keys, seed words, or macaroons."
+          pr-message: "Welcome, and thank you for the pull request. Keep it small and focused, tests green, and no secrets in the diff. A maintainer reviews in order; area labels are applied automatically."
