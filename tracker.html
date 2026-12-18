@@ -234,19 +234,30 @@ button:disabled{opacity:.5;cursor:default}
     <div id="builder"><p class="muted">Loading from GitHub…</p></div>
     <form id="tracksub" class="subbox">
       <label for="tracksubEmail">Your student tracker</label>
-      <p class="hint">Your email and GitHub username open your own Builder Path: today's task, your streak, and a mail each morning telling you what to do. One payment of 20 sats unlocks it for good. No account, no password.</p>
+      <p class="hint">Your email and GitHub username open your own Builder Path: today's task, your streak, and a mail each morning telling you what to do. You see today's task free before you pay. Then 20 sats per day keeps it open, or a package covers many days. Sponsored by Altradits, kept honest by your daily commitment.</p>
       <input id="tracksubEmail" type="email" required autocomplete="email" placeholder="you@example.com">
       <input id="tracksubGithub" type="text" required autocomplete="username" placeholder="GitHub username" autocapitalize="none" spellcheck="false">
-      <button type="submit" class="btn">Unlock with 20 sats</button>
+      <fieldset id="trackpkgs">
+        <legend>Commitment</legend>
+        <label><input type="radio" name="trackpkg" value="day" checked> 1 day · 20 sats</label>
+        <label><input type="radio" name="trackpkg" value="week"> 7 days · 100 sats (save 40)</label>
+        <label><input type="radio" name="trackpkg" value="month"> 30 days · 400 sats (save 200)</label>
+      </fieldset>
+      <button type="submit" class="btn">See today's task, then unlock</button>
       <span id="tracksubMsg" role="status"></span>
       <div id="payBox" hidden>
-        <p><b>Pay 20 sats to unlock.</b> Scan the QR with any Lightning wallet, or paste the invoice.</p>
+        <p><b id="payTitle">Pay to unlock.</b> Scan the QR with any Lightning wallet, or paste the invoice. Every new day is a new invoice unless your package covers it.</p>
         <div id="payQr" aria-label="Payment QR code"></div>
         <p><code id="payBolt11"></code></p>
         <button type="button" class="btn" id="payPaid">I've paid: open my tracker</button>
         <span id="payMsg" role="status"></span>
       </div>
     </form>
+    <div id="stuPreview" hidden>
+      <h3 class="sub">Today, free to try</h3>
+      <p id="stuPrevTask"></p>
+      <p class="hint" id="stuPrevNote"></p>
+    </div>
     <div id="myTracker" hidden>
       <h3 class="sub">Your Builder Path</h3>
       <p class="hint" id="stuMeta"></p>

@@ -23,8 +23,9 @@ const outbox = [];
 email.setMailer({ sendMail: async (m) => { outbox.push(m); return { accepted: [m.to] }; } });
 
 let paid = false;
+let invSeq = 0;
 api.setTracksubInvoicer({
-  create: async ({ sats, github }) => ({ provider: "stub", bolt11: `lnbc${sats}n1stub-${github}`, paymentHash: "hash-student-1", qr: "<svg>qr</svg>", expiresAt: new Date(Date.now() + 3600e3).toISOString() }),
+  create: async ({ sats, github }) => ({ provider: "stub", bolt11: `lnbc${sats}n1stub-${github}`, paymentHash: `hash-student-${++invSeq}`, qr: "<svg>qr</svg>", expiresAt: new Date(Date.now() + 3600e3).toISOString() }),
   paid: async () => paid,
 });
 
@@ -59,13 +60,16 @@ test("subscribe validates email and GitHub username, then issues the 20 sats inv
   assert.equal(r.status, 200);
   assert.equal(r.json.status, "pending");
   assert.equal(r.json.sats, 20);
+  assert.equal(r.json.days, 1);
+  assert.ok(r.json.preview?.task?.title, "free preview before paying");
+  assert.equal(r.json.preview.packages.length, 3);
   assert.match(r.json.bolt11, /lnbc20n/);
   assert.equal(r.json.qr, "<svg>qr</svg>");
   assert.ok(r.json.token.length >= 12);
   const rec = await store.getJSON(`ts:${sha("student@example.com")}`);
   assert.equal(rec.status, "pending");
   assert.equal(rec.github, "student1");
-  assert.equal(rec.paymentHash, "hash-student-1");
+  assert.match(rec.paymentHash, /^hash-student-/);
   assert.equal(outbox.length, 1);
   assert.match(outbox[0].text, /lnbc20n/);
 });
@@ -78,6 +82,9 @@ test("only a paid invoice unlocks: confirm before and after payment", async () =
   paid = true;
   const after = await post({ token: rec.token });
   assert.equal(after.json.status, "active");
+  assert.equal(after.json.paidUntil, api.todayStr(), "one day paid covers today");
+  const again2 = await post({ token: rec.token });
+  assert.equal(again2.json.paidUntil, api.todayStr(), "confirming the same invoice twice never double-extends");
   assert.equal(after.json.student.github, "student1");
   assert.equal(after.json.builder.builder.repo, "student1/builder-log");
   assert.equal((await store.getJSON(`ts:${sha("student@example.com")}`)).status, "active");
@@ -95,6 +102,7 @@ test("daily reminder mails active students their task and standing; unsubscribe 
   assert.equal(mail.to, "student@example.com");
   assert.match(mail.text, /Today on the Builder Path:/);
   assert.match(mail.text, /Your streak: 3 days/);
+  assert.match(mail.text, /last paid day/, "the last paid day says tomorrow needs a new invoice");
   assert.match(mail.text, /Unsubscribe: https:\/\/altradits\.test\/api\/trackersub\?token=/);
   const again = await reminder.maybeSendStudentReminders();
   assert.equal(again.sent, 0, "once per day per student");
@@ -135,6 +143,41 @@ test("tracker service computes a student's own Builder Path from their public ac
   assert.doesNotMatch(joined, /altradits\/builder-log/, "student instructions name their own log repo");
   assert.equal(svcTracker.validGhUser("student1"), true);
   assert.equal(svcTracker.validGhUser("bad name"), false);
+});
+
+test("packages price days ahead, expiry falls back to preview, renewal extends from today", async () => {
+  assert.deepEqual(api.PACKAGES.map((p) => [p.id, p.days, p.sats]), [["day", 1, 20], ["week", 7, 100], ["month", 30, 400]]);
+  const rec0 = await store.getJSON(`ts:${sha("student@example.com")}`);
+  // Simulate run-out: paid through yesterday.
+  const y = new Date(Date.parse(`${api.todayStr()}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
+  rec0.paidUntil = y;
+  rec0.status = "active";
+  await store.setJSON(`ts:${sha("student@example.com")}`, rec0);
+  const v = await get(`view=1&token=${rec0.token}`);
+  assert.equal(v.json.status, "expired");
+  assert.equal(v.json.builder, undefined, "expired students get the preview, not their tracker");
+  assert.ok(v.json.preview.task.title);
+  assert.equal((await reminder.maybeSendStudentReminders()).sent, 0, "no reminders on unpaid days");
+  // Renew with the week package: a fresh invoice at the package price.
+  paid = true;
+  const sub = await post({ email: "student@example.com", github: "student1", package: "week" });
+  assert.equal(sub.json.sats, 100);
+  assert.equal(sub.json.days, 7);
+  const conf = await post({ token: rec0.token });
+  assert.equal(conf.json.status, "active");
+  const expectUntil = new Date(Date.parse(`${api.todayStr()}T12:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
+  assert.equal(conf.json.paidUntil, expectUntil, "7 days from today, inclusive");
+  paid = false;
+});
+
+test("previewFor gives today's task taste and the packages, free", () => {
+  const prev = api.previewFor("2026-11-10");
+  assert.equal(prev.task.title, "Git: your first commits");
+  assert.ok(prev.task.teaser.length > 20 && prev.task.teaser.endsWith("…"));
+  assert.equal(prev.packages[1].sats, 100);
+  assert.equal(api.effectiveStatus({ status: "active", paidUntil: "2026-11-09" }, "2026-11-10"), "expired");
+  assert.equal(api.effectiveStatus({ status: "active", paidUntil: "2026-11-10" }, "2026-11-10"), "active");
+  assert.equal(api.effectiveStatus({ status: "active" }, "2026-11-10"), "active", "legacy one-time records stay active");
 });
 
 test("tracker page carries the student unlock UI", () => {

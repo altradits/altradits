@@ -227,12 +227,23 @@ if (subForm) {
   const esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   let studentToken = "";
   try { studentToken = localStorage.getItem("tracksubToken") || ""; } catch { /* private mode */ }
+  const renderPreview = (data) => {
+    const box = $("#stuPreview");
+    const prev = data?.preview;
+    if (!box || !prev?.task) return false;
+    $("#stuPrevTask").textContent = `Today: ${prev.task.title}. ${prev.task.teaser}`;
+    $("#stuPrevNote").textContent = prev.note || "";
+    box.hidden = false;
+    return true;
+  };
   const renderStudent = (data) => {
     const box = $("#myTracker");
     const B = data?.builder?.builder;
     if (!box || !B) return false;
     const who = data.student?.github || data.builder?.user || "";
-    $("#stuMeta").textContent = `@${who} · streak ${B.streak ?? 0} days · ${B.counts?.done ?? 0} done, ${B.counts?.missed ?? 0} missed${B.phase ? ` · ${B.phase.name}` : ""} · log repo ${B.repo}`;
+    $("#stuMeta").textContent = `@${who} · streak ${B.streak ?? 0} days · ${B.counts?.done ?? 0} done, ${B.counts?.missed ?? 0} missed${B.phase ? ` · ${B.phase.name}` : ""} · log repo ${B.repo}${data.paidUntil ? ` · paid until ${data.paidUntil}` : ""}`;
+    const prevBox = $("#stuPreview");
+    if (prevBox) prevBox.hidden = true;
     const D = B.deliverable;
     $("#stuToday").innerHTML = D
       ? `<span class="tag">Today</span><h2>${esc2(D.title)}</h2><p>${esc2(D.what)}</p><div class="links">${(D.resources || []).map((r) => `<a href="${esc2(r.url)}">${esc2(r.label)}</a>`).join("")}</div><p class="sm muted">${esc2(D.verify)}</p>`
@@ -247,6 +258,10 @@ if (subForm) {
     const r = await fetch(`/api/trackersub?view=1&token=${encodeURIComponent(token)}`);
     const data = await r.json().catch(() => ({}));
     if (r.ok && data.status === "active" && renderStudent(data)) return true;
+    if (r.ok && renderPreview(data)) {
+      $("#tracksubMsg").textContent = data.status === "expired" ? "Your days ran out. Today's task is above: renew to keep going." : "Today's task is above, free to try. Pay to unlock the full task, your streak and daily mails.";
+      return true;
+    }
     return false;
   };
   subForm.addEventListener("submit", async (ev) => {
@@ -254,7 +269,8 @@ if (subForm) {
     const msg = $("#tracksubMsg");
     msg.textContent = "Creating your invoice…";
     try {
-      const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("#tracksubEmail").value.trim(), github: $("#tracksubGithub").value.trim() }) });
+      const pkg = (document.querySelector('input[name="trackpkg"]:checked') || {}).value || "day";
+      const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("#tracksubEmail").value.trim(), github: $("#tracksubGithub").value.trim(), package: pkg }) });
       const data = await r.json().catch(() => ({}));
       if (!r.ok) { msg.textContent = data.error || "That did not work. Try again."; return; }
       if (data.already && studentToken && await openStudent(studentToken)) { msg.textContent = "Welcome back. Your tracker is below."; return; }
@@ -263,8 +279,10 @@ if (subForm) {
       try { localStorage.setItem("tracksubToken", studentToken); } catch { /* private mode */ }
       $("#payBolt11").textContent = data.bolt11 || "";
       if (data.qr) $("#payQr").innerHTML = data.qr;
+      $("#payTitle").textContent = `Pay ${data.sats} sats to unlock ${data.days} day${data.days === 1 ? "" : "s"}.`;
       $("#payBox").hidden = false;
-      msg.textContent = `Invoice ready for @${data.github}. Pay ${data.sats} sats, then tap "I've paid".`;
+      renderPreview(data);
+      msg.textContent = `Invoice ready for @${data.github}. Pay ${data.sats} sats, then tap "I've paid". Today's task is above, free to try.`;
     } catch { msg.textContent = "That did not work. Try again."; }
   });
   const payBtn = $("#payPaid");
