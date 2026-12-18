@@ -111,6 +111,7 @@ h3{font:800 1.15rem/1.25 'Bricolage Grotesque',sans-serif;margin:0}
 .blk.mempool:hover .face,.blk.future:hover .face{outline-color:#ffd28a}
 .hint{font-size:.85rem;color:var(--muted);margin:.2rem 0 .6rem}
 .subbox{margin-top:1.2rem;border-top:1px solid var(--btc-border);padding-top:1rem}.subbox label{font-weight:700}.subbox input{padding:.55rem .7rem;border:1px solid var(--btc-border);border-radius:.5rem;max-width:22rem;width:100%}.subbox .btn{margin-left:.4rem}
+#payQr svg{width:180px;height:180px;background:#fff;border-radius:.5rem}#payBolt11{word-break:break-all;font-size:.72rem}#myTracker{margin-top:1.2rem}.subbox input{margin:.2rem .4rem .2rem 0}
 @media (prefers-reduced-motion:no-preference){
   .lane .blk{animation:settle .55s cubic-bezier(.22,.9,.28,1.12) both!important;animation-delay:calc(var(--i) * 45ms)!important}
   .lane .mempool .face{animation:breathe 2.6s ease-in-out infinite!important}
@@ -232,12 +233,27 @@ button:disabled{opacity:.5;cursor:default}
     <p class="intro">One verified deliverable a day, from Monday 9 November 2026 to the 2027 grant window. Review first: reading and testing other people's pull requests is the scarce skill. Every day is proven by public GitHub activity. Nothing is ticked by hand.</p>
     <div id="builder"><p class="muted">Loading from GitHub…</p></div>
     <form id="tracksub" class="subbox">
-      <label for="tracksubEmail">Follow the Builder Path by email</label>
-      <p class="hint">One mail each morning with that day's task. Free. Unsubscribe with the link in every mail.</p>
+      <label for="tracksubEmail">Your student tracker</label>
+      <p class="hint">Your email and GitHub username open your own Builder Path: today's task, your streak, and a mail each morning telling you what to do. One payment of 20 sats unlocks it for good. No account, no password.</p>
       <input id="tracksubEmail" type="email" required autocomplete="email" placeholder="you@example.com">
-      <button type="submit" class="btn">Remind me daily</button>
+      <input id="tracksubGithub" type="text" required autocomplete="username" placeholder="GitHub username" autocapitalize="none" spellcheck="false">
+      <button type="submit" class="btn">Unlock with 20 sats</button>
       <span id="tracksubMsg" role="status"></span>
+      <div id="payBox" hidden>
+        <p><b>Pay 20 sats to unlock.</b> Scan the QR with any Lightning wallet, or paste the invoice.</p>
+        <div id="payQr" aria-label="Payment QR code"></div>
+        <p><code id="payBolt11"></code></p>
+        <button type="button" class="btn" id="payPaid">I've paid: open my tracker</button>
+        <span id="payMsg" role="status"></span>
+      </div>
     </form>
+    <div id="myTracker" hidden>
+      <h3 class="sub">Your Builder Path</h3>
+      <p class="hint" id="stuMeta"></p>
+      <div class="today" id="stuToday"></div>
+      <h3 class="sub">Your recent days</h3>
+      <ul id="stuCal"></ul>
+    </div>
   </section>
 
   <section class="chainbox" aria-labelledby="hChain">

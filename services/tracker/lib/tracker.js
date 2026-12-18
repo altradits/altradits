@@ -76,8 +76,8 @@ const LOG_FILE = new RegExp(`^${LOG_DIR}/(\\d{4}-\\d{2}-\\d{2})\\.md$`);
 // committed on. Both must hold for a log day: the file alone, or commits
 // alone, prove nothing. Missing or private: no log day can pass, and nothing
 // about the repo leaks beyond that state.
-async function learningEvidence(u) {
-  const meta = await get(`/repos/${LEARNING_REPO}`).catch(() => null);
+async function learningEvidence(u, learningRepo = LEARNING_REPO) {
+  const meta = await get(`/repos/${learningRepo}`).catch(() => null);
   if (!meta) return { repoState: "missing", logFiles: new Set(), logCommits: new Set() };
   if (!(meta.private === false && meta.visibility !== "private")) return { repoState: "private", logFiles: new Set(), logCommits: new Set() };
   const logFiles = new Set(), logCommits = new Set();
@@ -143,7 +143,7 @@ const RANK = { log: 0, review: 1, issue: 2, pr: 3, merged: 4 };
 // upstream work is never punished: any upstream evidence satisfies a log day,
 // and stronger upstream evidence satisfies a weaker day. Rest days keep the
 // streak alive without extending it. Today, while still open, never ends it.
-function buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState, focusMerged, focusName, now }) {
+function buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState, focusMerged, focusName, now, learningRepo = LEARNING_REPO }) {
   const today = nairobiDay(now);
   const tracked = new Set(ALL.map((r) => r.toLowerCase()));
   const ev = new Map(); // date -> { type: [proofs] }
@@ -163,7 +163,7 @@ function buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState
   }
   for (const [date, proofs] of reviewDays) for (const p of proofs) add(date, "review", p);
   for (const f of logFiles) {
-    if (logCommits.has(f)) add(f, "log", { title: `${LOG_DIR}/${f}.md`, url: `https://github.com/${LEARNING_REPO}/blob/HEAD/${LOG_DIR}/${f}.md` });
+    if (logCommits.has(f)) add(f, "log", { title: `${LOG_DIR}/${f}.md`, url: `https://github.com/${learningRepo}/blob/HEAD/${LOG_DIR}/${f}.md` });
   }
   const prove = (date, type) => {
     const day = ev.get(date);
@@ -205,7 +205,7 @@ function buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState
   const deliverable = today >= START && today <= END ? dayAt(today) : null;
   const yDate = new Date(Date.parse(`${today}T12:00:00Z`) - 864e5).toISOString().slice(0, 10);
   const yDay = yDate >= START ? dayAt(yDate) : null;
-  return { repo: LEARNING_REPO, repoState, start: START, end: END, today, dayNo: calendar.length, of: all.length, phase, deliverable, first: dayAt(START),
+  return { repo: learningRepo, repoState, start: START, end: END, today, dayNo: calendar.length, of: all.length, phase, deliverable, first: dayAt(START),
     yesterday: yDay ? { date: yDate, title: yDay.title, verdict: verdict.get(yDate) || "missed", proof: calendar.find((c) => c.date === yDate)?.proof || null } : null,
     streak, reviews: { week: weekCount, all: allReviews, links: weekLinks.slice(0, 5) },
     bar: { merged: focusMerged, need: BTRUST_BAR.merged, listing: BTRUST_BAR.listing, project: FOCUS, short: focusName },
@@ -213,8 +213,8 @@ function buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState
     calendar, started, ended };
 }
 
-export async function computeTracker(now = Date.now()) {
-  const u = GITHUB_USER;
+export async function computeTracker(now = Date.now(), user = GITHUB_USER) {
+  const u = user;
   const mine = `-user:${u}`; // never his own repositories
   const [prs0, issues0, reviewed0, commented0, events] = await Promise.all([
     search(`author:${u} type:pr ${mine}`), search(`author:${u} type:issue ${mine}`), search(`reviewed-by:${u} type:pr -author:${u} ${mine}`), search(`commenter:${u} -author:${u} ${mine}`),
@@ -227,7 +227,7 @@ export async function computeTracker(now = Date.now()) {
   const pub = (list) => list.filter((x) => isPublic.get(x.repo));
   const [prs, issues, reviewed, commented] = [pub(prs0), pub(issues0), pub(reviewed0), pub(commented0)];
   const [{ repoState, logFiles, logCommits }, { byDay: reviewDays, atUtc: reviewAt }] = await Promise.all([
-    learningEvidence(u), reviewEvidence(u, reviewed, commented),
+    learningEvidence(u, `${u}/builder-log`), reviewEvidence(u, reviewed, commented),
   ]);
   const per = (repo) => {
     const p = prs.filter((x) => x.repo === repo), m = p.filter((x) => x.merged);
@@ -278,7 +278,7 @@ export async function computeTracker(now = Date.now()) {
   const focusMerged = prs.filter((x) => x.merged && x.repo.toLowerCase() === FOCUS.toLowerCase()).length;
   const focusName = TRACK.find((t) => t.repo === FOCUS)?.name || FOCUS;
   return { v: VERSION, user: u, updatedAt: new Date(now).toISOString(), focus: FOCUS, projects, done, activeDays30: days.size, streak, next, chain, reviews, billboard, journey,
-    builder: buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState, focusMerged, focusName, now }),
+    builder: buildBuilder({ prs, issues, reviewDays, logFiles, logCommits, repoState, focusMerged, focusName, now, learningRepo: `${u}/builder-log` }),
     totals: { steps: projects.reduce((t, p) => t + p.done, 0), of: projects.length * STEPS.length,
       merged: chain.confirmed, mergedProjects, mergedPast } };
 }
@@ -389,4 +389,36 @@ export async function tracker(now = Date.now()) {
   if (!pending) pending = computeTracker(now).then(async (fresh) => { await setJSON(CACHE, fresh); return fresh; }).finally(() => { pending = null; });
   try { return await pending; }
   catch (err) { const c = await getJSON(CACHE); if (c?.v === VERSION) return { ...c, stale: true }; throw err; }
+}
+
+// A student's own tracker: same computation, their GitHub username, cached
+// per user. The generic curriculum texts name Stanley's log repo; for a
+// student they name theirs, so the instructions point at their own repo.
+export const GH_USER_RE = /^[a-zA-Z0-9](?:[a-zA-Z0-9]|-(?=[a-zA-Z0-9])){0,38}$/;
+export function validGhUser(u) { return GH_USER_RE.test(String(u || "")); }
+
+const pendingByUser = new Map();
+export async function trackerFor(username, now = Date.now()) {
+  if (!validGhUser(username)) throw Object.assign(new Error("That GitHub username does not look right."), { status: 400 });
+  const key = `tracker:user:${String(username).toLowerCase()}`;
+  const cached = await getJSON(key);
+  if (cached?.v === VERSION && now - Date.parse(cached.updatedAt) < TTL) return cached;
+  if (!pendingByUser.has(key)) pendingByUser.set(key, computeTracker(now, username).then(async (fresh) => { await setJSON(key, fresh); return fresh; }).finally(() => pendingByUser.delete(key)));
+  try { return await pendingByUser.get(key); }
+  catch (err) { const c = await getJSON(key); if (c?.v === VERSION) return { ...c, stale: true }; throw err; }
+}
+
+export function studentPayload(full, username) {
+  const swap = (s) => typeof s === "string" ? s.split(LEARNING_REPO).join(`${username}/builder-log`) : s;
+  const b = full.builder || {};
+  return {
+    user: full.user, updatedAt: full.updatedAt, stale: Boolean(full.stale),
+    builder: {
+      ...b,
+      repo: `${username}/builder-log`,
+      deliverable: b.deliverable ? { ...b.deliverable, what: swap(b.deliverable.what), verify: swap(b.deliverable.verify) } : null,
+      first: b.first ? { ...b.first, what: swap(b.first.what), verify: swap(b.first.verify) } : null,
+    },
+    next: full.next || null,
+  };
 }

@@ -223,15 +223,64 @@
 })();
 
 const subForm = $("#tracksub");
-if (subForm) subForm.addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const msg = $("#tracksubMsg");
-  const email = $("#tracksubEmail").value.trim();
-  msg.textContent = "Subscribing…";
-  try {
-    const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
+if (subForm) {
+  const esc2 = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  let studentToken = "";
+  try { studentToken = localStorage.getItem("tracksubToken") || ""; } catch { /* private mode */ }
+  const renderStudent = (data) => {
+    const box = $("#myTracker");
+    const B = data?.builder?.builder;
+    if (!box || !B) return false;
+    const who = data.student?.github || data.builder?.user || "";
+    $("#stuMeta").textContent = `@${who} · streak ${B.streak ?? 0} days · ${B.counts?.done ?? 0} done, ${B.counts?.missed ?? 0} missed${B.phase ? ` · ${B.phase.name}` : ""} · log repo ${B.repo}`;
+    const D = B.deliverable;
+    $("#stuToday").innerHTML = D
+      ? `<span class="tag">Today</span><h2>${esc2(D.title)}</h2><p>${esc2(D.what)}</p><div class="links">${(D.resources || []).map((r) => `<a href="${esc2(r.url)}">${esc2(r.label)}</a>`).join("")}</div><p class="sm muted">${esc2(D.verify)}</p>`
+      : `<span class="tag">Builder Path</span><h2>Between days</h2><p>Today has no set task. Review someone else's pull request: reading and testing it is the scarce skill.</p>`;
+    const cal = (B.calendar || []).slice(-14).reverse();
+    $("#stuCal").innerHTML = cal.map((c) => `<li><b>${esc2(c.date)}</b> ${esc2(c.status)}${c.proof ? `: <a href="${esc2(c.proof.url)}">${esc2(c.proof.title)}</a>` : ""}</li>`).join("") || "<li>No days yet.</li>";
+    box.hidden = false;
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+  };
+  const openStudent = async (token) => {
+    const r = await fetch(`/api/trackersub?view=1&token=${encodeURIComponent(token)}`);
     const data = await r.json().catch(() => ({}));
-    msg.textContent = r.ok ? (data.already ? "You are already subscribed. Check your inbox for today’s task." : "Subscribed. Today’s task is on its way to your inbox.") : (data.error || "That did not work. Try again.");
-    if (r.ok) subForm.reset();
-  } catch { msg.textContent = "That did not work. Try again."; }
-});
+    if (r.ok && data.status === "active" && renderStudent(data)) return true;
+    return false;
+  };
+  subForm.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const msg = $("#tracksubMsg");
+    msg.textContent = "Creating your invoice…";
+    try {
+      const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("#tracksubEmail").value.trim(), github: $("#tracksubGithub").value.trim() }) });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { msg.textContent = data.error || "That did not work. Try again."; return; }
+      if (data.already && studentToken && await openStudent(studentToken)) { msg.textContent = "Welcome back. Your tracker is below."; return; }
+      if (data.already) { msg.textContent = "You are already unlocked. Open the link from your activation mail, or use this browser again after subscribing once."; return; }
+      studentToken = data.token || "";
+      try { localStorage.setItem("tracksubToken", studentToken); } catch { /* private mode */ }
+      $("#payBolt11").textContent = data.bolt11 || "";
+      if (data.qr) $("#payQr").innerHTML = data.qr;
+      $("#payBox").hidden = false;
+      msg.textContent = `Invoice ready for @${data.github}. Pay ${data.sats} sats, then tap "I've paid".`;
+    } catch { msg.textContent = "That did not work. Try again."; }
+  });
+  const payBtn = $("#payPaid");
+  if (payBtn) payBtn.addEventListener("click", async () => {
+    const msg = $("#payMsg");
+    msg.textContent = "Checking your payment…";
+    try {
+      const r = await fetch("/api/trackersub", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: studentToken }) });
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.status === "active") {
+        if (renderStudent(data)) msg.textContent = "Unlocked. Your tracker is below.";
+        else msg.textContent = "Unlocked. Refresh in a moment if your days do not show yet.";
+      } else if (data.status === "manual") msg.textContent = "Payment spotted but your provider cannot confirm it automatically. Write to us through the contact form with your GitHub username.";
+      else msg.textContent = r.ok ? "Not paid yet. Finish the payment, then tap again." : (data.error || "That did not work. Try again.");
+    } catch { msg.textContent = "That did not work. Try again."; }
+  });
+  const linkToken = new URLSearchParams(location.search).get("student") || studentToken;
+  if (linkToken) openStudent(linkToken);
+}
