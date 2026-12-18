@@ -75,7 +75,7 @@ behind the admin token or reuses /api/donate's limits.
 
 **7. Merge (maintainer)**
 ```
-sh deploy/merge-pr.sh 123           # prepares, tests and verifies the signed merge
+sh deploy/merge-pr.sh 123           # prepares and tests the merge on the merged result
 git push origin main                 # or: sh deploy/merge-pr.sh 123 --push
 ```
 Then watch the deploy (gh run list --limit 2), open the changed page on the live site, and glance at admin → Stan → Security watch.
