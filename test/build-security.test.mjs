@@ -1020,3 +1020,21 @@ test("pair fragments apply in an open tab; admin burst alert uses a rolling wind
   assert.ok(admin.includes('hit("rl:admin:fail:all", 3600)'), "admin burst alert: count lives in one rolling window from the first bad token");
   assert.ok(!admin.includes("rl:admin:fail:all:${hour}"), "admin burst alert: no clock-hour bucket (a burst straddling the hour split its count and the alert never fired)");
 });
+
+test("one Settings screen holds every global choice; Receive/Send modes are visible segments", () => {
+  const page = read("selfcustody/index.html");
+  const start = page.indexOf('id="screen-settings"');
+  assert.ok(start > 0, "a single screen-settings section exists");
+  const settings = page.slice(start, page.indexOf("</main>", start));
+  for (const id of ["walletSwitcher", "unlockBtn", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
+    assert.ok(settings.includes(`id="${id}"`), `settings screen holds #${id} (set once, applies everywhere)`);
+  assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
+  assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
+  assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
+  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
+  for (const id of ["recvSegLn", "recvBoard", "sendSegLn", "sendSegOn"]) assert.ok(page.includes(`id="${id}"`), `visible mode segment #${id}`);
+  assert.ok(!page.includes('<button type="button" id="recvQrSymbol"'), "QR symbol is a badge, not a hidden mode-toggle button");
+  assert.ok(page.includes('id="sendModeOnchain" hidden'), "send mode checkbox kept as the state carrier behind the segments");
+  assert.ok(page.includes("syncUnitSeg"), "amount format segmented control stays in sync with the balance tap");
+  assert.ok(page.includes('setRecvMode("lightning"); loadBoardAddress(null, true)'), "Receive lands on Lightning with the on-chain address preloaded");
+});
