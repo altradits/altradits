@@ -1,0 +1,2911 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Ye₿ente Wavelength: self-custodial Bitcoin wallet</title>
+<meta name="description" content="Ye₿ente Wavelength wallet, stage v0.2 on Signet. Self-custodial: your keys stay on your device and no funds are held here.">
+<link rel="manifest" href="/self-custody/manifest.webmanifest">
+<link rel="theme-color" content="#120e16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="/self-custody/assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  @font-face { font-family: "Banana Yeti"; src: url("/self-custody/fonts/BananaYeti-Extrabold.ttf") format("truetype"); font-weight: 700 900; font-style: normal; font-display: swap; }
+  /* Ye₿ente wallet UI. Minimal flat structure after Phoenix/Muun/Breez:
+     one balance focal point, two actions, hairline-separated sections.
+     No nested cards. One accent (brand purple) on plum-black. */
+  * { box-sizing: border-box; }
+  :root {
+    --bg: #120e16; --surface: #1b1424; --field: #1e1729;
+    --purple: #763698; --purple-hover: #8a41b0;
+    --ivory: #f8f0e7; --blush: #d1b9b3; --lilac: #a49fb0;
+    --line: rgba(248, 240, 231, 0.09);
+    --danger: #f0a3a3;
+  }
+  body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ivory); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  a { color: var(--blush); }
+  a:hover { color: var(--ivory); }
+  :focus-visible { outline: 2px solid var(--purple-hover); outline-offset: 2px; }
+  .shell { width: min(100% - 2.5rem, 26.5rem); margin: 0 auto; height: var(--vvh, 100dvh); display: flex; flex-direction: column; }
+  main.wallet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+  /* Header */
+  .site-header { display: flex; align-items: center; justify-content: space-between; padding: 1.1rem 0 0.9rem; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 0.55rem; }
+  .wordmark { font-family: "Banana Yeti", "Arial Black", Impact, sans-serif; font-weight: 900; font-size: 26px; line-height: 1; letter-spacing: 0.02em; }
+  .wordmark .btc { color: var(--blush); font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 800; font-size: 24px; padding: 0 1px; }
+  .pill { font-size: 0.72rem; font-weight: 600; color: var(--blush); border: 1px solid rgba(118, 54, 152, 0.5); border-radius: 999px; padding: 0.28rem 0.65rem; white-space: nowrap; }
+  .header-tools { display: flex; align-items: center; gap: 0.5rem; }
+  .lang-switcher { display: flex; gap: 0.15rem; }
+  .lang-switcher button { min-height: 36px; padding: 0.25rem 0.55rem; background: transparent; border: 0; border-radius: 999px; color: var(--lilac); font: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+  .lang-switcher button:hover { color: var(--ivory); }
+  .lang-switcher button.active { color: var(--ivory); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(118, 54, 152, 0.55); }
+
+  /* Balance: the single focal point */
+  .balance-block { position: relative; overflow: hidden; text-align: center; padding: 2.2rem 0 3rem; }
+  .balance-symbol-shadow { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(9rem, min(56vw, 40dvh), 15rem); font-weight: 700; line-height: 1; color: var(--blush); opacity: 0.11; pointer-events: none; user-select: none; z-index: 0; }
+  .balance-label { margin: 0; font-size: 0.85rem; font-weight: 600; color: var(--lilac); }
+  .balance-row { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 0.3rem; margin-top: 0.35rem; }
+  .balance-stage { position: relative; text-align: center; }
+  .balance-tools { display: flex; justify-content: center; gap: 0.3rem; margin-top: 0.9rem; }
+  .balance-equiv { margin: 0.4rem 0 0; text-align: center; color: var(--lilac); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+  .settings-h { margin-top: 1.6rem; }
+  .currency-select { width: 100%; min-height: 44px; margin-top: 0.6rem; padding: 0 0.9rem; background: var(--field); color: var(--ivory); border: 0; border-radius: 12px; font: inherit; font-size: 0.95rem; }
+  .menu-currency { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: 1.2rem; }
+  .menu-currency .settings-h { margin-top: 0; }
+  .balance { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(3rem, 13vw, 4rem); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.1; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: center; }
+  .eye-btn { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--lilac); cursor: pointer; }
+  .eye-btn:hover { color: var(--ivory); background: rgba(248, 240, 231, 0.06); }
+  .eye-btn svg { width: 20px; height: 20px; }
+
+  /* Wallet switcher and unlock */
+  .switcher { display: flex; justify-content: center; gap: 0.25rem; margin: 0 auto 0.9rem; }
+  .switcher button { min-height: 44px; padding: 0.5rem 1.15rem; background: transparent; border: 0; border-radius: 999px; color: var(--lilac); font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+  .switcher button:hover { color: var(--ivory); }
+  .switcher button.active { color: var(--ivory); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(118, 54, 152, 0.55); }
+  .unlock-row { text-align: center; margin-bottom: 0.9rem; }
+  .mini-status { font-size: 0.88rem; color: var(--lilac); margin: 0.6rem 0 0; line-height: 1.5; }
+
+  /* Primary actions */
+  .actions { display: flex; gap: 0.6rem; }
+  .btn { flex: 1; min-height: 52px; border-radius: 16px; border: 0; font: inherit; font-size: 0.98rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; cursor: pointer; }
+  .btn.primary { background: var(--purple); color: var(--ivory); }
+  .btn.primary:hover:enabled { background: var(--purple-hover); }
+  .btn.ghost { background: var(--surface); color: var(--ivory); box-shadow: inset 0 0 0 1px var(--line); }
+  .btn.ghost:hover:enabled { background: #241a33; }
+  .btn svg { width: 18px; height: 18px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn:active:enabled { transform: scale(0.99); }
+
+  /* Flat sections separated by hairlines */
+  [hidden] { display: none !important; }
+  .panel, .listing { border-top: 1px solid var(--line); margin-top: 1.8rem; padding-top: 1.4rem; }
+  .panel-title, .listing h2 { margin: 0 0 1rem; font-size: 1rem; font-weight: 700; }
+  .section-note { margin: -0.4rem 0 1rem; font-size: 0.85rem; color: var(--lilac); }
+  .panel-text { font-size: 0.92rem; color: var(--lilac); line-height: 1.55; margin: 0 0 1rem; }
+  .field { margin-bottom: 1rem; }
+  .panel label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--blush); margin: 0 0 0.4rem; }
+  .panel label .opt { color: var(--lilac); font-weight: 500; }
+  .panel input[type="text"], .panel input[type="number"] { width: 100%; min-height: 48px; background: var(--field); border: 0; border-radius: 12px; color: var(--ivory); font: inherit; font-size: 16px; padding: 0.7rem 0.9rem; }
+  .panel textarea { width: 100%; background: var(--field); border: 0; border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 16px; line-height: 1.55; padding: 0.75rem 0.9rem; word-break: break-all; resize: vertical; }
+  .panel input:focus, .panel textarea:focus, .panel select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  .amount-wrap { position: relative; }
+  .amount-wrap input { padding-right: 3.4rem; font-family: "JetBrains Mono", ui-monospace, monospace; }
+  .amount-wrap .suffix { position: absolute; right: 0.9rem; top: 50%; transform: translateY(-50%); color: var(--lilac); font-size: 0.85rem; pointer-events: none; }
+  .amount-wrap input::-webkit-outer-spin-button, .amount-wrap input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .amount-wrap input { -moz-appearance: textfield; appearance: textfield; }
+  .row-btns { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-top: 1rem; }
+  .row-btns.flush { margin-top: 0; }
+  .mini-btn { min-height: 44px; padding: 0 1.15rem; border-radius: 12px; border: 0; background: var(--purple); color: var(--ivory); font: inherit; font-size: 0.92rem; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .mini-btn:hover { background: var(--purple-hover); }
+  .mini-btn.ghost { background: transparent; color: var(--ivory); box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+  .mini-btn.ghost:hover { background: rgba(248, 240, 231, 0.05); }
+  .mini-btn:disabled { opacity: 0.5; cursor: wait; }
+  .mini-btn.wide { flex: 1; }
+  .cmd { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; line-height: 1.6; background: var(--field); border-radius: 12px; padding: 0.8rem 0.9rem; word-break: break-all; margin: 0 0 1rem; }
+  .steps { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--lilac); font-size: 0.92rem; line-height: 1.6; }
+  .err { color: var(--danger); font-size: 0.88rem; margin: 0.8rem 0 0; line-height: 1.5; }
+  .ok-line { color: var(--blush); font-size: 0.92rem; font-weight: 600; margin: 0.8rem 0 0; line-height: 1.55; }
+  #recvQrBox { margin-top: 0.25rem; text-align: center; }
+  #recvQrBox svg { width: min(74vw, 320px, 26vh); } } height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  .screen-bar { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; padding-top: 0.35rem; }
+  .screen-bar .back-btn { padding: 0; display: flex; align-items: center; }
+  .screen-bar .panel-title { margin: 0; }
+  #recvPanel, #sendPanel { margin-top: 0.6rem; padding-top: 0.5rem; }
+  .scan-frame { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; margin-top: 0.8rem; background: #000; cursor: pointer; display: block; }
+  .zoom-wrap { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--lilac); font-size: 0.88rem; min-height: 44px; }
+  #scanZoom { width: 110px; accent-color: var(--purple); }
+  .toggle-row { display: flex !important; align-items: center; gap: 0.55rem; min-height: 44px; font-size: 0.92rem !important; color: var(--ivory) !important; font-weight: 500 !important; cursor: pointer; margin-top: 0.4rem !important; }
+  .toggle-row input { width: 20px; height: 20px; accent-color: var(--purple); flex: 0 0 auto; margin: 0; }
+  [hidden] { display: none !important; }
+
+  /* Activity: flat rows */
+  .empty { text-align: center; padding: 1.2rem 0 0.4rem; color: var(--lilac); }
+  .empty .ring { width: 56px; height: 56px; margin: 0 auto 0.7rem; border-radius: 999px; border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; color: var(--blush); }
+  .empty .ring svg { width: 24px; height: 24px; }
+  .empty strong { display: block; color: var(--ivory); font-size: 1rem; margin-bottom: 0.25rem; }
+  .empty span { font-size: 0.88rem; line-height: 1.5; }
+  /* Activity: compact wallet rows grouped by day; full details on tap */
+#screen-home { display: flex; flex-direction: column; padding-bottom: 0; }
+  .activity-toggle { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 44px; margin-top: 0; background: transparent; border: 0; color: var(--lilac); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
+  .activity-toggle:hover { color: var(--ivory); }
+  .activity-toggle-wrap { flex: 1 0 auto; display: flex; align-items: center; }
+  #screen-home.activity-open .activity-toggle-wrap { flex: 0 0 auto; }
+  #screen-home #connectPanel { padding-bottom: 1rem; }
+  #screen-home.activity-open .activity-toggle { margin-top: 0.4rem; }
+  #screen-home:has(#connectPanel:not([hidden])) .activity-toggle-wrap { flex: 0 0 auto; }
+  #screen-home:has(#connectPanel:not([hidden])) .activity-toggle { margin-top: 1.25rem; }
+  .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
+  .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
+  .home-activity { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); margin-top: 0.6rem; padding-top: 0.9rem; padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+  .home-activity .listing { border-top: 0; margin-top: 0; padding-top: 0.2rem; }
+  .balance-block { transition: padding-top 0.25s ease, padding-bottom 0.25s ease; }
+  .balance { transition: font-size 0.25s ease; }
+  .balance-symbol-shadow { transition: font-size 0.25s ease; }
+  #screen-home.activity-open .balance-block { padding-top: 3.4rem; padding-bottom: 1.1rem; }
+  #screen-home.activity-open .balance { font-size: clamp(2rem, 9vw, 2.6rem); }
+  #screen-home.activity-open .balance-symbol-shadow { font-size: clamp(6rem, min(36vw, 32dvh), 9rem); }
+  #screen-home.activity-open .actions { display: none; }
+  .activity-list { list-style: none; margin: 0; padding: 0; }
+  .tx-group { font-size: 0.8rem; font-weight: 700; color: var(--lilac); padding: 0.9rem 0 0.35rem; }
+  .tx-group:first-child { padding-top: 0.1rem; }
+  .tx { border-top: 1px solid var(--line); }
+  .tx-main { display: block; width: 100%; background: transparent; border: 0; padding: 0.7rem 1.1rem 0.7rem 0; font: inherit; text-align: left; cursor: pointer; color: var(--ivory); position: relative; }
+  .tx-top { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+  .tx-kind { font-weight: 700; font-size: 0.95rem; }
+  .tx-amt { font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; font-size: 0.95rem; color: var(--ivory); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .tx-sub { display: block; margin-top: 0.18rem; color: var(--lilac); font-size: 0.82rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tx-main::after { content: "›"; position: absolute; right: 0.05rem; top: 0.62rem; color: var(--lilac); font-size: 1.05rem; line-height: 1; transition: transform 0.15s; }
+  .tx-main.open::after { transform: rotate(90deg); }
+  .tx-details { padding: 0.15rem 0 0.9rem; }
+  .tx-details dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0; font-size: 0.82rem; }
+  .tx-details dt { color: var(--lilac); }
+  .tx-details dd { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; text-align: right; word-break: break-all; }
+
+  .listing details { border-top: 1px solid var(--line); padding: 0.55rem 0; }
+  .listing summary { cursor: pointer; font-weight: 600; }
+  .listing details p { color: var(--lilac); font-size: 0.92rem; line-height: 1.5; margin: 0.4rem 0 0.2rem; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+  }
+  /* Fees: flat rows */
+  .fees .row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--line); font-size: 0.92rem; }
+  .fees .row:first-child { border-top: 0; padding-top: 0.1rem; }
+  .fees .k { color: var(--lilac); }
+  .fees .v { font-family: "JetBrains Mono", ui-monospace, monospace; color: var(--blush); font-weight: 700; text-align: right; }
+  .fees .v.plain { color: var(--ivory); font-weight: 600; }
+  .fees select { background: var(--field); border: 0; border-radius: 8px; color: var(--ivory); font: inherit; font-size: 0.92rem; font-weight: 600; padding: 0.3rem 0.5rem; }
+
+  footer { text-align: center; font-size: 0.85rem; color: var(--lilac); line-height: 1.6; margin-top: 2rem; padding: 1.4rem 0 2.2rem; border-top: 1px solid var(--line); }
+  footer p { margin: 0.4rem 0; }
+  .confirm-box { margin-top: 1.1rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+  .confirm-rows { margin: 0 0 .6rem; }
+  .confirm-rows div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: .35rem 0; }
+  .confirm-rows dt { color: var(--lilac); font-size: .92rem; }
+  .confirm-rows dd { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-weight: 700; text-align: right; }
+  .confirm-rows div:last-child dd { color: var(--blush); }
+  .confirm-box .mini-status { margin: 0 0 .9rem; color: var(--lilac); font-size: .9rem; }
+  .tx-tools { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin: 0 0 1rem; }
+  .tx-chip { min-height: 40px; padding: 0 .95rem; border-radius: 999px; border: 0; background: transparent; color: var(--lilac); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+  .tx-chip.active { color: var(--ivory); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(118, 54, 152, .55); }
+  .tx-spacer { flex: 1; }
+  .tx-tools .tx-tool { min-height: 40px; }
+  .rail-symbol { height: .95em; width: auto; vertical-align: -.15em; }
+  .ref-copy { margin-left: .5rem; padding: .15rem .55rem; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--lilac); font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .ref-copy:hover { color: var(--ivory); }
+  .quick-row { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .55rem; }
+  .quick-row .quick-chip { flex: 1 1 0; min-width: 0; padding: 0 .4rem; }
+  .quick-chip { min-height: 40px; padding: 0 .95rem; border-radius: 999px; border: 0; background: transparent; color: var(--lilac); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
+  .quick-chip.active { color: var(--ivory); background: var(--surface); box-shadow: inset 0 0 0 1px rgba(118, 54, 152, .55); }
+  .addr-entry { display: inline-flex; align-items: center; gap: .15rem; }
+  .addr-del { min-height: 40px; min-width: 40px; padding: 0 .4rem; border-radius: 999px; border: 0; background: transparent; color: var(--lilac); font: inherit; font-size: 1rem; line-height: 1; cursor: pointer; }
+  .addr-del:hover { color: var(--ivory); }
+  .mini-status { margin-top: .6rem; color: var(--lilac); font-size: .9rem; }
+  .tx-search { margin: 0 0 1rem; }
+  .tx-search input { width: 100%; box-sizing: border-box; min-height: 48px; background: var(--field); border: 0; border-radius: 12px; color: var(--ivory); font: inherit; font-size: 16px; padding: 0.7rem 0.9rem; }
+  :focus-visible { outline: 2px solid var(--blush); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+  /* App screens: one full-screen step at a time, main holds Receive/Send only */
+  .screen { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+  .screen[hidden] { display: none; }
+  #screen-home .balance-block { padding-top: clamp(3rem, 14dvh, 7rem); }
+  @media (max-height: 500px) {
+    #screen-home .balance-block { padding-top: 1.8rem; }
+    #screen-home.activity-open .balance-block { padding-top: 1.8rem; }
+    .balance-symbol-shadow { font-size: clamp(6rem, min(56vw, 30dvh), 15rem); }
+    #screen-home.activity-open .balance-symbol-shadow { font-size: clamp(4.5rem, min(36vw, 22dvh), 9rem); }
+  }
+  .btn { padding: 1.05rem 1.2rem; font-size: 1.12rem; border-radius: 18px; }
+  .back-btn { background: none; border: 0; color: var(--blush); font: inherit; font-size: 1rem; font-weight: 700; padding: 0.9rem 0 0.4rem; cursor: pointer; min-height: 44px; }
+  .sticky-bar { position: sticky; bottom: 0; z-index: 5; background: var(--bg); padding: 0.7rem 0 calc(env(safe-area-inset-bottom) + 0.7rem); margin-top: 1rem; }
+  #recvPanel, #sendPanel { padding-bottom: 7rem; }
+  #recvPanel .field { margin-bottom: 0.7rem; }
+  #recvPanel .sticky-bar { padding-top: 0.45rem; padding-bottom: calc(env(safe-area-inset-bottom) + 0.45rem); }
+  body.bare .site-header { display: none; }
+  #screen-receive { display: flex; flex-direction: column; }
+  #recvPanel { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0.75rem; padding-bottom: 0; }
+  #recvPanel .field, #recvPanel .row-btns, #recvPanel .mini-status, #recvPanel .err { margin: 0; }
+  #recvPanel .sticky-bar { margin-top: auto; }
+  #recvPanel .quick-row { margin-top: 0.5rem; }
+  #recvQrBox { margin-top: 0; }
+  .recv-status { display: flex; flex-wrap: wrap; column-gap: 0.5rem; }
+  .recv-status:not(:has(> :not([hidden]))) { display: none; }
+  #recvPanel { margin-top: 0.45rem; padding-top: 0.35rem; }
+  #screen-receive .screen-bar { padding-top: 0.2rem; }
+  #recvPanel .field:has(#recvMemo) { display: flex; align-items: center; gap: 0.6rem; }
+  #recvPanel .field:has(#recvMemo) label { flex: none; }
+  #recvPanel .field:has(#recvMemo) input { flex: 1; min-width: 0; }
+  #recvEcho:not([hidden]), #recvExpiry:not([hidden]) { display: inline; }
+  #recvExpiry { margin-left: 0.5rem; }
+  .recv-qr-wrap.ln-qr #recvQrBox svg { width: min(74vw, 320px, 24vh); }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .big-choice { flex: 1; padding: 1rem 0.75rem; font-size: 1.05rem; min-height: 52px; }
+  .mode-btn { flex: 1; padding: 0.95rem 0.5rem; min-height: 52px; }
+  .screen input, .screen textarea { scroll-margin-top: 5rem; scroll-margin-bottom: 7.5rem; }
+  .amount-wrap input { font-size: 1.35rem; }
+  .icon-btn { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--ivory); font: inherit; font-size: 1.1rem; cursor: pointer; }
+  .icon-btn:hover { background: rgba(248, 240, 231, 0.06); }
+  .icon-btn svg { width: 22px; height: 22px; }
+  #screen-language .lang-switcher button { min-height: 48px; padding: 0.5rem 1.1rem; font-size: 1rem; }
+  .menu-scrim { position: fixed; inset: 0; z-index: 70; border: 0; background: rgba(0, 0, 0, 0.55); }
+  .menu-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(80vw, 300px); z-index: 80; background: var(--surface); transform: translateX(-103%); visibility: hidden; transition: transform 0.25s ease, visibility 0.25s; display: flex; flex-direction: column; padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem); }
+  .menu-drawer.open { transform: none; visibility: visible; }
+  .menu-head { display: flex; justify-content: flex-end; }
+  .menu-items { display: flex; flex-direction: column; }
+  .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
+  .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
+  .menu-note { line-height: 1.5; }
+  .recv-qr-wrap { position: relative; width: fit-content; margin: 0 auto; }
+  .recv-addr-wrap { position: relative; }
+  .copied-badge { position: absolute; top: -0.9rem; right: 0.6rem; background: var(--purple); color: var(--ivory); border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  .recv-actions { position: absolute; left: calc(100% + 0.5rem); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 0.5rem; }
+  .icon-action { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--field); color: var(--lilac); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+  .icon-action:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  .icon-action:active { opacity: 0.75; }
+  .icon-action svg { width: 20px; height: 20px; }
+  #recvQrSymbol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #120e16; display: flex; align-items: center; justify-content: center; font-size: 27px; font-weight: 800; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+  #recvOut:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  #recvOut:active { opacity: 0.75; }
+  #recvOut { cursor: pointer; background: var(--field); border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.4; padding: 0.7rem 0.9rem; word-break: break-all; }
+  .mode-choice { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
+  .mode-fee { font-size: 0.72rem; color: var(--lilac); text-align: center; }
+  .amount-wrap { display: flex; gap: 0.75rem; align-items: stretch; }
+  .amount-wrap input { flex: 1; }
+  #recvPanel .amount-wrap input { flex: 1 1 auto; min-width: 0; }
+</style>
+<link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
+<link rel="preload" href="/self-custody/fonts/BananaYeti-Extrabold.ttf" as="font" type="font/ttf" crossorigin>
+</head>
+<body>
+<div class="shell">
+  <header class="site-header">
+    <div class="brand">
+      <span class="wordmark">Ye<span class="btc">₿</span>ente</span>
+    </div>
+    <div class="header-tools">
+      <button type="button" class="icon-btn" id="menuBtn" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+    </div>
+  </header>
+
+  <main class="wallet">
+  <section class="screen" id="screen-home">
+    <section class="balance-block">
+      <div class="balance-stage"><span class="balance-symbol-shadow" aria-hidden="true">₿</span>
+            <div class="balance-row">
+        <button type="button" class="balance" id="balance" aria-label="Balance. Tap to switch amount format" title="Switch units" data-i18n-title="switchUnitsTitle">—</button></div></div>
+      <p class="balance-equiv" id="balanceEquiv" hidden></p>
+      <div class="balance-tools">
+        <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+        <button type="button" class="eye-btn" id="textToggle" aria-label="Text size 100 percent. Change text size" title="Text size" data-i18n-title="textSizeTitle">A</button>
+      </div>
+    </section>
+    <div class="actions" role="group" aria-label="Wallet actions">
+      <button type="button" class="btn primary" id="recvBtn" disabled title="Connect the local wallet first">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+        <span data-i18n="receive">Receive</span>
+      </button>
+      <button type="button" class="btn ghost" id="sendBtn" disabled title="Connect the local wallet first">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M4 3h16"/></svg>
+        <span data-i18n="send">Send</span>
+      </button>
+    </div>
+    <div class="activity-toggle-wrap"><button type="button" class="activity-toggle" id="homeActivityToggle" aria-expanded="false" aria-controls="homeActivity">
+      <span data-i18n="activity">Activity</span><span class="activity-count" id="activityCount"></span><span class="activity-caret" aria-hidden="true">▾</span>
+    </button></div>
+    <div class="home-activity" id="homeActivity" hidden>
+    <section class="listing" aria-labelledby="activityHeading">
+      <h2 class="visually-hidden" id="activityHeading" data-i18n="activity">Activity</h2>
+      <div class="tx-tools" role="group" aria-label="Filter activity" data-i18n-aria="filterActivity">
+        <button type="button" class="tx-chip active" data-filter="all" aria-pressed="true" data-i18n="filterAll">All</button>
+        <button type="button" class="tx-chip" data-filter="in" aria-pressed="false" data-i18n="received">Received</button>
+        <button type="button" class="tx-chip" data-filter="out" aria-pressed="false" data-i18n="sentChip">Sent</button>
+        <button type="button" class="tx-chip" data-filter="exit" aria-pressed="false" data-i18n="exits">Exits</button>
+        <span class="tx-spacer"></span>
+        <button type="button" class="mini-btn ghost tx-tool" id="activityRefresh" data-i18n="refresh">Refresh</button>
+        <button type="button" class="mini-btn ghost tx-tool" id="activityExport" title="Export CSV for the current filter" data-i18n="exportCsv" data-i18n-title="exportTitle">Export</button>
+      </div>
+      <div class="tx-search">
+        <input id="activitySearch" type="search" placeholder="Search memo, amount, reference" aria-label="Search activity" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchAria">
+      </div>
+      <p class="err" id="activityErr" role="alert" hidden></p>
+      <div class="empty" id="activityEmpty">
+        <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></span>
+        <strong id="activityEmptyTitle">Nothing yet</strong>
+        <span id="activityEmptyText">Your first testnet receipt will appear here in stage v0.2.</span>
+      </div>
+      <ul class="activity-list" id="activityList" hidden></ul>
+      <div class="row-btns" id="activityMoreRow" hidden>
+        <button type="button" class="mini-btn ghost" id="activityMore" data-i18n="showMore">More</button>
+      </div>
+    </section>
+    </div>
+    <section class="panel" id="connectPanel" aria-labelledby="connectTitle" hidden>
+      <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
+      <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here.</p>
+      <code class="cmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
+      <ol class="steps">
+        <li data-i18n="connectStep1">Start the bridge in the project folder.</li>
+        <li data-i18n="connectStep2">Open the localhost address it prints.</li>
+        <li data-i18n="connectStep3">Choose Connect again below.</li>
+      </ol>
+      <div class="row-btns">
+        <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
+      </div>
+      <p class="err" id="connectErr" role="alert" hidden></p>
+    </section>
+  </section>
+  <section class="screen" id="screen-receive" hidden>
+    <div class="screen-bar">
+      <button type="button" class="back-btn" data-go="home" data-from="receive" data-i18n="back">Back</button>
+      <h2 class="panel-title visually-hidden" id="recvTitle" data-i18n="receive">Receive</h2>
+    </div>
+    <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
+      <div class="recv-qr-wrap" id="recvQrWrap" hidden>
+        <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
+        <button type="button" id="recvQrSymbol" aria-label="Lightning" data-i18n-aria="railLightning">₿</button>
+        <div class="recv-actions">
+          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copy"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+        </div>
+      </div>
+      <span id="recvOutLabel" class="visually-hidden" hidden>Invoice</span>
+      <div class="recv-addr-wrap">
+        <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden></div>
+        <span class="copied-badge" id="recvCopiedBadge" role="status" hidden><span aria-hidden="true">✓</span><span data-i18n="copied">Copied</span></span>
+      </div>
+      <div class="recv-status">
+        <p class="mini-status" id="recvEcho" hidden></p>
+        <p class="mini-status" id="recvExpiry" hidden></p>
+      </div>
+      <div class="field">
+        <label for="recvAmt" class="visually-hidden" data-i18n="amount">Amount</label>
+        <div class="amount-wrap">
+          <input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7000">
+          
+        </div>
+        <div class="quick-row" id="recvQuick" role="group" aria-label="Quick amounts" data-i18n-aria="quickAmounts">
+          <button type="button" class="quick-chip" data-amt="1000">1,000</button>
+          <button type="button" class="quick-chip" data-amt="5000">5,000</button>
+          <button type="button" class="quick-chip" data-amt="10000">10,000</button>
+          <button type="button" class="quick-chip" data-amt="50000">50,000</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="recvMemo"><span data-i18n="memo">Memo</span> <span class="opt" data-i18n="optional">(optional)</span></label>
+        <input id="recvMemo" type="text" placeholder="testnet receipt" data-i18n-placeholder="recvMemoPlaceholder">
+      </div>
+      <div id="recvLnurlBox" hidden>
+        <p class="mini-status"><span data-i18n="lnurlLabel">Lightning address:</span> <span id="recvLnurlAddr"></span></p>
+        <div class="row-btns">
+          <button type="button" class="mini-btn ghost" id="recvLnurlCopy" data-i18n="copyAddress">Copy</button>
+        </div>
+      </div>
+      <p class="err" id="recvErr" role="alert" hidden></p>
+      <div class="row-btns sticky-bar">
+        <div class="mode-choice">
+          <button type="button" class="mini-btn big-choice" id="recvCreate" data-i18n="railLightning">Lightning</button>
+          <span class="mode-fee">0 ₿</span>
+        </div>
+        <div class="mode-choice">
+          <button type="button" class="mini-btn ghost big-choice" id="recvBoard" data-i18n="onchainAddress">On-chain</button>
+          <span class="mode-fee" data-i18n="feeOnSeal">fee on seal</span>
+        </div>
+      </div>
+    </section>
+  </section>
+  <section class="screen" id="screen-send" hidden>
+    <div class="screen-bar">
+      <button type="button" class="back-btn" data-go="home" data-from="send" data-i18n="back">Back</button>
+      <h2 class="panel-title visually-hidden" id="sendTitle" data-i18n="send">Send</h2>
+    </div>
+    <section class="panel" id="sendPanel" aria-labelledby="sendTitle" hidden>
+      <div class="row-btns flush">
+        <button type="button" class="mini-btn ghost mode-btn" id="scanBtn" data-i18n="scanInvoiceQr">Scan</button>
+        <button type="button" class="mini-btn ghost mode-btn" id="scanFileBtn" data-i18n="qrPhoto">Photo</button>
+        <input type="file" id="scanFile" accept="image/*" hidden>
+        <button type="button" class="mini-btn ghost mode-btn" id="sendPaste" data-i18n="paste">Paste</button>
+        <button type="button" class="mini-btn ghost" id="scanTorchBtn" hidden data-i18n="light">Light</button>
+        <label class="zoom-wrap" id="scanZoomWrap" hidden><span data-i18n="zoom">Zoom</span> <input id="scanZoom" type="range"></label>
+      </div>
+      <video id="scanVideo" class="scan-frame" playsinline muted hidden></video>
+      <p class="mini-status" id="scanStatus" aria-live="polite" hidden></p>
+      <label class="toggle-row"><input type="checkbox" id="sendModeOnchain"> <span data-i18n="onchainInstead">On-chain</span></label>
+      <div class="field">
+        <textarea id="sendInv" rows="4" placeholder="lntbs1..." aria-label="Destination"></textarea>
+      </div>
+      <p class="mini-status" id="sendInvInfo" hidden></p>
+    <div id="recentRow" class="field" hidden>
+        <label data-i18n="recentDestinations">Recent destinations</label>
+        <div class="quick-row" id="recentList" role="group" aria-label="Recent destinations" data-i18n-aria="recentDestinations"></div>
+      </div>
+    <div id="addrBookRow" class="field" hidden>
+        <label for="addrName" data-i18n="savedAddresses">Saved addresses</label>
+        <input id="addrName" type="text" maxlength="40" placeholder="Name for the address above" data-i18n-placeholder="addrNamePlaceholder">
+        <div class="row-btns">
+          <button type="button" class="mini-btn ghost" id="addrSave" data-i18n="saveAddressAbove">Save</button>
+        </div>
+        <div class="quick-row" id="addrBookList" role="group" aria-label="Saved addresses" data-i18n-aria="savedAddresses"></div>
+        <p class="mini-status" data-i18n="savedOnDevice">Saved on this device only.</p>
+      </div>
+    <div id="sendAmtRow" class="field" hidden>
+        <label for="sendAmt" data-i18n="amount">Amount</label>
+        <div class="amount-wrap"><input id="sendAmt" type="number" min="1" step="1" inputmode="numeric" placeholder="10000"><span class="suffix" id="sendAmtSuffix">₿</span></div>
+        <div class="quick-row" id="sendQuick" role="group" aria-label="Quick amounts" data-i18n-aria="quickAmounts">
+          <button type="button" class="quick-chip" data-amt="1000">1,000</button>
+          <button type="button" class="quick-chip" data-amt="5000">5,000</button>
+          <button type="button" class="quick-chip" data-amt="10000">10,000</button>
+          <button type="button" class="quick-chip" data-amt="50000">50,000</button>
+          <button type="button" class="quick-chip" id="sendMax" data-i18n="max">Max</button>
+        </div>
+      </div>
+      
+      
+      
+      <div class="row-btns sticky-bar">
+        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Review</button>
+      </div>
+      <div class="confirm-box" id="sendConfirm" hidden role="group" aria-label="Confirm payment" data-i18n-aria="confirmPaymentGroup">
+        <dl class="confirm-rows">
+          <div><dt data-i18n="amount">Amount</dt><dd id="cfAmount">—</dd></div>
+          <div><dt id="cfFeeLabel">Network fee</dt><dd id="cfFee">—</dd></div>
+          <div><dt data-i18n="serviceFeeYe">Ye₿ente service fee</dt><dd id="cfService">—</dd></div>
+          <div><dt data-i18n="total">Total</dt><dd id="cfTotal">—</dd></div>
+        </dl>
+        <p class="mini-status" id="cfRail" hidden></p>
+        <div class="row-btns">
+          <button type="button" class="mini-btn wide" id="sendConfirmBtn" data-i18n="confirmAndPay">Confirm</button>
+          <button type="button" class="mini-btn ghost" id="sendCancelBtn" data-i18n="cancel">Cancel</button>
+        </div>
+      </div>
+      <p class="ok-line" id="sendResult" role="status" aria-live="polite" hidden></p>
+      <p class="err" id="sendErr" role="alert" hidden></p>
+    
+      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sendDone" data-i18n="done">Done</button></div>
+    </section>
+  </section>
+  <section class="screen" id="screen-questions" hidden>
+    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <section class="listing" aria-labelledby="questionsHeading">
+      <h2 id="questionsHeading" data-i18n="questions">Questions</h2>
+      <details>
+        <summary data-i18n="q1">What does sending cost?</summary>
+        <p>The confirmation shows every cost before you send. Wallet-network sends quote the rail fee, 0.25% as quoted today. On-chain sends also pay the Bitcoin mining fee for the network. The Ye₿ente service fee is 0.25% on every send. It is collected in bulk once at least 1,000 ₿ has accrued by default. Smaller amounts stay in your service balance until that threshold is reached. Rail plus service never passes 1% of the amount. Mining fees are separate and are not capped.</p>
+      </details>
+      <details>
+        <summary data-i18n="qLnurl">Can I send to a Lightning address or LNURL?</summary>
+        <p>Yes. Paste or scan a Lightning address, an LNURL code, or an LNURL link in Send. Enter an amount, then choose Review payment. The bridge asks the endpoint for an invoice, and the confirmation shows every cost before you pay. If the endpoint cannot be reached, the page says so and nothing is sent.</p>
+      </details>
+      <details>
+        <summary data-i18n="qCamera">What if camera scanning does not work?</summary>
+        <p>Use QR photo, Paste, or type the invoice yourself. QR photo needs a browser that supports it here. Paste needs clipboard permission, or type the destination by hand. Send works the same way once the invoice is in the box.</p>
+      </details>
+      <details>
+        <summary data-i18n="q2">Who holds my keys?</summary>
+        <p>You do. The wallet and its keys stay on this device. This page talks only to a local bridge on your machine and can never move coins by itself.</p>
+      </details>
+      <details>
+        <summary data-i18n="qSeed">Where is my seed phrase?</summary>
+        <p>Your seed phrase stays on your own device. This page never asks for it. Never type it here. Back up your wallet before you fund it. The <a href="https://github.com/altradits/yebente/blob/main/docs/recovery.md">recovery guide</a> in the project repository shows how.</p>
+      </details>
+      <details>
+        <summary data-i18n="qLnRecv">Can I receive on a Lightning address?</summary>
+        <p>Yes, on your own machine. When the local bridge sets a Lightning name, Receive shows your address, like name@this-machine, and anyone who can reach this bridge can ask it for an invoice. Payments land in the first wallet. A public address needs a public HTTPS host that stays online. This bridge only serves this machine, so the address proves the flow here. It does not work across the internet.</p>
+      </details>
+      <details>
+        <summary data-i18n="q3">How do coins become shillings?</summary>
+        <p>This wallet sends and receives Bitcoin only. Turning Bitcoin into shillings is a separate step that does not exist in this build yet. The setup guide shows the testnet exit drill.</p>
+      </details>
+      <details>
+        <summary data-i18n="q4">What does getting coins out cost?</summary>
+        <p>Cooperative exit to an on-chain address costs the network mining fee, quoted before you send, plus the service fee on the amount. A self-help exit with no operator costs more: a fee payment sized to close the whole tree, which can exceed a small balance itself. That path is a documented drill today, not a button in this page yet.</p>
+      </details>
+      <details>
+        <summary data-i18n="q5">Is this real money?</summary>
+        <p>No. This runs on test networks with test coins. Real coins arrive only when the pilot opens, and the page will say so.</p>
+      </details>
+      <details>
+        <summary data-i18n="q6">Where do I get help?</summary>
+        <p>The <a href="https://github.com/altradits/yebente/blob/main/docs/signet-quickstart.md">setup guide</a> in the project repository explains every step. For support beyond the guide, use the <a href="https://altradits.com/contact">Altradits contact page</a>. A person answers. There are no ticket accounts and no automatic replies. One maintainer answers today, so there is no set reply time yet. Never send a seed phrase, password, private key, or bridge token. Send only the page section, the exact error text, and the time.</p>
+      </details>
+    </section>
+  </section>
+  <section class="screen" id="screen-fees" hidden>
+    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <section class="listing" aria-labelledby="feesHeading">
+      <h2 id="feesHeading" data-i18n="fees">Fees</h2>
+      <p class="section-note"><img class="rail-symbol" src="/self-custody/assets/wavelength.svg" alt="Wavelength symbol" data-i18n-alt="wavelengthSymbol"></p>
+      <div class="fees">
+        <div class="row"><span class="k" data-i18n="feesTotalClientCost">Total client cost</span><span class="v" data-i18n="cappedAt1">capped at 1%</span></div>
+        <div class="row"><span class="k" data-i18n="wavelengthRailFee">Wavelength rail fee</span><span class="v plain" data-i18n="railFeeValue">0.25% as quoted today</span></div>
+        <div class="row"><span class="k" data-i18n="serviceFeeYe">Ye₿ente service fee</span><span class="v plain" id="feesServiceVal" data-i18n="serviceFeeValue">0.25% on every send</span></div>
+        <div class="row"><span class="k" data-i18n="serviceBalance">Service balance</span><span class="v plain" id="feesAccrued">0 ₿ of 1,000 ₿</span></div>
+        <div class="row"><span class="k" data-i18n="bulkCollection">Bulk collection</span><span class="v plain" id="feesCollectAt">Service fees collect in bulk at 1,000 ₿</span></div>
+        <div class="row"><span class="k"><label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
+        <div class="row"><span class="k" data-i18n="onchainMiningFee">On-chain mining fee</span><span class="v plain" data-i18n="miningFeeValue">Quoted before sending, not capped</span></div>
+      </div>
+    </section>
+  </section>
+  <section class="screen" id="screen-wallet" hidden>
+    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
+    <div class="unlock-row" id="unlockRow" hidden>
+      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
+      <p class="mini-status" id="unlockStatus" aria-live="polite" hidden></p>
+    </div>
+  </section>
+  <section class="screen" id="screen-language" hidden>
+    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+        <button type="button" data-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
+        <button type="button" data-lang="am" aria-pressed="false" aria-label="አማርኛ">AM</button>
+      </div>
+      <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
+      <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
+  </section>
+</main>
+
+  <aside class="menu-drawer" id="menuDrawer">
+  <div class="menu-head"><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
+  <nav class="menu-items" aria-label="Menu">
+    <button type="button" class="menu-item" data-go="wallet" data-i18n="menuWallet">Wallet</button>
+    <button type="button" class="menu-item" data-go="home" data-open-activity="1" data-i18n="activity">Activity</button>
+    <button type="button" class="menu-item" data-go="fees" data-i18n="fees">Fees</button>
+    <button type="button" class="menu-item" data-go="questions" data-i18n="questions">Questions</button>
+    <button type="button" class="menu-item" data-go="language" data-i18n="menuLanguage">Language</button>
+    <button type="button" class="menu-item" id="installBtn" data-i18n="install" hidden>Install</button>
+    <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
+  </nav>
+  <div class="menu-foot">
+    <div class="menu-currency">
+      <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
+      <select class="currency-select" id="menuCurrencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
+    </div>
+    <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
+    <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/yebente/blob/main/docs/signet-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
+  </div>
+</aside>
+<button type="button" class="menu-scrim" id="menuScrim" aria-label="Close menu" data-i18n-aria="menu" hidden></button>
+</div>
+
+<script>if (window.top !== window.self) { try { window.top.location = window.self.location; } catch (e) {} }</script>
+<script>
+  // Localization: static chrome only. Dynamic daemon and bridge messages
+  // stay in English in this slice. The Ye₿ente brand and the word sats
+  // stay untranslated in every language.
+  var STRINGS = {
+    en: {
+      receive: "Receive",
+      send: "Send",
+      activity: "Activity",
+      currency: "Currency",
+      questions: "Questions",
+      fees: "Fees",
+      unlockWallet: "Unlock",
+      connectTitle: "Connect your wallet",
+      connectText: "Receive and Send talk to a local bridge on your machine, never to this hosted page. No keys or coins are held here.",
+      connectStep1: "Start the bridge in the project folder.",
+      connectStep2: "Open the localhost address it prints.",
+      connectStep3: "Choose Connect again below.",
+      connectAgain: "Connect",
+      amount: "Amount",
+      memo: "Memo",
+      minReceive: "Minimum 1,000 ₿.",
+      tryLater: "Try again in a bit.",
+      optional: "(optional)",
+      onchainAddress: "On-chain",
+      copy: "Copy",
+      scanInvoiceQr: "Scan",
+      stopScanning: "Stop scanning",
+      qrPhoto: "Photo",
+      paste: "Paste",
+      light: "Light",
+      zoom: "Zoom",
+      onchainInstead: "On-chain",
+      max: "Max",
+      recentDestinations: "Recent destinations",
+      savedAddresses: "Saved addresses",
+      saveAddressAbove: "Save",
+      savedOnDevice: "Saved on this device only.",
+      reviewPayment: "Review",
+      reviewOnchain: "Review on-chain send",
+      networkFee: "Network fee",
+      miningFee: "Mining fee",
+      serviceFeeYe: "Ye₿ente service fee",
+      total: "Total",
+      confirmAndPay: "Confirm",
+      confirmAndExit: "Confirm and exit on-chain",
+      cancel: "Cancel",
+      filterAll: "All",
+      received: "Received",
+      sentChip: "Sent",
+      exits: "Exits",
+      refresh: "Refresh",
+      exportCsv: "Export",
+      nothingYet: "Nothing yet",
+      nothingYetText: "Your first testnet receipt will appear here in stage v0.2.",
+      noMatches: "No matches",
+      noMatchesText: "Nothing matches this search yet.",
+      nothingHere: "Nothing here",
+      nothingHereText: "No transactions match this filter yet.",
+      showMore: "More",
+      q1: "What does sending cost?",
+      q2: "Who holds my keys?",
+      q3: "How do coins become shillings?",
+      q4: "What does getting coins out cost?",
+      q5: "Is this real money?",
+      q6: "Where do I get help?",
+      feesTotalClientCost: "Total client cost",
+      cappedAt1: "capped at 1%",
+      wavelengthRailFee: "Wavelength rail fee",
+      railFeeValue: "0.25% as quoted today",
+      serviceFeeValue: "0.25% on every send",
+      serviceBalance: "Service balance",
+      onchainMiningFee: "On-chain mining fee",
+      miningFeeValue: "Quoted before sending, not capped",
+      chooseWallet: "Choose wallet",
+      switchUnitsTitle: "Switch units",
+      hideDigits: "Hide digits",
+      showDigits: "Show digits",
+      textSizeTitle: "Text size",
+      quickAmounts: "Quick amounts",
+      recvMemoPlaceholder: "testnet receipt",
+      lnurlLabel: "Lightning address:",
+      copyAddress: "Copy",
+      invoiceQr: "Invoice QR code",
+      addrNamePlaceholder: "Name for the address above",
+      searchPlaceholder: "Search memo, amount, reference",
+      searchAria: "Search activity",
+      exportTitle: "Export CSV for the current filter",
+      filterActivity: "Filter activity",
+      confirmPaymentGroup: "Confirm payment",
+      wavelengthSymbol: "Wavelength symbol",
+      qLnurl: "Can I send to a Lightning address or LNURL?",
+      qCamera: "What if camera scanning does not work?",
+      qSeed: "Where is my seed phrase?",
+      qLnRecv: "Can I receive on a Lightning address?",
+      bulkCollection: "Bulk collection",
+      collectAt: "Collect at",
+      svcThresholdAria: "Service fee collection threshold",
+      connectFirstTitle: "Connect the local wallet first",
+      unlockFirstTitle: "Unlock the wallet first",
+      today: "Today",
+      yesterday: "Yesterday",
+      tomorrow: "Tomorrow",
+      txExit: "On-chain exit",
+      txBoarding: "Boarding",
+      txCompleted: "Completed",
+      txPending: "Pending",
+      txFailed: "Failed",
+      feeLabel: "Fee",
+      copied: "Copied",
+      copyFailedShort: "Copy failed",
+      rowStatus: "Status",
+      rowNote: "Note",
+      rowReason: "Reason",
+      rowAddress: "Address",
+      rowTransaction: "Transaction",
+      rowConfirmedAt: "Confirmed at block",
+      rowPhase: "Phase",
+      rowTime: "Time",
+      rowEntry: "Entry",
+      removeWord: "Remove",
+      savedAddressDefault: "Saved address",
+      busyUnlocking: "Unlocking…",
+      busyCreating: "Creating…",
+      busyLoading: "Loading…",
+      busyCheckingFee: "Checking fee…",
+      busyRefreshing: "Refreshing…",
+      busyPaying: "Paying…",
+      busyExiting: "Exiting…",
+      walletUnlocked: "Wallet unlocked.",
+      enterAmountSats: "Enter a whole amount.",
+      enterAmountBtc: "Enter an amount above zero.",
+      noInvoiceBack: "No invoice came back from the wallet.",
+      noBoardingBack: "No boarding address came back from the wallet.",
+      copyFailedText: "Copy failed here. Select the text and copy it manually.",
+      copyFailedAddr: "Copy failed here. Select the address and copy it manually.",
+      recvOutLn: "Invoice",
+      recvOutOn: "On-chain address, for regular bitcoin wallets",
+      createdInvoiceFor: "Created invoice for",
+      noFeeReceive: "No fee to receive.",
+      pasteOnchainFirst: "Paste an on-chain address first.",
+      pasteInvoiceFirst: "Paste first.",
+      unknownDest: "That does not look like an invoice, address or Lightning address.",
+      invalidAddrCheck: "That address does not look valid. Check it and try again.",
+      invoiceExpiredErr: "That invoice has expired. Ask the sender for a fresh one.",
+      wrongNetwork: "That invoice is for a different network than this wallet.",
+      amountExceeds: "Amount is more than the confirmed balance.",
+      balanceUnknown: "Balance is not known yet. Wait for the wallet to connect.",
+      invalidSaveAddr: "Paste a valid on-chain address before saving.",
+      clipboardEmpty: "Clipboard is empty. Copy an invoice first.",
+      clipboardRefused: "Clipboard read was refused. Paste manually instead.",
+      lnurlHintPre: "Lightning address or LNURL. Enter an amount, then",
+      notQuoted: "Not quoted yet",
+      miningFeeAbove1: "Mining fee above 1% of this amount. Mining fees are not capped.",
+      feeAboveCap: "Fee above the 1% cap shown in Fees.",
+      railInWallet: "In wallet network",
+      railOnchain: "On-chain",
+      railLightning: "Lightning",
+      scanningHint: "Scanning… centre the QR code. Tap the preview to refocus.",
+      cameraUnsupported: "Camera scan needs Chrome or Edge here. Paste the invoice instead.",
+      cameraUnavailable: "Camera unavailable. Paste the invoice instead.",
+      qrUnsupported: "QR photo reading is not supported on this browser. Paste the invoice instead.",
+      qrNotFound: "No QR code found in that photo. Try a clearer photo or paste the invoice.",
+      qrUnreadable: "Could not read that photo. Paste the invoice instead.",
+      bridgeUnreachable: "Could not reach the local bridge. Is it running on this machine?",
+      errBalanceCover: "The wallet's confirmed balance does not cover this yet",
+      errChecksum: "That invoice did not pass its checksum. Ask the sender for a fresh one",
+      errUnreadable: "That invoice could not be read. Ask the sender for a fresh one",
+      balanceWord: "Balance",
+      switchUnitsSentence: "Switch amount format"
+,
+      back: "Back",
+      done: "Done",
+      menu: "Menu",
+      close: "Close",
+      menuWallet: "Wallet",
+      menuLanguage: "Language",
+      install: "Install",
+      support: "Support",
+      code: "Code",
+      guide: "Guide",
+      site: "Altradits",
+      share: "Share",
+      feeOnSeal: "fee on seal",
+      rateUnavailable: "Rate unavailable",
+    },
+    sw: {
+      receive: "Pokea",
+      send: "Tuma",
+      activity: "Shughuli",
+      currency: "Sarafu",
+      questions: "Maswali",
+      fees: "Ada",
+      unlockWallet: "Fungua",
+      connectTitle: "Unganisha wallet yako",
+      connectText: "Pokea na Tuma huzungumza na bridge ya ndani kwenye mashine yako, kamwe sio ukurasa huu wa mtandaoni. Hakuna funguo wala sarafu zinazoshikiliwa hapa.",
+      connectStep1: "Anzisha bridge kwenye folda ya mradi.",
+      connectStep2: "Fungua anwani ya localhost inayochapishwa.",
+      connectStep3: "Chagua Unganisha tena hapa chini.",
+      connectAgain: "Unganisha",
+      amount: "Kiasi",
+      memo: "Maelezo",
+      minReceive: "Kiwango cha chini ni 1,000 ₿.",
+      tryLater: "Jaribu tena baadaye.",
+      optional: "(hiari)",
+      onchainAddress: "On-chain",
+      copy: "Nakili",
+      scanInvoiceQr: "Changanua",
+      stopScanning: "Simamisha kuchanga",
+      qrPhoto: "Picha",
+      paste: "Bandika",
+      light: "Taa",
+      zoom: "Kuza",
+      onchainInstead: "On-chain",
+      max: "Upeo",
+      recentDestinations: "Anwani za karibuni",
+      savedAddresses: "Anwani zilizohifadhiwa",
+      saveAddressAbove: "Hifadhi",
+      savedOnDevice: "Imehifadhiwa kwenye kifaa hiki tu.",
+      reviewPayment: "Kagua",
+      reviewOnchain: "Kagua utumaji wa on-chain",
+      networkFee: "Ada ya mtandao",
+      miningFee: "Ada ya uchimbaji",
+      serviceFeeYe: "Ada ya huduma ya Ye₿ente",
+      total: "Jumla",
+      confirmAndPay: "Thibitisha",
+      confirmAndExit: "Thibitisha na ondoka on-chain",
+      cancel: "Ghairi",
+      filterAll: "Yote",
+      received: "Imepokelewa",
+      sentChip: "Imetumwa",
+      exits: "Kutoka",
+      refresh: "Fanya upya",
+      exportCsv: "Hamisha",
+      nothingYet: "Hakuna bado",
+      nothingYetText: "Mapokezi yako ya kwanza ya testnet yataonekana hapa katika awamu v0.2.",
+      noMatches: "Hakuna inayofanana",
+      noMatchesText: "Hakuna kinachofanana na utafutaji huu bado.",
+      nothingHere: "Hakuna hapa",
+      nothingHereText: "Hakuna miamala inayofanana na kichujio hiki bado.",
+      showMore: "Zaidi",
+      q1: "Gharama ya kutuma ni ipi?",
+      q2: "Nani hushikilia funguo zangu?",
+      q3: "Sarafu hubadilishwaje kuwa shilingi?",
+      q4: "Kutoa sarafu nje kunagharimu kiasi gani?",
+      q5: "Hii ni pesa halisi?",
+      q6: "Nitapata msaada wapi?",
+      feesTotalClientCost: "Gharama ya jumla ya mteja",
+      cappedAt1: "imewekewa kikomo cha 1%",
+      wavelengthRailFee: "Ada ya Wavelength",
+      railFeeValue: "0.25% kama ilivyotajwa leo",
+      serviceFeeValue: "0.25% kwa kila utumaji",
+      serviceBalance: "Salio la huduma",
+      onchainMiningFee: "Ada ya uchimbaji ya on-chain",
+      miningFeeValue: "Inatajwa kabla ya kutuma, haina kikomo",
+      chooseWallet: "Chagua wallet",
+      switchUnitsTitle: "Badilisha vipimo",
+      hideDigits: "Ficha tarakimu",
+      showDigits: "Onyesha tarakimu",
+      textSizeTitle: "Ukubwa wa maandishi",
+      quickAmounts: "Kiasi cha haraka",
+      recvMemoPlaceholder: "risiti ya testnet",
+      lnurlLabel: "Anwani ya Lightning:",
+      copyAddress: "Nakili",
+      invoiceQr: "QR ya ankara",
+      addrNamePlaceholder: "Jina la anwani iliyo hapo juu",
+      searchPlaceholder: "Tafuta maelezo, kiasi, rejea",
+      searchAria: "Tafuta shughuli",
+      exportTitle: "Hamisha CSV kwa kichujio cha sasa",
+      filterActivity: "Chuja shughuli",
+      confirmPaymentGroup: "Thibitisha malipo",
+      wavelengthSymbol: "Alama ya Wavelength",
+      qLnurl: "Je, naweza kutuma kwa anwani ya Lightning au LNURL?",
+      qCamera: "Kama kuchanganua kwa kamera hakufanyi kazi?",
+      qSeed: "Msemo wangu wa kumbukumbu uko wapi?",
+      qLnRecv: "Je, naweza kupokea kwa anwani ya Lightning?",
+      bulkCollection: "Mkusanyiko kwa wingi",
+      collectAt: "Kusanya kwa",
+      svcThresholdAria: "Kiwango cha ukusanyaji wa ada ya huduma",
+      connectFirstTitle: "Unganisha wallet ya karibu kwanza",
+      unlockFirstTitle: "Fungua wallet kwanza",
+      today: "Leo",
+      yesterday: "Jana",
+      tomorrow: "Kesho",
+      txExit: "Kutoka on-chain",
+      txBoarding: "Kuingia",
+      txCompleted: "Imekamilika",
+      txPending: "Inasubiri",
+      txFailed: "Imeshindwa",
+      feeLabel: "Ada",
+      copied: "Imenakiliwa",
+      copyFailedShort: "Imeshindwa kunakili",
+      rowStatus: "Hali",
+      rowNote: "Maelezo",
+      rowReason: "Sababu",
+      rowAddress: "Anwani",
+      rowTransaction: "Muamala",
+      rowConfirmedAt: "Imethibitishwa kwa block",
+      rowPhase: "Awamu",
+      rowTime: "Muda",
+      rowEntry: "Ingizo",
+      removeWord: "Ondoa",
+      savedAddressDefault: "Anwani iliyohifadhiwa",
+      busyUnlocking: "Inafungua…",
+      busyCreating: "Inatengeneza…",
+      busyLoading: "Inapakia…",
+      busyCheckingFee: "Inakagua ada…",
+      busyRefreshing: "Inafanya upya…",
+      busyPaying: "Inalipa…",
+      busyExiting: "Inatoka…",
+      walletUnlocked: "Wallet imefunguliwa.",
+      enterAmountSats: "Ingiza kiasi kizima.",
+      enterAmountBtc: "Ingiza kiasi kilicho juu ya sifuri.",
+      noInvoiceBack: "Hakuna ankara iliyorejeshwa kutoka wallet.",
+      noBoardingBack: "Hakuna anwani ya kupanda iliyorejeshwa kutoka wallet.",
+      copyFailedText: "Imeshindwa kunakili hapa. Chagua maandishi na unakili mwenyewe.",
+      copyFailedAddr: "Imeshindwa kunakili hapa. Chagua anwani na unakili mwenyewe.",
+      recvOutLn: "Ankara",
+      recvOutOn: "Anwani ya on-chain, kwa wallet za kawaida za bitcoin",
+      createdInvoiceFor: "Ankara imetengenezwa kwa",
+      noFeeReceive: "Hakuna ada ya kupokea.",
+      pasteOnchainFirst: "Bandika anwani ya on-chain kwanza.",
+      pasteInvoiceFirst: "Bandika kwanza.",
+      unknownDest: "Hiyo haionekani kama ankara, anwani au anwani ya Lightning.",
+      invalidAddrCheck: "Anwani hiyo haionekani kuwa sahihi. Ikague na ujaribu tena.",
+      invoiceExpiredErr: "Ankara hiyo imeisha muda. Omba mtumaji ankara mpya.",
+      wrongNetwork: "Ankara hiyo ni ya mtandao tofauti na wallet hii.",
+      amountExceeds: "Kiasi ni kikubwa kuliko salio lililothibitishwa.",
+      balanceUnknown: "Salio halijulikani bado. Subiri wallet iunganishwe.",
+      invalidSaveAddr: "Bandika anwani sahihi ya on-chain kabla ya kuhifadhi.",
+      clipboardEmpty: "Ubao wa kunakili uko tupu. Nakili ankara kwanza.",
+      clipboardRefused: "Usomaji wa ubao umekataliwa. Bandika mwenyewe badala yake.",
+      lnurlHintPre: "Anwani ya Lightning au LNURL. Ingiza kiasi, kisha",
+      notQuoted: "Haijatajwa bado",
+      miningFeeAbove1: "Ada ya uchimbaji ni zaidi ya 1% ya kiasi hiki. Ada za uchimbaji hazina kikomo.",
+      feeAboveCap: "Ada ni zaidi ya kikomo cha 1% kinachoonyeshwa kwenye Ada.",
+      railInWallet: "Katika mtandao wa wallet",
+      railOnchain: "On-chain",
+      railLightning: "Lightning",
+      scanningHint: "Inachanganua… weka msimbo wa QR katikati. Gusa onyesho ili kuzingatia tena.",
+      cameraUnsupported: "Kuchanganua kwa kamera kunahitaji Chrome au Edge hapa. Bandika ankara badala yake.",
+      cameraUnavailable: "Kamera haipatikani. Bandika ankara badala yake.",
+      qrUnsupported: "Kusoma picha ya QR hakutumiki kwenye kivinjari hiki. Bandika ankara badala yake.",
+      qrNotFound: "Hakuna msimbo wa QR uliopatikana kwenye picha hiyo. Jaribu picha iliyo wazi zaidi au bandika ankara.",
+      qrUnreadable: "Picha hiyo haikusomeka. Bandika ankara badala yake.",
+      bridgeUnreachable: "Imeshindikana kuwasiliana na bridge ya karibu. Je, inafanya kazi kwenye mashine hii?",
+      errBalanceCover: "Salio lililothibitishwa la wallet bado halitoshi kwa hili",
+      errChecksum: "Ankara hiyo haikupita ukaguzi wake wa checksum. Omba mtumaji ankara mpya",
+      errUnreadable: "Ankara hiyo haikusomeka. Omba mtumaji ankara mpya",
+      balanceWord: "Salio",
+      switchUnitsSentence: "Badilisha umbo la kiasi"
+,
+      back: "Rudi",
+      done: "Sawa",
+      menu: "Menyu",
+      close: "Funga",
+      menuWallet: "Wiketi",
+      menuLanguage: "Lugha",
+      install: "Sakinisha",
+      support: "Msaada",
+      code: "Msimbo",
+      guide: "Mwongozo",
+      site: "Altradits",
+      share: "Shiriki",
+      feeOnSeal: "ada wakati wa kufungwa",
+      rateUnavailable: "Kiwango hakipatikani",
+    },
+    am: {
+      receive: "ተቀበል",
+      send: "ላክ",
+      activity: "እንቅስቃሴ",
+      currency: "ምንዛሬ",
+      questions: "ጥያቄዎች",
+      fees: "ክፍያ",
+      unlockWallet: "ክፈት",
+      connectTitle: "ዌሌትዎን ያገናኙ",
+      connectText: "ተቀበል እና ላክ በመሳሪያዎ ላይ ካለው የአካባቢ ድልድይ ጋር ይወያያሉ፤ ከዚህ ድህረ ገጽ ጋር ደግሞ አይወያዩም። እዚህ ላይ ቁልፎችም ሳንቲምም አይይዙም።",
+      connectStep1: "ድልድዩን በፕሮጀክቱ ማህደር ውስጥ ጀምር።",
+      connectStep2: "የሚያሳየውን የ localhost አድራሻ ክፈት።",
+      connectStep3: "ከዚህ በታች እንደገና ያገናኙን ምረጥ።",
+      connectAgain: "አገናኝ",
+      amount: "መጠን",
+      memo: "ማስታወሻ",
+      minReceive: "ዝቅተኛው መጠን 1,000 ₿.",
+      tryLater: "ትንሽ ቆይተህ እንደገና ሞክር።",
+      optional: "(አማራጭ)",
+      onchainAddress: "ኦን-ቼይን",
+      copy: "ቅዳ",
+      scanInvoiceQr: "ቃኝ",
+      stopScanning: "ቃኙን አቁም",
+      qrPhoto: "ፎቶ",
+      paste: "ለጥፍ",
+      light: "መብራት",
+      zoom: "አጉላ",
+      onchainInstead: "ኦን-ቼይን",
+      max: "ከፍተኛ",
+      recentDestinations: "የቅርብ ጊዜ መዳረሻዎች",
+      savedAddresses: "የተቀመጡ አድራሻዎች",
+      saveAddressAbove: "አስቀምጥ",
+      savedOnDevice: "በመሳሪያዎ ላይ ብቻ ተቀምጧል።",
+      reviewPayment: "ግምገማ",
+      reviewOnchain: "የኦን-ቼይን ላክን ተመልከት",
+      networkFee: "የአውታረ መረብ ክፍያ",
+      miningFee: "የማዕድን ክፍያ",
+      serviceFeeYe: "የ Ye₿ente የአገልግሎት ክፍያ",
+      total: "ጠቅላላ",
+      confirmAndPay: "አረጋግጥ",
+      confirmAndExit: "አረጋግጥና በኦን-ቼይን ውጣ",
+      cancel: "ሰርዝ",
+      filterAll: "ሁሉም",
+      received: "ተቀብሏል",
+      sentChip: "ተልኳል",
+      exits: "መውጫዎች",
+      refresh: "እንደገና አድስ",
+      exportCsv: "ላክ",
+      nothingYet: "እስካሁን ምንም የለም",
+      nothingYetText: "የመጀመሪያዎ የ testnet መቀበያ እዚህ ላይ በደረጃ v0.2 ይታያል።",
+      noMatches: "የሚዛመድ የለም",
+      noMatchesText: "ከዚህ ፍለጋ ጋር የሚዛመድ ነገር ገና የለም።",
+      nothingHere: "እዚህ ምንም የለም",
+      nothingHereText: "ከዚህ ማጣሪያ ጋር የሚዛመድ ግብይት ገና የለም።",
+      showMore: "ተጨማሪ",
+      q1: "መላክ ስንት ይጠይቃል?",
+      q2: "ቁልፎቼን ማን ይዟል?",
+      q3: "ሳንቲሞች እንዴት ወደ ሽሊንግ ይለወጣሉ?",
+      q4: "ሳንቲሞችን ማውጣት ስንት ይጠይቃል?",
+      q5: "ይህ እውነተኛ ገንዘብ ነው?",
+      q6: "እርዳታ ከየት አገኛለሁ?",
+      feesTotalClientCost: "ጠቅላላ የደንበኛ ወጪ",
+      cappedAt1: "በ1% የተገደበ",
+      wavelengthRailFee: "የ Wavelength ክፍያ",
+      railFeeValue: "ዛሬ እንደተገለጸው 0.25%",
+      serviceFeeValue: "0.25% በእያንዳንዱ ላክ",
+      serviceBalance: "የአገልግሎት ቀሪ ሂሳብ",
+      onchainMiningFee: "የኦን-ቼይን የማዕድን ክፍያ",
+      miningFeeValue: "ከመላኩ በፊት ይገለጻል፤ ወሰን የለውም",
+      chooseWallet: "ዌሌት ምረጥ",
+      switchUnitsTitle: "አሃዶችን ቀይር",
+      hideDigits: "አሃዞችን ደብቅ",
+      showDigits: "አሃዞችን አሳይ",
+      textSizeTitle: "የጽሑፍ መጠን",
+      quickAmounts: "ፈጣን መጠኖች",
+      recvMemoPlaceholder: "የ testnet ደረሰኝ",
+      lnurlLabel: "የ Lightning አድራሻ:",
+      copyAddress: "ቅዳ",
+      invoiceQr: "የደረሰኝ QR ኮድ",
+      addrNamePlaceholder: "ከላይ ያለው የአድራሻ ስም",
+      searchPlaceholder: "ማስታወሻ፣ መጠን፣ ማጣቀሻ ፍለጋ",
+      searchAria: "እንቅስቃሴን ፍለጋ",
+      exportTitle: "ለአሁኑ ማጣሪያ CSV ወደ ውጭ ላክ",
+      filterActivity: "እንቅስቃሴን አጣራ",
+      confirmPaymentGroup: "ክፍያውን አረጋግጥ",
+      wavelengthSymbol: "የ Wavelength ምልክት",
+      qLnurl: "ወደ Lightning አድራሻ ወይም LNURL መላክ እችላለሁ?",
+      qCamera: "የካሜራ ቃኝ ካልሰራ ምን ይሆናል?",
+      qSeed: "የዘር ሃረግ የት አለ?",
+      qLnRecv: "በ Lightning አድራሻ መቀበል እችላለሁ?",
+      bulkCollection: "በጅምላ መሰብሰብ",
+      collectAt: "የመሰብሰቢያ መጠን",
+      svcThresholdAria: "የአገልግሎት ክፍያ የመሰብሰቢያ ደረጃ",
+      connectFirstTitle: "በመጀመሪያ የአካባቢ ዌሌቱን ያገናኙ",
+      unlockFirstTitle: "በመጀመሪያ ዌሌቱን ክፈት",
+      today: "ዛሬ",
+      yesterday: "ትናንት",
+      tomorrow: "ነገ",
+      txExit: "በኦን-ቼይን መውጫ",
+      txBoarding: "መግባት",
+      txCompleted: "ተጠናቋል",
+      txPending: "በመጠባበቅ ላይ",
+      txFailed: "አልተሳካም",
+      feeLabel: "ክፍያ",
+      copied: "ተቀድቷል",
+      copyFailedShort: "መቅዳት አልተሳካም",
+      rowStatus: "ሁኔታ",
+      rowNote: "ማስታወሻ",
+      rowReason: "ምክንያት",
+      rowAddress: "አድራሻ",
+      rowTransaction: "ግብይት",
+      rowConfirmedAt: "በብሎክ ተረጋግጧል",
+      rowPhase: "ደረጃ",
+      rowTime: "ሰዓት",
+      rowEntry: "መዝገብ",
+      removeWord: "አስወግድ",
+      savedAddressDefault: "የተቀመጠ አድራሻ",
+      busyUnlocking: "በመክፈት ላይ…",
+      busyCreating: "በማዘጋጀት ላይ…",
+      busyLoading: "በመጫን ላይ…",
+      busyCheckingFee: "ክፍያውን በመፈተሽ ላይ…",
+      busyRefreshing: "እንደገና በማድስ ላይ…",
+      busyPaying: "በመክፈል ላይ…",
+      busyExiting: "በመውጣት ላይ…",
+      walletUnlocked: "ዌሌቱ ተከፍቷል።",
+      enterAmountSats: "ሙሉ መጠን ያስገቡ።",
+      enterAmountBtc: "ከዜሮ በላይ መጠን ያስገቡ።",
+      noInvoiceBack: "ከዌሌቱ ምንም ደረሰኝ አልመጣም።",
+      noBoardingBack: "ከዌሌቱ የሚገባበት አድራሻ አልመጣም።",
+      copyFailedText: "እዚህ ላይ መቅዳት አልተሳካም። ጽሑፉን ምረጥና እራስዎ ቅዱ።",
+      copyFailedAddr: "እዚህ ላይ መቅዳት አልተሳካም። አድራሻውን ምረጥና እራስዎ ቅዱ።",
+      recvOutLn: "ደረሰኝ",
+      recvOutOn: "የኦን-ቼይን አድራሻ፤ ለመደበኛ የቢትኮይን ዌሌቶች",
+      createdInvoiceFor: "የተዘጋጀ ደረሰኝ ለ",
+      noFeeReceive: "ለመቀበል ክፍያ የለም።",
+      pasteOnchainFirst: "በመጀመሪያ የኦን-ቼይን አድራሻን ለጥፍ።",
+      pasteInvoiceFirst: "በመጀመሪያ ለጥፍ።",
+      unknownDest: "ይህ እንደ ደረሰኝ፣ አድራሻ ወይም የ Lightning አድራሻ አይመስልም።",
+      invalidAddrCheck: "ይህ አድራሻ ትክክል አይመስልም። እንደገና ፈትሽና ሞክር።",
+      invoiceExpiredErr: "ይህ ደረሰኝ ጊዜው አልፏል። ከላኪው አዲስ ደረሰኝ ጠይቅ።",
+      wrongNetwork: "ይህ ደረሰኝ ከዚህ ዌሌት የተለየ አውታረ መረብ ጋር ነው።",
+      amountExceeds: "መጠኑ ከተረጋገጠው ሂሳብ ቀሪ በላይ ነው።",
+      balanceUnknown: "ሂሳብ ቀሪው ገና አልታወቀም። ዌሌቱ እስኪገናኝ ጠብቅ።",
+      invalidSaveAddr: "ከመቀመጥዎ በፊት ትክክለኛ የኦን-ቼይን አድራሻን ለጥፍ።",
+      clipboardEmpty: "የቅጂ ሰሌዳው ባዶ ነው። በመጀመሪያ ደረሰኝ ቅዳ።",
+      clipboardRefused: "የቅጂ ሰሌዳውን ማንበብ ተከልክሏል። ይልቅ በእራስዎ ለጥፍ።",
+      lnurlHintPre: "የ Lightning አድራሻ ወይም LNURL። መጠን ያስገቡ፤ ከዚያ",
+      notQuoted: "ገና አልተገለጸም",
+      miningFeeAbove1: "የማዕድን ክፍያ ከዚህ መጠን 1% በላይ ነው። የማዕድን ክፍያዎች ወሰን የላቸውም።",
+      feeAboveCap: "ክፍያው በክፍያዎች ውስጥ በተገለጸው የ1% ወሰን በላይ ነው።",
+      railInWallet: "በዌሌት አውታረ መረብ",
+      railOnchain: "ኦን-ቼይን",
+      railLightning: "Lightning",
+      scanningHint: "በቃኙ ላይ… የ QR ኮድን መሃል አድርጎ አስቀምጥ። እንደገና ለማነጣጠር ቅድመ እይታውን መታ ያድርጉ።",
+      cameraUnsupported: "የካሜራ ቃኝ እዚህ Chrome ወይም Edge ይጠይቃል። ይልቅ ደረሰኙን ለጥፍ።",
+      cameraUnavailable: "ካሜራው አይገኝም። ይልቅ ደረሰኙን ለጥፍ።",
+      qrUnsupported: "የ QR ፎቶ ማንበብ በዚህ አሳሽ አይደገፍም። ይልቅ ደረሰኙን ለጥፍ።",
+      qrNotFound: "በዚያ ፎቶ ላይ የ QR ኮድ አልተገኘም። የበለጠ ግልጽ ፎቶ ሞክር ወይም ደረሰኙን ለጥፍ።",
+      qrUnreadable: "ዚያ ፎቶ ማንበብ አልተቻለም። ይልቅ ደረሰኙን ለጥፍ።",
+      bridgeUnreachable: "ከአካባቢ ድልድዩ ጋር መገናኘት አልተቻለም። በዚህ ማሽን ላይ እየሰራ ነው?",
+      errBalanceCover: "የዌሌቱ የተረጋገጠ ሂሳብ ቀሪ ለዚህ ገና አይበጅም",
+      errChecksum: "ይህ ደረሰኝ የ checksum ፍተሻውን አልተሳካም። ከላኪው አዲስ ደረሰኝ ጠይቅ",
+      errUnreadable: "ይህ ደረሰኝ ማንበብ አልተቻለም። ከላኪው አዲስ ደረሰኝ ጠይቅ",
+      balanceWord: "ሂሳብ ቀሪ",
+      switchUnitsSentence: "የመጠን ቅርጸት ቀይር"
+,
+      back: "ተመለስ",
+      done: "ጨርስ",
+      menu: "ሜኑ",
+      close: "ዝጋ",
+      menuWallet: "ኪስ",
+      menuLanguage: "ቋንቋ",
+      install: "ጫን",
+      support: "ድጋፍ",
+      code: "ኮድ",
+      guide: "መመሪያ",
+      site: "Altradits",
+      share: "አጋራ",
+      feeOnSeal: "በማተም ጊዜ ክፍያ",
+      rateUnavailable: "ተመን የለም",
+    }
+  };
+  var LANGS = ["en", "sw", "am"];
+  var yeLang = "en";
+  try {
+    var savedLang = localStorage.getItem("yebente-lang");
+    if (LANGS.indexOf(savedLang) !== -1) yeLang = savedLang;
+  } catch (e) { /* Storage unavailable: English stays the default. */ }
+  function t(key) {
+    var dict = STRINGS[yeLang] || STRINGS.en;
+    if (dict[key] !== undefined) return dict[key];
+    return STRINGS.en[key] !== undefined ? STRINGS.en[key] : key;
+  }
+  function applyLang() {
+    document.documentElement.lang = yeLang;
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      if (key) el.textContent = t(key);
+    });
+    document.querySelectorAll("#langSwitcher button").forEach(function (b) {
+      var on = b.getAttribute("data-lang") === yeLang;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+    document.querySelectorAll("[data-i18n-placeholder]").forEach(function (el) { el.placeholder = t(el.getAttribute("data-i18n-placeholder")); });
+    document.querySelectorAll("[data-i18n-title]").forEach(function (el) { el.title = t(el.getAttribute("data-i18n-title")); });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) { el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria"))); });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) { el.alt = t(el.getAttribute("data-i18n-alt")); });
+    if (typeof renderActivity === "function" && typeof S !== "undefined" && S) {
+      renderActivity();
+      if (typeof renderRecent === "function") renderRecent();
+      if (typeof applyBalance === "function") applyBalance();
+      if (typeof eye !== "undefined" && eye) { eye.setAttribute("aria-label", S.hidden ? t("showDigits") : t("hideDigits")); eye.title = S.hidden ? t("showDigits") : t("hideDigits"); }
+    }
+  }
+  function setLang(next) {
+    yeLang = LANGS.indexOf(next) !== -1 ? next : "en";
+    try { localStorage.setItem("yebente-lang", yeLang); } catch (e) { /* The choice lasts this visit. */ }
+    applyLang();
+    document.dispatchEvent(new Event("ye-lang"));
+  }
+  document.querySelectorAll("#langSwitcher button").forEach(function (b) {
+    b.addEventListener("click", function () { setLang(b.getAttribute("data-lang")); });
+  });
+  applyLang();
+  var eye = document.getElementById("eyeToggle");
+  var balanceEl = document.getElementById("balance");
+  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", recvMode: "onchain", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES" };
+  try { if (localStorage.getItem("yebente-unit") === "btc") S.unit = "btc"; } catch (e) { /* Storage unavailable: sats stays the default. */ }
+    try { var savedCur = localStorage.getItem("yebente-currency"); if (savedCur && ["KES", "UGX", "TZS", "ETB", "RWF", "BIF", "SSP", "SOS", "CDF", "USD"].indexOf(savedCur) >= 0) S.currency = savedCur; } catch (e) { /* Storage unavailable: KSh stays the default. */ }
+  try { if (localStorage.getItem("yebente-hidden") === "1") S.hidden = true; } catch (e) { /* Storage unavailable: balance starts visible. */ }
+  if (S.hidden) {
+    eye.setAttribute("aria-label", t("showDigits"));
+    eye.setAttribute("aria-expanded", "false");
+    eye.title = t("showDigits");
+  }
+  function fmt(n) { var x = Number(n); return isNaN(x) ? String(n || 0) : x.toLocaleString("en-US"); }
+  function fmtBtc(sats) {
+    var x = Number(sats) / 100000000;
+    if (!isFinite(x)) return "0";
+    return x.toFixed(8).replace(/\.?0+$/, "") || "0";
+  }
+  function fmtAmt(sats) {
+    if (S.unit === "btc") return fmtBtc(sats) + " ₿";
+    var x = Number(sats);
+    return (Number.isInteger(x) ? fmt(x) : String(x)) + " ₿";
+  }
+  function btcInputText(satVal) {
+    var s = (Number(satVal) / 100000000).toFixed(8);
+    return s.indexOf(".") !== -1 ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
+  }
+  function parseAmtInput(el) {
+    var raw = String((el && el.value) || "").trim();
+    if (!raw) return 0;
+    if (S.unit === "btc") {
+      var b = Number(raw);
+      return isFinite(b) ? Math.round(b * 100000000) : 0;
+    }
+    var n = Number(raw);
+    return Number.isInteger(n) ? n : 0;
+  }
+  function setAmtInput(el, satVal) {
+    if (!el) return;
+    el.value = S.unit === "btc" ? btcInputText(satVal) : String(satVal);
+  }
+  function syncAmtInputs() {
+    var btc = S.unit === "btc";
+    [["sendAmt", "sendAmtSuffix"], ["recvAmt", null]].forEach(function (pair) {
+      var el = document.getElementById(pair[0]);
+      var suf = document.getElementById(pair[1]);
+      if (!el) return;
+      el.step = btc ? "any" : "1";
+      el.inputMode = btc ? "decimal" : "numeric";
+      el.placeholder = btc ? "0.0001" : (pair[0] === "recvAmt" ? "7000" : "10000");
+      if (suf) suf.textContent = "₿";
+    });
+  }
+  syncAmtInputs();
+  function applyBalance() {
+    var text;
+    if (S.hidden) text = "••••••";
+    else if (S.confirmed === null) text = "—";
+    else if (S.unit === "btc") text = fmtBtc(S.confirmed);
+    else text = fmt(S.confirmed);
+    balanceEl.textContent = text;
+    balanceEl.setAttribute("aria-label", t("balanceWord") + " " + text + ". " + t("switchUnitsSentence"));
+    if (window.yeUpdateBalanceEquiv) window.yeUpdateBalanceEquiv();
+  }
+  balanceEl.addEventListener("click", function () {
+    var recvEl0 = document.getElementById("recvAmt");
+    var sendEl0 = document.getElementById("sendAmt");
+    var recvSat0 = parseAmtInput(recvEl0);
+    var sendSat0 = parseAmtInput(sendEl0);
+    S.unit = S.unit === "sats" ? "btc" : "sats";
+    try { localStorage.setItem("yebente-unit", S.unit); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
+    if (recvEl0 && recvEl0.value) setAmtInput(recvEl0, recvSat0);
+    if (sendEl0 && sendEl0.value) setAmtInput(sendEl0, sendSat0);
+    syncAmtInputs();
+    applyBalance();
+    renderActivity();
+    if (lastEchoAmt) setRecvEcho(lastEchoAmt, lastEchoMemo);
+    document.dispatchEvent(new Event("ye-unit"));
+  });
+  eye.addEventListener("click", function () {
+    S.hidden = !S.hidden;
+    try { localStorage.setItem("yebente-hidden", S.hidden ? "1" : "0"); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
+    applyBalance();
+    eye.setAttribute("aria-label", S.hidden ? t("showDigits") : t("hideDigits"));
+    eye.setAttribute("aria-expanded", S.hidden ? "false" : "true");
+    eye.title = S.hidden ? t("showDigits") : t("hideDigits");
+  });
+  try {
+    if (!localStorage.getItem("yebente-started")) {
+    }
+  } catch (e) { /* Storage unavailable: card stays hidden. */ }
+  var TEXT_SIZES = [100, 115, 130];
+  var textIdx = 0;
+  try {
+    var savedText = Number(localStorage.getItem("yebente-text") || 0);
+    if (TEXT_SIZES.indexOf(savedText) !== -1) textIdx = TEXT_SIZES.indexOf(savedText);
+  } catch (e) { /* Default size. */ }
+  var textToggle = document.getElementById("textToggle");
+  function applyTextSize() {
+    document.documentElement.style.fontSize = TEXT_SIZES[textIdx] + "%";
+    if (textToggle) textToggle.setAttribute("aria-label", "Text size " + TEXT_SIZES[textIdx] + " percent. Change text size");
+  }
+  applyTextSize();
+  if (textToggle) textToggle.addEventListener("click", function () {
+    textIdx = (textIdx + 1) % TEXT_SIZES.length;
+    try { localStorage.setItem("yebente-text", String(TEXT_SIZES[textIdx])); } catch (e) { /* Size lasts this visit. */ }
+    applyTextSize();
+  });
+  function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
+  function busy(btn, on, label) { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); if (label) btn.textContent = label; }
+  async function api(path, body, retried) {
+    var res;
+    try {
+      res = await fetch(path, {
+        method: body === undefined ? "GET" : "POST",
+        headers: { "x-ye-bridge-token": S.token, "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (e) {
+      var netErr = new Error(t("bridgeUnreachable"));
+      netErr.status = 0;
+      throw netErr;
+    }
+    if (res.status === 401 && !retried) {
+      // The bridge restarted and issued a new session token. Refresh it
+      // once and repeat the request; a 401 means the server never ran it.
+      var sessRes = await fetch("/bridge/session").catch(function () { return null; });
+      var sess = sessRes && sessRes.ok ? await sessRes.json().catch(function () { return {}; }) : {};
+      if (sess.token) { S.token = sess.token; return api(path, body, true); }
+    }
+    var data = await res.json().catch(function () { return {}; });
+    if (!res.ok) { var err = new Error(data.error || ("Request failed (" + res.status + ")")); err.status = res.status; throw err; }
+    return data;
+  }
+  function entries(data) {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data.entries)) return data.entries;
+    if (data.activity && Array.isArray(data.activity.entries)) return data.activity.entries;
+    if (Array.isArray(data.activity)) return data.activity;
+    return data.items || [];
+  }
+  function cleanLabel(v) {
+    return String(v || "").replace(/^ENTRY_KIND_/, "").replace(/^ENTRY_STATUS_/, "");
+  }
+  function findInvoice(d) {
+    try { return d.invoice.invoice || d.invoice || d.request.lightning_invoice.invoice; } catch (e) { return ""; }
+  }
+  function findAddress(o) {
+    if (typeof o === "string") return /^(tb1|bcrt1|bc1)[a-z0-9]+$/i.test(o) ? o : null;
+    if (o && typeof o === "object") { for (var k in o) { var v = findAddress(o[k]); if (v) return v; } }
+    return null;
+  }
+  function txKindLabel(k) {
+    var c = cleanLabel(k).toUpperCase();
+    var m = { RECV: t("received"), SEND: t("sentChip"), EXIT: t("txExit"), DEPOSIT: t("txBoarding") };
+    return m[c] || cleanLabel(k).toLowerCase() || t("activity");
+  }
+  function txStatusLabel(s) {
+    var c = cleanLabel(s).toUpperCase();
+    var m = { COMPLETE: t("txCompleted"), PENDING: t("txPending"), FAILED: t("txFailed") };
+    return m[c] || cleanLabel(s).toLowerCase();
+  }
+  function shortText(v, head, tail) {
+    var s = String(v || "");
+    return s.length > head + tail + 3 ? s.slice(0, head) + "…" + s.slice(-tail) : s;
+  }
+  function dayLabel(ts) {
+    var d = new Date(ts);
+    var startOf = function (x) { return new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime(); };
+    var diff = Math.round((startOf(new Date()) - startOf(d)) / 86400000);
+    if (diff === 0) return t("today");
+    if (diff === 1) return t("yesterday");
+    if (diff === -1) return t("tomorrow");
+    return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  }
+  function txMatches(e) {
+    if (S.txQuery) {
+      var hay = [e.kind || e.type || "", e.status || "", e.note || "", e.id || "", e.counterparty || "", e.amount_sat !== undefined ? e.amount_sat : "", e.progress && e.progress.txid ? e.progress.txid : ""].join(" ").toLowerCase();
+      if (hay.indexOf(S.txQuery) === -1) return false;
+    }
+    var k = String(e.kind || e.type || "").toUpperCase();
+    if (S.txFilter === "in") return k.indexOf("RECV") !== -1 || k.indexOf("DEPOSIT") !== -1;
+    if (S.txFilter === "out") return k.indexOf("SEND") !== -1;
+    if (S.txFilter === "exit") return k.indexOf("EXIT") !== -1;
+    return true;
+  }
+function renderActivity() {
+    window.yeRenderActivity = renderActivity;
+    var ul = document.getElementById("activityList");
+    var countEl = document.getElementById("activityCount");
+    if (countEl) countEl.textContent = S.txEntries.length ? "\u00b7 " + S.txEntries.length : "";
+    var empty = document.getElementById("activityEmpty");
+    var moreRow = document.getElementById("activityMoreRow");
+    if (moreRow) moreRow.hidden = true;
+    ul.innerHTML = "";
+    var list = S.txEntries.filter(txMatches);
+    if (!S.txEntries.length) {
+      document.getElementById("activityEmptyTitle").textContent = t("nothingYet");
+      document.getElementById("activityEmptyText").textContent = t("nothingYetText");
+      empty.hidden = false; ul.hidden = true; return;
+    }
+    if (!list.length) {
+      document.getElementById("activityEmptyTitle").textContent = S.txQuery ? t("noMatches") : t("nothingHere");
+      document.getElementById("activityEmptyText").textContent = S.txQuery ? t("noMatchesText") : t("nothingHereText");
+      empty.hidden = false; ul.hidden = true; return;
+    }
+    empty.hidden = true; ul.hidden = false;
+    var lastDay = "";
+    list.slice(0, S.txShown).forEach(function (e) {
+      var tsMs = e.created_at_unix ? Number(e.created_at_unix) * 1000 : (e.created_at || e.timestamp || null);
+      var day = tsMs ? dayLabel(tsMs) : "";
+      if (day && day !== lastDay) {
+        lastDay = day;
+        var gh = document.createElement("li");
+        gh.className = "tx-group";
+        gh.textContent = day;
+        ul.appendChild(gh);
+      }
+      var fee = Number(e.fee_sat || 0);
+      var amtVal = e.amount_sat !== undefined ? Number(e.amount_sat) : Number(e.amount || 0);
+      var li = document.createElement("li");
+      li.className = "tx";
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tx-main";
+      btn.setAttribute("aria-expanded", "false");
+      var top = document.createElement("span");
+      top.className = "tx-top";
+      var kind = document.createElement("span");
+      kind.className = "tx-kind";
+      kind.textContent = txKindLabel(e.kind || e.type || "");
+      var amt = document.createElement("span");
+      amt.className = "tx-amt";
+      amt.textContent = amtVal === 0 ? "" : (amtVal > 0 ? "+ " : amtVal < 0 ? "- " : "") + fmtAmt(Math.abs(amtVal));
+      top.appendChild(kind); top.appendChild(amt);
+      btn.appendChild(top);
+      var bits = [];
+      var st = e.status ? txStatusLabel(e.status) : "";
+      if (st) bits.push(st);
+      if (e.note) bits.push(String(e.note));
+      bits.push(t("feeLabel") + " " + fmtAmt(fee));
+      if (tsMs) bits.push(new Date(tsMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
+      var sub = document.createElement("span");
+      sub.className = "tx-sub";
+sub.textContent = bits.join(" \u00b7 ");
+      if (amtVal !== 0) {
+        var eqSpan = document.createElement("span");
+        eqSpan.className = "tx-equiv";
+        eqSpan.setAttribute("data-equiv-sat", String(Math.abs(amtVal)));
+        sub.appendChild(document.createTextNode(" \u00b7 "));
+        sub.appendChild(eqSpan);
+      }
+      btn.appendChild(sub);
+      li.appendChild(btn);
+      var det = document.createElement("div");
+      det.className = "tx-details";
+      det.hidden = true;
+      var dl = document.createElement("dl");
+      var addRow = function (k, v, full) {
+        if (v === "" || v === undefined || v === null) return;
+        var dt = document.createElement("dt"); dt.textContent = k;
+        var dd = document.createElement("dd"); dd.textContent = v;
+        if (full) {
+          var cp = document.createElement("button");
+          cp.type = "button";
+          cp.className = "ref-copy";
+          cp.textContent = t("copy");
+          cp.setAttribute("aria-label", "Copy full " + k.toLowerCase());
+          cp.addEventListener("click", async function () {
+            var ok = false;
+            try { await navigator.clipboard.writeText(full); ok = true; }
+            catch (e) {
+              try {
+                var ta = document.createElement("textarea");
+                ta.value = full;
+                document.body.appendChild(ta);
+                ta.select();
+                ok = document.execCommand("copy");
+                ta.remove();
+              } catch (e2) { ok = false; }
+            }
+            cp.textContent = ok ? t("copied") : t("copyFailedShort");
+            setTimeout(function () { cp.textContent = t("copy"); }, 1500);
+          });
+          dd.appendChild(document.createTextNode(" "));
+          dd.appendChild(cp);
+        }
+        dl.appendChild(dt); dl.appendChild(dd);
+      };
+      addRow(t("rowStatus"), st);
+addRow(t("feeLabel"), fmtAmt(fee));
+      if (amtVal !== 0) {
+        var cdt = document.createElement("dt"); cdt.textContent = S.currency || "KES";
+        var cdd = document.createElement("dd");
+        var csp = document.createElement("span");
+        csp.setAttribute("data-equiv-sat", String(Math.abs(amtVal)));
+        cdd.appendChild(csp);
+        dl.appendChild(cdt); dl.appendChild(cdd);
+      }
+      if (e.note) addRow(t("rowNote"), String(e.note));
+      if (e.failure_reason) addRow(t("rowReason"), String(e.failure_reason));
+      var addr = (e.request && e.request.onchain_address && e.request.onchain_address.address) || e.counterparty || "";
+      if (addr) addRow(t("rowAddress"), shortText(addr, 14, 6), addr);
+      var prog = e.progress || {};
+      if (prog.txid) addRow(t("rowTransaction"), shortText(prog.txid, 12, 6), prog.txid);
+      if (prog.confirmation_height) addRow(t("rowConfirmedAt"), String(prog.confirmation_height));
+      if (prog.phase_label) addRow(t("rowPhase"), String(prog.phase_label).replace(/^WALLET_ENTRY_PHASE_/, "").toLowerCase());
+      if (prog.vtxo_outpoint) addRow("VTXO", shortText(prog.vtxo_outpoint, 12, 6), prog.vtxo_outpoint);
+      if (tsMs) addRow(t("rowTime"), new Date(tsMs).toLocaleString("en-GB"));
+      if (e.id) addRow(t("rowEntry"), shortText(e.id, 12, 6), e.id);
+      det.appendChild(dl);
+      li.appendChild(det);
+      btn.addEventListener("click", function () {
+        det.hidden = !det.hidden;
+        btn.setAttribute("aria-expanded", det.hidden ? "false" : "true");
+        btn.classList.toggle("open", !det.hidden);
+      });
+      ul.appendChild(li);
+    });
+if (moreRow) moreRow.hidden = !(list.length > S.txShown);
+    if (window.yeFillEquivSpans) window.yeFillEquivSpans();
+  }
+  function renderRecent() {
+    var listEl = document.getElementById("recentList");
+    var row = document.getElementById("recentRow");
+    if (!listEl || !row) return;
+    listEl.innerHTML = "";
+    var seen = {}, found = [];
+    for (var i = 0; i < S.txEntries.length && found.length < 3; i++) {
+      var e = S.txEntries[i];
+      var addr = (e.request && e.request.onchain_address && e.request.onchain_address.address) || e.counterparty || "";
+      if (!/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(addr) || seen[addr]) continue;
+      seen[addr] = true;
+      found.push(addr);
+    }
+    found.forEach(function (addr) {
+      var chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "quick-chip";
+      chip.textContent = shortText(addr, 8, 4);
+      chip.title = addr;
+      chip.setAttribute("aria-label", "Use recent address " + addr);
+      chip.addEventListener("click", function () {
+        document.getElementById("sendInv").value = addr;
+        document.getElementById("sendAmt").focus();
+      });
+      listEl.appendChild(chip);
+    });
+    var mode = document.getElementById("sendModeOnchain");
+    row.hidden = !(found.length && mode && mode.checked);
+  }
+var homeActivityToggle = document.getElementById("homeActivityToggle");
+  var homeActivityPanel = document.getElementById("homeActivity");
+  var homeScreenEl = document.getElementById("screen-home");
+  function setActivityOpen(open) {
+    if (!homeActivityPanel || !homeActivityToggle) return;
+    homeActivityPanel.hidden = !open;
+    homeActivityToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    if (homeScreenEl) homeScreenEl.classList.toggle("activity-open", open);
+    if (open) {
+      renderActivity();
+      homeActivityPanel.scrollTop = 0;
+      loadActivity().catch(function () { /* Cached rows stay visible; Refresh retries. */ });
+    }
+  }
+  window.yeSetActivityOpen = setActivityOpen;
+  if (homeActivityToggle) homeActivityToggle.addEventListener("click", function () {
+    setActivityOpen(homeActivityPanel.hidden);
+  });
+  async function loadActivity() {
+    var data = await api("/bridge/" + S.wallet + "/activity", {});
+    S.txEntries = entries(data);
+    S.txShown = 20;
+    renderActivity();
+    renderRecent();
+  }
+  document.querySelectorAll(".tx-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      S.txFilter = chip.getAttribute("data-filter") || "all";
+      S.txShown = 20;
+      document.querySelectorAll(".tx-chip").forEach(function (c) {
+        var on = c === chip;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+      renderActivity();
+    });
+  });
+  document.getElementById("activitySearch").addEventListener("input", function () {
+    S.txQuery = this.value.trim().toLowerCase();
+    S.txShown = 20;
+    renderActivity();
+  });
+  document.getElementById("activityMore").addEventListener("click", function () {
+    S.txShown += 20;
+    renderActivity();
+  });
+  document.getElementById("activityRefresh").addEventListener("click", async function () {
+    var btn = this;
+    var errEl = document.getElementById("activityErr");
+    showErr(errEl, "");
+    busy(btn, true, t("busyRefreshing"));
+    try { await loadActivity(); }
+    catch (e) { showErr(errEl, e.message); }
+    finally { busy(btn, false, t("refresh")); }
+  });
+  document.getElementById("activityExport").addEventListener("click", function () {
+    var esc = function (v) {
+      var s = String(v === undefined || v === null ? "" : v);
+      return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    var rows = [["date", "kind", "status", "amount_sat", "fee_sat", "note", "reference"]];
+    S.txEntries.filter(txMatches).forEach(function (e) {
+      var tsMs = e.created_at_unix ? Number(e.created_at_unix) * 1000 : (e.created_at || e.timestamp || null);
+      rows.push([
+        tsMs ? new Date(tsMs).toISOString() : "",
+        String(e.kind || e.type || ""),
+        String(e.status || ""),
+        String(e.amount_sat !== undefined ? e.amount_sat : (e.amount || "")),
+        String(e.fee_sat || 0),
+        String(e.note || ""),
+        String(e.id || (e.progress && e.progress.txid) || ""),
+      ]);
+    });
+    var csv = rows.map(function (r) { return r.map(esc).join(","); }).join("\n") + "\n";
+    var blob = new Blob([csv], { type: "text/csv" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "yebente-activity.csv";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  function setWalletUi(mode) {
+    // mode: "ready" | "locked" | "unreachable". One place owns the
+    // unlock row, the Receive/Send enablement, and the status line,
+    // so every state (first load, switch, unlock) renders the same.
+    var ready = mode === "ready";
+    S.walletUiMode = ready ? "ready" : mode;
+    document.getElementById("unlockRow").hidden = ready;
+    [document.getElementById("recvBtn"), document.getElementById("sendBtn")].forEach(function (b) {
+      b.disabled = !ready;
+      b.title = ready ? "" : (mode === "locked" ? t("unlockFirstTitle") : t("connectFirstTitle"));
+    });
+    if (!ready) {
+      S.confirmed = null;
+      applyBalance();
+    }
+  }
+  async function refreshWallet() {
+    var st = await api("/bridge/status");
+    var w = (st.wallets || []).find(function (x) { return x.id === S.wallet; }) || {};
+    S.network = String(w.network || st.network || "").toLowerCase();
+    if (!w.ready) {
+      setWalletUi(w.state && w.state !== "unknown" ? "locked" : "unreachable");
+      return;
+    }
+    setWalletUi("ready");
+    var bal = await api("/bridge/" + S.wallet + "/balance", {});
+    S.confirmed = Number(bal.confirmed_sat || 0);
+    applyBalance();
+    try { await loadActivity(); } catch (e) { /* Balance stays current; activity retries on the next refresh. */ }
+  }
+  async function loadQr(text) {
+    var wrap = document.getElementById("recvQrWrap");
+    var box = document.getElementById("recvQrBox");
+    wrap.hidden = true;
+    box.innerHTML = "";
+    if (!S.token) return;
+    try {
+      var d = await api("/bridge/qr", { text: text });
+      if (d.svg) { box.innerHTML = d.svg; wrap.hidden = false; document.getElementById("recvQrSymbol").textContent = /^ln/i.test(text) ? "⚡" : "₿"; wrap.classList.toggle("ln-qr", /^ln/i.test(text)); }
+    } catch (e) { /* Text and copy stay available without the QR image. */ }
+  }
+  function setRecvOut(label, text, qrText) {
+    var labelEl = document.getElementById("recvOutLabel");
+    var out = document.getElementById("recvOut");
+    labelEl.textContent = label;
+    labelEl.hidden = false;
+    out.textContent = text;
+    out.hidden = false;
+    loadQr(qrText || text);
+  }
+function setRecvMode(mode) {
+    showErr(recvErr, "");
+    S.recvMode = mode;
+    var bolt = mode === "lightning";
+document.getElementById("recvQrSymbol").setAttribute("aria-label", bolt ? t("onchainAddress") : t("railLightning"));
+    document.getElementById("recvCreate").setAttribute("aria-pressed", bolt ? "true" : "false");
+document.getElementById("recvBoard").setAttribute("aria-pressed", bolt ? "false" : "true");
+    document.getElementById("recvQuick").hidden = bolt;
+    document.getElementById("recvCreate").classList.toggle("ghost", !bolt);
+    document.getElementById("recvBoard").classList.toggle("ghost", bolt);
+  }
+  async function loadRecvFx() {
+    if (S.fxRates && Date.now() - S.fxAt < 300000) return S.fxRates;
+    var r = await fetch("/api/rates");
+    if (!r.ok) throw new Error(t("rateUnavailable"));
+    var out = await r.json();
+    if (!(out.USD > 0)) throw new Error(t("rateUnavailable"));
+    S.fxRates = out;
+    S.fxAt = Date.now();
+    return out;
+  }
+async function recvAmtToSats() {
+    return parseAmtInput(document.getElementById("recvAmt"));
+  }
+  function recvQrTextFor(addr) {
+    if (!(S.boardAmt > 0)) return addr;
+    return "bitcoin:" + addr + "?amount=" + (S.boardAmt / 100000000).toFixed(8).replace(/\.?0+$/, "");
+  }
+  var lastEchoAmt = 0, lastEchoMemo = "";
+  function setRecvEcho(amtVal, memo) {
+    var el = document.getElementById("recvEcho");
+    lastEchoAmt = amtVal || 0;
+    lastEchoMemo = memo || "";
+    if (!amtVal) { el.hidden = true; el.textContent = ""; return; }
+    el.textContent = t("createdInvoiceFor") + " " + fmtAmt(amtVal) + "." + (memo ? " " + t("memo") + ": " + memo + "." : "") + " " + t("noFeeReceive");
+    el.hidden = false;
+  }
+  // Expiry is read from the invoice itself: bech32 words after the
+  // separator hold a 7-word timestamp, then tagged fields. Field 6
+  // carries the lifetime in seconds (3600 on the invoices this wallet
+  // issues, verified against daemon dry-run quotes). The last 104
+  // words are the signature and are never walked. Any malformed word
+  // or misaligned walk shows no expiry rather than a wrong one.
+  function invoiceExpiryUnix(inv) {
+    var s = String(inv || "").trim().toLowerCase();
+    if (s.indexOf("ln") !== 0) return 0;
+    var sep = s.lastIndexOf("1");
+    if (sep < 1) return 0;
+    var CS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    var data = s.slice(sep + 1);
+    if (data.length < 140) return 0;
+    var words = new Array(data.length);
+    for (var i = 0; i < data.length; i++) {
+      var v = CS.indexOf(data[i]);
+      if (v < 0) return 0;
+      words[i] = v;
+    }
+    var body = words.slice(0, words.length - 110); // drop checksum (6) and signature (104)
+    if (body.length < 10) return 0;
+    var ts = 0;
+    for (var t = 0; t < 7; t++) ts = ts * 32 + body[t];
+    var j = 7, exp = 0, sawHash = false;
+    while (j < body.length) {
+      if (j + 2 >= body.length) return 0;
+      var tag = body[j], len = body[j + 1] * 32 + body[j + 2];
+      if (j + 3 + len > body.length) return 0;
+      if (tag === 1 && len === 52) sawHash = true;
+      if (tag === 6 && len >= 1 && len <= 8) {
+        var n = 0;
+        for (var k = 0; k < len; k++) n = n * 32 + body[j + 3 + k];
+        exp = n;
+      }
+      j += 3 + len;
+    }
+    if (!sawHash || !exp || exp > 30 * 86400) return 0;
+    return ts + exp;
+  }
+  var recvExpiryUnix = 0;
+  var recvExpiryTimer = null;
+  function expiryRel(exp) {
+    var d = exp - Math.floor(Date.now() / 1000);
+    if (d <= 0) return "expired";
+    if (d < 60) return "in under a minute";
+    var m = Math.floor(d / 60);
+    if (m < 60) return "in " + m + " min";
+    var h = Math.floor(m / 60);
+    var rm = m % 60;
+    return rm ? "in " + h + " h " + rm + " min" : "in " + h + " h";
+  }
+  function renderRecvExpiry() {
+    var el = document.getElementById("recvExpiry");
+    var qr = document.getElementById("recvQrBox");
+    if (!recvExpiryUnix) { el.hidden = true; el.textContent = ""; if (qr) qr.style.opacity = ""; return; }
+    if (qr) qr.style.opacity = recvExpiryUnix < Math.floor(Date.now() / 1000) ? "0.35" : "";
+    el.textContent = "Expires " + new Date(recvExpiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · " + expiryRel(recvExpiryUnix) + ".";
+    el.hidden = false;
+  }
+  function setRecvExpiry(inv) {
+    recvExpiryUnix = inv ? invoiceExpiryUnix(inv) : 0;
+    renderRecvExpiry();
+    if (recvExpiryUnix && !recvExpiryTimer) {
+      recvExpiryTimer = setInterval(renderRecvExpiry, 30000);
+    }
+  }
+  async function initBridge() {
+    var sessRes = await fetch("/bridge/session").catch(function () { return null; });
+    if (!sessRes || !sessRes.ok) return false;
+    var sess = await sessRes.json().catch(function () { return {}; });
+    if (!sess.token) return false;
+    S.token = sess.token;
+    var st = await api("/bridge/status");
+    if (!st.bridge) return false;
+    document.getElementById("connectPanel").hidden = true;
+
+    var recvErr = document.getElementById("recvErr");
+    var sendErr = document.getElementById("sendErr");
+    var sendResult = document.getElementById("sendResult");
+    var recvPanel = document.getElementById("recvPanel");
+    var sendPanel = document.getElementById("sendPanel");
+    var rb = document.getElementById("recvBtn");
+    var sb = document.getElementById("sendBtn");
+    // No wallet name is shown anywhere. The switcher exists only when
+    // more than one wallet is configured, and its buttons carry no
+    // visible text: position and the active state distinguish them.
+    var switcher = document.getElementById("walletSwitcher");
+    switcher.hidden = (st.wallets || []).length < 2;
+    switcher.innerHTML = "";
+    (st.wallets || []).forEach(function (w) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("data-wallet", w.id);
+      b.setAttribute("aria-label", w.label || w.id);
+      var on = w.id === S.wallet;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      switcher.appendChild(b);
+    });
+    // Lightning address receive (issue #44): the bridge advertises one
+    // name or none. Shown here, payments mint into the first wallet.
+    if (st.lnurlUsername) {
+      document.getElementById("recvLnurlAddr").textContent = st.lnurlUsername + "@" + window.location.host;
+      document.getElementById("recvLnurlBox").hidden = false;
+    }
+    // Receive/Send enablement follows wallet state via refreshWallet().
+
+    document.querySelectorAll("#walletSwitcher button").forEach(function (b) {
+      b.addEventListener("click", function () {
+        document.querySelectorAll("#walletSwitcher button").forEach(function (x) {
+          var on = x === b;
+          x.classList.toggle("active", on);
+          x.setAttribute("aria-pressed", on ? "true" : "false");
+        });
+        S.wallet = b.getAttribute("data-wallet");
+        try { localStorage.setItem("yebente-wallet", S.wallet); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
+        stopScan();
+        sendResult.hidden = true;
+        showErr(recvErr, ""); showErr(sendErr, "");
+        refreshWallet().catch(function (e) {
+          var s = document.getElementById("unlockStatus");
+          s.hidden = false; s.textContent = e.message;
+        });
+      });
+    });
+    try {
+      var rememberedWallet = localStorage.getItem("yebente-wallet");
+      if (rememberedWallet && rememberedWallet !== S.wallet) {
+        document.querySelectorAll("#walletSwitcher button").forEach(function (b) {
+          if (b.getAttribute("data-wallet") === rememberedWallet) b.click();
+        });
+      }
+    } catch (e) { /* Storage unavailable: the first wallet stays the default. */ }
+    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("onchain"); loadBoardAddress(null); });
+    sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; });
+
+    document.getElementById("unlockBtn").addEventListener("click", async function () {
+      var statusEl = document.getElementById("unlockStatus");
+      statusEl.hidden = false;
+      statusEl.textContent = t("busyUnlocking");
+      try {
+        await api("/bridge/" + S.wallet + "/unlock", {});
+        statusEl.textContent = t("walletUnlocked");
+        await refreshWallet();
+      } catch (e) { statusEl.textContent = e.message; }
+    });
+
+document.getElementById("recvQrSymbol").addEventListener("click", function () {
+      if (S.recvMode === "lightning") {
+        setRecvMode("onchain");
+        if (S.boardAddr) {
+          recvAmtToSats().then(function (a) { S.boardAmt = a > 0 ? a : 0; loadQr(recvQrTextFor(S.boardAddr)); }).catch(function () {});
+        } else loadBoardAddress(null);
+      } else {
+        setRecvMode("lightning");
+recvAmtToSats().then(function (a) {
+          if (a > 0) clickCreateWhenReady(0);
+          else { showErr(recvErr, t("enterAmountSats")); document.getElementById("recvAmt").focus(); }
+        }).catch(function () { showErr(recvErr, t("rateUnavailable")); document.getElementById("recvAmt").focus(); });
+      }
+    });
+    document.getElementById("recvCreate").addEventListener("click", async function () {
+      var btn = this;
+      setRecvMode("lightning");
+      var amt;
+      try { amt = await recvAmtToSats(); } catch (e) { return showErr(recvErr, t("rateUnavailable")); }
+if (!(amt > 0)) return showErr(recvErr, t("enterAmountSats"));
+if (amt < 1000) return showErr(recvErr, t("minReceive"));
+      showErr(recvErr, "");
+      busy(btn, true, t("busyCreating"));
+      try {
+        var memo = document.getElementById("recvMemo").value.trim();
+        var d = await api("/bridge/" + S.wallet + "/recv", memo ? { amt: amt, memo: memo } : { amt: amt });
+        var inv = findInvoice(d);
+        if (!inv) throw new Error(t("noInvoiceBack"));
+        setRecvOut(t("recvOutLn"), inv);
+        setRecvEcho(amt, memo);
+        setRecvExpiry(inv);
+        await refreshWallet();
+      } catch (e) { showErr(recvErr, /capacity|admission|credit subsystem/i.test(e.message || "") ? t("tryLater") : e.message); }
+      finally { busy(btn, false, t("railLightning")); }
+    });
+
+    async function loadBoardAddress(btn) {
+      showErr(recvErr, "");
+      if (btn) busy(btn, true, t("busyLoading"));
+      try {
+        var amtNow = await recvAmtToSats().catch(function () { return 0; });
+        S.boardAmt = amtNow > 0 ? amtNow : 0;
+        var d = await api("/bridge/" + S.wallet + "/recv", { onchain: true });
+        var addr = findAddress(d) || d.address || "";
+        if (!addr) throw new Error(t("noBoardingBack"));
+        S.boardAddr = addr;
+        setRecvOut(t("recvOutOn"), addr, recvQrTextFor(addr));
+        setRecvEcho(null, "");
+        setRecvExpiry(null);
+      } catch (e) { showErr(recvErr, e.message); }
+      finally { if (btn) busy(btn, false, t("onchainAddress")); }
+    }
+    document.getElementById("recvBoard").addEventListener("click", function () { setRecvMode("onchain"); loadBoardAddress(this); });
+
+    var recvAmtEl = document.getElementById("recvAmt");
+    function syncQuick() {
+      document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
+        c.classList.toggle("active", parseAmtInput(recvAmtEl) === Number(c.getAttribute("data-amt")));
+      });
+    }
+    var CUR_SYMBOLS = { KES: "KSh", UGX: "USh", TZS: "TSh", ETB: "ብር", RWF: "FRw", BIF: "FBu", SSP: "SSP", SOS: "SOS", CDF: "FC", USD: "USD" };
+
+    var recvDebounce = null;
+    function clickCreateWhenReady(tries) {
+      var btn = document.getElementById("recvCreate");
+      if (!btn.disabled) { btn.click(); return; }
+      if (tries < 24) setTimeout(function () { clickCreateWhenReady(tries + 1); }, 500);
+    }
+function scheduleRecvQr() {
+      if (recvDebounce) clearTimeout(recvDebounce);
+      recvDebounce = setTimeout(async function () {
+        try {
+          if (S.recvMode === "lightning") {
+            var amt = await recvAmtToSats();
+            if (amt > 0) clickCreateWhenReady(0);
+          } else if (S.boardAddr) {
+            var a2 = await recvAmtToSats();
+            S.boardAmt = a2 > 0 ? a2 : 0;
+            loadQr(recvQrTextFor(S.boardAddr));
+          }
+        } catch (e) { showErr(recvErr, t("rateUnavailable")); }
+      }, 700);
+    }
+function fmtInCurrency(sats, cur) {
+      var trim = function (s) { return s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""); };
+      if (cur === "sats") return Promise.resolve(String(sats));
+return loadRecvFx().then(function (rates) {
+        if (!(rates[cur] > 0)) throw new Error(t("rateUnavailable"));
+        var parts = trim(String(Math.round((sats / 100000000) * rates[cur] * 100) / 100)).split(".");
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+        return parts.join(".");
+      });
+    }
+function setCurrency(code) {
+      if (!CUR_SYMBOLS[code]) return;
+      S.currency = code;
+      try { localStorage.setItem("yebente-currency", code); } catch (e) { /* Storage unavailable: choice lasts this visit. */ }
+      ["currencySelect", "menuCurrencySelect"].forEach(function (id) {
+        var sel = document.getElementById(id);
+        if (sel) sel.value = code;
+      });
+      updateBalanceEquiv();
+      if (window.yeRenderActivity) window.yeRenderActivity();
+    }
+    var equivRetries = 0;
+    function updateBalanceEquiv() {
+      var el = document.getElementById("balanceEquiv");
+      if (!el) return;
+      if (S.hidden || !(S.confirmed > 0)) { el.hidden = true; return; }
+      var sats = S.confirmed, cur = S.currency || "KES";
+      fmtInCurrency(sats, cur).then(function (v) {
+        if (S.hidden || S.confirmed !== sats || S.currency !== cur) return;
+el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
+        el.hidden = false;
+        equivRetries = 0;
+      }).catch(function () {
+        el.hidden = true;
+        if (equivRetries < 2) {
+          equivRetries++;
+          setTimeout(function () { updateBalanceEquiv(); }, 3000 * equivRetries);
+        }
+      });
+    }
+    function fillEquivSpans() {
+      var spans = document.querySelectorAll("[data-equiv-sat]");
+      if (!spans.length) return;
+      var cur = S.currency || "KES";
+      spans.forEach(function (sp) {
+        var sats = Number(sp.getAttribute("data-equiv-sat"));
+        if (!(sats > 0)) { sp.textContent = ""; return; }
+        fmtInCurrency(sats, cur).then(function (v) {
+          if (S.currency !== cur) return;
+          sp.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
+        }).catch(function () { sp.textContent = ""; });
+      });
+    }
+    window.yeUpdateBalanceEquiv = updateBalanceEquiv;
+    window.yeFillEquivSpans = fillEquivSpans;
+    (function buildCurrencySelects() {
+      ["currencySelect", "menuCurrencySelect"].forEach(function (id) {
+        var host = document.getElementById(id);
+        if (!host) return;
+        Object.keys(CUR_SYMBOLS).forEach(function (code) {
+          var sym = CUR_SYMBOLS[code];
+          var o = document.createElement("option");
+          o.value = code;
+          o.textContent = sym === code ? code : sym + " · " + code;
+          if (S.currency === code) o.selected = true;
+          host.appendChild(o);
+        });
+        host.addEventListener("change", function () { setCurrency(host.value); });
+      });
+    })();
+    document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
+      c.addEventListener("click", function () {
+setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
+        syncQuick();
+        scheduleRecvQr();
+      });
+    });
+    recvAmtEl.addEventListener("input", function () { syncQuick(); scheduleRecvQr(); });
+
+var badgeTimer = null;
+    function flashCopiedBadge() {
+      var b = document.getElementById("recvCopiedBadge");
+      if (!b) return;
+      b.hidden = false;
+      if (badgeTimer) clearTimeout(badgeTimer);
+      badgeTimer = setTimeout(function () { b.hidden = true; }, 1500);
+    }
+    function flashCheck(btn, iconSel, labelKey) {
+      var a = btn.querySelector(iconSel), b = btn.querySelector(".ic-check");
+      if (a) a.hidden = true;
+      if (b) b.hidden = false;
+      btn.setAttribute("aria-label", t("copied"));
+      setTimeout(function () { if (a) a.hidden = false; if (b) b.hidden = true; btn.setAttribute("aria-label", t(labelKey)); }, 1500);
+    }
+    document.getElementById("recvCopy").addEventListener("click", async function () {
+      var btn = this;
+      var out = document.getElementById("recvOut");
+      var copied = false;
+      try { await navigator.clipboard.writeText(out.textContent); copied = true; }
+      catch (e) {
+        try { var rng = document.createRange(); rng.selectNodeContents(out); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
+        copied = false;
+      }
+      if (!copied) { out.focus(); return showErr(recvErr, t("copyFailedText")); }
+      showErr(recvErr, "");
+      flashCopiedBadge();
+      flashCheck(btn, ".ic-copy", "copy");
+    });
+
+document.getElementById("recvOut").addEventListener("click", function () {
+      document.getElementById("recvCopy").click();
+    });
+    document.getElementById("recvOut").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); document.getElementById("recvCopy").click(); }
+    });
+document.getElementById("recvShare").addEventListener("click", async function () {
+      var btn = this;
+      var text = document.getElementById("recvOut").textContent;
+      if (!text) return;
+      if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { /* fall through to copy */ } }
+      try { await navigator.clipboard.writeText(text); showErr(recvErr, ""); flashCopiedBadge(); flashCheck(btn, ".ic-share", "share"); } catch (e) { showErr(recvErr, t("copyFailedText")); }
+    });
+    document.getElementById("recvLnurlCopy").addEventListener("click", async function () {
+      var btn = this;
+      var addr = document.getElementById("recvLnurlAddr").textContent;
+      var copied = false;
+      try { await navigator.clipboard.writeText(addr); copied = true; }
+      catch (e) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = addr;
+          document.body.appendChild(ta);
+          ta.select();
+          copied = document.execCommand("copy");
+          ta.remove();
+        } catch (e2) { copied = false; }
+      }
+      if (!copied) return showErr(recvErr, t("copyFailedAddr"));
+      btn.textContent = t("copied");
+      setTimeout(function () { btn.textContent = t("copyAddress"); }, 1500);
+    });
+
+    // Pasted-invoice readout: amount from the invoice prefix, memo
+    // and expiry from its tagged fields (timestamp plus field 6, the
+    // same walk Receive uses). Display only: the daemon quote at send
+    // time stays the authority, and a malformed walk shows nothing.
+    function decodeInvoiceInfo(inv) {
+      var out = { amountText: "", amountSat: 0, description: "", expiryUnix: 0 };
+      var s = String(inv || "").trim().toLowerCase().replace(/^(lightning|bitcoin):/, "");
+      if (s.indexOf("ln") !== 0) return out;
+      var sep = s.lastIndexOf("1");
+      if (sep < 1) return out;
+      var m = s.slice(0, sep).match(/^ln([a-z]+)([0-9]*)([munp]?)$/);
+      if (m && m[2]) {
+        var digits = parseInt(m[2], 10);
+        var tenths = { "": 1000000000, m: 1000000, u: 1000, n: 1, p: 0.1 }[m[3]];
+        var satTenths = Math.round(digits * tenths);
+        if (isFinite(satTenths) && Number.isSafeInteger(satTenths)) {
+          out.amountSat = satTenths / 10;
+          out.amountText = (satTenths % 10 === 0 ? fmt(satTenths / 10) : String(satTenths / 10)) + " ₿";
+        }
+      }
+      var CS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+      var data = s.slice(sep + 1);
+      if (data.length < 140) return out;
+      var words = new Array(data.length);
+      for (var i = 0; i < data.length; i++) {
+        var v = CS.indexOf(data[i]);
+        if (v < 0) return out;
+        words[i] = v;
+      }
+      var body = words.slice(0, words.length - 110); // drop checksum (6) and signature (104)
+      if (body.length < 10) return out;
+      var ts = 0;
+      for (var t = 0; t < 7; t++) ts = ts * 32 + body[t];
+      var j = 7, exp = 0, sawHash = false, desc = "";
+      while (j < body.length) {
+        if (j + 2 >= body.length) return out;
+        var tag = body[j], len = body[j + 1] * 32 + body[j + 2];
+        if (j + 3 + len > body.length) return out;
+        if (tag === 1 && len === 52) sawHash = true;
+        if (tag === 6 && len >= 1 && len <= 8) {
+          var n = 0;
+          for (var k = 0; k < len; k++) n = n * 32 + body[j + 3 + k];
+          exp = n;
+        }
+        if (tag === 13 && len > 0) {
+          var acc = 0, bits = 0, bytes = [];
+          for (var q = 0; q < len; q++) {
+            acc = (acc << 5) | body[j + 3 + q];
+            bits += 5;
+            if (bits >= 8) { bits -= 8; bytes.push((acc >> bits) & 255); }
+          }
+          try { desc = new TextDecoder().decode(new Uint8Array(bytes)); } catch (e) { desc = ""; }
+        }
+        j += 3 + len;
+      }
+      if (sawHash) {
+        out.description = desc;
+        if (exp && exp <= 30 * 86400) out.expiryUnix = ts + exp;
+      }
+      return out;
+    }
+    function updateSendInvInfo() {
+      var el = document.getElementById("sendInvInfo");
+      var amtRow = document.getElementById("sendAmtRow");
+      if (sendMode.checked) { el.hidden = true; el.textContent = ""; if (amtRow) amtRow.hidden = false; return; }
+      var info = decodeInvoiceInfo(document.getElementById("sendInv").value);
+      var bits = [];
+      if (info.amountSat) bits.push(fmtAmt(info.amountSat));
+      if (info.description) bits.push(info.description.slice(0, 80));
+      if (info.expiryUnix) bits.push(info.expiryUnix < Math.floor(Date.now() / 1000) ? "expired" : "Expires " + new Date(info.expiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
+      var resolvable = parsePayload(document.getElementById("sendInv").value).kind === "lnurl";
+      if (!bits.length && resolvable) bits.push(t("lnurlHintPre") + " " + t("reviewPayment") + ".");
+      if (amtRow) amtRow.hidden = !resolvable;
+      el.textContent = bits.join(" · ");
+      el.hidden = !bits.length;
+    }
+    document.getElementById("sendInv").addEventListener("input", updateSendInvInfo);
+    document.addEventListener("ye-unit", function () {
+      updateSendInvInfo();
+      syncQuick();
+      syncSendQuick();
+      updateAccruedEl();
+      if (lastConfirm && !sendConfirmEl.hidden) renderConfirm(lastConfirm.p, lastConfirm.amtVal);
+    });
+    document.getElementById("sendPaste").addEventListener("click", async function () {
+      try {
+        var text = await navigator.clipboard.readText();
+        var dest = String(text || "").trim();
+        if (!dest) return showErr(sendErr, t("clipboardEmpty"));
+        applyScannedPayload(dest);
+        showErr(sendErr, "");
+      } catch (e) { showErr(sendErr, t("clipboardRefused")); }
+    });
+var sendAmtEl = document.getElementById("sendAmt");
+        function syncSendQuick() {
+      document.querySelectorAll("#sendQuick .quick-chip").forEach(function (c) {
+        c.classList.toggle("active", parseAmtInput(sendAmtEl) === Number(c.getAttribute("data-amt")));
+      });
+    }
+    document.querySelectorAll("#sendQuick .quick-chip").forEach(function (c) {
+      c.addEventListener("click", function () {
+setAmtInput(sendAmtEl, Number(c.getAttribute("data-amt")));
+        syncSendQuick();
+      });
+    });
+    sendAmtEl.addEventListener("input", syncSendQuick);
+    document.getElementById("sendMax").addEventListener("click", function () {
+      if (S.confirmed === null) return showErr(sendErr, t("balanceUnknown"));
+setAmtInput(sendAmtEl, S.confirmed);
+      syncSendQuick();
+      showErr(sendErr, "");
+    });
+
+    var sendMode = document.getElementById("sendModeOnchain");
+    var sendConfirmEl = document.getElementById("sendConfirm");
+    var pendingSend = null;
+    var lastConfirm = null;
+    function payLabel() { return sendMode.checked ? t("reviewOnchain") : t("reviewPayment"); }
+    // One destination parser for camera, photo, clipboard and typing.
+    // Handles plain invoices and addresses, lightning:/bitcoin: URIs
+    // (address, amount in BTC, and a lightning= invoice leg on unified
+    // QR codes), lnurl1 codes, https LNURL URLs and Lightning addresses.
+    // The daemon still validates everything; this only routes the text
+    // to the right field and mode.
+    function parsePayload(raw) {
+      var s = String(raw || "").trim();
+      if (!s) return { kind: "empty", dest: "" };
+      var flat = s.replace(/\s+/g, "");
+      var m = flat.match(/^(bitcoin|lightning):(.+)$/i);
+      if (m && m[1].toLowerCase() === "lightning") return parsePayload(m[2]);
+      if (m) {
+        var body = m[2];
+        var q = body.indexOf("?");
+        var addr = q >= 0 ? body.slice(0, q) : body;
+        var params = {};
+        if (q >= 0) {
+          try {
+            var sp = new URLSearchParams(body.slice(q + 1));
+            sp.forEach(function (v, k) { params[k.toLowerCase()] = v; });
+          } catch (e) { /* address only */ }
+        }
+        var out = { kind: "address", dest: addr, address: addr };
+        if (!/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(addr)) out.kind = "unknown";
+        if (params.lightning) { out.lightning = params.lightning.trim(); out.kind = "uri"; }
+        if (params.amount) {
+          var btcAmt = Number(params.amount);
+          if (isFinite(btcAmt) && btcAmt > 0) out.amountSat = Math.round(btcAmt * 100000000);
+        }
+        return out;
+      }
+      if (/^lnurl1/i.test(flat)) return { kind: "lnurl", dest: flat };
+      if (/^ln/i.test(flat)) return { kind: "invoice", dest: flat };
+      if (/^https?:\/\//i.test(flat)) return { kind: "lnurl", dest: flat };
+      if (/^[\w.+-]+@[\w.-]+\.[\w-]+$/.test(flat)) return { kind: "lnurl", dest: flat };
+      if (/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(flat)) return { kind: "address", dest: flat, address: flat };
+      return { kind: "unknown", dest: s };
+    }
+    function bech32ChecksumValid(addr) {
+      var s = String(addr || "").trim().toLowerCase();
+      var sep = s.lastIndexOf("1");
+      if (sep < 1) return false;
+      var hrp = s.slice(0, sep);
+      var CS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+      var values = [];
+      var i, b;
+      for (i = 0; i < hrp.length; i++) values.push(hrp.charCodeAt(i) >> 5);
+      values.push(0);
+      for (i = 0; i < hrp.length; i++) values.push(hrp.charCodeAt(i) & 31);
+      for (i = sep + 1; i < s.length; i++) {
+        var v = CS.indexOf(s[i]);
+        if (v < 0) return false;
+        values.push(v);
+      }
+      var GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3];
+      var chk = 1;
+      for (i = 0; i < values.length; i++) {
+        var top = chk >> 25;
+        chk = ((chk & 0x1ffffff) << 5) ^ values[i];
+        for (b = 0; b < 5; b++) if ((top >> b) & 1) chk ^= GEN[b];
+      }
+      return chk === 1 || chk === 0x2bc830a3;
+    }
+    function plainDaemonError(msg) {
+      var m = String(msg || "");
+      if (/live VTXOs cover/i.test(m)) return t("errBalanceCover");
+      if (/checksum failed/i.test(m)) return t("errChecksum");
+      if (/not for current active network/i.test(m)) return t("wrongNetwork");
+      if (/decode invoice/i.test(m)) return t("errUnreadable");
+      return m;
+    }
+    function applyScannedPayload(raw) {
+      var p = parsePayload(raw);
+      if (p.kind === "empty") return;
+      var invEl = document.getElementById("sendInv");
+      var targetOnchain, value;
+      if (sendMode.checked) {
+        if (p.address) { targetOnchain = true; value = p.address; }
+        else { targetOnchain = false; value = p.lightning || p.dest; }
+      } else {
+        if (p.lightning) { targetOnchain = false; value = p.lightning; }
+        else if (p.kind === "address") { targetOnchain = true; value = p.address; }
+        else { targetOnchain = false; value = p.dest; }
+      }
+      if (targetOnchain !== sendMode.checked) {
+        sendMode.checked = targetOnchain;
+        sendMode.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      invEl.value = value;
+      if (p.amountSat) setAmtInput(document.getElementById("sendAmt"), p.amountSat);
+      updateSendInvInfo();
+    }
+    function railLabel(r) {
+      var s = String(r || "").toUpperCase();
+      if (s.indexOf("ARK") !== -1) return t("railInWallet");
+      if (s.indexOf("ON_CHAIN") !== -1 || s.indexOf("ONCHAIN") !== -1) return t("railOnchain");
+      if (s.indexOf("LIGHTNING") !== -1 || s.indexOf("OFFCHAIN") !== -1) return t("railLightning");
+      return s ? s.replace(/_/g, " ").toLowerCase() : "";
+    }
+    // Service fee (docs/revenue.md): 0.25% pilot rate (benchmarked
+    // against Phoenix, Breez, and Muun on 2026-12-19), capped
+    // so rail fee plus service fee stays at or under 1%, with a
+    // 1 sat minimum inside the cap. Every send accrues its fee
+    // on this device; the accrued balance is collected to the
+    // service address in bulk once it reaches the collection
+    // threshold, because one mining fee per tiny fee would cost
+    // far more than the fee. The threshold is a device choice
+    // (500, 1,000, or 5,000 sats in Fees; default 1,000 sats).
+    // The default service address is
+    // Stanley's public receiving address; a device override
+    // (used by Signet tests) takes precedence.
+    var SERVICE_BPS = 25;
+    var SERVICE_COLLECT_AT_PRESETS = [500, 1000, 5000];
+    var SERVICE_COLLECT_AT_DEFAULT = 1000;
+    function serviceCollectAt() {
+      try {
+        var v = Number(localStorage.getItem("yebente-collect-at"));
+        if (SERVICE_COLLECT_AT_PRESETS.indexOf(v) !== -1) return v;
+      } catch (e) { /* the default applies */ }
+      return SERVICE_COLLECT_AT_DEFAULT;
+    }
+    function setServiceCollectAt(v) {
+      var n = Number(v);
+      if (SERVICE_COLLECT_AT_PRESETS.indexOf(n) === -1) n = SERVICE_COLLECT_AT_DEFAULT;
+      try { localStorage.setItem("yebente-collect-at", String(n)); } catch (e) { /* the default applies */ }
+      updateAccruedEl();
+    }
+    var DEFAULT_SERVICE_ADDR = "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496";
+    function serviceAddress() {
+      var override = "";
+      try { override = (localStorage.getItem("yebente-service-addr") || "").trim(); } catch (e) { /* the default applies */ }
+      return override || DEFAULT_SERVICE_ADDR;
+    }
+    function serviceAccrued() {
+      try { return Math.max(0, Math.floor(Number(localStorage.getItem("yebente-svc-accrued") || 0) || 0)); } catch (e) { return 0; }
+    }
+    function setServiceAccrued(v) {
+      try { localStorage.setItem("yebente-svc-accrued", String(Math.max(0, Math.floor(Number(v) || 0)))); } catch (e) { /* Accrual lasts this visit. */ }
+      updateAccruedEl();
+    }
+    function updateAccruedEl() {
+      var thr = serviceCollectAt();
+      var el = document.getElementById("feesAccrued");
+      if (el) el.textContent = fmtAmt(serviceAccrued()) + " of " + fmtAmt(thr);
+      var atEl = document.getElementById("feesCollectAt");
+      if (atEl) atEl.textContent = "Service fees collect in bulk at " + fmtAmt(thr);
+      var sel = document.getElementById("collectAtSelect");
+      if (sel) sel.value = String(thr);
+    }
+    updateAccruedEl();
+    var collectAtSel = document.getElementById("collectAtSelect");
+    if (collectAtSel) collectAtSel.addEventListener("change", function () { setServiceCollectAt(collectAtSel.value); });
+    function serviceFeeSat(amount, railSat) {
+      var amt = Math.abs(Math.floor(Number(amount) || 0));
+      var byRate = Math.floor(amt * SERVICE_BPS / 10000);
+      if (amt > 0 && byRate < 1) byRate = 1;
+      var byCap = Math.floor(amt / 100) - Math.floor(Number(railSat) || 0);
+      if (byCap < 0) byCap = 0;
+      return Math.min(byRate, byCap);
+    }
+    function addrNetwork(addr) {
+      var a = String(addr || "");
+      if (/^bc1(q|p)/i.test(a)) return "mainnet";
+      if (/^tb1(q|p)/i.test(a)) return "testnet";
+      return "";
+    }
+    function networkMatches(addr) {
+      var an = addrNetwork(addr);
+      if (!an || !S.network) return true;
+      if (an === "mainnet") return S.network === "mainnet";
+      return S.network !== "mainnet";
+    }
+    var pendingBulkFeeSat = null;
+    function hideConfirm() { pendingSend = null; pendingBulkFeeSat = null; sendConfirmEl.hidden = true; }
+    function renderConfirm(p, amtVal) {
+      lastConfirm = { p: p, amtVal: amtVal };
+      var amount = p && p.amount_sat !== undefined ? Number(p.amount_sat) : amtVal;
+      var feeKnown = !!(p && p.fee_known === true);
+      var fee = feeKnown ? Number(p.expected_fee_sat || 0) : 0;
+      document.getElementById("cfAmount").textContent = fmtAmt(Math.abs(amount));
+      document.getElementById("cfFeeLabel").textContent = sendMode.checked ? t("miningFee") : t("networkFee");
+      document.getElementById("cfFee").textContent = feeKnown ? fmtAmt(fee) : t("notQuoted");
+      var svcRailSat = feeKnown && !sendMode.checked ? fee : 0;
+      var svc = serviceFeeSat(amount, svcRailSat);
+      var svcAddr = serviceAddress();
+      var svcAfter = serviceAccrued() + svc;
+      var svcBulk = svcAfter >= serviceCollectAt() && networkMatches(svcAddr);
+      var svcHeld = svcAfter >= serviceCollectAt() && !svcBulk;
+      lastConfirm.svcSat = svc;
+      lastConfirm.svcAfter = svcAfter;
+      lastConfirm.svcBulk = svcBulk;
+      lastConfirm.svcAddr = svcAddr;
+      document.getElementById("cfService").textContent = fmtAmt(svc);
+      var totalKnown = !!(p && p.total_outflow_known === true && p.expected_total_outflow_sat !== undefined);
+      var baseTotal = totalKnown ? Number(p.expected_total_outflow_sat) : (feeKnown ? Math.abs(amount) + fee : null);
+      document.getElementById("cfTotal").textContent = baseTotal === null ? "—" : fmtAmt(baseTotal);
+      var bits = [];
+      var rail = railLabel(p && p.rail);
+      if (rail) bits.push(rail);
+      if (p && p.invoice_description) bits.push(String(p.invoice_description));
+      if (p && p.warning) bits.push(String(p.warning));
+      if (feeKnown && amount > 0 && fee * 100 > Math.abs(amount)) {
+        bits.push(sendMode.checked
+          ? t("miningFeeAbove1")
+          : t("feeAboveCap"));
+      }
+      if (svcHeld) bits.push(fmtAmt(svcAfter) + " in service fees is held for mainnet collection.");
+      else if (svc > 0) bits.push(svcBulk
+        ? (pendingBulkFeeSat !== null
+            ? fmtAmt(svcAfter) + " in accumulated service fees is collected after this send, with a mining fee of about " + fmtAmt(pendingBulkFeeSat) + "."
+            : "Accumulated service fees are collected after this send.")
+        : "Service fee is added to your service balance.");
+      if (p && p.expires_at_unix) bits.push("Quote valid until " + new Date(Number(p.expires_at_unix) * 1000).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) + ".");
+      var railEl = document.getElementById("cfRail");
+      railEl.textContent = bits.join(" · ");
+      railEl.hidden = !bits.length;
+      document.getElementById("sendConfirmBtn").textContent = sendMode.checked ? t("confirmAndExit") : t("confirmAndPay");
+    }
+    sendMode.addEventListener("change", function () {
+      var on = sendMode.checked;
+      document.getElementById("sendInv").placeholder = on ? "tb1p..." : "lntbs1...";
+      document.getElementById("sendAmtRow").hidden = !on;
+      document.getElementById("sendPay").textContent = payLabel();
+      document.getElementById("addrBookRow").hidden = !on;
+      hideConfirm();
+      updateSendInvInfo();
+      renderRecent();
+    });
+    document.addEventListener("ye-lang", function () {
+      document.getElementById("sendPay").textContent = payLabel();
+      if (typeof scanBtn !== "undefined" && scanBtn) scanBtn.textContent = (typeof scanStream !== "undefined" && scanStream) ? t("stopScanning") : t("scanInvoiceQr");
+      updateSendInvInfo();
+      renderAddrBook();
+      if (lastConfirm && !sendConfirmEl.hidden) renderConfirm(lastConfirm.p, lastConfirm.amtVal);
+    });
+    ["sendInv", "sendAmt"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", hideConfirm);
+    });
+
+    // Address book: saved on-chain destinations in this browser only.
+    // Nothing leaves the device, and removing an entry is permanent.
+    var ADDR_KEY = "yebente-address-book";
+    function loadAddrBook() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(ADDR_KEY) || "[]");
+        if (!Array.isArray(raw)) return [];
+        return raw.filter(function (e) { return e && typeof e.name === "string" && typeof e.address === "string"; }).slice(0, 20);
+      } catch (e) { return []; }
+    }
+    function storeAddrBook(book) {
+      try { localStorage.setItem(ADDR_KEY, JSON.stringify(book)); } catch (e) { /* Storage unavailable: the book lasts this visit only. */ }
+    }
+    var addrBook = loadAddrBook();
+    function renderAddrBook() {
+      var listEl = document.getElementById("addrBookList");
+      listEl.innerHTML = "";
+      addrBook.forEach(function (entry, idx) {
+        var wrap = document.createElement("span");
+        wrap.className = "addr-entry";
+        var chip = document.createElement("button");
+        chip.type = "button";
+        chip.className = "quick-chip";
+        chip.textContent = entry.name;
+        chip.title = entry.address;
+        chip.addEventListener("click", function () {
+          document.getElementById("sendInv").value = entry.address;
+          document.getElementById("sendAmt").focus();
+        });
+        var del = document.createElement("button");
+        del.type = "button";
+        del.className = "addr-del";
+        del.textContent = "×";
+        del.setAttribute("aria-label", t("removeWord") + " " + entry.name);
+        del.addEventListener("click", function () {
+          addrBook.splice(idx, 1);
+          storeAddrBook(addrBook);
+          renderAddrBook();
+        });
+        wrap.appendChild(chip);
+        wrap.appendChild(del);
+        listEl.appendChild(wrap);
+      });
+    }
+    document.getElementById("addrSave").addEventListener("click", function () {
+      var addr = document.getElementById("sendInv").value.trim();
+      if (!/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(addr) || !bech32ChecksumValid(addr)) return showErr(sendErr, t("invalidSaveAddr"));
+      var nameEl = document.getElementById("addrName");
+      var name = nameEl.value.trim().slice(0, 40) || t("savedAddressDefault");
+      addrBook = addrBook.filter(function (e) { return e.address !== addr; });
+      addrBook.unshift({ name: name, address: addr });
+      addrBook = addrBook.slice(0, 20);
+      storeAddrBook(addrBook);
+      renderAddrBook();
+      nameEl.value = "";
+      showErr(sendErr, "");
+    });
+    renderAddrBook();
+
+    document.getElementById("sendPay").addEventListener("click", async function () {
+      var btn = this;
+      var onchain = sendMode.checked;
+      var destEl = document.getElementById("sendInv");
+      var parsedDest = parsePayload(destEl.value);
+      var dest = parsedDest.dest || "";
+      if (onchain && parsedDest.address) dest = parsedDest.address;
+      if (!onchain && parsedDest.lightning) dest = parsedDest.lightning;
+      destEl.value = dest;
+      if (!dest) return showErr(sendErr, onchain ? t("pasteOnchainFirst") : t("pasteInvoiceFirst"));
+      if (parsedDest.kind === "unknown") return showErr(sendErr, t("unknownDest"));
+      var amtVal = 0;
+      if (onchain) {
+        amtVal = parseAmtInput(document.getElementById("sendAmt"));
+        if (!(amtVal > 0) && parsedDest.amountSat) { amtVal = parsedDest.amountSat; setAmtInput(document.getElementById("sendAmt"), amtVal); }
+        if (!(amtVal > 0)) return showErr(sendErr, S.unit === "btc" ? t("enterAmountBtc") : t("enterAmountSats"));
+        if (S.confirmed !== null && amtVal > S.confirmed) return showErr(sendErr, t("amountExceeds"));
+        if (!bech32ChecksumValid(dest)) return showErr(sendErr, t("invalidAddrCheck"));
+      }
+      showErr(sendErr, "");
+      sendResult.hidden = true;
+      hideConfirm();
+      busy(btn, true, t("busyCheckingFee"));
+      try {
+        if (!onchain && (!/^ln/i.test(dest) || /^lnurl1/i.test(dest))) {
+          var rAmt = parseAmtInput(document.getElementById("sendAmt"));
+          if (!(rAmt > 0)) { showErr(sendErr, S.unit === "btc" ? t("enterAmountBtc") : t("enterAmountSats")); return; }
+          if (S.confirmed !== null && rAmt > S.confirmed) { showErr(sendErr, t("amountExceeds")); return; }
+          var rd = await api("/bridge/resolve", { input: dest, amt: rAmt });
+          dest = rd.invoice;
+          destEl.value = dest;
+          updateSendInvInfo();
+        }
+        if (!onchain) {
+          var invInfo = decodeInvoiceInfo(dest);
+          if (invInfo.expiryUnix && invInfo.expiryUnix < Math.floor(Date.now() / 1000)) { showErr(sendErr, t("invoiceExpiredErr")); return; }
+          var invNet = /^lnbc1/i.test(dest) ? "mainnet" : (/^lntb/i.test(dest) || /^lnbcrt/i.test(dest) ? "testnet" : null);
+          if (invNet && S.network && ((invNet === "mainnet") !== (S.network === "mainnet"))) { showErr(sendErr, t("wrongNetwork")); return; }
+          if (invInfo.amountSat > 0 && S.confirmed !== null && invInfo.amountSat > S.confirmed) { showErr(sendErr, t("amountExceeds")); return; }
+        }
+        var payload = onchain
+          ? { onchain: true, address: dest, amt: amtVal, preview: true }
+          : { invoice: dest, preview: true };
+        var d = await api("/bridge/" + S.wallet + "/send", payload);
+        var p = (d && d.preview) || d || {};
+        pendingSend = onchain ? { onchain: true, address: dest, amt: amtVal } : { invoice: dest };
+        pendingBulkFeeSat = null;
+        var svcPredAmt = p && p.amount_sat !== undefined ? Number(p.amount_sat) : amtVal;
+        var svcPred = serviceFeeSat(svcPredAmt, onchain ? 0 : (p.fee_known === true ? Number(p.expected_fee_sat || 0) : 0));
+        var svcPredAfter = serviceAccrued() + svcPred;
+        if (svcPredAfter >= serviceCollectAt() && networkMatches(serviceAddress())) {
+          try {
+            var bp = await api("/bridge/" + S.wallet + "/send", { onchain: true, address: serviceAddress(), amt: svcPredAfter, preview: true });
+            var bprev = (bp && bp.preview) || bp || {};
+            if (bprev.fee_known === true) pendingBulkFeeSat = Number(bprev.expected_fee_sat || 0);
+          } catch (e3) { /* mining quote unavailable; confirmation still warns */ }
+        }
+        renderConfirm(p, amtVal);
+        sendConfirmEl.hidden = false;
+        document.getElementById("sendConfirmBtn").focus();
+      } catch (e) { showErr(sendErr, plainDaemonError(e.message)); }
+      finally { busy(btn, false, payLabel()); }
+    });
+    document.getElementById("sendConfirmBtn").addEventListener("click", async function () {
+      var btn = this;
+      if (!pendingSend) return;
+      var payload = pendingSend;
+      var onchain = payload.onchain === true;
+      showErr(sendErr, "");
+      busy(btn, true, onchain ? t("busyExiting") : t("busyPaying"));
+      var lc = lastConfirm || {};
+      try {
+        var d = await api("/bridge/" + S.wallet + "/send", payload);
+        var amt = Math.abs(Number(d.amount_sat || payload.amt || 0));
+        var resultText = (onchain ? "On-chain exit queued · " : "Paid ") + fmtAmt(amt) + " · fee " + fmtAmt(Number(d.fee_sat || 0)) + " · " + (d.settlement || "settled") + " · " + (d.status || "COMPLETE");
+        if (lc.svcSat > 0) setServiceAccrued(lc.svcAfter || serviceAccrued() + lc.svcSat);
+        if (lc.svcBulk) {
+          try {
+            var d2 = await api("/bridge/" + S.wallet + "/send", { onchain: true, address: lc.svcAddr, amt: lc.svcAfter });
+            setServiceAccrued(0);
+            resultText += " · Service fees " + fmtAmt(lc.svcAfter) + " collected (fee " + fmtAmt(Number(d2.fee_sat || 0)) + ")";
+          } catch (e2) {
+            resultText += " · Service fees were not collected yet: " + plainDaemonError(e2.message).replace(/^[A-Z]/, function (c) { return c.toLowerCase(); });
+          }
+        } else if (lc.svcSat > 0) {
+          resultText += " · Service fee " + fmtAmt(lc.svcSat) + " added to your service balance";
+        }
+        sendResult.textContent = resultText;
+        sendResult.hidden = false;
+        hideConfirm();
+        await refreshWallet();
+      } catch (e) { showErr(sendErr, plainDaemonError(e.message)); }
+      finally { busy(btn, false, onchain ? t("confirmAndExit") : t("confirmAndPay")); }
+    });
+    document.getElementById("sendCancelBtn").addEventListener("click", function () {
+      hideConfirm();
+      showErr(sendErr, "");
+      document.getElementById("sendPay").focus();
+    });
+
+    var scanBtn = document.getElementById("scanBtn");
+    var scanVideo = document.getElementById("scanVideo");
+    var scanTorchBtn = document.getElementById("scanTorchBtn");
+    var scanZoomWrap = document.getElementById("scanZoomWrap");
+    var scanZoom = document.getElementById("scanZoom");
+    var scanStatus = document.getElementById("scanStatus");
+    var scanStream = null;
+    var scanTrack = null;
+    var scanTimer = null;
+    var scanFrameId = null;
+    var scanTorchOn = false;
+    function stopScan() {
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = null;
+      if (scanFrameId !== null && scanVideo.cancelVideoFrameCallback) {
+        try { scanVideo.cancelVideoFrameCallback(scanFrameId); } catch (e) {}
+      }
+      scanFrameId = null;
+      if (scanStream) { scanStream.getTracks().forEach(function (t) { t.stop(); }); scanStream = null; }
+      scanTrack = null;
+      scanTorchOn = false;
+      scanVideo.hidden = true;
+      scanStatus.hidden = true;
+      scanTorchBtn.hidden = true;
+      scanZoomWrap.hidden = true;
+      scanBtn.textContent = t("scanInvoiceQr");
+    }
+    function setScanStatus(msg) {
+      scanStatus.textContent = msg;
+      scanStatus.hidden = !msg;
+    }
+    // Enhanced fallback pass: grayscale with contrast stretch on a
+    // downscaled canvas. Helps when the raw frame is blurry, dim, or
+    // low contrast. Direct detection on the video stays the fast path;
+    // frames alternate between the two.
+    var scanCanvas = document.createElement("canvas");
+    function enhancedCodes(detector) {
+      var w = scanVideo.videoWidth, h = scanVideo.videoHeight;
+      if (!w || !h) return Promise.resolve([]);
+      var scale = Math.min(1, 1280 / w);
+      scanCanvas.width = Math.max(1, Math.round(w * scale));
+      scanCanvas.height = Math.max(1, Math.round(h * scale));
+      var ctx = scanCanvas.getContext("2d", { willReadFrequently: true });
+      ctx.drawImage(scanVideo, 0, 0, scanCanvas.width, scanCanvas.height);
+      var img = ctx.getImageData(0, 0, scanCanvas.width, scanCanvas.height);
+      var px = img.data;
+      var lo = 255, hi = 0;
+      var lum = new Uint8Array(scanCanvas.width * scanCanvas.height);
+      for (var i = 0, p = 0; i < px.length; i += 4, p++) {
+        var y = (px[i] * 77 + px[i + 1] * 150 + px[i + 2] * 29) >> 8;
+        lum[p] = y;
+        if (y < lo) lo = y;
+        if (y > hi) hi = y;
+      }
+      var range = Math.max(1, hi - lo);
+      for (var j = 0, q = 0; j < px.length; j += 4, q++) {
+        var v = Math.round((lum[q] - lo) * 255 / range);
+        px[j] = px[j + 1] = px[j + 2] = v;
+        px[j + 3] = 255;
+      }
+      ctx.putImageData(img, 0, 0);
+      return detector.detect(scanCanvas);
+    }
+    scanTorchBtn.addEventListener("click", async function () {
+      if (!scanTrack) return;
+      scanTorchOn = !scanTorchOn;
+      try { await scanTrack.applyConstraints({ advanced: [{ torch: scanTorchOn }] }); }
+      catch (e) { scanTorchOn = false; scanTorchBtn.hidden = true; }
+    });
+    scanZoom.addEventListener("input", async function () {
+      if (!scanTrack) return;
+      try { await scanTrack.applyConstraints({ advanced: [{ zoom: Number(scanZoom.value) }] }); } catch (e) {}
+    });
+    scanVideo.addEventListener("click", async function () {
+      if (!scanTrack) return;
+      try {
+        var capsNow = scanTrack.getCapabilities ? scanTrack.getCapabilities() : {};
+        if (capsNow.focusMode && capsNow.focusMode.includes("continuous")) {
+          await scanTrack.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+        }
+        setScanStatus(t("scanningHint"));
+      } catch (e) {}
+    });
+    scanBtn.addEventListener("click", async function () {
+      if (scanStream) { stopScan(); return; }
+      if (!("BarcodeDetector" in window) || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showErr(sendErr, t("cameraUnsupported"));
+        return;
+      }
+      try {
+        scanStream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1920 },
+            height: { ideal: 1080 },
+            frameRate: { ideal: 30 },
+          },
+        });
+        scanTrack = scanStream.getVideoTracks()[0] || null;
+        scanVideo.srcObject = scanStream;
+        scanVideo.hidden = false;
+        await scanVideo.play();
+        var caps = scanTrack && scanTrack.getCapabilities ? scanTrack.getCapabilities() : {};
+        if (caps.torch !== undefined) scanTorchBtn.hidden = false;
+        if (caps.zoom && scanTrack.getSettings) {
+          scanZoom.min = String(caps.zoom.min);
+          scanZoom.max = String(caps.zoom.max);
+          scanZoom.step = String(caps.zoom.step || 0.1);
+          scanZoom.value = String(scanTrack.getSettings().zoom || caps.zoom.min);
+          scanZoomWrap.hidden = false;
+        }
+        if (scanTrack) {
+          var adv0 = {};
+          if (caps.focusMode && caps.focusMode.includes("continuous")) adv0.focusMode = "continuous";
+          if (caps.exposureMode && caps.exposureMode.includes("continuous")) adv0.exposureMode = "continuous";
+          if (caps.whiteBalanceMode && caps.whiteBalanceMode.includes("continuous")) adv0.whiteBalanceMode = "continuous";
+          if (Object.keys(adv0).length) {
+            try { await scanTrack.applyConstraints({ advanced: [adv0] }); } catch (e) {}
+          }
+        }
+        scanBtn.textContent = t("stopScanning");
+        setScanStatus(t("scanningHint"));
+        var detector = new BarcodeDetector({ formats: ["qr_code"] });
+        var lastTime = -1;
+        var busy = false;
+        var useEnhanced = false;
+        function schedule() {
+          if (!scanStream) return;
+          if (scanVideo.requestVideoFrameCallback) {
+            scanFrameId = scanVideo.requestVideoFrameCallback(function () { tick(); });
+          } else {
+            scanTimer = setTimeout(tick, 50);
+          }
+        }
+        async function tick() {
+          if (!scanStream) return;
+          if (scanVideo.readyState >= 2 && scanVideo.currentTime !== lastTime && !busy) {
+            lastTime = scanVideo.currentTime;
+            busy = true;
+            try {
+              var codes = useEnhanced ? await enhancedCodes(detector) : await detector.detect(scanVideo);
+              useEnhanced = !useEnhanced;
+              if (codes && codes[0] && codes[0].rawValue) {
+                applyScannedPayload(codes[0].rawValue);
+                showErr(sendErr, "");
+                stopScan();
+                return;
+              }
+            } catch (e) { /* keep scanning */ }
+            finally { busy = false; }
+          }
+          schedule();
+        }
+        schedule();
+      } catch (e) {
+        showErr(sendErr, t("cameraUnavailable"));
+        stopScan();
+      }
+    });
+
+    var scanFileBtn = document.getElementById("scanFileBtn");
+    var scanFile = document.getElementById("scanFile");
+    if (scanFileBtn && scanFile) {
+      scanFileBtn.addEventListener("click", function () { scanFile.click(); });
+      scanFile.addEventListener("change", async function () {
+        var file = scanFile.files && scanFile.files[0];
+        scanFile.value = "";
+        if (!file) return;
+        if (!("BarcodeDetector" in window)) return showErr(sendErr, t("qrUnsupported"));
+        try {
+          var detector = new BarcodeDetector({ formats: ["qr_code"] });
+          var codes = [];
+          try {
+            var bmp = await createImageBitmap(file);
+            codes = await detector.detect(bmp);
+          } catch (e1) { codes = []; }
+          if (!codes || !codes[0]) {
+            var url = URL.createObjectURL(file);
+            var img = new Image();
+            await new Promise(function (res, rej) { img.onload = res; img.onerror = rej; img.src = url; });
+            var cv = document.createElement("canvas");
+            cv.width = img.naturalWidth;
+            cv.height = img.naturalHeight;
+            cv.getContext("2d").drawImage(img, 0, 0);
+            URL.revokeObjectURL(url);
+            codes = await detector.detect(cv);
+          }
+          if (codes && codes[0] && codes[0].rawValue) {
+            applyScannedPayload(codes[0].rawValue);
+            showErr(sendErr, "");
+            document.getElementById("sendAmt").focus();
+          } else {
+            showErr(sendErr, t("qrNotFound"));
+          }
+        } catch (e) { showErr(sendErr, t("qrUnreadable")); }
+      });
+    }
+
+    await refreshWallet();
+    return true;
+  }
+  function showConnect(msg) {
+    var p = document.getElementById("connectPanel");
+    if (p) p.hidden = false;
+    if (msg) showErr(document.getElementById("connectErr"), msg);
+  }
+  var bootRetried = false;
+  function boot() {
+    initBridge().then(function (ok) { if (!ok) showConnect(""); }).catch(function (e) {
+      if (e && e.status === 401 && !bootRetried) { bootRetried = true; S.token = null; boot(); return; }
+      showConnect(e && e.message ? e.message : "");
+    });
+  }
+  document.getElementById("connectBtn").addEventListener("click", function () {
+    var btn = this;
+    btn.disabled = true;
+    showErr(document.getElementById("connectErr"), "");
+    S.token = null;
+    boot();
+    setTimeout(function () { btn.disabled = false; }, 1200);
+  });
+  boot();
+
+  // App screens: one full-screen step at a time; the menu holds everything else.
+  var YE_SCREENS = ["home", "receive", "send", "questions", "fees", "wallet", "language"];
+  window.showScreen = function (name) {
+    YE_SCREENS.forEach(function (s) { var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
+    document.body.classList.toggle("bare", name === "receive" || name === "send");
+    window.yeCloseMenu();
+    var scr = document.getElementById("screen-" + name); if (scr) scr.scrollTop = 0;
+  };
+  var yeDrawer = document.getElementById("menuDrawer"), yeScrim = document.getElementById("menuScrim");
+  function yeOpenMenu() { if (yeDrawer) yeDrawer.classList.add("open"); if (yeScrim) yeScrim.hidden = false; }
+  window.yeCloseMenu = function () { if (yeDrawer) yeDrawer.classList.remove("open"); if (yeScrim) yeScrim.hidden = true; };
+  var yeMenuBtn = document.getElementById("menuBtn"); if (yeMenuBtn) yeMenuBtn.addEventListener("click", yeOpenMenu);
+  var yeMenuClose = document.getElementById("menuClose"); if (yeMenuClose) yeMenuClose.addEventListener("click", window.yeCloseMenu);
+  if (yeScrim) yeScrim.addEventListener("click", window.yeCloseMenu);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.yeCloseMenu(); });
+  function yeStopCam() {
+    try { if (typeof stopScan === "function") stopScan(); } catch (err) {}
+    var v = document.getElementById("scanVideo"), b = document.getElementById("scanBtn");
+    if (v && !v.hidden && b) b.click();
+  }
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var from = b.getAttribute("data-from");
+      if (from === "receive") { var rp = document.getElementById("recvPanel"); if (rp) rp.hidden = true; }
+      if (from === "send") {
+        var cc = document.getElementById("sendConfirm");
+        if (cc && !cc.hidden) { var cb = document.getElementById("sendCancelBtn"); if (cb) cb.click(); }
+        yeStopCam();
+        var sp = document.getElementById("sendPanel"); if (sp) sp.hidden = true;
+      }
+window.showScreen(b.getAttribute("data-go"));
+      if (b.getAttribute("data-open-activity") && window.yeSetActivityOpen) window.yeSetActivityOpen(true);
+    });
+  });
+  var yeSendDone = document.getElementById("sendDone");
+  if (yeSendDone) yeSendDone.addEventListener("click", function () { yeStopCam(); var sp = document.getElementById("sendPanel"); if (sp) sp.hidden = true; window.showScreen("home"); });
+  // Keyboard: keep the focused field visible above the onscreen keyboard.
+  document.addEventListener("focusin", function (e) {
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) {
+      setTimeout(function () { try { t.scrollIntoView({ block: "center" }); } catch (err) {} }, 350);
+    }
+  });
+  // Viewport height follows the keyboard so sticky actions ride above it.
+var yeVvScrollTimer = null, yeVvScrollTimer2 = null;
+  function yeEnsureFocusedVisible() {
+    var ae = document.activeElement;
+    if (!ae || (ae.tagName !== "INPUT" && ae.tagName !== "TEXTAREA")) return;
+    try { ae.scrollIntoView({ block: "center" }); } catch (err) {}
+    var scrEl = ae.closest ? ae.closest(".screen") : null;
+    if (scrEl) {
+      var ir = ae.getBoundingClientRect(), sr = scrEl.getBoundingClientRect();
+      scrEl.scrollTop = Math.max(0, scrEl.scrollTop + (ir.top + ir.height / 2) - (sr.top + sr.height / 2));
+    }
+  }
+  function yeFitVvh() {
+    var vv = window.visualViewport;
+    document.documentElement.style.setProperty("--vvh", (vv ? vv.height : window.innerHeight) + "px");
+    if (yeVvScrollTimer) clearTimeout(yeVvScrollTimer);
+    if (yeVvScrollTimer2) clearTimeout(yeVvScrollTimer2);
+    yeVvScrollTimer = setTimeout(yeEnsureFocusedVisible, 120);
+    yeVvScrollTimer2 = setTimeout(yeEnsureFocusedVisible, 450);
+  }
+  if (window.visualViewport) { window.visualViewport.addEventListener("resize", yeFitVvh); window.visualViewport.addEventListener("scroll", yeFitVvh); }
+  window.addEventListener("resize", yeFitVvh);
+  yeFitVvh();
+  // Installable from the browser: service worker + install prompt.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("/self-custody/sw.js").catch(function () {});
+  }
+  var yeDeferredInstall = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault();
+    yeDeferredInstall = e;
+    var ib = document.getElementById("installBtn"); if (ib) ib.hidden = false;
+  });
+  var yeInstallBtn = document.getElementById("installBtn");
+  if (yeInstallBtn) yeInstallBtn.addEventListener("click", function () {
+    if (!yeDeferredInstall) return;
+    yeDeferredInstall.prompt();
+    yeDeferredInstall.userChoice.then(function () { yeDeferredInstall = null; yeInstallBtn.hidden = true; });
+  });
+  window.addEventListener("appinstalled", function () { var ib = document.getElementById("installBtn"); if (ib) ib.hidden = true; });
+</script>
+</body>
+</html>

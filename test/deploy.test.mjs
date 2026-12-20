@@ -108,6 +108,14 @@ test("player logos are served from assets/players, and nothing else under assets
   for (const [, slug] of html.matchAll(/src="\/assets\/players\/([\w-]+)\.png"/g)) assert.ok(fs.existsSync(path.join(root, "assets/players", `${slug}.png`)), `${slug}.png`);
 });
 
+test("Self-Custody app files are public, nested paths are not", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
+  const PUBLIC = eval(src.match(/const PUBLIC = (\/.*\/);/)[1]);
+  for (const good of ["/selfcustody/index.html", "/selfcustody/sw.js", "/selfcustody/manifest.webmanifest", "/selfcustody/assets/logo.png", "/selfcustody/assets/wavelength.svg", "/selfcustody/fonts/BananaYeti-Extrabold.ttf", "/selfcustody/icons/icon-192.png", "/selfcustody/icons/icon-512.png"]) assert.ok(PUBLIC.test(good), good);
+  for (const bad of ["/selfcustody/assets/players/x.png", "/selfcustody/../server.mjs", "/selfcustody/index.html/extra"]) assert.equal(PUBLIC.test(bad), false, bad);
+});
+
 test("the marketing schedule and templates are served locally, and nothing else under assets/marketing", () => {
   const root = new URL("..", import.meta.url).pathname;
   const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");

@@ -30,6 +30,12 @@ ErrorDocument 404 /404.html
   RewriteRule ^yebente/((assets|fonts|icons)/[A-Za-z0-9._-]+)$ yebente/app/$1 [L]
   RewriteRule ^yebente/manifest\.webmanifest$ yebente/app/manifest.webmanifest [L]
   RewriteRule ^yebente/sw\.js$ yebente/app/sw.js [L]
+  # Self-Custody: the Wavelength wallet lives in selfcustody/.
+  RewriteRule ^self-custody/?$ selfcustody/index.html [L]
+  RewriteRule ^self-custody/index\.html$ selfcustody/index.html [L]
+  RewriteRule ^self-custody/((assets|fonts|icons)/[A-Za-z0-9._-]+)$ selfcustody/$1 [L]
+  RewriteRule ^self-custody/manifest\.webmanifest$ selfcustody/manifest.webmanifest [L]
+  RewriteRule ^self-custody/sw\.js$ selfcustody/sw.js [L]
   # kTown: the app at /ktown, the terms at /ktown/terms, the pay page at /k/<id> (query strings pass through).
   RewriteRule ^ktown/?$ ktown/index.html [L]
   RewriteRule ^ktown/terms/?$ ktown/terms.html [L]
