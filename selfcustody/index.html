@@ -71,6 +71,9 @@
 
   /* Primary actions */
   .actions { display: flex; gap: 0.6rem; }
+  .actions .btn { min-height: 68px; font-size: 1.2rem; }
+  .mode-segments { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
+  .mode-segments .big-choice { flex: 1; }
   .btn { flex: 1; min-height: 52px; border-radius: 16px; border: 0; font: inherit; font-size: 0.98rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; cursor: pointer; }
   .btn.primary { background: var(--purple); color: var(--ivory); }
   .btn.primary:hover:enabled { background: var(--purple-hover); }
@@ -250,7 +253,7 @@
   .icon-btn { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--ivory); font: inherit; font-size: 1.1rem; cursor: pointer; }
   .icon-btn:hover { background: rgba(248, 240, 231, 0.06); }
   .icon-btn svg { width: 22px; height: 22px; }
-  #screen-language .lang-switcher button { min-height: 48px; padding: 0.5rem 1.1rem; font-size: 1rem; }
+  #screen-settings .lang-switcher button { min-height: 48px; padding: 0.5rem 1.1rem; font-size: 1rem; }
   .menu-scrim { position: fixed; inset: 0; z-index: 70; border: 0; background: rgba(0, 0, 0, 0.55); }
   .menu-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(80vw, 300px); z-index: 80; background: var(--surface); transform: translateX(-103%); visibility: hidden; transition: transform 0.25s ease, visibility 0.25s; display: flex; flex-direction: column; padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem); }
   .menu-drawer.open { transform: none; visibility: visible; }
@@ -267,7 +270,7 @@
   .icon-action:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .icon-action:active { opacity: 0.75; }
   .icon-action svg { width: 20px; height: 20px; }
-  #recvQrSymbol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #120e16; display: flex; align-items: center; justify-content: center; font-size: 27px; font-weight: 800; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+  #recvQrSymbol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 54px; height: 54px; border-radius: 50%; background: #fff; color: #120e16; display: flex; align-items: center; justify-content: center; font-size: 27px; font-weight: 800; border: 0; padding: 0; cursor: pointer; font-family: inherit; pointer-events: none; }
   #recvOut:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   #recvOut:active { opacity: 0.75; }
   #recvOut { cursor: pointer; background: var(--field); border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11.5px; line-height: 1.4; padding: 0.7rem 0.9rem; word-break: break-all; }
@@ -304,11 +307,6 @@
         <button type="button" class="balance" id="balance" aria-label="Balance. Tap to switch amount format" title="Switch units" data-i18n-title="switchUnitsTitle">—</button></div></div>
       <p class="balance-equiv" id="balanceEquiv" hidden></p>
       <p class="mini-status" id="networkBadge" hidden></p>
-      <div class="balance-tools">
-        <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
-        </button>
-      </div>
     </section>
     <div class="actions" role="group" aria-label="Wallet actions">
       <button type="button" class="btn primary" id="recvBtn" disabled title="Connect the local wallet first">
@@ -384,9 +382,13 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
+      <div class="mode-segments" role="group" aria-label="Receive type" data-i18n-aria="receiveType">
+        <button type="button" class="mini-btn big-choice" id="recvSegLn" aria-pressed="true"><span data-i18n="railLightning">Lightning</span></button>
+        <button type="button" class="mini-btn ghost big-choice" id="recvBoard" aria-pressed="false"><span data-i18n="onchainAddress">On-chain</span></button>
+      </div>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
         <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
-        <button type="button" id="recvQrSymbol" aria-label="Lightning" data-i18n-aria="railLightning">₿</button>
+        <span id="recvQrSymbol" aria-hidden="true">₿</span>
       </div>
         <div class="recv-actions" id="recvActions" hidden>
           <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copy"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
@@ -425,14 +427,10 @@
         </div>
       </div>
       <p class="err" id="recvErr" role="alert" hidden></p>
-      <div class="row-btns sticky-bar">
+      <div class="row-btns sticky-bar" id="recvActionBar">
         <div class="mode-choice">
-          <button type="button" class="mini-btn big-choice" id="recvCreate" data-i18n="railLightning">Lightning</button>
+          <button type="button" class="mini-btn big-choice" id="recvCreate" data-i18n="createInvoice">Create invoice</button>
           <span class="mode-fee">0 ₿</span>
-        </div>
-        <div class="mode-choice">
-          <button type="button" class="mini-btn ghost big-choice" id="recvBoard" data-i18n="onchainAddress">On-chain</button>
-          <span class="mode-fee" data-i18n="feeOnSeal">fee on seal</span>
         </div>
       </div>
     </section>
@@ -453,7 +451,11 @@
       </div>
       <video id="scanVideo" class="scan-frame" playsinline muted hidden></video>
       <p class="mini-status" id="scanStatus" aria-live="polite" hidden></p>
-      <label class="toggle-row"><input type="checkbox" id="sendModeOnchain"> <span data-i18n="onchainInstead">On-chain</span></label>
+      <div class="mode-segments" role="group" aria-label="Send type" data-i18n-aria="sendType">
+        <button type="button" class="mini-btn big-choice" id="sendSegLn" aria-pressed="true"><span data-i18n="railLightning">Lightning</span></button>
+        <button type="button" class="mini-btn ghost big-choice" id="sendSegOn" aria-pressed="false"><span data-i18n="onchainInstead">On-chain</span></button>
+        <input type="checkbox" id="sendModeOnchain" hidden>
+      </div>
       <div class="field">
         <textarea id="sendInv" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="lntbs1..." aria-label="Destination"></textarea>
       </div>
@@ -553,10 +555,42 @@
       </details>
     </section>
   </section>
-  <section class="screen" id="screen-fees" hidden>
+  <section class="screen" id="screen-settings" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
+    <h3 class="panel-title settings-h" data-i18n="menuWallet">Wallet</h3>
+    <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
+    <div class="unlock-row" id="unlockRow" hidden>
+      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
+      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
+    </div>
+    <section class="listing join-paths">
+      <h3>New to self-custody</h3>
+      <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
+      <h3>I have the custodial Ye₿ente</h3>
+      <p>That wallet stays on its own. To bring sats here, unlock this wallet, create a Lightning invoice under Receive, and pay it from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
+    </section>
+    <h3 class="panel-title settings-h" data-i18n="settingsLanguage">Language</h3>
+    <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
+        <button type="button" data-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
+        <button type="button" data-lang="am" aria-pressed="false" aria-label="አማርኛ">AM</button>
+      </div>
+    <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
+      <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
+    <h3 class="panel-title settings-h" data-i18n="amountFormat">Amount format</h3>
+    <div class="mode-segments" id="unitSeg" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
+      <button type="button" class="mini-btn big-choice" id="unitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
+      <button type="button" class="mini-btn ghost big-choice" id="unitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
+    </div>
+    <h3 class="panel-title settings-h" data-i18n="textSizeTitle">Text size</h3>
+    <button type="button" class="eye-btn" id="textToggle" aria-label="Text size 100 percent. Change text size" title="Text size" data-i18n-title="textSizeTitle">A</button>
+    <h3 class="panel-title settings-h" data-i18n="hideDigits">Hide balance</h3>
+    <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
     <section class="listing" aria-labelledby="feesHeading">
-      <h2 id="feesHeading" data-i18n="fees">Fees</h2>
+      <h3 id="feesHeading" class="panel-title settings-h" data-i18n="fees">Fees</h3>
       <p class="section-note"><img class="rail-symbol" src="/self-custody/assets/wavelength.svg" alt="Wavelength symbol" data-i18n-alt="wavelengthSymbol"></p>
       <div class="fees">
         <div class="row"><span class="k" data-i18n="feesTotalClientCost">Total client cost</span><span class="v" data-i18n="cappedAt1">capped at 1%</span></div>
@@ -569,44 +603,14 @@
       </div>
     </section>
   </section>
-  <section class="screen" id="screen-wallet" hidden>
-    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
-    <h2 class="panel-title" data-i18n="menuWallet">Wallet</h2>
-    <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
-    <div class="unlock-row" id="unlockRow" hidden>
-      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
-      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
-    </div>
-    <section class="listing join-paths">
-      <h3>New to self-custody</h3>
-      <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
-      <h3>I have the custodial Ye₿ente</h3>
-      <p>That wallet stays on its own. To bring sats here, unlock this wallet, create a Lightning invoice under Receive, and pay it from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
-    </section>
-  </section>
-  <section class="screen" id="screen-language" hidden>
-    <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
-    <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
-    <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
-        <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
-        <button type="button" data-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
-        <button type="button" data-lang="am" aria-pressed="false" aria-label="አማርኛ">AM</button>
-      </div>
-      <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
-      <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
-      <h3 class="panel-title settings-h" data-i18n="textSizeTitle">Text size</h3>
-      <button type="button" class="eye-btn" id="textToggle" aria-label="Text size 100 percent. Change text size" title="Text size" data-i18n-title="textSizeTitle">A</button>
-  </section>
 </main>
 
   <aside class="menu-drawer" id="menuDrawer">
   <div class="menu-head"><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
   <nav class="menu-items" aria-label="Menu">
-    <button type="button" class="menu-item" data-go="wallet" data-i18n="menuWallet">Wallet</button>
+    <button type="button" class="menu-item" data-go="settings" data-i18n="menuLanguage">Settings</button>
     <button type="button" class="menu-item" data-go="home" data-open-activity="1" data-i18n="activity">Activity</button>
-    <button type="button" class="menu-item" data-go="fees" data-i18n="fees">Fees</button>
     <button type="button" class="menu-item" data-go="questions" data-i18n="questions">Questions</button>
-    <button type="button" class="menu-item" data-go="language" data-i18n="menuLanguage">Settings</button>
     <button type="button" class="menu-item" id="installBtn" data-i18n="install" hidden>Install</button>
     <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
   </nav>
@@ -823,6 +827,11 @@
       close: "Close",
       menuWallet: "Wallet",
       menuLanguage: "Settings",
+      settingsLanguage: "Language",
+      amountFormat: "Amount format",
+      createInvoice: "Create invoice",
+      receiveType: "Receive type",
+      sendType: "Send type",
       install: "Install",
       support: "Support",
       code: "Code",
@@ -1031,6 +1040,11 @@
       close: "Funga",
       menuWallet: "Wiketi",
       menuLanguage: "Mipangilio",
+      settingsLanguage: "Lugha",
+      amountFormat: "Muundo wa kiasi",
+      createInvoice: "Tengeneza ankara",
+      receiveType: "Aina ya kupokea",
+      sendType: "Aina ya kutuma",
       install: "Sakinisha",
       support: "Msaada",
       code: "Msimbo",
@@ -1346,6 +1360,21 @@
     renderActivity();
     if (lastEchoAmt) setRecvEcho(lastEchoAmt, lastEchoMemo);
     document.dispatchEvent(new Event("ye-unit"));
+  });
+  function syncUnitSeg() {
+    var sBtn = document.getElementById("unitSatsBtn"), bBtn = document.getElementById("unitBtcBtn");
+    if (!sBtn || !bBtn) return;
+    var btc = S.unit === "btc";
+    sBtn.setAttribute("aria-pressed", btc ? "false" : "true");
+    bBtn.setAttribute("aria-pressed", btc ? "true" : "false");
+    sBtn.classList.toggle("ghost", btc);
+    bBtn.classList.toggle("ghost", !btc);
+  }
+  document.addEventListener("ye-unit", syncUnitSeg);
+  syncUnitSeg();
+  [["unitSatsBtn", "sats"], ["unitBtcBtn", "btc"]].forEach(function (pair) {
+    var b = document.getElementById(pair[0]);
+    if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
   });
   eye.addEventListener("click", function () {
     S.hidden = !S.hidden;
@@ -1923,11 +1952,11 @@ function setRecvMode(mode) {
     showErr(recvErr, "");
     S.recvMode = mode;
     var bolt = mode === "lightning";
-document.getElementById("recvQrSymbol").setAttribute("aria-label", bolt ? t("onchainAddress") : t("railLightning"));
     document.getElementById("recvCreate").setAttribute("aria-pressed", bolt ? "true" : "false");
 document.getElementById("recvBoard").setAttribute("aria-pressed", bolt ? "false" : "true");
-    document.getElementById("recvQuick").hidden = bolt;
-    document.getElementById("recvCreate").classList.toggle("ghost", !bolt);
+    var segLn = document.getElementById("recvSegLn");
+    if (segLn) { segLn.setAttribute("aria-pressed", bolt ? "true" : "false"); segLn.classList.toggle("ghost", !bolt); }
+    document.getElementById("recvActionBar").hidden = !bolt;
     document.getElementById("recvBoard").classList.toggle("ghost", bolt);
   }
   async function loadRecvFx() {
@@ -2094,8 +2123,8 @@ async function recvAmtToSats() {
         });
       }
     } catch (e) { /* Storage unavailable: the first wallet stays the default. */ }
-    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("onchain"); loadBoardAddress(null); });
-    sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; });
+    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("lightning"); loadBoardAddress(null, true); document.getElementById("recvAmt").focus(); });
+    sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; document.getElementById("sendInv").focus(); });
 
     document.getElementById("unlockBtn").addEventListener("click", async function () {
       var btn = this;
@@ -2114,20 +2143,6 @@ async function recvAmtToSats() {
       }
     });
 
-document.getElementById("recvQrSymbol").addEventListener("click", function () {
-      if (S.recvMode === "lightning") {
-        setRecvMode("onchain");
-        if (S.boardAddr) {
-          recvAmtToSats().then(function (a) { S.boardAmt = a > 0 ? a : 0; loadQr(recvQrTextFor(S.boardAddr)); }).catch(function () {});
-        } else loadBoardAddress(null);
-      } else {
-        setRecvMode("lightning");
-recvAmtToSats().then(function (a) {
-          if (a > 0) clickCreateWhenReady(0);
-          else { showErr(recvErr, t("enterAmountSats")); document.getElementById("recvAmt").focus(); }
-        }).catch(function () { showErr(recvErr, t("rateUnavailable")); document.getElementById("recvAmt").focus(); });
-      }
-    });
     document.getElementById("recvCreate").addEventListener("click", async function () {
       var btn = this;
       setRecvMode("lightning");
@@ -2146,11 +2161,11 @@ if (amt < 1000) return showErr(recvErr, t("minReceive"));
         setRecvEcho(amt, memo);
         setRecvExpiry(inv);
         await refreshWallet();
-      } catch (e) { showErr(recvErr, /capacity|admission|credit subsystem/i.test(e.message || "") ? t("tryLater") : e.message); }
-      finally { busy(btn, false, t("railLightning")); }
+      } catch (e) { showErr(recvErr, /capacity|admission|credit subsystem|route hints|no online backends/i.test(e.message || "") ? t("tryLater") : e.message); }
+      finally { busy(btn, false, t("createInvoice")); }
     });
 
-    async function loadBoardAddress(btn) {
+    async function loadBoardAddress(btn, preloadOnly) {
       showErr(recvErr, "");
       if (btn) busy(btn, true, t("busyLoading"));
       try {
@@ -2160,13 +2175,19 @@ if (amt < 1000) return showErr(recvErr, t("minReceive"));
         var addr = findAddress(d) || d.address || "";
         if (!addr) throw new Error(t("noBoardingBack"));
         S.boardAddr = addr;
+        if (preloadOnly) return;
         setRecvOut(t("recvOutOn"), addr, recvQrTextFor(addr));
         setRecvEcho(null, "");
         setRecvExpiry(null);
       } catch (e) { showErr(recvErr, e.message); }
       finally { if (btn) busy(btn, false, t("onchainAddress")); }
     }
-    document.getElementById("recvBoard").addEventListener("click", function () { setRecvMode("onchain"); loadBoardAddress(this); });
+    document.getElementById("recvBoard").addEventListener("click", function () {
+      setRecvMode("onchain");
+      if (S.boardAddr) { setRecvOut(t("recvOutOn"), S.boardAddr, recvQrTextFor(S.boardAddr)); setRecvEcho(null, ""); setRecvExpiry(null); }
+      else loadBoardAddress(this);
+    });
+    document.getElementById("recvSegLn").addEventListener("click", function () { setRecvMode("lightning"); document.getElementById("recvAmt").focus(); });
 
     var recvAmtEl = document.getElementById("recvAmt");
     function syncQuick() {
@@ -2753,6 +2774,8 @@ setAmtInput(sendAmtEl, S.confirmed);
     }
     sendMode.addEventListener("change", function () {
       var on = sendMode.checked;
+      var segLn = document.getElementById("sendSegLn"), segOn = document.getElementById("sendSegOn");
+      if (segLn && segOn) { segLn.setAttribute("aria-pressed", on ? "false" : "true"); segOn.setAttribute("aria-pressed", on ? "true" : "false"); segLn.classList.toggle("ghost", on); segOn.classList.toggle("ghost", !on); }
       document.getElementById("sendInv").placeholder = on ? "tb1p..." : "lntbs1...";
       document.getElementById("sendAmtRow").hidden = !on;
       document.getElementById("sendPay").textContent = payLabel();
@@ -2761,6 +2784,8 @@ setAmtInput(sendAmtEl, S.confirmed);
       updateSendInvInfo();
       renderRecent();
     });
+    document.getElementById("sendSegLn").addEventListener("click", function () { if (sendMode.checked) { sendMode.checked = false; sendMode.dispatchEvent(new Event("change", { bubbles: true })); } document.getElementById("sendInv").focus(); });
+    document.getElementById("sendSegOn").addEventListener("click", function () { if (!sendMode.checked) { sendMode.checked = true; sendMode.dispatchEvent(new Event("change", { bubbles: true })); } document.getElementById("sendAmt").focus(); });
     document.addEventListener("ye-lang", function () {
       document.getElementById("sendPay").textContent = payLabel();
       if (typeof scanBtn !== "undefined" && scanBtn) scanBtn.textContent = (typeof scanStream !== "undefined" && scanStream) ? t("stopScanning") : t("scanInvoiceQr");
@@ -3216,7 +3241,7 @@ setAmtInput(sendAmtEl, S.confirmed);
   boot();
 
   // App screens: one full-screen step at a time; the menu holds everything else.
-  var YE_SCREENS = ["home", "receive", "send", "questions", "fees", "wallet", "language"];
+  var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];
   window.showScreen = function (name) {
     YE_SCREENS.forEach(function (s) { var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");
