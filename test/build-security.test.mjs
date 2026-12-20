@@ -57,6 +57,7 @@ const FIXED_FETCH = {
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
+  "lib/yebente-bridge.mjs": ["u", "`${MEMPOOL_API}/v1/prices`", '"https://api.kraken.com/0/public/Ticker?pair=XBTUSD"', '"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"', '"https://www.bitstamp.net/api/v2/ticker/btcusd"', '"https://blockchain.info/ticker"', '"https://open.er-api.com/v6/latest/USD"'], // Self-Custody bridge: u is LNURL resolution through guardedUrl (https, or loopback http, no credentials) behind the loopback+token gate; the rest are fixed public price feeds for /api/rates
 };
 // The first argument of a call, brackets and template braces balanced.
 function firstArg(src, i) {
@@ -164,7 +165,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "ndalashi"]); // pages' own scripts, styles and images; kTown and Ndalashi hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
   const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
@@ -270,6 +271,57 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(ht, /\^yebente\/\(\(assets\|fonts\|icons\)\//, "Apache maps the icons path too");
   assert.match(ht, /\^yebente\/manifest\\.webmanifest\$/, "Apache maps the manifest too");
   assert.match(read("yebente/app/.htaccess"), /AddType application\/manifest\+json \.webmanifest/, "Apache serves the manifest MIME type");
+});
+
+test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served, bridge stays loopback-only", () => {
+  const head = read("selfcustody/index.html");
+  assert.match(head, /rel="manifest" href="\/self-custody\/manifest\.webmanifest"/, "Self-Custody links its manifest");
+  assert.match(head, /apple-touch-icon" href="\/self-custody\/icons\/icon-192\.png"/, "Self-Custody has an iOS icon");
+  assert.match(head, /window\.top !== window\.self/, "Self-Custody refuses to load inside a frame");
+  const man = JSON.parse(read("selfcustody/manifest.webmanifest"));
+  assert.equal(man.start_url, "/self-custody/");
+  assert.equal(man.scope, "/self-custody/");
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "selfcustody", icon.src)), `Self-Custody manifest icon ships: ${icon.src}`);
+  const srv = read("server.mjs");
+  const csp = srv.match(/const SELFCUSTODY_CSP = "([^"]+)";/)?.[1];
+  assert.ok(csp && csp.includes("script-src 'sha256-") && !csp.includes("'unsafe-inline'"), "Self-Custody scripts are hash-pinned, no unsafe-inline");
+  assert.ok(read("selfcustody/.htaccess").includes(csp), "Apache carries the same Self-Custody policy");
+  assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
+  const bridge = read("lib/yebente-bridge.mjs");
+  assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");
+  assert.ok(bridge.includes("127.0.0.1"), "bridge Host guard stays loopback-only");
+  assert.ok(bridge.includes("x-ye-bridge-token"), "bridge token gate stays");
+  assert.ok(bridge.includes("segwitAddressOk"), "bridge validates segwit checksums server-side");
+  assert.ok(srv.includes("YEBENTE_BRIDGE=1"), "server names the bridge opt-in");
+  assert.ok(bridge.includes("timingSafeEqual"), "bridge token compare is constant-time");
+  assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
+  assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
+  assert.match(head, /href="https:\/\/altradits\.com\/yebente"/, "custodial wallet link stays for joiners");
+  assert.equal((head.match(/id="currencySelect"/g) || []).length, 1, "exactly one currency select on the page");
+  assert.ok(!head.includes("menuCurrencySelect"), "drawer currency duplicate is gone");
+  assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
+  assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
+  assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the self-custody page");
+  assert.ok(head.includes('href="/yebente">Custodial<'), "switcher links to the custodial wallet");
+  assert.ok(head.includes('aria-current="page">Your keys<'), "self-custody is the active switcher side here");
+  const custodial = read("yebente/app/index.html");
+  assert.equal((custodial.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the custodial app");
+  assert.ok(custodial.includes('href="/self-custody"'), "custodial app links back to your keys");
+  assert.ok(custodial.includes('aria-current="page"'), "custodial is the active switcher side there");
+});
+
+test("Self-Custody CSV export neutralises spreadsheet formula cells", () => {
+  const page = read("selfcustody/index.html");
+  const m = page.match(/var esc = function \(v\) \{[\s\S]*?\n    \};/);
+  assert.ok(m, "selfcustody page defines the CSV escaper");
+  const esc = new Function(`${m[0]}; return esc;`)();
+  assert.equal(esc("=2+5+cmd"), "'=2+5+cmd");
+  assert.equal(esc("-evil"), "'-evil");
+  assert.equal(esc("@SUM(A1:A9)"), "'@SUM(A1:A9)");
+  assert.equal(esc("  =cmd"), "'  =cmd");
+  assert.equal(esc("-10000"), "-10000", "plain signed numbers stay data");
+  assert.equal(esc("+42"), "+42");
+  assert.equal(esc('a,"b'), '"a,""b"', "ordinary quoting is preserved");
 });
 
 test("rate-limit identity can't be spoofed: the socket address is passed in and trusted over forwarded headers", () => {
