@@ -298,7 +298,7 @@
   <main class="wallet">
   <section class="screen" id="screen-home">
     <nav class="row-btns flush mode-switch" aria-label="Wallet type">
-      <a class="mini-btn ghost wide" href="/yebente">Custodial</a>
+      <a class="mini-btn ghost wide" href="/yebente/">Custodial</a>
       <span class="mini-btn wide" aria-current="page">Your keys</span>
     </nav>
     <section class="balance-block">
@@ -308,6 +308,10 @@
       <p class="balance-equiv" id="balanceEquiv" hidden></p>
       <p class="mini-status" id="networkBadge" hidden></p>
     </section>
+    <div class="unlock-row" id="unlockRow" hidden>
+      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
+      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
+    </div>
     <div class="actions" role="group" aria-label="Wallet actions">
       <button type="button" class="btn primary" id="recvBtn" disabled title="Connect the local wallet first">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -407,8 +411,16 @@
         <label for="recvAmt" class="visually-hidden" data-i18n="amount">Amount</label>
         <div class="amount-wrap">
           <input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7000">
-          
         </div>
+        <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
+          <button type="button" class="mini-btn big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
+          <button type="button" class="mini-btn ghost big-choice" id="recvUnitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
+        </div>
+        <p class="mini-status" id="recvConv" aria-live="polite" hidden></p>
+        <p class="mini-status" id="recvRate" hidden></p>
+        <p class="mini-status" id="recvBalConv" hidden></p>
+        <label for="recvCurrencySelect" class="visually-hidden" data-i18n="currency">Currency</label>
+        <select class="currency-select" id="recvCurrencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
         <div class="quick-row" id="recvQuick" role="group" aria-label="Quick amounts" data-i18n-aria="quickAmounts">
           <button type="button" class="quick-chip" data-amt="1000">1,000</button>
           <button type="button" class="quick-chip" data-amt="5000">5,000</button>
@@ -558,12 +570,11 @@
   <section class="screen" id="screen-settings" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
     <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
+    <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
+      <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
+      <p class="mini-status" id="settingsRate" aria-live="polite" hidden></p>
     <h3 class="panel-title settings-h" data-i18n="menuWallet">Wallet</h3>
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
-    <div class="unlock-row" id="unlockRow" hidden>
-      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
-      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
-    </div>
     <section class="listing join-paths">
       <h3>New to self-custody</h3>
       <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
@@ -576,8 +587,6 @@
         <button type="button" data-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
         <button type="button" data-lang="am" aria-pressed="false" aria-label="አማርኛ">AM</button>
       </div>
-    <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
-      <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
     <h3 class="panel-title settings-h" data-i18n="amountFormat">Amount format</h3>
     <div class="mode-segments" id="unitSeg" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
       <button type="button" class="mini-btn big-choice" id="unitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
@@ -1345,6 +1354,7 @@
     balanceEl.textContent = text;
     balanceEl.setAttribute("aria-label", t("balanceWord") + " " + text + ". " + t("switchUnitsSentence"));
     if (window.yeUpdateBalanceEquiv) window.yeUpdateBalanceEquiv();
+    if (window.yeUpdateRecvConv) window.yeUpdateRecvConv();
   }
   balanceEl.addEventListener("click", function () {
     var recvEl0 = document.getElementById("recvAmt");
@@ -1889,8 +1899,10 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     // unlock row, the Receive/Send enablement, and the status line,
     // so every state (first load, switch, unlock) renders the same.
     var ready = mode === "ready";
+    var wasLocked = S.walletUiMode === "locked";
     S.walletUiMode = ready ? "ready" : mode;
     document.getElementById("unlockRow").hidden = ready;
+    if (!ready && mode === "locked" && !wasLocked) { var ub = document.getElementById("unlockBtn"); if (ub) ub.focus(); }
     [document.getElementById("recvBtn"), document.getElementById("sendBtn")].forEach(function (b) {
       b.disabled = !ready;
       b.title = ready ? "" : (mode === "locked" ? t("unlockFirstTitle") : t("connectFirstTitle"));
@@ -2123,7 +2135,7 @@ async function recvAmtToSats() {
         });
       }
     } catch (e) { /* Storage unavailable: the first wallet stays the default. */ }
-    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("lightning"); loadBoardAddress(null, true); document.getElementById("recvAmt").focus(); });
+    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("lightning"); loadBoardAddress(null, true); updateRecvConv(); document.getElementById("recvAmt").focus(); });
     sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; document.getElementById("sendInv").focus(); });
 
     document.getElementById("unlockBtn").addEventListener("click", async function () {
@@ -2140,6 +2152,7 @@ async function recvAmtToSats() {
       finally {
         busy(btn, false, t("unlockWallet"));
         if (statusEl.focus) statusEl.focus();
+        if (document.getElementById("unlockRow").hidden) document.getElementById("recvBtn").focus();
       }
     });
 
@@ -2232,18 +2245,19 @@ function setCurrency(code) {
       if (!CUR_SYMBOLS[code]) return;
       S.currency = code;
       try { localStorage.setItem("yebente-currency", code); } catch (e) { /* Storage unavailable: choice lasts this visit. */ }
-      ["currencySelect"].forEach(function (id) {
+      ["currencySelect", "recvCurrencySelect"].forEach(function (id) {
         var sel = document.getElementById(id);
         if (sel) sel.value = code;
       });
       updateBalanceEquiv();
+      updateRecvConv();
       if (window.yeRenderActivity) window.yeRenderActivity();
     }
     var equivRetries = 0;
     function updateBalanceEquiv() {
       var el = document.getElementById("balanceEquiv");
       if (!el) return;
-      if (S.hidden || !(S.confirmed > 0)) { el.hidden = true; return; }
+      if (S.hidden || S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }
       var sats = S.confirmed, cur = S.currency || "KES";
       fmtInCurrency(sats, cur).then(function (v) {
         if (S.hidden || S.confirmed !== sats || S.currency !== cur) return;
@@ -2251,10 +2265,14 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
         el.hidden = false;
         equivRetries = 0;
       }).catch(function () {
+        if (S.hidden || S.confirmed !== sats || S.currency !== cur) return;
         el.hidden = true;
         if (equivRetries < 2) {
           equivRetries++;
           setTimeout(function () { updateBalanceEquiv(); }, 3000 * equivRetries);
+        } else {
+          el.textContent = t("rateUnavailable");
+          el.hidden = false;
         }
       });
     }
@@ -2273,15 +2291,74 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     }
     window.yeUpdateBalanceEquiv = updateBalanceEquiv;
     window.yeFillEquivSpans = fillEquivSpans;
+    var recvConvSeq = 0;
+    function syncRecvUnitSeg() {
+      var sBtn = document.getElementById("recvUnitSatsBtn"), bBtn = document.getElementById("recvUnitBtcBtn");
+      if (!sBtn || !bBtn) return;
+      var btc = S.unit === "btc";
+      sBtn.setAttribute("aria-pressed", btc ? "false" : "true");
+      bBtn.setAttribute("aria-pressed", btc ? "true" : "false");
+      sBtn.classList.toggle("ghost", btc);
+      bBtn.classList.toggle("ghost", !btc);
+    }
+    function updateRecvConv() {
+      var amtEl = document.getElementById("recvConv"), rateEl = document.getElementById("recvRate"), balEl = document.getElementById("recvBalConv");
+      var sRateEl = document.getElementById("settingsRate");
+      if (!amtEl || !rateEl || !balEl) return;
+      var seq = ++recvConvSeq;
+      var cur = S.currency || "KES", sym = CUR_SYMBOLS[cur] || cur;
+      var amtSats = 0;
+      try { amtSats = parseAmtInput(document.getElementById("recvAmt")); } catch (e) { amtSats = 0; }
+      var balSats = S.hidden ? null : S.confirmed;
+      amtEl.hidden = true; rateEl.hidden = true; balEl.hidden = true; if (sRateEl) sRateEl.hidden = true;
+      fmtInCurrency(100000000, cur).then(function (rateText) {
+        if (seq !== recvConvSeq || S.currency !== cur) return;
+        rateEl.textContent = "1 BTC = " + sym + " " + rateText;
+        rateEl.hidden = false;
+        if (sRateEl) { sRateEl.textContent = rateEl.textContent; sRateEl.hidden = false; }
+        if (amtSats > 0) {
+          fmtInCurrency(amtSats, cur).then(function (v) {
+            if (seq !== recvConvSeq || S.currency !== cur) return;
+            amtEl.textContent = fmt(amtSats) + " sats \u2248 " + sym + " " + v;
+            amtEl.hidden = false;
+          }).catch(function () { amtEl.hidden = true; });
+        }
+        if (balSats !== null && balSats !== undefined) {
+          if (balSats >= 0) {
+            fmtInCurrency(balSats, cur).then(function (v) {
+              if (seq !== recvConvSeq || S.currency !== cur || S.hidden) return;
+              balEl.textContent = t("balanceWord") + ": " + fmt(balSats) + " sats \u2248 " + sym + " " + v;
+              balEl.hidden = false;
+            }).catch(function () { balEl.hidden = true; });
+          }
+        }
+      }).catch(function () {
+        if (seq !== recvConvSeq || S.currency !== cur) return;
+        amtEl.hidden = true; balEl.hidden = true;
+        rateEl.textContent = t("rateUnavailable");
+        rateEl.hidden = false;
+        if (sRateEl) { sRateEl.textContent = t("rateUnavailable"); sRateEl.hidden = false; }
+      });
+    }
+    window.yeUpdateRecvConv = updateRecvConv;
+    document.addEventListener("ye-unit", syncRecvUnitSeg);
+    document.addEventListener("ye-unit", updateRecvConv);
+    [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
+      var b = document.getElementById(pair[0]);
+      if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
+    });
+    syncRecvUnitSeg();
+    updateRecvConv();
+    var CUR_NAMES = { KES: "Kenya", UGX: "Uganda", TZS: "Tanzania", ETB: "Ethiopia", RWF: "Rwanda", BIF: "Burundi", SSP: "South Sudan", SOS: "Somalia", CDF: "DR Congo", USD: "US dollar" };
     (function buildCurrencySelects() {
-      ["currencySelect"].forEach(function (id) {
+      ["currencySelect", "recvCurrencySelect"].forEach(function (id) {
         var host = document.getElementById(id);
         if (!host) return;
         Object.keys(CUR_SYMBOLS).forEach(function (code) {
           var sym = CUR_SYMBOLS[code];
           var o = document.createElement("option");
           o.value = code;
-          o.textContent = sym === code ? code : sym + " · " + code;
+          o.textContent = code + " · " + (CUR_NAMES[code] || code) + (sym === code ? "" : " (" + sym + ")");
           if (S.currency === code) o.selected = true;
           host.appendChild(o);
         });
@@ -2292,10 +2369,11 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       c.addEventListener("click", function () {
 setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
         syncQuick();
+        updateRecvConv();
         scheduleRecvQr();
       });
     });
-    recvAmtEl.addEventListener("input", function () { syncQuick(); scheduleRecvQr(); });
+    recvAmtEl.addEventListener("input", function () { syncQuick(); updateRecvConv(); scheduleRecvQr(); });
 
 var badgeTimer = null;
     function flashCopiedBadge() {
