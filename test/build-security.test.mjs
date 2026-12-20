@@ -341,11 +341,11 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
   assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
   assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the self-custody page");
-  assert.ok(head.includes('href="/yebente">Custodial<'), "switcher links to the custodial wallet");
+  assert.ok(head.includes('href="/yebente/">Custodial<'), "switcher links to the custodial wallet");
   assert.ok(head.includes('aria-current="page">Your keys<'), "self-custody is the active switcher side here");
   const custodial = read("yebente/app/index.html");
   assert.equal((custodial.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the custodial app");
-  assert.ok(custodial.includes('href="/self-custody"'), "custodial app links back to your keys");
+  assert.ok(custodial.includes('href="/self-custody/"'), "custodial app links back to your keys");
   assert.ok(custodial.includes('aria-current="page"'), "custodial is the active switcher side there");
 });
 
@@ -1026,7 +1026,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   const start = page.indexOf('id="screen-settings"');
   assert.ok(start > 0, "a single screen-settings section exists");
   const settings = page.slice(start, page.indexOf("</main>", start));
-  for (const id of ["walletSwitcher", "unlockBtn", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
+  for (const id of ["walletSwitcher", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
     assert.ok(settings.includes(`id="${id}"`), `settings screen holds #${id} (set once, applies everywhere)`);
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
@@ -1036,5 +1036,16 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(!page.includes('<button type="button" id="recvQrSymbol"'), "QR symbol is a badge, not a hidden mode-toggle button");
   assert.ok(page.includes('id="sendModeOnchain" hidden'), "send mode checkbox kept as the state carrier behind the segments");
   assert.ok(page.includes("syncUnitSeg"), "amount format segmented control stays in sync with the balance tap");
+  const homeStart = page.indexOf('id="screen-home"');
+  const home = page.slice(homeStart, page.indexOf('id="screen-receive"', homeStart));
+  assert.ok(home.includes('id="unlockRow"') && home.includes('id="unlockBtn"'), "unlock action lives on Home where the locked state shows (not buried in Settings)");
   assert.ok(page.includes('setRecvMode("lightning"); loadBoardAddress(null, true)'), "Receive lands on Lightning with the on-chain address preloaded");
+});
+
+test("locked wallet lands focus on Unlock; successful unlock lands on Receive", () => {
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('mode === "locked" && !wasLocked'), "setWalletUi focuses Unlock once when the wallet becomes locked (the row can sit below the fold)");
+  assert.ok(page.includes('document.getElementById("unlockRow").hidden) document.getElementById("recvBtn").focus()'), "after a successful unlock, focus moves to Receive instead of vanishing to the body");
+  assert.ok(page.includes('href="/yebente/"'), "Your Keys Custodial switcher links straight to the slashed wallet address (no redirect hop)");
+  assert.ok(read("yebente/app/index.html").includes('href="/self-custody/"'), "custodial shell Your keys switcher links straight to the slashed address");
 });

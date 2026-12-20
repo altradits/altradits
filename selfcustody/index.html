@@ -298,7 +298,7 @@
   <main class="wallet">
   <section class="screen" id="screen-home">
     <nav class="row-btns flush mode-switch" aria-label="Wallet type">
-      <a class="mini-btn ghost wide" href="/yebente">Custodial</a>
+      <a class="mini-btn ghost wide" href="/yebente/">Custodial</a>
       <span class="mini-btn wide" aria-current="page">Your keys</span>
     </nav>
     <section class="balance-block">
@@ -308,6 +308,10 @@
       <p class="balance-equiv" id="balanceEquiv" hidden></p>
       <p class="mini-status" id="networkBadge" hidden></p>
     </section>
+    <div class="unlock-row" id="unlockRow" hidden>
+      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
+      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
+    </div>
     <div class="actions" role="group" aria-label="Wallet actions">
       <button type="button" class="btn primary" id="recvBtn" disabled title="Connect the local wallet first">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
@@ -560,10 +564,6 @@
     <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
     <h3 class="panel-title settings-h" data-i18n="menuWallet">Wallet</h3>
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
-    <div class="unlock-row" id="unlockRow" hidden>
-      <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
-      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
-    </div>
     <section class="listing join-paths">
       <h3>New to self-custody</h3>
       <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
@@ -1889,8 +1889,10 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     // unlock row, the Receive/Send enablement, and the status line,
     // so every state (first load, switch, unlock) renders the same.
     var ready = mode === "ready";
+    var wasLocked = S.walletUiMode === "locked";
     S.walletUiMode = ready ? "ready" : mode;
     document.getElementById("unlockRow").hidden = ready;
+    if (!ready && mode === "locked" && !wasLocked) { var ub = document.getElementById("unlockBtn"); if (ub) ub.focus(); }
     [document.getElementById("recvBtn"), document.getElementById("sendBtn")].forEach(function (b) {
       b.disabled = !ready;
       b.title = ready ? "" : (mode === "locked" ? t("unlockFirstTitle") : t("connectFirstTitle"));
@@ -2140,6 +2142,7 @@ async function recvAmtToSats() {
       finally {
         busy(btn, false, t("unlockWallet"));
         if (statusEl.focus) statusEl.focus();
+        if (document.getElementById("unlockRow").hidden) document.getElementById("recvBtn").focus();
       }
     });
 
