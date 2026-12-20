@@ -962,3 +962,43 @@ test("selfcustody page: saved addresses are network-checked, unlock cannot doubl
   assert.ok(bridge.includes("net.isIP(host) && privateIp(host)"), "bridge LNURL resolve: https to private IP literals is refused");
   assert.ok(bridge.includes("await publicFetch(current"), "bridge LNURL resolve: non-loopback hops use the connect-time public check");
 });
+
+test("wallet creation links: same-origin hrefs on wallet pages resolve, deep links keep their handlers", () => {
+  const cleanPages = ["library", "players", "friends", "portfolio", "admin", "donate", "bitcoin", "bitcoin-core", "contact", "receipt", "wallet-guide", "bitcoin-core-checklist", "whitepaper-companion", "lightning-node", "send-to-kenya", "lightning", "merchant-licensing"];
+  const resolves = (p) => {
+    if (p === "/" || p === "") return true;
+    if (cleanPages.includes(p.slice(1))) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi"].includes(p)) return true;
+    if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
+    if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
+    if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));
+    return false;
+  };
+  const checkPage = (f, walletOnly) => {
+    for (const m of read(f).matchAll(/href="([^"]+)"/g)) {
+      const raw = m[1];
+      if (walletOnly && !/yebente|wallet|self-custody/i.test(raw)) continue;
+      let path = null;
+      if (raw.startsWith("/")) path = raw.split("#")[0].split("?")[0];
+      else if (raw.startsWith("https://altradits.com/")) path = new URL(raw).pathname;
+      else continue;
+      assert.ok(resolves(path), `${f}: href ${raw} does not resolve to a route or file`);
+    }
+  };
+  checkPage("index.html", true);
+  checkPage("wallet-guide.html", false);
+  checkPage("selfcustody/index.html", false);
+  checkPage("yebente/app/index.html", false);
+  const lib = read("library.html");
+  for (const id of ["money", "keys", "privacy"]) assert.ok(lib.includes(`id="${id}"`), `library.html: fragment #${id} target exists`);
+  const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((x) => /^index-[\w-]+\.js$/.test(x));
+  const js = read(`yebente/app/assets/${bundle}`);
+  assert.ok(js.includes("location.hash"), "custodial bundle reads the URL fragment (deep links keep working)");
+  for (const key of ["create", "login", "recover"]) assert.ok(js.includes("`" + key + "`"), `custodial bundle handles the #${key} deep link`);
+  const sc = read("selfcustody/index.html");
+  assert.ok(!sc.includes("signet-quickstart"), "selfcustody page: no signet-only setup doc (mainnet creators were sent to signet steps)");
+  assert.ok((sc.match(/docs\/self-custody-quickstart\.md/g) || []).length >= 3, "selfcustody page: setup, footer and recovery anchors point at the parameterized quickstart");
+  const qs = read("docs/self-custody-quickstart.md");
+  for (const need of ["--network=signet", "--network=mainnet", "wavecli", "paper words", "Back up before you fund"]) assert.ok(qs.toLowerCase().includes(need.toLowerCase()), `self-custody quickstart covers ${need}`);
+  assert.ok(read("yebente/app/index.html").includes('rel="icon"'), "custodial shell links an icon (no /favicon.ico 404 on every visit)");
+});
