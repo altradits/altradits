@@ -70,3 +70,31 @@ any waved daemon, still needs the browser Ark SDK work tracked in
 altradits/yebente issue 42. Until that lands, Self-Custody here means your
 own bridge and waved wallet, and this change removes the pairing ceremony
 for those users instead of pretending the SDK wallet already exists.
+
+## Hybrid ladder evidence (custodial first, migrate with proof)
+
+Muun is self-custodial 2-of-2 multisig (phone key plus Muun key, both in
+the Emergency Kit so recovery works without Muun) with submarine swaps, so
+users see one balance for on-chain and Lightning and manage nothing.
+Phoenix and Breez are self-custodial with LSPs and automatic encrypted
+backups: complexity hidden, keys on device. Aqua keeps separate Savings
+(on-chain) and Spending (Liquid) accounts in one app: two pockets, clearly
+labelled, never blended. Sources:
+https://www.spark.money/tools/lightning-wallet-comparison and
+https://www.bitcoinproducts.com/blog/aqua-wallet-setup-lightning-network-payments
+
+Self-custody ladder guides agree on order and thresholds: small learning
+amounts can sit custodial; move long-term stacks to self-custody once the
+balance dwarfs wallet and fee costs (rules of thumb from about 150 dollars
+for a hardware wallet to 1000 to 2000 dollars or 0.01 BTC for cold
+storage); always test with a small transfer first, verify arrival, then
+move the rest; prove restore from backup before large moves. Sources:
+https://selfcustodylabs.com/docs/learn/fundamentals/choosing-your-path/ and
+https://pukna.com/when-to-move-bitcoin-to-cold-storage/
+
+Mapping to Ye₿ente: custodial is the forgiving first pocket. Your keys is
+the savings pocket behind a bridge today, browser keys later (#42 in
+altradits/yebente). Migration is a Lightning payment (custodial Send to a
+Your keys invoice) with a 1000 sat test move first, backup verified before
+amounts grow, and both pockets labelled in one shell, Aqua style. Balances
+never blend across the trust boundary.

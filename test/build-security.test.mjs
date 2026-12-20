@@ -306,6 +306,11 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.match(read("lib/yebente-bridge.mjs"), /yeSealed/, "session token requires sealed or loopback socket marker");
   const styleBlock = head.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] || "";
   assert.equal((styleBlock.match(/\{/g) || []).length, (styleBlock.match(/\}/g) || []).length, "inline style braces balance");
+  assert.match(head, /amtParam/, "receive amount link prefills the amount field");
+  const custodialShell = read("yebente/app/index.html");
+  assert.ok(custodialShell.includes('id="holdChoice"'), "custodial shell shows the hold choice card");
+  assert.ok(custodialShell.includes("/yebente/assets/hold-choice.js"), "hold choice dismiss script loads from self assets");
+  assert.ok(fs.existsSync(path.join(root, "yebente/app/assets/hold-choice.js")), "hold choice script file ships");
   assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");
