@@ -1418,6 +1418,13 @@
     if (bridgeCmd) bridgeCmd.hidden = true;
     if (connectBtnRow) connectBtnRow.hidden = true;
   }
+  try {
+    var amtParam = Number(new URLSearchParams(location.search).get("amt"));
+    if (Number.isInteger(amtParam) && amtParam >= 1 && amtParam <= 1000000) {
+      var recvAmtEl = document.getElementById("recvAmt");
+      if (recvAmtEl) recvAmtEl.value = String(amtParam);
+    }
+  } catch (e) { /* amount link is a convenience only */ }
   function relayDigestHex(text) {
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
       return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");

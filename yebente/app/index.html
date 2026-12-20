@@ -38,7 +38,20 @@
       <span aria-current="page" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;background:var(--yb-primary-container)">Custodial</span>
       <a href="/self-custody" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4)">Your keys</a>
     </nav>
+    <section id="holdChoice" aria-label="Choose how to hold your sats" style="max-width:26.5rem;margin:.9rem auto 0;padding:0 1.25rem">
+      <div style="border:1px solid rgba(128,128,128,.4);border-radius:.75rem;padding:.9rem 1rem">
+        <p style="margin:0 0 .5rem;font-weight:700">New here? Choose how to hold your sats.</p>
+        <p style="margin:0 0 .5rem;font-size:.92rem;line-height:1.5">Custodial (this wallet): seconds to start, we hold the keys, log back in if you lose your phone. Best for small spending amounts.</p>
+        <p style="margin:0 0 .5rem;font-size:.92rem;line-height:1.5">Your keys: you hold the keys on your device. Safer for savings once your 24 words are written down and checked. Needs your bridge today.</p>
+        <p style="margin:0 0 .8rem;font-size:.92rem;line-height:1.5">First move: test with 1,000 sats. Then move the rest when you are ready.</p>
+        <div style="display:flex;gap:.6rem">
+          <a href="/self-custody?amt=1000" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4)">Move to Your keys</a>
+          <button type="button" id="holdChoiceDismiss" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.4);font:inherit;cursor:pointer">Stay custodial for now</button>
+        </div>
+      </div>
+    </section>
     <div id="root"></div>
+    <script defer src="/yebente/assets/hold-choice.js"></script>
   </body>
 </html>
 
