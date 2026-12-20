@@ -49,6 +49,24 @@ wallet in the switcher (the bridge always lists a default
 wallet1 as well; it shows as not connected until its daemon
 runs).
 
+## Mainnet (opt-in, real coins)
+
+The bridge defaults to Signet. Mainnet needs both switches,
+deliberately:
+
+```sh
+BRIDGE_NETWORK=mainnet YEBENTE_BRIDGE_MAINNET=1
+```
+
+The daemon itself also refuses mainnet without its own
+`--allow-mainnet` flag (the operator starts waved; the bridge
+only passes `--network=` to wavecli). Before funding a mainnet
+wallet, back up the 24 words on paper and test the restore.
+Mainnet accounts carry a cap (300,000 sats at launch
+reporting). The unilateral-exit drill still gates any pilot
+with other people's money; an operator's own test wallet is
+the operator's call, sized so an exit stays economical.
+
 ## Standalone repo
 
 The wallet's standalone repository is
