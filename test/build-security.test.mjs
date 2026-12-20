@@ -294,6 +294,9 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("segwitAddressOk"), "bridge validates segwit checksums server-side");
   assert.ok(srv.includes("YEBENTE_BRIDGE=1"), "server names the bridge opt-in");
   assert.ok(bridge.includes("timingSafeEqual"), "bridge token compare is constant-time");
+  assert.ok(bridge.includes("BRIDGE_NETWORK"), "bridge network is explicit env, not hardcoded");
+  assert.ok(bridge.includes("YEBENTE_BRIDGE_MAINNET"), "mainnet needs its explicit opt-in switch");
+  assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
   assert.match(head, /href="https:\/\/altradits\.com\/yebente"/, "custodial wallet link stays for joiners");
