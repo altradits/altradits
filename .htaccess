@@ -25,12 +25,14 @@ ErrorDocument 404 /404.html
   RewriteRule ^(admin|bitcoin|donate|bitcoin-core|contact|receipt|library|players|friends|portfolio|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)/?$ $1.html [L]
 
   # Ye₿ente: the built app lives in yebente/app.
+  RewriteRule ^yebente$ yebente/ [R=301,L]
   RewriteRule ^yebente/?$ yebente/app/index.html [L]
   RewriteRule ^yebente/index\.html$ yebente/app/index.html [L]
   RewriteRule ^yebente/((assets|fonts|icons)/[A-Za-z0-9._-]+)$ yebente/app/$1 [L]
   RewriteRule ^yebente/manifest\.webmanifest$ yebente/app/manifest.webmanifest [L]
   RewriteRule ^yebente/sw\.js$ yebente/app/sw.js [L]
   # Self-Custody: the Wavelength wallet lives in selfcustody/.
+  RewriteRule ^self-custody$ self-custody/ [R=301,L]
   RewriteRule ^self-custody/?$ selfcustody/index.html [L]
   RewriteRule ^self-custody/index\.html$ selfcustody/index.html [L]
   RewriteRule ^self-custody/((assets|fonts|icons)/[A-Za-z0-9._-]+)$ selfcustody/$1 [L]

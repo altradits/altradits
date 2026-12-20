@@ -58,7 +58,7 @@ const FIXED_FETCH = {
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
-  "lib/yebente-bridge.mjs": ["u", "`${MEMPOOL_API}/v1/prices`", '"https://api.kraken.com/0/public/Ticker?pair=XBTUSD"', '"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"', '"https://www.bitstamp.net/api/v2/ticker/btcusd"', '"https://blockchain.info/ticker"', '"https://open.er-api.com/v6/latest/USD"'], // Self-Custody bridge: u is LNURL resolution through guardedUrl (https, or loopback http, no credentials) behind the loopback+token gate; the rest are fixed public price feeds for /api/rates
+  "lib/yebente-bridge.mjs": ["u", "current", "`${MEMPOOL_API}/v1/prices`", '"https://api.kraken.com/0/public/Ticker?pair=XBTUSD"', '"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"', '"https://www.bitstamp.net/api/v2/ticker/btcusd"', '"https://blockchain.info/ticker"', '"https://open.er-api.com/v6/latest/USD"'], // Self-Custody bridge: current is the loopback-http LNURL hop only (guardedUrl admits http for loopback names, no credentials; every non-loopback hop uses publicFetch) behind the loopback+token gate; the rest are fixed public price feeds for /api/rates
 };
 // The first argument of a call, brackets and template braces balanced.
 function firstArg(src, i) {
@@ -935,3 +935,27 @@ test("clicking the Altradits logo on any page or application returns home", () =
   }
 });
 
+
+test("selfcustody worker: relay and API traffic never cached, offline fallback is the shell", () => {
+  const sw = read("selfcustody/sw.js");
+  assert.match(sw, /CACHE_NAME = "yebente-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  assert.ok(sw.includes('url.pathname.indexOf("/relay/") === 0'), "selfcustody/sw.js: relay polls bypass the worker (a cached poll reply would freeze the hosted wallet)");
+  assert.ok(sw.includes('url.pathname.indexOf("/api/") === 0'), "selfcustody/sw.js: live API data is never cached");
+  assert.ok(sw.includes('caches.match("/self-custody/")'), "selfcustody/sw.js: failed loads fall back to the precached shell");
+  assert.ok(!sw.includes('caches.match("/")'), "selfcustody/sw.js: the fallback must not point at the home page");
+  assert.ok(read("server.mjs").includes("worker-src 'self'"), "server.mjs: the self-custody CSP lets the worker load (worker-src falls back to the hash-only script-src, which blocks it)");
+  assert.ok(read("selfcustody/.htaccess").includes("worker-src 'self'"), "selfcustody/.htaccess: same worker allowance on the Apache stack");
+  assert.ok(read("server.mjs").includes('url.pathname === "/self-custody") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
+  assert.ok(read(".htaccess").includes("RewriteRule ^self-custody$ self-custody/ [R=301,L]"), ".htaccess: same canonical redirect on the Apache stack");
+});
+
+test("selfcustody page: saved addresses are network-checked, unlock cannot double-fire", () => {
+  const page = read("selfcustody/index.html");
+  assert.equal((page.match(/wrongNetworkAddr:/g) || []).length, 3, "selfcustody/index.html: the saved-address network message exists in EN, SW and AM");
+  assert.ok(page.includes('entry.net || addrNet(entry.address)'), "selfcustody/index.html: filling a saved address checks its network first (legacy entries derive it)");
+  assert.ok(page.includes('busy(btn, true, t("busyUnlocking"))'), "selfcustody/index.html: unlock disables its button while running");
+  const bridge = read("lib/yebente-bridge.mjs");
+  assert.ok(bridge.includes('redirect: "manual"'), "bridge LNURL resolve: redirects are followed hop by hop, each checked");
+  assert.ok(bridge.includes("net.isIP(host) && privateIp(host)"), "bridge LNURL resolve: https to private IP literals is refused");
+  assert.ok(bridge.includes("await publicFetch(current"), "bridge LNURL resolve: non-loopback hops use the connect-time public check");
+});
