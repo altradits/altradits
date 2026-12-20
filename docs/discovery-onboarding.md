@@ -2,7 +2,7 @@
 
 Question: how do other wallets let a new user get keys, connect an existing
 wallet, and come back later without repeating a pairing ceremony? And how
-should YeBente Self-Custody copy the good parts without changing its trust
+should Ye₿ente Self-Custody copy the good parts without changing its trust
 model (keys stay on the user device, the server holds no keys)?
 
 ## Findings
@@ -50,7 +50,7 @@ https://ln.cash/compare/alby-vs-wallet-of-satoshi/)
 5. Existing-wallet users import by seed, descriptor, QR, connection string
    or address book.
 
-## Mapping to YeBente, implemented in this change
+## Mapping to Ye₿ente, implemented in this change
 
 - Create: start your bridge, open the local page once, tap Open hosted
   wallet, paired automatically. The local page mints the pairing and opens
@@ -60,7 +60,7 @@ https://ln.cash/compare/alby-vs-wallet-of-satoshi/)
   existing Saved addresses book in Send puts other wallets one tap away.
 - Login: a saved pairing connects on page open and is labelled as saved on
   this device, with an Unpair button that clears it.
-- Custodial: one button opens the YeBente custodial wallet, no bridge
+- Custodial: one button opens the Ye₿ente custodial wallet, no bridge
   needed, the Wallet of Satoshi shaped path for users who want an account.
 
 ## Honest boundary
