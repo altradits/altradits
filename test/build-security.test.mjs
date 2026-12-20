@@ -1050,14 +1050,16 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   assert.ok(read("yebente/app/index.html").includes('href="/self-custody/"'), "custodial shell Your keys switcher links straight to the slashed address");
 });
 
-test("Receive shows conversion, rate, and balance conversion under its unit toggle", () => {
+test("Receive shows only the available balance conversion and rate under its unit toggle", () => {
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
-  for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvConv", "recvRate", "recvBalConv", "recvCurrencySelect"])
+  for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvRate", "recvBalConv"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
-  assert.ok(recv.indexOf('id="recvUnitSatsBtn"') < recv.indexOf('id="recvConv"'), "conversion sits immediately below the sats/BTC toggle");
-  assert.ok(page.includes('["currencySelect", "recvCurrencySelect"]'), "Receive currency select stays in sync with the Settings one (one global choice)");
+  assert.ok(recv.indexOf('id="recvUnitSatsBtn"') < recv.indexOf('id="recvBalConv"'), "balance conversion sits immediately below the sats/BTC toggle");
+  assert.ok(recv.indexOf('id="recvBalConv"') < recv.indexOf('id="recvRate"'), "rate line sits below the balance conversion");
+  assert.ok(!recv.includes('id="recvConv"'), "typed-amount conversion is gone (only the available balance converts)");
+  assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
   assert.ok(page.includes("syncRecvUnitSeg"), "Receive unit toggle stays in sync with the balance tap");
 });
@@ -1069,9 +1071,18 @@ test("conversions stay visible at zero balance and currencies are findable in Se
   const sStart = page.indexOf('id="screen-settings"');
   const settings = page.slice(sStart, page.indexOf("</main>", sStart));
   assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('join-paths'), "currency sits above the join-paths text in Settings");
-  assert.ok(settings.includes('id="settingsRate"'), "Settings shows the current BTC rate for the chosen currency");
+  assert.ok(!settings.includes('id="settingsRate"'), "Settings carries no separate rate line (one global currency choice, conversions on Home and Receive)");
   for (const name of ["Kenya", "Uganda", "Tanzania", "Rwanda", "Burundi", "South Sudan", "Ethiopia", "Somalia", "DR Congo"])
     assert.ok(page.includes(name), `currency options name ${name} so East African currencies are findable`);
   assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
   assert.ok(page.includes('rateEl.textContent = t("rateUnavailable")'), "Receive conversion failure is shown, not silently hidden");
+  const initAt = page.indexOf("async function initBridge()");
+  const buildAt = page.indexOf("(function buildCurrencySelects()", initAt);
+  const sessAt = page.indexOf('await fetch("/bridge/session")', initAt);
+  assert.ok(initAt > -1 && buildAt > initAt && sessAt > buildAt, "currency selects build before the session gate (hosted page shows them before pairing)");
+  assert.ok(page.includes('host.innerHTML = ""'), "currency builder is idempotent across boot retries");
+  assert.ok(page.includes('id="cfConv"'), "confirm box carries the transaction conversion line");
+  assert.ok(page.includes("function updateSendConv()"), "send review conversion updates live");
+  assert.ok(page.includes("window.yeFmtInCurrency"), "invoice echo conversion reuses the currency formatter");
+  assert.ok(page.indexOf("var CUR_SYMBOLS = ") < page.indexOf("async function initBridge()"), "currency list lives in outer scope so the invoice echo can convert before boot completes");
 });
