@@ -298,6 +298,14 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.match(head, /autoPairBtn/, "one-click hosted pairing button ships");
   assert.match(head, /refreshSavedLoginUi/, "saved login on this device is shown");
   assert.match(head, /removeItem\("ye-relay-pair"\)/, "unpair clears the saved pairing");
+  assert.match(head, /if \(!S\.token && !relayState\) return;/, "QR loads for relay-paired sessions");
+  assert.match(head, /blocked-seed/, "seed-like clipboard text is blocked locally");
+  assert.match(head, /addEventListener\("paste"/, "paste into Send is classified locally");
+  assert.match(head, /S\.booted/, "bridge boot binds listeners once");
+  assert.match(head, /stagedPair/, "foreign pairing links are staged, not auto-saved");
+  assert.match(read("lib/yebente-bridge.mjs"), /yeSealed/, "session token requires sealed or loopback socket marker");
+  const styleBlock = head.match(/<style[^>]*>([\s\S]*?)<\/style>/)?.[1] || "";
+  assert.equal((styleBlock.match(/\{/g) || []).length, (styleBlock.match(/\}/g) || []).length, "inline style braces balance");
   assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");

@@ -293,3 +293,106 @@ test("bridge reloads its pairing from RELAY_PAIR_FILE after a bridge restart", a
   const after = await sealedRoundTrip(relayPort, mailbox, secret, "file-after");
   assert.ok(after && after.status === 200, "same pairing works after the bridge restart, no re-mint");
 });
+
+function bootPairCounting(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ye-relay-dedupe-"));
+  const countFile = path.join(dir, "recv-count.txt");
+  const fake = path.join(dir, "wavecli-fake.mjs");
+  fs.writeFileSync(fake, `#!/usr/bin/env node
+import fs from "node:fs";
+const a = process.argv.slice(2).join(" ");
+if (a.includes("getinfo")) console.log(JSON.stringify({ wallet_state: "WALLET_STATE_READY", network: "signet", block_height: 1 }));
+else if (a.includes("recv")) { fs.appendFileSync(${JSON.stringify(countFile)}, "x\\n"); console.log(JSON.stringify({ invoice: "lnbc1fake" })); }
+else console.log("{}");
+`);
+  fs.chmodSync(fake, 0o755);
+  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1" });
+  return waitPort(relayProc).then(async (relayPort) => {
+    assert.ok(relayPort, "relay child came up");
+    const bridgeProc = bootChild(dir, "serve-bridge.mjs", bridgeCode(path.join(root, "lib", "yebente-bridge.mjs")), {
+      YEBENTE_BRIDGE: "1", WAVE_CLI: fake, JOBS_ALLOW_LOCAL: "1",
+      RELAY_URL: `http://127.0.0.1:${relayPort}`, RELAY_POLL_MS: "100",
+    });
+    const bridgePort = await waitPort(bridgeProc);
+    assert.ok(bridgePort, "bridge child came up");
+    t.after(() => {
+      bridgeProc.kill("SIGTERM"); relayProc.kill("SIGTERM");
+      fs.rmSync(dir, { recursive: true, force: true });
+    });
+    return { relayPort, bridgePort, countFile };
+  });
+}
+
+async function sendSealed(relayPort, mailbox, secret, obj) {
+  const { encKey, auth } = keys(secret);
+  const r = await fetch(`http://127.0.0.1:${relayPort}/relay/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-relay-auth": auth },
+    body: JSON.stringify({ mailbox, box: "bridge", payload: seal(encKey, obj) }),
+  });
+  assert.equal(r.status, 202);
+}
+
+async function sealedReplies(relayPort, mailbox, secret, id, want) {
+  const { encKey, auth } = keys(secret);
+  const base = `http://127.0.0.1:${relayPort}`;
+  const found = [];
+  const seenSeq = new Set();
+  const deadline = Date.now() + 20000;
+  while (Date.now() < deadline && found.length < want) {
+    const pr = await fetch(`${base}/relay/poll?mailbox=${mailbox}&box=page&after=0`, { headers: { "x-relay-auth": auth } }).catch(() => null);
+    if (pr && pr.ok) {
+      const data = await pr.json().catch(() => ({}));
+      for (const ev of data.events || []) {
+        if (seenSeq.has(ev.seq)) continue;
+        seenSeq.add(ev.seq);
+        try { const m = unseal(encKey, ev.payload); if (m.id === id) found.push(m); } catch { /* not ours */ }
+      }
+    }
+    if (found.length < want) await new Promise((r) => setTimeout(r, 200));
+  }
+  return found;
+}
+
+function recvRuns(countFile) {
+  if (!fs.existsSync(countFile)) return 0;
+  return fs.readFileSync(countFile, "utf8").trim().split("\n").filter(Boolean).length;
+}
+
+test("duplicate sealed recv envelope executes once and returns the cached result", async (t) => {
+  const { relayPort, bridgePort, countFile } = await bootPairCounting(t);
+  const { mailbox, secret } = await pair(relayPort, bridgePort);
+  const env = { id: "dup-1", ts: Date.now(), nonce: "ab".repeat(16), method: "POST", path: "/bridge/wallet1/recv", body: { amt: 21 } };
+  await sendSealed(relayPort, mailbox, secret, env);
+  const first = await sealedReplies(relayPort, mailbox, secret, "dup-1", 1);
+  assert.equal(first.length, 1, "first envelope answered");
+  assert.equal(first[0].status, 200);
+  await sendSealed(relayPort, mailbox, secret, env);
+  const both = await sealedReplies(relayPort, mailbox, secret, "dup-1", 2);
+  assert.equal(both.length, 2, "duplicate envelope answered from the cache");
+  assert.equal(both[1].status, 200);
+  assert.deepEqual(both[1].body, both[0].body);
+  assert.equal(recvRuns(countFile), 1, "wavecli recv ran exactly once for two copies");
+});
+
+test("stale sealed envelope is rejected without executing", async (t) => {
+  const { relayPort, bridgePort, countFile } = await bootPairCounting(t);
+  const { mailbox, secret } = await pair(relayPort, bridgePort);
+  await sendSealed(relayPort, mailbox, secret, { id: "stale-1", ts: Date.now() - 200000, nonce: "cd".repeat(16), method: "POST", path: "/bridge/wallet1/recv", body: { amt: 21 } });
+  const replies = await sealedReplies(relayPort, mailbox, secret, "stale-1", 1);
+  assert.equal(replies.length, 1, "stale envelope got a sealed answer");
+  assert.equal(replies[0].status, 408);
+  assert.equal(recvRuns(countFile), 0, "wavecli recv never ran for the stale envelope");
+});
+
+test("page relay client serializes calls, uses per-path deadlines, and stamps envelopes", () => {
+  const page = fs.readFileSync(path.join(root, "selfcustody", "index.html"), "utf8");
+  assert.match(page, /relayState\.chain/, "relay calls are serialized on one chain");
+  assert.match(page, /340000/, "send deadline covers the 330s bridge send");
+  assert.match(page, /135000/, "recv deadline covers the 120s bridge invoice wait");
+  assert.match(page, /90000/, "unlock deadline covers the bridge unlock wait");
+  assert.match(page, /ts: Date\.now\(\)/, "sealed requests carry a timestamp");
+  assert.match(page, /new Uint8Array\(16\)/, "sealed requests carry a 16-byte nonce");
+  assert.equal((page.match(/sendUnknown:/g) || []).length, 3, "send-unknown copy exists in all three locales");
+  assert.match(page, /t\("sendUnknown"\)/, "send timeouts surface the do-not-retry message");
+});

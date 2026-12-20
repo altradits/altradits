@@ -110,7 +110,7 @@
   .err { color: var(--danger); font-size: 0.88rem; margin: 0.8rem 0 0; line-height: 1.5; }
   .ok-line { color: var(--blush); font-size: 0.92rem; font-weight: 600; margin: 0.8rem 0 0; line-height: 1.55; }
   #recvQrBox { margin-top: 0.25rem; text-align: center; }
-  #recvQrBox svg { width: min(74vw, 320px, 26vh); } } height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  #recvQrBox svg { width: min(74vw, 320px, 26vh); height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
   .screen-bar { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; padding-top: 0.35rem; }
   .screen-bar .back-btn { padding: 0; display: flex; align-items: center; }
   .screen-bar .panel-title { margin: 0; }
@@ -353,8 +353,8 @@
     <section class="panel" id="connectPanel" aria-labelledby="connectTitle" hidden>
       <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
       <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
-      <code class="cmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
-      <div class="row-btns">
+      <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
+      <div class="row-btns" id="connectBtnRow">
         <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
       </div>
       <p class="panel-text" data-i18n="relayPairText">Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.</p>
@@ -387,11 +387,11 @@
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
         <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
         <button type="button" id="recvQrSymbol" aria-label="Lightning" data-i18n-aria="railLightning">₿</button>
-        <div class="recv-actions">
+      </div>
+        <div class="recv-actions" id="recvActions" hidden>
           <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copy"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
           <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
-      </div>
       <span id="recvOutLabel" class="visually-hidden" hidden>Invoice</span>
       <div class="recv-addr-wrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden></div>
@@ -455,7 +455,7 @@
       <p class="mini-status" id="scanStatus" aria-live="polite" hidden></p>
       <label class="toggle-row"><input type="checkbox" id="sendModeOnchain"> <span data-i18n="onchainInstead">On-chain</span></label>
       <div class="field">
-        <textarea id="sendInv" rows="4" placeholder="lntbs1..." aria-label="Destination"></textarea>
+        <textarea id="sendInv" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="lntbs1..." aria-label="Destination"></textarea>
       </div>
       <p class="mini-status" id="sendInvInfo" hidden></p>
     <div id="recentRow" class="field" hidden>
@@ -491,6 +491,7 @@
       <div class="confirm-box" id="sendConfirm" hidden role="group" aria-label="Confirm payment" data-i18n-aria="confirmPaymentGroup">
         <dl class="confirm-rows">
           <div><dt data-i18n="amount">Amount</dt><dd id="cfAmount">—</dd></div>
+          <div><dt data-i18n="cfDestination">Destination</dt><dd id="cfDest">—</dd></div>
           <div><dt id="cfFeeLabel">Network fee</dt><dd id="cfFee">—</dd></div>
           <div><dt data-i18n="serviceFeeYe">Ye₿ente service fee</dt><dd id="cfService">—</dd></div>
           <div><dt data-i18n="total">Total</dt><dd id="cfTotal">—</dd></div>
@@ -780,6 +781,21 @@
       qrNotFound: "No QR code found in that photo. Try a clearer photo or paste the invoice.",
       qrUnreadable: "Could not read that photo. Paste the invoice instead.",
       bridgeUnreachable: "Could not reach the local bridge. Is it running on this machine?",
+      sendUnknown: "This payment status is unknown. Do not send it again yet. Check Activity first.",
+      connecting: "Connecting to your wallet…",
+      stagedPair: "Pairing link received, not saved yet. Tap Pair relay to save it on this device. Anyone with that string can spend from the paired wallet. Mailbox",
+      autoPairConfirm: "Pair this device? Your other paired device will stop working until you pair it again. Tap again to pair.",
+      autoPairPopupBlocked: "Popup blocked. Tap again and allow popups for this site, or stay here and use the button again.",
+      cfDestination: "Destination",
+      clipboardSeedWarn: "That looks like recovery words. Never paste them into a wallet page. Clear your clipboard.",
+      clipboardCredWarn: "That looks like a node or wallet connection secret. Never paste it into Send. Clear your clipboard.",
+      clipboardRelayWarn: "That is a Ye₿ente pairing string. Paste it in Connect your wallet, not in Send.",
+      clipboardBadChecksum: "That code did not pass its checksum. Copy the complete code again.",
+      clipboardNoDest: "No invoice, address or Lightning address found in that text. Copy just the code.",
+      clipboardTooLong: "That text is too long to be an address or invoice. Copy just the code.",
+      clipboardManualHint: "Paste button is not available here. Tap the destination box and paste by long press.",
+      destOnchainOk: "On-chain address looks valid.",
+      destChecksumBad: "Address checksum failed. Copy the complete address again.",
       errBalanceCover: "The wallet's confirmed balance does not cover this yet",
       errChecksum: "That invoice did not pass its checksum. Ask the sender for a fresh one",
       errUnreadable: "That invoice could not be read. Ask the sender for a fresh one",
@@ -972,6 +988,21 @@
       qrNotFound: "Hakuna msimbo wa QR uliopatikana kwenye picha hiyo. Jaribu picha iliyo wazi zaidi au bandika ankara.",
       qrUnreadable: "Picha hiyo haikusomeka. Bandika ankara badala yake.",
       bridgeUnreachable: "Imeshindikana kuwasiliana na bridge ya karibu. Je, inafanya kazi kwenye mashine hii?",
+      sendUnknown: "Hali ya malipo haya haijulikani. Usiitume tena bado. Kwanza angalia Activity.",
+      connecting: "Inaunganisha na pochi yako…",
+      stagedPair: "Kiungo cha kuunganisha kimepokelewa, hakijahifadhiwa bado. Gusa Unganisha relay ili kukihifadhi kwenye kifaa hiki. Yeyote aliye na mfuatano huo anaweza kutumia kutoka kwa pochi iliyounganishwa. Kisanduku",
+      autoPairConfirm: "Unganisha kifaa hiki? Kifaa chako kingine kilichounganishwa kitaacha kufanya kazi hadi ukiunganishe tena. Gusa tena kuunganisha.",
+      autoPairPopupBlocked: "Kijibuto kimezuiwa. Gusa tena na uruhusu vijibuto kwa tovuti hii, au tumia kitufe tena kuendelea hapa.",
+      cfDestination: "Lengwa",
+      clipboardSeedWarn: "Hiyo inaonekana kama maneno ya kurejesha pochi. Usiwabandike kamwe kwenye ukurasa wa pochi. Futa ubao wa kunakili.",
+      clipboardCredWarn: "Hiyo inaonekana kama siri ya muunganisho ya node au pochi. Usiibandike kwenye Tuma kamwe. Futa ubao wa kunakili.",
+      clipboardRelayWarn: "Hiyo ni mfuatano wa kuunganisha wa Ye₿ente. Ubandike kwenye Unganisha pochi yako, si kwenye Tuma.",
+      clipboardBadChecksum: "Msimbo huo haukufaulu ukaguzi wake. Nakili msimbo kamili tena.",
+      clipboardNoDest: "Hakuna ankara, anwani au anwani ya Lightning iliyopatikana kwenye maandishi hayo. Nakili msimbo tu.",
+      clipboardTooLong: "Maandishi hayo ni marefu sana kuwa anwani au ankara. Nakili msimbo tu.",
+      clipboardManualHint: "Kitufe cha kubandika hakipatikani hapa. Gusa kisanduku cha lengwa na ubandike kwa kubonyeza muda mrefu.",
+      destOnchainOk: "Anwani ya on-chain inaonekana ni sahihi.",
+      destChecksumBad: "Ukaguzi wa anwani umeshindwa. Nakili anwani kamili tena.",
       errBalanceCover: "Salio lililothibitishwa la wallet bado halitoshi kwa hili",
       errChecksum: "Ankara hiyo haikupita ukaguzi wake wa checksum. Omba mtumaji ankara mpya",
       errUnreadable: "Ankara hiyo haikusomeka. Omba mtumaji ankara mpya",
@@ -1164,6 +1195,7 @@
       qrNotFound: "በዚያ ፎቶ ላይ የ QR ኮድ አልተገኘም። የበለጠ ግልጽ ፎቶ ሞክር ወይም ደረሰኙን ለጥፍ።",
       qrUnreadable: "ዚያ ፎቶ ማንበብ አልተቻለም። ይልቅ ደረሰኙን ለጥፍ።",
       bridgeUnreachable: "ከአካባቢ ድልድዩ ጋር መገናኘት አልተቻለም። በዚህ ማሽን ላይ እየሰራ ነው?",
+      sendUnknown: "የዚህ ክፍያ ሁኔታ አይታወቅም። አሁን እንደገና አትላክ። መጀመሪያ Activity ይመልከቱ።",
       errBalanceCover: "የዌሌቱ የተረጋገጠ ሂሳብ ቀሪ ለዚህ ገና አይበጅም",
       errChecksum: "ይህ ደረሰኝ የ checksum ፍተሻውን አልተሳካም። ከላኪው አዲስ ደረሰኝ ጠይቅ",
       errUnreadable: "ይህ ደረሰኝ ማንበብ አልተቻለም። ከላኪው አዲስ ደረሰኝ ጠይቅ",
@@ -1343,13 +1375,21 @@
   });
   function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
   function busy(btn, on, label) { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); if (label) btn.textContent = label; }
+  var stagedPair = null;
   try {
     var hashPair = (location.hash.match(/#pair=([^&]+)/) || [])[1];
     if (hashPair) {
+      history.replaceState(null, "", location.pathname + location.search);
       var hp = decodeURIComponent(hashPair).trim().split(":");
       if (hp[0] === "ye-relay1" && hp.length === 3 && /^[a-f0-9]{32}$/.test(hp[1]) && /^[a-f0-9]{64}$/.test(hp[2])) {
-        localStorage.setItem("ye-relay-pair", "ye-relay1:" + hp[1] + ":" + hp[2]);
-        history.replaceState(null, "", location.pathname + location.search);
+        var hashPairStr = "ye-relay1:" + hp[1] + ":" + hp[2];
+        var refHost = "";
+        try { refHost = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) { refHost = ""; }
+        if (refHost === "localhost" || refHost === "127.0.0.1") {
+          localStorage.setItem("ye-relay-pair", hashPairStr);
+        } else {
+          stagedPair = hashPairStr;
+        }
       }
     }
   } catch (e) { /* a pairing link is a convenience, never required */ }
@@ -1357,7 +1397,8 @@
   try {
     var storedPair = localStorage.getItem("ye-relay-pair") || "";
     var pairParts = storedPair.split(":");
-    if (pairParts[0] === "ye-relay1" && pairParts.length === 3) relayState = { mailbox: pairParts[1], secret: pairParts[2], after: 0 };
+    if (pairParts[0] === "ye-relay1" && pairParts.length === 3 && /^[a-f0-9]{32}$/.test(pairParts[1]) && /^[a-f0-9]{64}$/.test(pairParts[2])) relayState = { mailbox: pairParts[1], secret: pairParts[2], after: 0 };
+    else if (storedPair) localStorage.removeItem("ye-relay-pair");
   } catch (e) { relayState = null; }
   function refreshSavedLoginUi() {
     var saved = document.getElementById("savedLoginText");
@@ -1366,6 +1407,17 @@
     if (row) row.hidden = !relayState;
   }
   refreshSavedLoginUi();
+  if (stagedPair) {
+    var stagedBox = stagedPair.split(":")[1] || "";
+    var stagedEl = document.getElementById("relayPairStatus");
+    if (stagedEl) { stagedEl.hidden = false; stagedEl.textContent = t("stagedPair") + " (" + stagedBox.slice(0, 6) + "…)"; }
+  }
+  if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
+    var bridgeCmd = document.getElementById("bridgeCmd");
+    var connectBtnRow = document.getElementById("connectBtnRow");
+    if (bridgeCmd) bridgeCmd.hidden = true;
+    if (connectBtnRow) connectBtnRow.hidden = true;
+  }
   function relayDigestHex(text) {
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
       return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -1388,23 +1440,46 @@
     var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
     return JSON.parse(new TextDecoder().decode(pt));
   }
-  async function relayApi(path, body) {
+  function relayDeadlineMs(path) {
+    if (/(^|\/)send(\?|$)/.test(path)) return 340000;
+    if (/(^|\/)recv(\?|$)/.test(path)) return 135000;
+    if (/(^|\/)unlock(\?|$)/.test(path)) return 90000;
+    return 35000;
+  }
+  function relayApi(path, body) {
+    // One relay call at a time: concurrent poll loops share the mailbox
+    // sequence and can consume each other's replies or skip past them.
+    if (!relayState.chain) relayState.chain = Promise.resolve();
+    var run = function () { return relayApiOnce(path, body); };
+    var p2 = relayState.chain.then(run, run);
+    relayState.chain = p2.then(function () {}, function () {});
+    return p2;
+  }
+  async function relayApiOnce(path, body) {
     var encHex = await relayDigestHex("ye-relay-enc:" + relayState.secret);
     var encBytes = new Uint8Array(encHex.match(/../g).map(function (h) { return parseInt(h, 16); }));
     var key = await crypto.subtle.importKey("raw", encBytes, "AES-GCM", false, ["encrypt", "decrypt"]);
     var auth = await relayDigestHex("ye-relay-auth:" + relayState.secret);
     var id = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
-    var payload = await relaySeal(key, { id: id, method: body === undefined ? "GET" : "POST", path: path, body: body });
+    var nonce = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    var isSend = /(^|\/)send(\?|$)/.test(path);
+    var payload = await relaySeal(key, { id: id, ts: Date.now(), nonce: nonce, method: body === undefined ? "GET" : "POST", path: path, body: body });
     var sent = null;
     // A 404 here usually means the relay lost the mailbox (restart or
     // expiry) and the bridge is about to re-register it. Give the bridge
-    // a few ticks to come back before calling it unreachable.
+    // a few ticks to come back before calling it unreachable. Retries
+    // resend this same sealed payload, and the bridge answers a repeated
+    // id from its cache instead of running the work again.
     for (var attempt = 0; attempt < 4 && !sent; attempt++) {
       sent = await fetch("/relay/send", { method: "POST", headers: { "Content-Type": "application/json", "x-relay-auth": auth }, body: JSON.stringify({ mailbox: relayState.mailbox, box: "bridge", payload: payload }) }).catch(function () { return null; });
       if (sent && sent.status === 404 && attempt < 3) { sent = null; await new Promise(function (r) { setTimeout(r, 1500); }); }
     }
-    if (!sent || !sent.ok) { var ne = new Error(t("bridgeUnreachable")); ne.status = 0; throw ne; }
-    var deadline = Date.now() + 30000;
+    if (!sent || !sent.ok) {
+      // A send may still have landed even when its relay answer was lost.
+      if (isSend) { var se = new Error(t("sendUnknown")); se.status = 0; se.sendUnknown = true; throw se; }
+      var ne = new Error(t("bridgeUnreachable")); ne.status = 0; throw ne;
+    }
+    var deadline = Date.now() + relayDeadlineMs(path);
     while (Date.now() < deadline) {
       var pr = await fetch("/relay/poll?mailbox=" + encodeURIComponent(relayState.mailbox) + "&box=page&after=" + relayState.after, { headers: { "x-relay-auth": auth } }).catch(function () { return null; });
       if (pr && pr.ok) {
@@ -1421,6 +1496,7 @@
       }
       await new Promise(function (r) { setTimeout(r, 1000); });
     }
+    if (isSend) { var te2 = new Error(t("sendUnknown")); te2.status = 0; te2.sendUnknown = true; throw te2; }
     var te = new Error(t("bridgeUnreachable"));
     te.status = 0;
     throw te;
@@ -1808,7 +1884,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var box = document.getElementById("recvQrBox");
     wrap.hidden = true;
     box.innerHTML = "";
-    if (!S.token) return;
+    if (!S.token && !relayState) return;
     try {
       var d = await api("/bridge/qr", { text: text });
       if (d.svg) { box.innerHTML = d.svg; wrap.hidden = false; document.getElementById("recvQrSymbol").textContent = /^ln/i.test(text) ? "⚡" : "₿"; wrap.classList.toggle("ln-qr", /^ln/i.test(text)); }
@@ -1821,6 +1897,8 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     labelEl.hidden = false;
     out.textContent = text;
     out.hidden = false;
+    var recvActionsEl = document.getElementById("recvActions");
+    if (recvActionsEl) recvActionsEl.hidden = false;
     loadQr(qrText || text);
   }
 function setRecvMode(mode) {
@@ -1937,6 +2015,8 @@ async function recvAmtToSats() {
     }
     var st = await api("/bridge/status");
     if (!st.bridge) return false;
+    if (S.booted) return true;
+    S.booted = true;
     document.getElementById("connectPanel").hidden = true;
 
     var recvErr = document.getElementById("recvErr");
@@ -1964,7 +2044,7 @@ async function recvAmtToSats() {
     });
     // Lightning address receive (issue #44): the bridge advertises one
     // name or none. Shown here, payments mint into the first wallet.
-    if (st.lnurlUsername) {
+    if (st.lnurlUsername && !relayState) {
       document.getElementById("recvLnurlAddr").textContent = st.lnurlUsername + "@" + window.location.host;
       document.getElementById("recvLnurlBox").hidden = false;
     }
@@ -2299,13 +2379,36 @@ document.getElementById("recvShare").addEventListener("click", async function ()
     function updateSendInvInfo() {
       var el = document.getElementById("sendInvInfo");
       var amtRow = document.getElementById("sendAmtRow");
-      if (sendMode.checked) { el.hidden = true; el.textContent = ""; if (amtRow) amtRow.hidden = false; return; }
-      var info = decodeInvoiceInfo(document.getElementById("sendInv").value);
+      var invEl = document.getElementById("sendInv");
+      var raw = invEl.value || "";
+      var flat = raw.replace(/\s+/g, "");
+      if (sendMode.checked) {
+        if (amtRow) amtRow.hidden = false;
+        if (!flat) { el.hidden = true; el.textContent = ""; invEl.removeAttribute("aria-invalid"); return; }
+        var okAddr = /^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(flat) && bech32ChecksumValid(flat);
+        el.textContent = okAddr ? t("destOnchainOk") : t("destChecksumBad");
+        el.hidden = false;
+        if (okAddr) invEl.removeAttribute("aria-invalid"); else invEl.setAttribute("aria-invalid", "true");
+        return;
+      }
+      var p = classifyPayload(raw);
+      if (p.kind === "invoice" || p.kind === "lnurl") {
+        var chkOk = p.kind === "invoice" ? bech32ChecksumValid(p.dest) : (!/^lnurl1/i.test(p.dest) || bech32ChecksumValid(p.dest));
+        if (!chkOk) {
+          if (amtRow) amtRow.hidden = true;
+          el.textContent = t("clipboardBadChecksum");
+          el.hidden = false;
+          invEl.setAttribute("aria-invalid", "true");
+          return;
+        }
+      }
+      invEl.removeAttribute("aria-invalid");
+      var info = decodeInvoiceInfo(raw);
       var bits = [];
       if (info.amountSat) bits.push(fmtAmt(info.amountSat));
       if (info.description) bits.push(info.description.slice(0, 80));
       if (info.expiryUnix) bits.push(info.expiryUnix < Math.floor(Date.now() / 1000) ? "expired" : "Expires " + new Date(info.expiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-      var resolvable = parsePayload(document.getElementById("sendInv").value).kind === "lnurl";
+      var resolvable = p.kind === "lnurl";
       if (!bits.length && resolvable) bits.push(t("lnurlHintPre") + " " + t("reviewPayment") + ".");
       if (amtRow) amtRow.hidden = !resolvable;
       el.textContent = bits.join(" · ");
@@ -2321,12 +2424,20 @@ document.getElementById("recvShare").addEventListener("click", async function ()
     });
     document.getElementById("sendPaste").addEventListener("click", async function () {
       try {
+        if (!navigator.clipboard || !navigator.clipboard.readText) { document.getElementById("sendInv").focus(); return showErr(sendErr, t("clipboardManualHint")); }
         var text = await navigator.clipboard.readText();
         var dest = String(text || "").trim();
         if (!dest) return showErr(sendErr, t("clipboardEmpty"));
         applyScannedPayload(dest);
         showErr(sendErr, "");
       } catch (e) { showErr(sendErr, t("clipboardRefused")); }
+    });
+    document.getElementById("sendInv").addEventListener("paste", function (e) {
+      var text = "";
+      try { text = (e.clipboardData || window.clipboardData).getData("text"); } catch (err) { text = ""; }
+      if (!text) return;
+      e.preventDefault();
+      applyScannedPayload(text);
     });
 var sendAmtEl = document.getElementById("sendAmt");
         function syncSendQuick() {
@@ -2359,12 +2470,18 @@ setAmtInput(sendAmtEl, S.confirmed);
     // QR codes), lnurl1 codes, https LNURL URLs and Lightning addresses.
     // The daemon still validates everything; this only routes the text
     // to the right field and mode.
-    function parsePayload(raw) {
-      var s = String(raw || "").trim();
-      if (!s) return { kind: "empty", dest: "" };
-      var flat = s.replace(/\s+/g, "");
+    function classifyPayload(raw) {
+      var original = String(raw || "");
+      var trimmed = original.trim();
+      if (!trimmed) return { kind: "empty", dest: "" };
+      if (trimmed.length > 8192) return { kind: "unknown", dest: "", tooLong: true };
+      var words = trimmed.split(/\s+/).filter(Boolean);
+      if ([12, 15, 18, 21, 24].indexOf(words.length) !== -1 && words.every(function (w) { return /^[a-z]{3,}$/i.test(w); })) return { kind: "blocked-seed", dest: "" };
+      if (/^(lndconnect|nostr\+walletconnect|walletconnect):\/\//i.test(trimmed)) return { kind: "blocked-credential", dest: "" };
+      if (/^ye-relay1:/i.test(trimmed)) return { kind: "relaypair", dest: trimmed.split(/\s+/)[0] };
+      var flat = trimmed.replace(/\s+/g, "");
       var m = flat.match(/^(bitcoin|lightning):(.+)$/i);
-      if (m && m[1].toLowerCase() === "lightning") return parsePayload(m[2]);
+      if (m && m[1].toLowerCase() === "lightning") return classifyPayload(m[2]);
       if (m) {
         var body = m[2];
         var q = body.indexOf("?");
@@ -2385,13 +2502,23 @@ setAmtInput(sendAmtEl, S.confirmed);
         }
         return out;
       }
-      if (/^lnurl1/i.test(flat)) return { kind: "lnurl", dest: flat };
-      if (/^ln/i.test(flat)) return { kind: "invoice", dest: flat };
-      if (/^https?:\/\//i.test(flat)) return { kind: "lnurl", dest: flat };
-      if (/^[\w.+-]+@[\w.-]+\.[\w-]+$/.test(flat)) return { kind: "lnurl", dest: flat };
-      if (/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(flat)) return { kind: "address", dest: flat, address: flat };
-      return { kind: "unknown", dest: s };
+      var tok = flat.match(/lnurl1[a-z0-9]+|ln(?:bc|tb|bcrt)1[a-z0-9]{20,}|(?:tb1|bcrt1|bc1|bc1q)[a-z0-9]{10,90}|[\w.+-]+@[\w.-]+\.[\w-]+|https?:\/\/[^\s<>"']+/i);
+      var cand = (tok ? tok[0] : flat).replace(/[.,;:]+$/, "");
+      if (/^lnurl1/i.test(cand)) return bech32ChecksumValid(cand) ? { kind: "lnurl", dest: cand } : { kind: "invalid", dest: cand };
+      if (/^ln/i.test(cand)) return bech32ChecksumValid(cand) ? { kind: "invoice", dest: cand } : { kind: "invalid", dest: cand };
+      if (/^https?:\/\//i.test(cand)) {
+        try {
+          var u = new URL(cand);
+          if (u.username || u.password) return { kind: "invalid", dest: cand };
+          if (u.protocol === "http:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) return { kind: "invalid", dest: cand };
+        } catch (e) { return { kind: "invalid", dest: cand }; }
+        return { kind: "lnurl", dest: cand };
+      }
+      if (/^[\w.+-]+@[\w.-]+\.[\w-]+$/.test(cand)) return { kind: "lnurl", dest: cand, lightningAddress: true };
+      if (/^((tb1|bcrt1|bc1q|bc1)[a-z0-9]{10,90})$/i.test(cand)) return bech32ChecksumValid(cand) ? { kind: "address", dest: cand, address: cand } : { kind: "invalid", dest: cand };
+      return { kind: "unknown", dest: trimmed };
     }
+    function parsePayload(raw) { return classifyPayload(raw); }
     function bech32ChecksumValid(addr) {
       var s = String(addr || "").trim().toLowerCase();
       var sep = s.lastIndexOf("1");
@@ -2426,9 +2553,29 @@ setAmtInput(sendAmtEl, S.confirmed);
       return m;
     }
     function applyScannedPayload(raw) {
-      var p = parsePayload(raw);
-      if (p.kind === "empty") return;
+      var p = classifyPayload(raw);
       var invEl = document.getElementById("sendInv");
+      if (p.kind === "blocked-seed" || p.kind === "blocked-credential") {
+        invEl.value = "";
+        hideConfirm();
+        showErr(sendErr, t(p.kind === "blocked-seed" ? "clipboardSeedWarn" : "clipboardCredWarn"));
+        try { navigator.clipboard.writeText("").catch(function () {}); } catch (e) {}
+        return;
+      }
+      if (p.kind === "empty") return;
+      if (p.kind === "relaypair") {
+        invEl.value = "";
+        hideConfirm();
+        showErr(sendErr, t("clipboardRelayWarn"));
+        return;
+      }
+      if (p.kind === "invalid" || p.kind === "unknown" || p.tooLong) {
+        invEl.value = "";
+        hideConfirm();
+        showErr(sendErr, p.tooLong ? t("clipboardTooLong") : p.kind === "invalid" ? t("clipboardBadChecksum") : t("clipboardNoDest"));
+        updateSendInvInfo();
+        return;
+      }
       var targetOnchain, value;
       if (sendMode.checked) {
         if (p.address) { targetOnchain = true; value = p.address; }
@@ -2444,7 +2591,10 @@ setAmtInput(sendAmtEl, S.confirmed);
       }
       invEl.value = value;
       if (p.amountSat) setAmtInput(document.getElementById("sendAmt"), p.amountSat);
+      showErr(sendErr, "");
       updateSendInvInfo();
+      if (!targetOnchain && p.kind === "invoice") document.getElementById("sendPay").focus();
+      else document.getElementById("sendAmt").focus();
     }
     function railLabel(r) {
       var s = String(r || "").toUpperCase();
@@ -2534,6 +2684,12 @@ setAmtInput(sendAmtEl, S.confirmed);
       var feeKnown = !!(p && p.fee_known === true);
       var fee = feeKnown ? Number(p.expected_fee_sat || 0) : 0;
       document.getElementById("cfAmount").textContent = fmtAmt(Math.abs(amount));
+      var cfDestEl = document.getElementById("cfDest");
+      if (cfDestEl) {
+        var destRaw = pendingSend ? (pendingSend.invoice || pendingSend.address || pendingSend.dest || "") : "";
+        cfDestEl.textContent = destRaw ? (destRaw.length > 18 ? destRaw.slice(0, 10) + "…" + destRaw.slice(-6) : destRaw) : "—";
+        cfDestEl.title = destRaw || "";
+      }
       document.getElementById("cfFeeLabel").textContent = sendMode.checked ? t("miningFee") : t("networkFee");
       document.getElementById("cfFee").textContent = feeKnown ? fmtAmt(fee) : t("notQuoted");
       var svcRailSat = feeKnown && !sendMode.checked ? fee : 0;
@@ -2960,8 +3116,14 @@ setAmtInput(sendAmtEl, S.confirmed);
   }
   var bootRetried = false;
   function boot() {
-    initBridge().then(function (ok) { if (!ok) showConnect(""); }).catch(function (e) {
-      if (e && e.status === 401 && !bootRetried) { bootRetried = true; S.token = null; boot(); return; }
+    var cp = document.getElementById("connectPanel");
+    if (cp) cp.hidden = false;
+    var cst = document.getElementById("relayPairStatus");
+    if (cst) { cst.hidden = false; cst.textContent = t("connecting"); }
+    var done = function () { if (cst) cst.hidden = true; };
+    return initBridge().then(function (ok) { done(); if (!ok) showConnect(""); }).catch(function (e) {
+      done();
+      if (e && e.status === 401 && !bootRetried) { bootRetried = true; S.token = null; return boot(); }
       showConnect(e && e.message ? e.message : "");
     });
   }
@@ -2970,21 +3132,28 @@ setAmtInput(sendAmtEl, S.confirmed);
     btn.disabled = true;
     showErr(document.getElementById("connectErr"), "");
     S.token = null;
-    boot();
-    setTimeout(function () { btn.disabled = false; }, 1200);
+    boot().finally(function () { btn.disabled = false; });
   });
   var autoPairBtn = document.getElementById("autoPairBtn");
   if (autoPairBtn) autoPairBtn.addEventListener("click", async function () {
     var st = document.getElementById("relayPairStatus");
     var show = function (m) { st.hidden = false; st.textContent = m; };
     if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") { show(t("autoPairOpenLocal")); return; }
+    if (relayState && !autoPairBtn.dataset.armed) {
+      autoPairBtn.dataset.armed = "1";
+      show(t("autoPairConfirm"));
+      return;
+    }
+    autoPairBtn.dataset.armed = "";
     var savedRelay = relayState;
     relayState = null;
     try {
       var r = await api("/bridge/relay-pair", {});
       relayState = savedRelay;
       if (!r || !r.pairing) { show(t("autoPairFailed")); return; }
-      window.open("https://altradits.com/self-custody#pair=" + encodeURIComponent(r.pairing), "_blank");
+      var hostedUrl = "https://altradits.com/self-custody#pair=" + encodeURIComponent(r.pairing);
+      var win = window.open(hostedUrl, "_blank");
+      if (!win) { show(t("autoPairPopupBlocked")); location.assign(hostedUrl); return; }
       show(t("autoPairOpened"));
     } catch (e) {
       relayState = savedRelay;
@@ -3000,7 +3169,8 @@ setAmtInput(sendAmtEl, S.confirmed);
   });
   var relayPairBtn = document.getElementById("relayPairBtn");
   if (relayPairBtn) relayPairBtn.addEventListener("click", function () {
-    var v = (document.getElementById("relayPairInput").value || "").trim();
+    var v = (document.getElementById("relayPairInput").value || "").trim() || stagedPair || "";
+    document.getElementById("relayPairInput").value = "";
     var st = document.getElementById("relayPairStatus");
     var parts = v.split(":");
     if (parts[0] !== "ye-relay1" || parts.length !== 3 || !/^[a-f0-9]{32}$/.test(parts[1]) || !/^[a-f0-9]{64}$/.test(parts[2])) {
@@ -3010,6 +3180,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     }
     try { localStorage.setItem("ye-relay-pair", v); } catch (e) {}
     relayState = { mailbox: parts[1], secret: parts[2], after: 0 };
+    stagedPair = null;
     refreshSavedLoginUi();
     st.hidden = false;
     st.textContent = t("relayPaired");
