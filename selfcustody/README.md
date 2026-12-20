@@ -2,21 +2,25 @@
 
 This is the Wavelength wallet Altradits serves at
 altradits.com/self-custody. Users own their keys. The wallet
-daemon runs on the user's own device, compiled into the page
-or driven locally by wavecli through the opt-in bridge. No
+daemon runs on the user's own device, driven locally by
+wavecli through the opt-in bridge. No
 server here holds keys or coins.
 
 The other wallet in this repo stays as it was: the Custodial
 app built into yebente/app with its API in api/yebente.js and
 lib/ywallet.js. Self-Custody does not replace it and shares
-no code with it beyond this repo's server shell.
+no wallet code with it beyond this repo's server shell and the
+switcher links. A Wallet type switcher on both apps (Custodial
+at /yebente, Your keys here) lets people move between them.
+The balances stay separate: sats cross only by a Lightning
+payment the user makes.
 
 ## Develop here
 
 Edit the files in this directory. Merging to main deploys
 them to altradits.com/self-custody through the normal cron.
-After editing index.html, recompute the two inline hashes in
-the CSP: SELFCUSTODY_CSP in server.mjs and the matching
+Run `npm test` before pushing. After editing index.html,
+recompute the inline script and style hashes in the CSP: SELFCUSTODY_CSP in server.mjs and the matching
 header in selfcustody/.htaccess must carry the new SHA-256
 values, or the page scripts will be blocked.
 
@@ -28,7 +32,22 @@ server with YEBENTE_BRIDGE=1 plus the BRIDGE_WALLETS,
 BRIDGE_W1_DATADIR or BRIDGE_W1_RPC environment as documented
 in lib/yebente-bridge.mjs, with waved running locally. The
 bridge module enforces loopback Host and Origin checks and
-a per-start token, so the public domain can never drive it.
+a per-start token, so the public domain can never drive it. From this repo, with waved running
+locally on its RPC port:
+
+```sh
+YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli PORT=8765 \
+  BRIDGE_WALLETS=wallet3 \
+  BRIDGE_WALLET3_DATADIR=/path/to/datadir \
+  BRIDGE_WALLET3_RPC=127.0.0.1:10069 \
+  BRIDGE_WALLET3_PASSWORD_FILE=/path/to/wallet3.pass \
+  npm start
+```
+
+Then open http://localhost:8765/self-custody/ and pick your
+wallet in the switcher (the bridge always lists a default
+wallet1 as well; it shows as not connected until its daemon
+runs).
 
 ## Standalone repo
 
