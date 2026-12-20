@@ -575,7 +575,7 @@
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
     <div class="unlock-row" id="unlockRow" hidden>
       <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
-      <p class="mini-status" id="unlockStatus" aria-live="polite" hidden></p>
+      <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
     </div>
     <section class="listing join-paths">
       <h3>New to self-custody</h3>
@@ -762,6 +762,7 @@
       invalidAddrCheck: "That address does not look valid. Check it and try again.",
       invoiceExpiredErr: "That invoice has expired. Ask the sender for a fresh one.",
       wrongNetwork: "That invoice is for a different network than this wallet.",
+      wrongNetworkAddr: "That saved address is for a different network than this wallet.",
       amountExceeds: "Amount is more than the confirmed balance.",
       balanceUnknown: "Balance is not known yet. Wait for the wallet to connect.",
       invalidSaveAddr: "Paste a valid on-chain address before saving.",
@@ -969,6 +970,7 @@
       invalidAddrCheck: "Anwani hiyo haionekani kuwa sahihi. Ikague na ujaribu tena.",
       invoiceExpiredErr: "Ankara hiyo imeisha muda. Omba mtumaji ankara mpya.",
       wrongNetwork: "Ankara hiyo ni ya mtandao tofauti na wallet hii.",
+      wrongNetworkAddr: "Anwani hii iliyohifadhiwa ni ya mtandao tofauti na wallet hii.",
       amountExceeds: "Kiasi ni kikubwa kuliko salio lililothibitishwa.",
       balanceUnknown: "Salio halijulikani bado. Subiri wallet iunganishwe.",
       invalidSaveAddr: "Bandika anwani sahihi ya on-chain kabla ya kuhifadhi.",
@@ -1176,6 +1178,7 @@
       invalidAddrCheck: "ይህ አድራሻ ትክክል አይመስልም። እንደገና ፈትሽና ሞክር።",
       invoiceExpiredErr: "ይህ ደረሰኝ ጊዜው አልፏል። ከላኪው አዲስ ደረሰኝ ጠይቅ።",
       wrongNetwork: "ይህ ደረሰኝ ከዚህ ዌሌት የተለየ አውታረ መረብ ጋር ነው።",
+      wrongNetworkAddr: "ይህ የተቀመጠ አድራሻ ከዚህ ዌሌት የተለየ አውታረ መረብ ጋር ነው።",
       amountExceeds: "መጠኑ ከተረጋገጠው ሂሳብ ቀሪ በላይ ነው።",
       balanceUnknown: "ሂሳብ ቀሪው ገና አልታወቀም። ዌሌቱ እስኪገናኝ ጠብቅ።",
       invalidSaveAddr: "ከመቀመጥዎ በፊት ትክክለኛ የኦን-ቼይን አድራሻን ለጥፍ።",
@@ -2087,14 +2090,20 @@ async function recvAmtToSats() {
     sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; });
 
     document.getElementById("unlockBtn").addEventListener("click", async function () {
+      var btn = this;
+      if (btn.disabled) return;
       var statusEl = document.getElementById("unlockStatus");
       statusEl.hidden = false;
-      statusEl.textContent = t("busyUnlocking");
+      busy(btn, true, t("busyUnlocking"));
       try {
         await api("/bridge/" + S.wallet + "/unlock", {});
         statusEl.textContent = t("walletUnlocked");
         await refreshWallet();
       } catch (e) { statusEl.textContent = e.message; }
+      finally {
+        busy(btn, false, t("unlockWallet"));
+        if (statusEl.focus) statusEl.focus();
+      }
     });
 
 document.getElementById("recvQrSymbol").addEventListener("click", function () {
@@ -2766,6 +2775,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         return raw.filter(function (e) { return e && typeof e.name === "string" && typeof e.address === "string"; }).slice(0, 20);
       } catch (e) { return []; }
     }
+    function addrNet(addr) { return String(addr || "").toLowerCase().indexOf("bc1") === 0 ? "mainnet" : "testnet"; }
     function storeAddrBook(book) {
       try { localStorage.setItem(ADDR_KEY, JSON.stringify(book)); } catch (e) { /* Storage unavailable: the book lasts this visit only. */ }
     }
@@ -2782,6 +2792,8 @@ setAmtInput(sendAmtEl, S.confirmed);
         chip.textContent = entry.name;
         chip.title = entry.address;
         chip.addEventListener("click", function () {
+          var entryNet = entry.net || addrNet(entry.address);
+          if (S.network && (entryNet === "mainnet") !== (S.network === "mainnet")) return showErr(sendErr, t("wrongNetworkAddr"));
           document.getElementById("sendInv").value = entry.address;
           document.getElementById("sendAmt").focus();
         });
@@ -2806,7 +2818,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       var nameEl = document.getElementById("addrName");
       var name = nameEl.value.trim().slice(0, 40) || t("savedAddressDefault");
       addrBook = addrBook.filter(function (e) { return e.address !== addr; });
-      addrBook.unshift({ name: name, address: addr });
+      addrBook.unshift({ name: name, address: addr, net: addrNet(addr) });
       addrBook = addrBook.slice(0, 20);
       storeAddrBook(addrBook);
       renderAddrBook();

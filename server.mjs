@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-5wAMPhW9M8xqkRpbRTeZ2vzfJbDgHVgYpa03KSJX0zU='; style-src 'self' 'sha256-XGVCIIMjaFwQy5pNt0bKEEdBSMNp2NtsdR6pnEwu/Dw=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-C7RdrpAFhaX1kw9uprip8hQgClMKlMBblqsRc8Qyzew='; worker-src 'self'; style-src 'self' 'sha256-XGVCIIMjaFwQy5pNt0bKEEdBSMNp2NtsdR6pnEwu/Dw=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -228,6 +228,10 @@ const server = http.createServer(async (req, res) => {
     const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)\/?$/);
     // Developer: the OpenAPI contract as JSON, for agents and codegen.
     const oas = url.pathname.match(/^\/developer\/openapi\.json$/) ? "/docs/developer-openapi.json" : null;
+    // Both wallet workers are scoped to their slashed address (/yebente/,
+    // /self-custody/), so the bare address redirects there first; otherwise
+    // the offline shell never controls the page people actually open.
+    if ((url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
     // Ye₿ente: the built app in yebente/app, served at /yebente.
     const yb = url.pathname.match(/^\/yebente(?:\/(?:index\.html)?)?$/) ? "/yebente/app/index.html" : url.pathname.match(/^\/yebente\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     // kTown: the merchant app at /ktown, the terms at /ktown/terms, the pay
