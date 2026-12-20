@@ -1379,9 +1379,10 @@
   function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
   function busy(btn, on, label) { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); if (label) btn.textContent = label; }
   var stagedPair = null;
-  try {
-    var hashPair = (location.hash.match(/#pair=([^&]+)/) || [])[1];
-    if (hashPair) {
+  function applyHashPair() {
+    try {
+      var hashPair = (location.hash.match(/#pair=([^&]+)/) || [])[1];
+      if (!hashPair) return;
       history.replaceState(null, "", location.pathname + location.search);
       var hp = decodeURIComponent(hashPair).trim().split(":");
       if (hp[0] === "ye-relay1" && hp.length === 3 && /^[a-f0-9]{32}$/.test(hp[1]) && /^[a-f0-9]{64}$/.test(hp[2])) {
@@ -1390,12 +1391,16 @@
         try { refHost = document.referrer ? new URL(document.referrer).hostname : ""; } catch (e) { refHost = ""; }
         if (refHost === "localhost" || refHost === "127.0.0.1") {
           localStorage.setItem("ye-relay-pair", hashPairStr);
+          if (typeof relayState !== "undefined") { relayState = { mailbox: hp[1], secret: hp[2], after: 0 }; refreshSavedLoginUi(); }
         } else {
           stagedPair = hashPairStr;
+          var stagedEl = document.getElementById("relayPairStatus");
+          if (stagedEl) { stagedEl.hidden = false; stagedEl.textContent = t("stagedPair") + " (" + hp[1].slice(0, 6) + "…)"; }
         }
       }
-    }
-  } catch (e) { /* a pairing link is a convenience, never required */ }
+    } catch (e) { /* a pairing link is a convenience, never required */ }
+  }
+  applyHashPair();
   var relayState = null;
   try {
     var storedPair = localStorage.getItem("ye-relay-pair") || "";
@@ -1410,11 +1415,7 @@
     if (row) row.hidden = !relayState;
   }
   refreshSavedLoginUi();
-  if (stagedPair) {
-    var stagedBox = stagedPair.split(":")[1] || "";
-    var stagedEl = document.getElementById("relayPairStatus");
-    if (stagedEl) { stagedEl.hidden = false; stagedEl.textContent = t("stagedPair") + " (" + stagedBox.slice(0, 6) + "…)"; }
-  }
+  window.addEventListener("hashchange", applyHashPair);
   if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") {
     var bridgeCmd = document.getElementById("bridgeCmd");
     var connectBtnRow = document.getElementById("connectBtnRow");

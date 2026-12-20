@@ -1013,3 +1013,10 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   assert.ok(shim.includes("hashchange") && shim.includes("location.reload"), "deep-link shim reloads once when the fragment changes under an already-open app");
   assert.ok(read("yebente/app/index.html").includes("/yebente/assets/deep-link.js"), "custodial shell loads the deep-link shim");
 });
+
+test("pair fragments apply in an open tab; admin burst alert uses a rolling window", () => {
+  assert.ok(read("selfcustody/index.html").includes('addEventListener("hashchange", applyHashPair)'), "selfcustody: a pairing link pasted into an already-open tab is applied, not silently ignored");
+  const admin = read("api/admin.js");
+  assert.ok(admin.includes('hit("rl:admin:fail:all", 3600)'), "admin burst alert: count lives in one rolling window from the first bad token");
+  assert.ok(!admin.includes("rl:admin:fail:all:${hour}"), "admin burst alert: no clock-hour bucket (a burst straddling the hour split its count and the alert never fired)");
+});
