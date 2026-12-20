@@ -5,6 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -286,6 +287,10 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   const csp = srv.match(/const SELFCUSTODY_CSP = "([^"]+)";/)?.[1];
   assert.ok(csp && csp.includes("script-src 'sha256-") && !csp.includes("'unsafe-inline'"), "Self-Custody scripts are hash-pinned, no unsafe-inline");
   assert.ok(read("selfcustody/.htaccess").includes(csp), "Apache carries the same Self-Custody policy");
+  const inlineHashes = (tag) => [...head.matchAll(new RegExp(`<${tag}(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi"))].map((m) => `sha256-${createHash("sha256").update(m[1]).digest("base64")}`);
+  const pinnedScripts = (csp.match(/script-src ([^;]+);/)?.[1].match(/sha256-[A-Za-z0-9+/=]+/g) || []).sort();
+  assert.deepEqual(pinnedScripts, inlineHashes("script").sort(), "Self-Custody script pins match the page inline scripts exactly");
+  for (const h of inlineHashes("style")) assert.ok(csp.includes(`'${h}'`), `Self-Custody style pin current: ${h}`);
   assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");
