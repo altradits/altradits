@@ -35,7 +35,7 @@ Product direction lives in `docs/discovery-prompt.md` Part 1 and binds every bui
 
 ## Standing rules
 
-- **Merging:** only when Stanley says "merge", only with `sh deploy/merge-pr.sh <N> --push`. Wait for `gh pr checks` to pass. Never `gh pr merge`, never force-push.
+- **Merging:** only when Stanley says "merge", only through `sh deploy/merge-pr.sh <N> --push`, which merges via the GitHub pull-request API after checks pass, the branch is up to date, and tests pass on the merged result. No direct pushes to main and no bypassing branch protection or rulesets, ever. If GitHub says merging is blocked, fix the setting or the branch state. Never force-push.
 - **Commits:** `git -c user.name=altradits -c user.email=altradits@gmail.com commit`. No AI co-author, "Generated with" or similar lines from any tool (`deploy/no-ai-coauthor.sh` and CI refuse them). Run `git config core.hooksPath .githooks` once per clone.
 - **Signed code:** optional since 2026-12-18 (Stanley's call). `deploy/verify-commits.sh` stays as a manual check; merges are protected by the exact-head merge script, tests on the merged result, required CI on main, and the force-push refusal.
 - **Issues:** one issue per feature; "Part of #N" on partial PRs, "Closes #N" on the finishing PR. Never close issues by hand.
