@@ -731,7 +731,7 @@ test("email recovery: a confirmed email gets a one-time link; the old devices ar
   const known = await (await call("POST", "wallet/recover-email", { email: "ZAWADI@example.org" })).json();
   assert.deepEqual(unknown, known);
   const link = mailed.find((m) => m.subject === "Recover your Ye₿ente wallet");
-  assert.match(link.url, /\/yebente#recover=/, "the key travels after #, so no server log ever sees it");
+  assert.match(link.url, /\/yebente\/#recover=/, "the key travels after #, so no server log ever sees it");
   const token = link.url.split("#recover=")[1];
 
   const done = await (await call("POST", "wallet/recover-email/finish", { token, pin: "813592" })).json();
