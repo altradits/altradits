@@ -1640,7 +1640,18 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   });
   async function loadActivity() {
     var data = await api("/bridge/" + S.wallet + "/activity", {});
-    S.txEntries = entries(data);
+    S.txEntries = entries(data).filter(function (e) {
+      // Activity lists only entries that affect the balance. Failed or
+      // pending receives and failed sends moved nothing, so they stay
+      // out. Deposits and exits stay visible in every state because
+      // funds are committed there, and pending sends stay because the
+      // amount is reserved leaving the wallet.
+      var st = cleanLabel(e.status).toUpperCase();
+      var k = cleanLabel(e.kind || e.type).toUpperCase();
+      if (!st || st === "COMPLETE") return true;
+      if (k === "DEPOSIT" || k === "EXIT") return true;
+      return k === "SEND" && st === "PENDING";
+    });
     S.txShown = 20;
     renderActivity();
     renderRecent();

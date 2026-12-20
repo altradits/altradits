@@ -291,6 +291,9 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   const pinnedScripts = (csp.match(/script-src ([^;]+);/)?.[1].match(/sha256-[A-Za-z0-9+/=]+/g) || []).sort();
   assert.deepEqual(pinnedScripts, inlineHashes("script").sort(), "Self-Custody script pins match the page inline scripts exactly");
   for (const h of inlineHashes("style")) assert.ok(csp.includes(`'${h}'`), `Self-Custody style pin current: ${h}`);
+  assert.match(head, /if \(!st \|\| st === "COMPLETE"\) return true;/, "Activity keeps completed entries");
+  assert.match(head, /k === "DEPOSIT" \|\| k === "EXIT"/, "Activity keeps deposits and exits visible in every state");
+  assert.match(head, /return k === "SEND" && st === "PENDING";/, "Activity keeps pending sends (funds reserved leaving)");
   assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");
