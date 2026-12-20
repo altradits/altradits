@@ -1049,3 +1049,29 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   assert.ok(page.includes('href="/yebente/"'), "Your Keys Custodial switcher links straight to the slashed wallet address (no redirect hop)");
   assert.ok(read("yebente/app/index.html").includes('href="/self-custody/"'), "custodial shell Your keys switcher links straight to the slashed address");
 });
+
+test("Receive shows conversion, rate, and balance conversion under its unit toggle", () => {
+  const page = read("selfcustody/index.html");
+  const recvStart = page.indexOf('id="screen-receive"');
+  const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
+  for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvConv", "recvRate", "recvBalConv", "recvCurrencySelect"])
+    assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
+  assert.ok(recv.indexOf('id="recvUnitSatsBtn"') < recv.indexOf('id="recvConv"'), "conversion sits immediately below the sats/BTC toggle");
+  assert.ok(page.includes('["currencySelect", "recvCurrencySelect"]'), "Receive currency select stays in sync with the Settings one (one global choice)");
+  assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
+  assert.ok(page.includes("syncRecvUnitSeg"), "Receive unit toggle stays in sync with the balance tap");
+});
+
+test("conversions stay visible at zero balance and currencies are findable in Settings", () => {
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('if (S.hidden || S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }'), "home balance conversion shows at zero balance once loaded (hidden only by the eye toggle or before load)");
+  assert.ok(page.includes('balSats >= 0'), "Receive balance conversion converts zero balances too");
+  const sStart = page.indexOf('id="screen-settings"');
+  const settings = page.slice(sStart, page.indexOf("</main>", sStart));
+  assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('join-paths'), "currency sits above the join-paths text in Settings");
+  assert.ok(settings.includes('id="settingsRate"'), "Settings shows the current BTC rate for the chosen currency");
+  for (const name of ["Kenya", "Uganda", "Tanzania", "Rwanda", "Burundi", "South Sudan", "Ethiopia", "Somalia", "DR Congo"])
+    assert.ok(page.includes(name), `currency options name ${name} so East African currencies are findable`);
+  assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
+  assert.ok(page.includes('rateEl.textContent = t("rateUnavailable")'), "Receive conversion failure is shown, not silently hidden");
+});
