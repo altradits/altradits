@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-P5QQhePsHseXG8CY/6FVxZ7U1b2JHgNKToNf/B8nR9E='; style-src 'self' 'sha256-zVbVJ2aEbGRVqRfqIVuSitQ8KZDP4O5sR0WG2IlXeBw=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-ucg2zlm6in+YwQMMc6+fongquJRR82v4C1P/PsUb3Jg='; style-src 'self' 'sha256-rjRxdk6Wa4SMM/f2KyeaY1UtNikZUxCS586x5f69wnU=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's

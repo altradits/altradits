@@ -56,8 +56,6 @@
   .balance-equiv { margin: 0.4rem 0 0; text-align: center; color: var(--lilac); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   .settings-h { margin-top: 1.6rem; }
   .currency-select { width: 100%; min-height: 44px; margin-top: 0.6rem; padding: 0 0.9rem; background: var(--field); color: var(--ivory); border: 0; border-radius: 12px; font: inherit; font-size: 0.95rem; }
-  .menu-currency { border-top: 1px solid var(--line); padding-top: 1rem; margin-bottom: 1.2rem; }
-  .menu-currency .settings-h { margin-top: 0; }
   .balance { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: clamp(3rem, 13vw, 4rem); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 0; line-height: 1.1; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; text-align: center; }
   .eye-btn { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--lilac); cursor: pointer; }
   .eye-btn:hover { color: var(--ivory); background: rgba(248, 240, 231, 0.06); }
@@ -305,7 +303,6 @@
         <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-        <button type="button" class="eye-btn" id="textToggle" aria-label="Text size 100 percent. Change text size" title="Text size" data-i18n-title="textSizeTitle">A</button>
       </div>
     </section>
     <div class="actions" role="group" aria-label="Wallet actions">
@@ -340,7 +337,7 @@
       <div class="empty" id="activityEmpty">
         <span class="ring"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg></span>
         <strong id="activityEmptyTitle">Nothing yet</strong>
-        <span id="activityEmptyText">Your first testnet receipt will appear here in stage v0.2.</span>
+        <span id="activityEmptyText">Nothing here yet.</span>
       </div>
       <ul class="activity-list" id="activityList" hidden></ul>
       <div class="row-btns" id="activityMoreRow" hidden>
@@ -352,11 +349,6 @@
       <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
       <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here.</p>
       <code class="cmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
-      <ol class="steps">
-        <li data-i18n="connectStep1">Start the bridge in the project folder.</li>
-        <li data-i18n="connectStep2">Open the localhost address it prints.</li>
-        <li data-i18n="connectStep3">Choose Connect again below.</li>
-      </ol>
       <div class="row-btns">
         <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
       </div>
@@ -489,7 +481,6 @@
       <p class="ok-line" id="sendResult" role="status" aria-live="polite" hidden></p>
       <p class="err" id="sendErr" role="alert" hidden></p>
     
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sendDone" data-i18n="done">Done</button></div>
     </section>
   </section>
   <section class="screen" id="screen-questions" hidden>
@@ -498,7 +489,7 @@
       <h2 id="questionsHeading" data-i18n="questions">Questions</h2>
       <details>
         <summary data-i18n="q1">What does sending cost?</summary>
-        <p>The confirmation shows every cost before you send. Wallet-network sends quote the rail fee, 0.25% as quoted today. On-chain sends also pay the Bitcoin mining fee for the network. The Ye₿ente service fee is 0.25% on every send. It is collected in bulk once at least 1,000 ₿ has accrued by default. Smaller amounts stay in your service balance until that threshold is reached. Rail plus service never passes 1% of the amount. Mining fees are separate and are not capped.</p>
+        <p>Every send shows its costs before you confirm. Rail fee 0.25% as quoted today. The Ye₿ente service fee is 0.25% on every send. It is collected in bulk once at least 1,000 ₿ has accrued by default. Rail plus service never passes 1%. On-chain sends also pay the mining fee, quoted before you send and not capped. The Fees screen lists each line.</p>
       </details>
       <details>
         <summary data-i18n="qLnurl">Can I send to a Lightning address or LNURL?</summary>
@@ -506,7 +497,7 @@
       </details>
       <details>
         <summary data-i18n="qCamera">What if camera scanning does not work?</summary>
-        <p>Use QR photo, Paste, or type the invoice yourself. QR photo needs a browser that supports it here. Paste needs clipboard permission, or type the destination by hand. Send works the same way once the invoice is in the box.</p>
+        <p>Use QR photo, Paste, or type the invoice yourself. Paste needs clipboard permission. Once the destination is in the box, every path reaches the same Review step.</p>
       </details>
       <details>
         <summary data-i18n="q2">Who holds my keys?</summary>
@@ -518,7 +509,7 @@
       </details>
       <details>
         <summary data-i18n="qLnRecv">Can I receive on a Lightning address?</summary>
-        <p>Yes, on your own machine. When the local bridge sets a Lightning name, Receive shows your address, like name@this-machine, and anyone who can reach this bridge can ask it for an invoice. Payments land in the first wallet. A public address needs a public HTTPS host that stays online. This bridge only serves this machine, so the address proves the flow here. It does not work across the internet.</p>
+        <p>Yes, on your own machine. When the local bridge sets a Lightning name, Receive shows your address, like name@this-machine. Payments land in the first wallet. A public address needs a public HTTPS host that stays online. This bridge only serves this machine, so the address works only where this machine can be reached.</p>
       </details>
       <details>
         <summary data-i18n="q3">How do coins become shillings?</summary>
@@ -556,14 +547,22 @@
   </section>
   <section class="screen" id="screen-wallet" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <h2 class="panel-title" data-i18n="menuWallet">Wallet</h2>
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
     <div class="unlock-row" id="unlockRow" hidden>
       <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
       <p class="mini-status" id="unlockStatus" aria-live="polite" hidden></p>
     </div>
+    <section class="listing join-paths">
+      <h3>New to self-custody</h3>
+      <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/yebente/blob/main/docs/recovery.md">recovery guide</a> walks through backup and restore.</p>
+      <h3>I have the custodial Ye₿ente</h3>
+      <p>That wallet stays on its own. To bring sats here, unlock this wallet, create a Lightning invoice under Receive, and pay it from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
+    </section>
   </section>
   <section class="screen" id="screen-language" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
     <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
         <button type="button" data-lang="sw" aria-pressed="false" aria-label="Kiswahili">SW</button>
@@ -571,6 +570,8 @@
       </div>
       <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
       <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
+      <h3 class="panel-title settings-h" data-i18n="textSizeTitle">Text size</h3>
+      <button type="button" class="eye-btn" id="textToggle" aria-label="Text size 100 percent. Change text size" title="Text size" data-i18n-title="textSizeTitle">A</button>
   </section>
 </main>
 
@@ -581,15 +582,11 @@
     <button type="button" class="menu-item" data-go="home" data-open-activity="1" data-i18n="activity">Activity</button>
     <button type="button" class="menu-item" data-go="fees" data-i18n="fees">Fees</button>
     <button type="button" class="menu-item" data-go="questions" data-i18n="questions">Questions</button>
-    <button type="button" class="menu-item" data-go="language" data-i18n="menuLanguage">Language</button>
+    <button type="button" class="menu-item" data-go="language" data-i18n="menuLanguage">Settings</button>
     <button type="button" class="menu-item" id="installBtn" data-i18n="install" hidden>Install</button>
     <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
   </nav>
   <div class="menu-foot">
-    <div class="menu-currency">
-      <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
-      <select class="currency-select" id="menuCurrencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
-    </div>
     <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
     <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/yebente/blob/main/docs/signet-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
   </div>
@@ -613,9 +610,6 @@
       unlockWallet: "Unlock",
       connectTitle: "Connect your wallet",
       connectText: "Receive and Send talk to a local bridge on your machine, never to this hosted page. No keys or coins are held here.",
-      connectStep1: "Start the bridge in the project folder.",
-      connectStep2: "Open the localhost address it prints.",
-      connectStep3: "Choose Connect again below.",
       connectAgain: "Connect",
       amount: "Amount",
       memo: "Memo",
@@ -652,11 +646,11 @@
       refresh: "Refresh",
       exportCsv: "Export",
       nothingYet: "Nothing yet",
-      nothingYetText: "Your first testnet receipt will appear here in stage v0.2.",
+      nothingYetText: "Nothing here yet.",
       noMatches: "No matches",
       noMatchesText: "Nothing matches this search yet.",
       nothingHere: "Nothing here",
-      nothingHereText: "No transactions match this filter yet.",
+      nothingHereText: "Nothing here yet.",
       showMore: "More",
       q1: "What does sending cost?",
       q2: "Who holds my keys?",
@@ -770,11 +764,10 @@
       switchUnitsSentence: "Switch amount format"
 ,
       back: "Back",
-      done: "Done",
       menu: "Menu",
       close: "Close",
       menuWallet: "Wallet",
-      menuLanguage: "Language",
+      menuLanguage: "Settings",
       install: "Install",
       support: "Support",
       code: "Code",
@@ -794,9 +787,6 @@
       unlockWallet: "Fungua",
       connectTitle: "Unganisha wallet yako",
       connectText: "Pokea na Tuma huzungumza na bridge ya ndani kwenye mashine yako, kamwe sio ukurasa huu wa mtandaoni. Hakuna funguo wala sarafu zinazoshikiliwa hapa.",
-      connectStep1: "Anzisha bridge kwenye folda ya mradi.",
-      connectStep2: "Fungua anwani ya localhost inayochapishwa.",
-      connectStep3: "Chagua Unganisha tena hapa chini.",
       connectAgain: "Unganisha",
       amount: "Kiasi",
       memo: "Maelezo",
@@ -833,11 +823,11 @@
       refresh: "Fanya upya",
       exportCsv: "Hamisha",
       nothingYet: "Hakuna bado",
-      nothingYetText: "Mapokezi yako ya kwanza ya testnet yataonekana hapa katika awamu v0.2.",
+      nothingYetText: "Hakuna chochote bado.",
       noMatches: "Hakuna inayofanana",
       noMatchesText: "Hakuna kinachofanana na utafutaji huu bado.",
       nothingHere: "Hakuna hapa",
-      nothingHereText: "Hakuna miamala inayofanana na kichujio hiki bado.",
+      nothingHereText: "Hakuna chochote bado.",
       showMore: "Zaidi",
       q1: "Gharama ya kutuma ni ipi?",
       q2: "Nani hushikilia funguo zangu?",
@@ -951,11 +941,10 @@
       switchUnitsSentence: "Badilisha umbo la kiasi"
 ,
       back: "Rudi",
-      done: "Sawa",
       menu: "Menyu",
       close: "Funga",
       menuWallet: "Wiketi",
-      menuLanguage: "Lugha",
+      menuLanguage: "Mipangilio",
       install: "Sakinisha",
       support: "Msaada",
       code: "Msimbo",
@@ -975,9 +964,6 @@
       unlockWallet: "ክፈት",
       connectTitle: "ዌሌትዎን ያገናኙ",
       connectText: "ተቀበል እና ላክ በመሳሪያዎ ላይ ካለው የአካባቢ ድልድይ ጋር ይወያያሉ፤ ከዚህ ድህረ ገጽ ጋር ደግሞ አይወያዩም። እዚህ ላይ ቁልፎችም ሳንቲምም አይይዙም።",
-      connectStep1: "ድልድዩን በፕሮጀክቱ ማህደር ውስጥ ጀምር።",
-      connectStep2: "የሚያሳየውን የ localhost አድራሻ ክፈት።",
-      connectStep3: "ከዚህ በታች እንደገና ያገናኙን ምረጥ።",
       connectAgain: "አገናኝ",
       amount: "መጠን",
       memo: "ማስታወሻ",
@@ -1014,11 +1000,11 @@
       refresh: "እንደገና አድስ",
       exportCsv: "ላክ",
       nothingYet: "እስካሁን ምንም የለም",
-      nothingYetText: "የመጀመሪያዎ የ testnet መቀበያ እዚህ ላይ በደረጃ v0.2 ይታያል።",
+      nothingYetText: "እስካሁን ምንም የለም።",
       noMatches: "የሚዛመድ የለም",
       noMatchesText: "ከዚህ ፍለጋ ጋር የሚዛመድ ነገር ገና የለም።",
       nothingHere: "እዚህ ምንም የለም",
-      nothingHereText: "ከዚህ ማጣሪያ ጋር የሚዛመድ ግብይት ገና የለም።",
+      nothingHereText: "እስካሁን ምንም የለም።",
       showMore: "ተጨማሪ",
       q1: "መላክ ስንት ይጠይቃል?",
       q2: "ቁልፎቼን ማን ይዟል?",
@@ -1132,11 +1118,10 @@
       switchUnitsSentence: "የመጠን ቅርጸት ቀይር"
 ,
       back: "ተመለስ",
-      done: "ጨርስ",
       menu: "ሜኑ",
       close: "ዝጋ",
       menuWallet: "ኪስ",
-      menuLanguage: "ቋንቋ",
+      menuLanguage: "ቅንብሮች",
       install: "ጫን",
       support: "ድጋፍ",
       code: "ኮድ",
@@ -1598,6 +1583,13 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   document.getElementById("activityExport").addEventListener("click", function () {
     var esc = function (v) {
       var s = String(v === undefined || v === null ? "" : v);
+      // A cell whose text starts with =, +, -, @, | or % can run as a
+      // spreadsheet formula when the CSV is opened. Prefix it with a
+      // quote so it stays text. Plain signed numbers are data, not
+      // formulas, and pass through untouched.
+      var lead = s.replace(/^[\t\r ]+/, "");
+      var plainNumber = /^[+-]?(\d+\.?\d*|\.\d+)$/.test(lead);
+      if (!plainNumber && /^[=+\-@|%]/.test(lead)) s = "'" + s;
       return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
     };
     var rows = [["date", "kind", "status", "amount_sat", "fee_sat", "note", "reference"]];
@@ -1955,7 +1947,7 @@ function setCurrency(code) {
       if (!CUR_SYMBOLS[code]) return;
       S.currency = code;
       try { localStorage.setItem("yebente-currency", code); } catch (e) { /* Storage unavailable: choice lasts this visit. */ }
-      ["currencySelect", "menuCurrencySelect"].forEach(function (id) {
+      ["currencySelect"].forEach(function (id) {
         var sel = document.getElementById(id);
         if (sel) sel.value = code;
       });
@@ -1997,7 +1989,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeUpdateBalanceEquiv = updateBalanceEquiv;
     window.yeFillEquivSpans = fillEquivSpans;
     (function buildCurrencySelects() {
-      ["currencySelect", "menuCurrencySelect"].forEach(function (id) {
+      ["currencySelect"].forEach(function (id) {
         var host = document.getElementById(id);
         if (!host) return;
         Object.keys(CUR_SYMBOLS).forEach(function (code) {

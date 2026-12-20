@@ -293,6 +293,28 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("x-ye-bridge-token"), "bridge token gate stays");
   assert.ok(bridge.includes("segwitAddressOk"), "bridge validates segwit checksums server-side");
   assert.ok(srv.includes("YEBENTE_BRIDGE=1"), "server names the bridge opt-in");
+  assert.ok(bridge.includes("timingSafeEqual"), "bridge token compare is constant-time");
+  assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
+  assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
+  assert.ok(head.includes("https://altradits.com/yebente"), "custodial wallet link stays for joiners");
+  assert.equal((head.match(/id="currencySelect"/g) || []).length, 1, "exactly one currency select on the page");
+  assert.ok(!head.includes("menuCurrencySelect"), "drawer currency duplicate is gone");
+  assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
+  assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
+});
+
+test("Self-Custody CSV export neutralises spreadsheet formula cells", () => {
+  const page = read("selfcustody/index.html");
+  const m = page.match(/var esc = function \(v\) \{[\s\S]*?\n    \};/);
+  assert.ok(m, "selfcustody page defines the CSV escaper");
+  const esc = new Function(`${m[0]}; return esc;`)();
+  assert.equal(esc("=2+5+cmd"), "'=2+5+cmd");
+  assert.equal(esc("-evil"), "'-evil");
+  assert.equal(esc("@SUM(A1:A9)"), "'@SUM(A1:A9)");
+  assert.equal(esc("  =cmd"), "'  =cmd");
+  assert.equal(esc("-10000"), "-10000", "plain signed numbers stay data");
+  assert.equal(esc("+42"), "+42");
+  assert.equal(esc('a,"b'), '"a,""b"', "ordinary quoting is preserved");
 });
 
 test("rate-limit identity can't be spoofed: the socket address is passed in and trusted over forwarded headers", () => {
