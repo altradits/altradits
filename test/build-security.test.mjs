@@ -254,7 +254,7 @@ test("publicity: money keywords in the homepage title, large-image cards with th
     assert.match(sm, new RegExp(`<loc>${loc}<\\/loc><lastmod>20\\d\\d-\\d\\d-\\d\\d<\\/lastmod>`), `sitemap dates ${loc}`);
   }
   const llms = read("llms.txt");
-  assert.match(llms, /yebente#create/, "llms.txt points AI answers at wallet creation");
+  assert.match(llms, /\/yebente\/#create/, "llms.txt points AI answers at wallet creation");
 });
 
 test("Ye₿ente installs as an app: manifest linked and served with icons on both stacks", () => {
@@ -840,7 +840,7 @@ test("brand clarity: home and guide say what the three names are", () => {
     assert.ok(home.includes(`href="${href}"`), `home: links ${name} onward`);
   }
   const guide = read("wallet-guide.html");
-  for (const [name, href] of [["Altradits", "/portfolio"], ["Ye₿ente", "/yebente#create"], ["kTown", "/ktown"]]) {
+  for (const [name, href] of [["Altradits", "/portfolio"], ["Ye₿ente", "/yebente/#create"], ["kTown", "/ktown"]]) {
     assert.ok(guide.includes(`<h3>${name}</h3>`), `guide: names ${name}`);
     assert.ok(guide.includes(`href="${href}"`), `guide: links ${name} onward`);
   }
@@ -1001,4 +1001,15 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const qs = read("docs/self-custody-quickstart.md");
   for (const need of ["--network=signet", "--network=mainnet", "wavecli", "paper words", "Back up before you fund"]) assert.ok(qs.toLowerCase().includes(need.toLowerCase()), `self-custody quickstart covers ${need}`);
   assert.ok(read("yebente/app/index.html").includes('rel="icon"'), "custodial shell links an icon (no /favicon.ico 404 on every visit)");
+  for (const f of ["index.html", "wallet-guide.html", "bitcoin.html", "library.html", "friends.html", "donate.html", "admin.html"]) {
+    const html = read(f);
+    assert.ok(!html.includes("/yebente#create") && !html.includes("/yebente#login"), `${f}: creation deep links use the slashed address (the bare one redirects and can drop the fragment)`);
+  }
+  assert.ok(!read("llms.txt").includes("/yebente#create"), "llms.txt: creation deep link uses the slashed address");
+  assert.ok(!read("assets/admin.js").includes("/yebente#login"), "admin app: login deep link uses the slashed address");
+  const yw = read("lib/ywallet.js");
+  assert.ok(!yw.includes("/yebente#recover") && yw.includes("/yebente/#recover="), "recovery email links use the slashed address, token still after the fragment");
+  const shim = read("yebente/app/assets/deep-link.js");
+  assert.ok(shim.includes("hashchange") && shim.includes("location.reload"), "deep-link shim reloads once when the fragment changes under an already-open app");
+  assert.ok(read("yebente/app/index.html").includes("/yebente/assets/deep-link.js"), "custodial shell loads the deep-link shim");
 });
