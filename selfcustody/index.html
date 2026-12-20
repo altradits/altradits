@@ -303,6 +303,7 @@
             <div class="balance-row">
         <button type="button" class="balance" id="balance" aria-label="Balance. Tap to switch amount format" title="Switch units" data-i18n-title="switchUnitsTitle">—</button></div></div>
       <p class="balance-equiv" id="balanceEquiv" hidden></p>
+      <p class="mini-status" id="networkBadge" hidden></p>
       <div class="balance-tools">
         <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -773,6 +774,8 @@
       balanceWord: "Balance",
       switchUnitsSentence: "Switch amount format"
 ,
+      networkMainnet: "Mainnet wallet. Real coins.",
+      networkSignet: "Signet test wallet. Test coins only.",
       relayPairText: "Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.",
       relayPairBtn: "Pair relay",
       relayPaired: "Relay paired. Refreshing your wallet.",
@@ -954,6 +957,8 @@
       balanceWord: "Salio",
       switchUnitsSentence: "Badilisha umbo la kiasi"
 ,
+      networkMainnet: "Pozi la mainnet. Sarafu halisi.",
+      networkSignet: "Pozi la majaribio la Signet. Sarafu za majaribio tu.",
       relayPairText: "Au unganisha kupitia relay na mfuatano kutoka kwa bridge yako. Yeyote aliyenayo anaweza kutumia kutoka kwa pochi iliyounganishwa. Iweke siri; unganisha tena kuifuta.",
       relayPairBtn: "Unganisha relay",
       relayPaired: "Relay imeunganishwa. Inapakua pochi yako.",
@@ -1135,6 +1140,8 @@
       balanceWord: "ሂሳብ ቀሪ",
       switchUnitsSentence: "የመጠን ቅርጸት ቀይር"
 ,
+      networkMainnet: "የዋና አውታረ መረብ ቦርሳ። እውነተኛ ሳንቲሞች።",
+      networkSignet: "የሳይኔት የሙከራ ቦርሳ። የሙከራ ሳንቲሞች ብቻ።",
       relayPairText: "ከድልድዩዎ ከተገኘው መስመር ጋር በሪሌዩ ያገናኙ። ያለው ማንኛውም ሰው ከተገናኘው ቦርሳ መወጃ ማድረግ ይችላል። ሚስጥራዊ ያድርጉት፤ ለመሻር እንደገና ያገናኙ።",
       relayPairBtn: "ሪሌዩን ያገናኙ",
       relayPaired: "ሪሌዩ ተገናኝቷል። ቦርሳዎን እያደሱ ነው።",
@@ -1723,6 +1730,11 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var st = await api("/bridge/status");
     var w = (st.wallets || []).find(function (x) { return x.id === S.wallet; }) || {};
     S.network = String(w.network || st.network || "").toLowerCase();
+    var nb = document.getElementById("networkBadge");
+    if (nb && S.network) {
+      nb.textContent = t(S.network === "mainnet" ? "networkMainnet" : "networkSignet");
+      nb.hidden = false;
+    }
     if (!w.ready) {
       setWalletUi(w.state && w.state !== "unknown" ? "locked" : "unreachable");
       return;
