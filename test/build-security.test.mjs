@@ -294,6 +294,10 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.match(head, /if \(!st \|\| st === "COMPLETE"\) return true;/, "Activity keeps completed entries");
   assert.match(head, /k === "DEPOSIT" \|\| k === "EXIT"/, "Activity keeps deposits and exits visible in every state");
   assert.match(head, /return k === "SEND" && st === "PENDING";/, "Activity keeps pending sends (funds reserved leaving)");
+  assert.match(head, /#pair=\(\[\^&\]\+\)/, "pairing link in the URL fragment is accepted");
+  assert.match(head, /autoPairBtn/, "one-click hosted pairing button ships");
+  assert.match(head, /refreshSavedLoginUi/, "saved login on this device is shown");
+  assert.match(head, /removeItem\("ye-relay-pair"\)/, "unpair clears the saved pairing");
   assert.ok(read(".htaccess").includes("self-custody/manifest\\.webmanifest$ selfcustody/manifest.webmanifest"), "Apache maps the Self-Custody manifest");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('process.env.YEBENTE_BRIDGE === "1"'), "bridge is opt-in");
