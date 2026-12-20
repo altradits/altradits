@@ -1,7 +1,7 @@
 # Why Wavelength, not Bark: a deep dive and a draft reply to Second
 
 Date: 2026-12-20. Tracking issue: #837.
-Question from Neil Woodfine (Second, makers of Bark): YeBente went
+Question from Neil Woodfine (Second, makers of Bark): Ye₿ente went
 with Wavelength instead of Bark. Why?
 
 ## Short answer
@@ -10,16 +10,16 @@ Both are Ark wallets. Both keep user keys on the user device. Both
 let a user exit to the base chain without asking the operator.
 The choice was not about custody. It came down to four things:
 
-1. The stablecoin path. YeBente must scale to Ethiopia, and that
+1. The stablecoin path. Ye₿ente must scale to Ethiopia, and that
    needs a dollar stablecoin rail inside the same wallet later.
    Wavelength's maker, Lightning Labs, has named Taproot Assets
    as that path. Bark's docs describe Bitcoin Ark payments only.
-2. Fee fit. YeBente caps total client cost at 1 percent. Bark
+2. Fee fit. Ye₿ente caps total client cost at 1 percent. Bark
    charges 0.2 percent for Bitcoin-to-Lightning swaps and
    0.5 percent for Lightning-to-Bitcoin. The 0.5 percent side
    eats half the cap before any service fee. Wavelength's
    Lightning fee was quoted to us at 0.25 percent.
-3. Shape of the app. YeBente is a web wallet that friends open
+3. Shape of the app. Ye₿ente is a web wallet that friends open
    from a link. Wavelength ships a TypeScript web SDK with the
    wallet daemon compiled into the browser. That matched the
    app we already had.
@@ -47,7 +47,7 @@ peer electronic cash system lets one party pay another directly,
 without going through a financial institution. Trust is replaced
 by cryptographic proof instead of a trusted third party. A
 receiver must verify proof of work and the chain of signatures
-for themselves. Nothing in YeBente's design may ask a user in
+for themselves. Nothing in Ye₿ente's design may ask a user in
 Addis Ababa to trust Stanley's server with their coins.
 
 Mapped onto wallet choices, the test becomes four questions:
@@ -61,11 +61,11 @@ Mapped onto wallet choices, the test becomes four questions:
   spend a user's VTXO. Both can delay service: rounds, refreshes,
   and Lightning swaps need operator cooperation. The honest
   label for Ark today is self custody with an operator liveness
-  dependency. We teach it that way in YeBente.
+  dependency. We teach it that way in Ye₿ente.
 - Does the user hold keys today, or on a promised path? Both
   wallets hold keys this week, in a browser or on a device. No
   sign up, no approval queue at Altradits.
-- Who earns, and is it shown before money moves? YeBente shows
+- Who earns, and is it shown before money moves? Ye₿ente shows
   rail fee plus service fee in sats before sending, inside a
   1 percent total cap. A stack whose fees cannot fit the cap
   fails the honesty line for our users, however good its code is.
@@ -186,7 +186,7 @@ path was found in Second's docs indexes read on 2026-12-20.
   2026-10-23 after a July 2026 alpha, per launch reporting.
   Stablecoin support through Taproot Assets is planned and
   has no date. Hannah Rosenberg at Lightning Labs confirmed
-  the same in our December 2026 call. We gate YeBente's
+  the same in our December 2026 call. We gate Ye₿ente's
   stablecoin stage (v0.6) on that support being production
   ready and proven. Planned is not shipped. We teach it
   that way too.
@@ -210,7 +210,7 @@ path was found in Second's docs indexes read on 2026-12-20.
 
 Read the fee rows with care. Bark's 0.2 percent beats 0.25
 percent in one direction. Bark's 0.5 percent loses badly in
-the other. YeBente users mostly receive value from abroad
+the other. Ye₿ente users mostly receive value from abroad
 and send it out again. Both directions happen every week.
 A 1 percent cap must survive the worse direction.
 
@@ -244,19 +244,19 @@ between wallets when the stablecoin arrives.
 
 ### 6.2 The 1 percent cap is a product promise, not a slogan
 
-YeBente shows the total cost in sats before sending. Rail fee
+Ye₿ente shows the total cost in sats before sending. Rail fee
 plus our service fee must stay at or under 1 percent on
 wallet network sends. At 0.25 percent rail cost we can charge
 a 0.25 percent pilot service fee and still sit at half the
 cap. At Bark's 0.5 percent Lightning to Bitcoin rate, half
 the cap is gone before we earn a sat. We could still fit.
 We would earn less, or charge users more. Neither matches
-the promise that technology in YeBente makes transactions
+the promise that technology in Ye₿ente makes transactions
 cheaper than elsewhere.
 
 ### 6.3 A link is the install
 
-The Ethiopia circle tests YeBente from a browser link. No
+The Ethiopia circle tests Ye₿ente from a browser link. No
 app store approval, no hardware wallet, no home server. The
 Wavelength web SDK put a self custodial wallet behind that
 link with off the shelf TypeScript packages. Bark's web SDK
@@ -271,7 +271,7 @@ with no budget learns fastest on the stack that tests free.
 In December 2026 Hannah Rosenberg at Lightning Labs walked
 us through Wavelength: fees, exit rights, what is live and
 what is planned, and where her team would not give legal
-advice. That support is on the record in our YeBente repo.
+advice. That support is on the record in our Ye₿ente repo.
 Btrust sponsors BitDevs Kisumu, where Stanley learns. Btrust
 funds Bitcoin open source developers in the Global Majority.
 Its Starter Grant asks for five merged code pull requests in
@@ -297,7 +297,7 @@ Honest counterfactuals, for our learning and for Second.
   free closed loop payments on day one.
 - A merchant server. Barkd on our server, receiving Lightning
   for shops and settling onward, is a strong design for a
-  payment processor. We declined it for YeBente because the
+  payment processor. We declined it for Ye₿ente because the
   processor holds merchant funds in flight. That is the
   custody line our policy draws. A licensed processor with a
   float and a compliance team could draw it elsewhere. We
@@ -333,7 +333,7 @@ is the loop working as designed.
 
 ## 9. Draft reply to Neil (Stanley sends this himself)
 
-Subject: Re: Why Wavelength for YeBente
+Subject: Re: Why Wavelength for Ye₿ente
 
 Hi Neil,
 
@@ -352,7 +352,7 @@ On custody alone, Bark and Wavelength tie. Both keep keys
 on the user device. Both give a unilateral exit to the base
 chain. That is the whitepaper test we use, and both pass.
 
-Four things decided it for YeBente:
+Four things decided it for Ye₿ente:
 
 1. Stablecoin path. Our second market is a private circle
    in Ethiopia. Ethiopia has no authorized retail birr to
@@ -435,7 +435,7 @@ Altradits, Kisumu
 ## 11. Cost of implementation: the three paths compared
 
 Three paths were real options in December 2026. Path A is
-what YeBente was before: our own LND node, a custodial
+what Ye₿ente was before: our own LND node, a custodial
 wallet on our server, and Tando for M-Pesa payout. Path B
 is Bark, user side SDK or WASM, plus Barkd on a server for
 the merchant side. Path C is Wavelength, the path taken.
@@ -568,7 +568,7 @@ How cost enters the decision, neutrally:
 - Cost alone therefore shortlists Bark and Wavelength
   and eliminates neither. Sections 6.1 and 6.4, the
   stablecoin path and the mentorship and Btrust focus
-  argument, are what separate them for YeBente. A reader
+  argument, are what separate them for Ye₿ente. A reader
   who weights cost above all else should pick by circle
   openness and say so. That is a defensible decision.
   It is not the decision recorded here.
