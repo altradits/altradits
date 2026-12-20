@@ -303,6 +303,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("ye-relay1:"), "bridge issues ye-relay1 pairing strings");
   assert.ok(bridge.includes("/bridge/relay-pair"), "bridge pairing endpoint stays");
   assert.ok(head.includes("ye-relay1"), "self-custody page carries the relay pairing path");
+  assert.ok(head.includes("if (!relayState)"), "boot skips the localhost session gate when paired");
   assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");

@@ -1850,11 +1850,13 @@ async function recvAmtToSats() {
     }
   }
   async function initBridge() {
-    var sessRes = await fetch("/bridge/session").catch(function () { return null; });
-    if (!sessRes || !sessRes.ok) return false;
-    var sess = await sessRes.json().catch(function () { return {}; });
-    if (!sess.token) return false;
-    S.token = sess.token;
+    if (!relayState) {
+      var sessRes = await fetch("/bridge/session").catch(function () { return null; });
+      if (!sessRes || !sessRes.ok) return false;
+      var sess = await sessRes.json().catch(function () { return {}; });
+      if (!sess.token) return false;
+      S.token = sess.token;
+    }
     var st = await api("/bridge/status");
     if (!st.bridge) return false;
     document.getElementById("connectPanel").hidden = true;
