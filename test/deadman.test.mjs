@@ -925,9 +925,10 @@ test("deadman: code changed to a commit that is not on origin/main escalates to 
   await resetDeadman();
 });
 
-// An unsigned tip sitting exactly on origin/main (pushed around the signing
-// rule, then reset onto the server by hand): the signature check freezes.
-test("deadman: a tip on origin/main without an allowed signature is illegitimate; the home signers copy is authoritative", async () => {
+// An unsigned tip sitting exactly on origin/main: signing is optional
+// since 2026-12-18, so the repo signers copy alone only advises. The home
+// signers copy (signed-only mode) still enforces and freezes.
+test("deadman: signature mode follows the signers source; the home copy enforces, the repo copy advises", async () => {
   await resetDeadman();
   const { work } = testRepoWithOrigin("badsig");
   const { keyPath, pub } = await testEd25519(work, "goodkey");
@@ -948,13 +949,27 @@ test("deadman: a tip on origin/main without an allowed signature is illegitimate
   execFileSync("git", ["add", "server.mjs"], { cwd: work });
   gitCommit(work, "B: unsigned merge");
   execFileSync("git", ["push", "-q", "origin", "main"], { cwd: work });
-  const bad = deadman.headStatus(work);
-  assert.equal(bad.state, "illegitimate", "an unsigned tip on origin/main is a strong signal");
-  assert.match(bad.reason, /not signed by an allowed key/);
-  const found = await deadman.runDeadmanChecks({ rootDir: work, force: true });
-  assert.equal(found.files.strong, true);
-  assert.equal(deadman.deadmanActive(), true, "the unsigned tip freezes at once");
+  const advisory = deadman.headStatus(work);
+  assert.equal(advisory.state, "legit", "an unsigned tip is legitimate in optional signing mode");
+  assert.equal(advisory.signature, "bad", "the bad signature is still recorded");
+
+  // Signed-only mode (home signers copy present) enforces as before.
+  const fakeHome2 = fs.mkdtempSync(path.join(os.tmpdir(), "altradits-fakehome-"));
+  fs.writeFileSync(path.join(fakeHome2, ".altradits-allowed-signers"), `${testSignersLine(pub)}\n`);
+  const homeBefore = process.env.HOME;
+  try {
+    process.env.HOME = fakeHome2;
+    const bad = deadman.headStatus(work);
+    assert.equal(bad.state, "illegitimate", "signed-only mode freezes an unsigned tip");
+    assert.match(bad.reason, /not signed by an allowed key/);
+    const found = await deadman.runDeadmanChecks({ rootDir: work, force: true });
+    assert.equal(found.files.strong, true);
+    assert.equal(deadman.deadmanActive(), true, "the unsigned tip freezes at once in signed-only mode");
+  } finally {
+    process.env.HOME = homeBefore;
+  }
   await resetDeadman();
+  fs.rmSync(fakeHome2, { recursive: true, force: true });
 
   // Authority: the home copy of the trusted keys (outside the repo) wins
   // over the repo copy, which a pushed commit could itself have poisoned.

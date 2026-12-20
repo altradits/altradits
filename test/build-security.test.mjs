@@ -301,6 +301,13 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!head.includes("menuCurrencySelect"), "drawer currency duplicate is gone");
   assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
   assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
+  assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the self-custody page");
+  assert.ok(head.includes('href="/yebente">Custodial<'), "switcher links to the custodial wallet");
+  assert.ok(head.includes('aria-current="page">Your keys<'), "self-custody is the active switcher side here");
+  const custodial = read("yebente/app/index.html");
+  assert.equal((custodial.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the custodial app");
+  assert.ok(custodial.includes('href="/self-custody"'), "custodial app links back to your keys");
+  assert.ok(custodial.includes('aria-current="page"'), "custodial is the active switcher side there");
 });
 
 test("Self-Custody CSV export neutralises spreadsheet formula cells", () => {
