@@ -44,10 +44,9 @@ YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli PORT=8765 \
   npm start
 ```
 
-Then open http://localhost:8765/self-custody/ and pick your
-wallet in the switcher (the bridge always lists a default
-wallet1 as well; it shows as not connected until its daemon
-runs).
+Then open http://localhost:8765/self-custody/. The bridge
+serves exactly the wallets named in BRIDGE_WALLETS (wallet3
+in this example); unset, it serves the default wallet1 alone.
 
 ## Relay pairing (hosted page to local bridge)
 
