@@ -1872,7 +1872,14 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   }
   async function refreshWallet() {
     var st = await api("/bridge/status");
-    var w = (st.wallets || []).find(function (x) { return x.id === S.wallet; }) || {};
+    var walletsNow = st.wallets || [];
+    if (walletsNow.length === 1 && S.wallet !== walletsNow[0].id) {
+      // A bridge serving one wallet under another name (the signet setup):
+      // adopt it instead of sitting on a wallet that does not exist here.
+      S.wallet = walletsNow[0].id;
+      try { localStorage.setItem("yebente-wallet", S.wallet); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
+    }
+    var w = walletsNow.find(function (x) { return x.id === S.wallet; }) || {};
     S.network = String(w.network || st.network || "").toLowerCase();
     var nb = document.getElementById("networkBadge");
     if (nb && S.network) {

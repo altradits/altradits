@@ -946,7 +946,8 @@ test("selfcustody worker: relay and API traffic never cached, offline fallback i
   assert.ok(read("server.mjs").includes("worker-src 'self'"), "server.mjs: the self-custody CSP lets the worker load (worker-src falls back to the hash-only script-src, which blocks it)");
   assert.ok(read("selfcustody/.htaccess").includes("worker-src 'self'"), "selfcustody/.htaccess: same worker allowance on the Apache stack");
   assert.ok(read("server.mjs").includes('url.pathname === "/self-custody") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
-  assert.ok(read(".htaccess").includes("RewriteRule ^self-custody$ self-custody/ [R=301,L]"), ".htaccess: same canonical redirect on the Apache stack");
+  assert.ok(read(".htaccess").includes("RewriteRule ^self-custody$ /self-custody/ [R=301,L]"), ".htaccess: same canonical redirect on the Apache stack (absolute target: a relative one expands to a filesystem path and 404s)");
+  assert.ok(read(".htaccess").includes("RewriteRule ^yebente$ /yebente/ [R=301,L]"), ".htaccess: the custodial bare address redirects the same way");
 });
 
 test("selfcustody page: saved addresses are network-checked, unlock cannot double-fire", () => {
@@ -954,6 +955,7 @@ test("selfcustody page: saved addresses are network-checked, unlock cannot doubl
   assert.equal((page.match(/wrongNetworkAddr:/g) || []).length, 3, "selfcustody/index.html: the saved-address network message exists in EN, SW and AM");
   assert.ok(page.includes('entry.net || addrNet(entry.address)'), "selfcustody/index.html: filling a saved address checks its network first (legacy entries derive it)");
   assert.ok(page.includes('busy(btn, true, t("busyUnlocking"))'), "selfcustody/index.html: unlock disables its button while running");
+  assert.ok(page.includes("walletsNow.length === 1 && S.wallet !== walletsNow[0].id"), "selfcustody/index.html: a one-wallet bridge under another name is adopted, not sat on as unreachable");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('redirect: "manual"'), "bridge LNURL resolve: redirects are followed hop by hop, each checked");
   assert.ok(bridge.includes("net.isIP(host) && privateIp(host)"), "bridge LNURL resolve: https to private IP literals is refused");
