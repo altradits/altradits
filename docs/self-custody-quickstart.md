@@ -109,9 +109,14 @@ Bridge rules:
 ## 6. Fund small, then grow
 
 1. Open Receive and create a Lightning invoice for a small test amount.
-2. Pay it from your custodial Ye₿ente wallet or any Lightning wallet.
+2. Pay it from a second Your Keys wallet on the same network.
 3. Confirm the balance shows on the page.
 4. Move larger amounts only after the steps above feel routine.
+
+External Lightning wallets cannot pay these invoices yet. Wallet of Satoshi
+failed on a mainnet test invoice on 21 Dec 2026. The swap route hint carries
+a channel id that matches no public channel. Receive on-chain from external
+wallets until the daemon software fixes the hint.
 
 Leaving the wallet to on-chain (an exit) costs network fees that change
 with congestion. For large amounts, check the exit cost at the current
