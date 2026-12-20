@@ -363,6 +363,18 @@
         <button type="button" class="mini-btn ghost" id="relayPairBtn" data-i18n="relayPairBtn">Pair relay</button>
       </div>
       <p class="mini-status" id="relayPairStatus" aria-live="polite" hidden></p>
+      <p class="panel-text" data-i18n="newWalletText">New wallet on your machine? Open this local page once and tap the button below. The hosted wallet opens already paired, and this device stays paired for later visits.</p>
+      <div class="row-btns">
+        <button type="button" class="mini-btn" id="autoPairBtn" data-i18n="autoPairBtn">Open hosted wallet, paired automatically</button>
+      </div>
+      <p class="panel-text" id="savedLoginText" data-i18n="savedLoginText" hidden>Wallet saved on this device. Opening this page connects you right away.</p>
+      <div class="row-btns" id="unpairRow" hidden>
+        <button type="button" class="mini-btn ghost" id="relayUnpairBtn" data-i18n="unpairBtn">Unpair this device</button>
+      </div>
+      <p class="panel-text" data-i18n="custodialPathText">Already have a wallet elsewhere? Save its address under Saved addresses in Send to pay it in one tap. Prefer Ye₿ente custodial, no bridge needed:</p>
+      <div class="row-btns">
+        <a class="mini-btn ghost" href="/yebente" data-i18n="custodialBtn">Open custodial wallet</a>
+      </div>
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
   </section>
@@ -780,6 +792,15 @@
       relayPairBtn: "Pair relay",
       relayPaired: "Relay paired. Refreshing your wallet.",
       relayBadPair: "That pairing string does not look right. It starts with ye-relay1:",
+      newWalletText: "New wallet on your machine? Open this local page once and tap the button below. The hosted wallet opens already paired, and this device stays paired for later visits.",
+      autoPairBtn: "Open hosted wallet, paired automatically",
+      autoPairOpenLocal: "Open the local wallet page on this device (the one from your bridge) and tap this button there. Your browser keeps you paired for later visits.",
+      autoPairOpened: "Hosted wallet opened and paired. Keep that tab; this device stays paired.",
+      autoPairFailed: "Could not pair automatically. Use the pairing string from your bridge instead.",
+      savedLoginText: "Wallet saved on this device. Opening this page connects you right away.",
+      unpairBtn: "Unpair this device",
+      custodialPathText: "Already have a wallet elsewhere? Save its address under Saved addresses in Send to pay it in one tap. Prefer Ye₿ente custodial, no bridge needed:",
+      custodialBtn: "Open custodial wallet",
       back: "Back",
       menu: "Menu",
       close: "Close",
@@ -963,6 +984,15 @@
       relayPairBtn: "Unganisha relay",
       relayPaired: "Relay imeunganishwa. Inapakua pochi yako.",
       relayBadPair: "Mfuatano huo hauonekani sahihi. Huanza na ye-relay1:",
+      newWalletText: "Pochi mpya kwenye mashine yako? Fungua ukurasa huu wa karibu mara moja na uguse kitufe kilicho hapa chini. Pochi iliyohifadhiwa itafunguka ikiwa tayari imeunganishwa, na kifaa hiki kitabaki kimeunganishwa kwa ziara zinazofuata.",
+      autoPairBtn: "Fungua pochi iliyohifadhiwa, imeunganishwa kiotomatiki",
+      autoPairOpenLocal: "Fungua ukurasa wa pochi wa karibu kwenye kifaa hiki (ukurasa kutoka kwa bridge yako) na uguse kitufe hiki hapo. Kivinjari chako kitabaki kimeunganishwa kwa ziara zinazofuata.",
+      autoPairOpened: "Pochi iliyohifadhiwa imefunguka na kuunganishwa. Kifaa hiki kitabaki kimeunganishwa.",
+      autoPairFailed: "Imeshindikana kuunganisha kiotomatiki. Tumia mfuatano wa kuunganisha kutoka kwa bridge yako.",
+      savedLoginText: "Pochi imehifadhiwa kwenye kifaa hiki. Kufungua ukurasa huu kunakuunganisha mara moja.",
+      unpairBtn: "Ondoa muunganisho kwenye kifaa hiki",
+      custodialPathText: "Tayari una pochi nyingine? Hifadhi anwani yake chini ya Anwani zilizohifadhiwa kwenye Tuma ili kulipa kwa mguso mmoja. Unapendelea pochi ya Ye₿ente ya uangalizi, hakuna bridge inayohitajika:",
+      custodialBtn: "Fungua pochi ya uangalizi",
       back: "Rudi",
       menu: "Menyu",
       close: "Funga",
@@ -1313,12 +1343,29 @@
   });
   function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
   function busy(btn, on, label) { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); if (label) btn.textContent = label; }
+  try {
+    var hashPair = (location.hash.match(/#pair=([^&]+)/) || [])[1];
+    if (hashPair) {
+      var hp = decodeURIComponent(hashPair).trim().split(":");
+      if (hp[0] === "ye-relay1" && hp.length === 3 && /^[a-f0-9]{32}$/.test(hp[1]) && /^[a-f0-9]{64}$/.test(hp[2])) {
+        localStorage.setItem("ye-relay-pair", "ye-relay1:" + hp[1] + ":" + hp[2]);
+        history.replaceState(null, "", location.pathname + location.search);
+      }
+    }
+  } catch (e) { /* a pairing link is a convenience, never required */ }
   var relayState = null;
   try {
     var storedPair = localStorage.getItem("ye-relay-pair") || "";
     var pairParts = storedPair.split(":");
     if (pairParts[0] === "ye-relay1" && pairParts.length === 3) relayState = { mailbox: pairParts[1], secret: pairParts[2], after: 0 };
   } catch (e) { relayState = null; }
+  function refreshSavedLoginUi() {
+    var saved = document.getElementById("savedLoginText");
+    var row = document.getElementById("unpairRow");
+    if (saved) saved.hidden = !relayState;
+    if (row) row.hidden = !relayState;
+  }
+  refreshSavedLoginUi();
   function relayDigestHex(text) {
     return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
       return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
@@ -2926,6 +2973,31 @@ setAmtInput(sendAmtEl, S.confirmed);
     boot();
     setTimeout(function () { btn.disabled = false; }, 1200);
   });
+  var autoPairBtn = document.getElementById("autoPairBtn");
+  if (autoPairBtn) autoPairBtn.addEventListener("click", async function () {
+    var st = document.getElementById("relayPairStatus");
+    var show = function (m) { st.hidden = false; st.textContent = m; };
+    if (location.hostname !== "localhost" && location.hostname !== "127.0.0.1") { show(t("autoPairOpenLocal")); return; }
+    var savedRelay = relayState;
+    relayState = null;
+    try {
+      var r = await api("/bridge/relay-pair", {});
+      relayState = savedRelay;
+      if (!r || !r.pairing) { show(t("autoPairFailed")); return; }
+      window.open("https://altradits.com/self-custody#pair=" + encodeURIComponent(r.pairing), "_blank");
+      show(t("autoPairOpened"));
+    } catch (e) {
+      relayState = savedRelay;
+      show(t("autoPairFailed"));
+    }
+  });
+  var relayUnpairBtn = document.getElementById("relayUnpairBtn");
+  if (relayUnpairBtn) relayUnpairBtn.addEventListener("click", function () {
+    try { localStorage.removeItem("ye-relay-pair"); } catch (e) {}
+    relayState = null;
+    refreshSavedLoginUi();
+    location.reload();
+  });
   var relayPairBtn = document.getElementById("relayPairBtn");
   if (relayPairBtn) relayPairBtn.addEventListener("click", function () {
     var v = (document.getElementById("relayPairInput").value || "").trim();
@@ -2938,6 +3010,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     }
     try { localStorage.setItem("ye-relay-pair", v); } catch (e) {}
     relayState = { mailbox: parts[1], secret: parts[2], after: 0 };
+    refreshSavedLoginUi();
     st.hidden = false;
     st.textContent = t("relayPaired");
     S.token = null;
