@@ -1,0 +1,171 @@
+// Sealed relay pairing: hosted page drives a local bridge through the
+// dumb relay without the relay ever seeing plaintext or keys.
+// Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function waitPort(proc) {
+  return new Promise((resolve) => {
+    let out = "";
+    const timer = setTimeout(() => resolve(null), 8000);
+    proc.stdout.on("data", (d) => {
+      out += d;
+      const m = out.match(/PORT (\d+)/);
+      if (m) { clearTimeout(timer); resolve(Number(m[1])); }
+    });
+    proc.on("exit", () => { clearTimeout(timer); resolve(null); });
+  });
+}
+
+function bootChild(dir, name, code, env) {
+  const file = path.join(dir, name);
+  fs.writeFileSync(file, code);
+  const proc = spawn("node", [file], { cwd: root, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+  return proc;
+}
+
+const relayCode = (modulePath) => `
+import http from "node:http";
+const mod = await import(${JSON.stringify(modulePath)});
+const srv = http.createServer((req, res) => {
+  mod.handleRelay(req, res, new URL(req.url, "http://127.0.0.1").pathname)
+    .catch(() => { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end("{}"); });
+});
+await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+console.log("PORT " + srv.address().port);
+`;
+
+const bridgeCode = (modulePath) => `
+import http from "node:http";
+const mod = await import(${JSON.stringify(modulePath)});
+const srv = http.createServer((req, res) => {
+  mod.handleBridge(req, res, new URL(req.url, "http://127.0.0.1").pathname)
+    .catch(() => { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end("{}"); });
+});
+await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+console.log("PORT " + srv.address().port);
+`;
+
+function keys(secret) {
+  return {
+    encKey: crypto.createHash("sha256").update(`ye-relay-enc:${secret}`).digest(),
+    auth: crypto.createHash("sha256").update(`ye-relay-auth:${secret}`).digest("hex"),
+  };
+}
+function seal(encKey, obj) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv("aes-256-gcm", encKey, iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(obj), "utf8"), c.final()]);
+  return Buffer.concat([iv, ct, c.getAuthTag()]).toString("base64");
+}
+function unseal(encKey, payload) {
+  const buf = Buffer.from(payload, "base64");
+  const d = crypto.createDecipheriv("aes-256-gcm", encKey, buf.subarray(0, 12));
+  d.setAuthTag(buf.subarray(buf.length - 16));
+  return JSON.parse(Buffer.concat([d.update(buf.subarray(12, buf.length - 16)), d.final()]).toString("utf8"));
+}
+
+async function bootPair(t) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ye-relay-test-"));
+  const fake = path.join(dir, "wavecli-fake.mjs");
+  fs.writeFileSync(fake, `#!/usr/bin/env node
+const a = process.argv.slice(2).join(" ");
+if (a.includes("getinfo")) console.log(JSON.stringify({ wallet_state: "WALLET_STATE_READY", network: "signet", block_height: 1 }));
+else console.log("{}");
+`);
+  fs.chmodSync(fake, 0o755);
+  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1" });
+  const relayPort = await waitPort(relayProc);
+  assert.ok(relayPort, "relay child came up");
+  const bridgeProc = bootChild(dir, "serve-bridge.mjs", bridgeCode(path.join(root, "lib", "yebente-bridge.mjs")), {
+    YEBENTE_BRIDGE: "1", WAVE_CLI: fake, JOBS_ALLOW_LOCAL: "1",
+    RELAY_URL: `http://127.0.0.1:${relayPort}`, RELAY_POLL_MS: "100",
+  });
+  const bridgePort = await waitPort(bridgeProc);
+  assert.ok(bridgePort, "bridge child came up");
+  t.after(() => {
+    bridgeProc.kill("SIGTERM"); relayProc.kill("SIGTERM");
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  return { relayPort, bridgePort };
+}
+
+async function pair(relayPort, bridgePort) {
+  const base = `http://127.0.0.1:${bridgePort}`;
+  const { token } = await (await fetch(`${base}/bridge/session`)).json();
+  assert.ok(token, "bridge session token issued");
+  const r = await fetch(`${base}/bridge/relay-pair`, { method: "POST", headers: { "x-ye-bridge-token": token, "Content-Type": "application/json" }, body: "{}" });
+  assert.equal(r.status, 200, "pairing succeeds");
+  const { pairing } = await r.json();
+  const parts = pairing.split(":");
+  assert.equal(parts[0], "ye-relay1");
+  return { mailbox: parts[1], secret: parts[2] };
+}
+
+test("sealed status request round-trips page -> relay -> bridge -> page", async (t) => {
+  const { relayPort, bridgePort } = await bootPair(t);
+  const { mailbox, secret } = await pair(relayPort, bridgePort);
+  const { encKey, auth } = keys(secret);
+  const relayBase = `http://127.0.0.1:${relayPort}`;
+  const sent = await fetch(`${relayBase}/relay/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-relay-auth": auth },
+    body: JSON.stringify({ mailbox, box: "bridge", payload: seal(encKey, { id: "t1", method: "GET", path: "/bridge/status" }) }),
+  });
+  assert.equal(sent.status, 202);
+  let msg = null;
+  for (let i = 0; i < 40 && !msg; i++) {
+    const pr = await fetch(`${relayBase}/relay/poll?mailbox=${mailbox}&box=page&after=0`, { headers: { "x-relay-auth": auth } });
+    assert.equal(pr.status, 200);
+    const data = await pr.json();
+    for (const ev of data.events || []) {
+      try { const m = unseal(encKey, ev.payload); if (m.id === "t1") msg = m; } catch { /* not ours */ }
+    }
+    if (!msg) await new Promise((r) => setTimeout(r, 150));
+  }
+  assert.ok(msg, "sealed response came back through the relay");
+  assert.equal(msg.status, 200);
+  assert.equal(msg.body.wallets[0].ready, true);
+});
+
+test("a stranger's sealed payload is dropped, never executed", async (t) => {
+  const { relayPort, bridgePort } = await bootPair(t);
+  const { mailbox, secret } = await pair(relayPort, bridgePort);
+  const wrong = keys("0".repeat(64));
+  const right = keys(secret);
+  const relayBase = `http://127.0.0.1:${relayPort}`;
+  // Wrong-key envelope: the bridge cannot open it and must not answer.
+  await fetch(`${relayBase}/relay/send`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-relay-auth": right.auth },
+    body: JSON.stringify({ mailbox, box: "bridge", payload: seal(wrong.encKey, { id: "evil", method: "GET", path: "/bridge/status" }) }),
+  });
+  await new Promise((r) => setTimeout(r, 1200));
+  const pr = await fetch(`${relayBase}/relay/poll?mailbox=${mailbox}&box=page&after=0`, { headers: { "x-relay-auth": right.auth } });
+  const data = await pr.json();
+  assert.equal((data.events || []).length, 0, "no response was produced for the forged envelope");
+});
+
+test("relay rejects wrong auth and stays off without RELAY=1", async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ye-relay-off-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const off = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), {});
+  const offPort = await waitPort(off);
+  t.after(() => off.kill("SIGTERM"));
+  assert.ok(offPort, "relay child came up (routes 404 while off)");
+  const refused = await fetch(`http://127.0.0.1:${offPort}/relay/create`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mailbox: "a".repeat(32), auth: "b".repeat(64) }) });
+  assert.equal(refused.status, 404, "relay answers 404 unless RELAY=1");
+
+  const { relayPort, bridgePort } = await bootPair(t);
+  const { mailbox } = await pair(relayPort, bridgePort);
+  const bad = await fetch(`http://127.0.0.1:${relayPort}/relay/poll?mailbox=${mailbox}&box=page&after=0`, { headers: { "x-relay-auth": "0".repeat(64) } });
+  assert.equal(bad.status, 403, "wrong relay auth is forbidden");
+});

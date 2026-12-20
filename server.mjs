@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-Y5ce2POXRcOEngSDPF2pzruXu2dvDcdTO0M4zn0SGaE='; style-src 'self' 'sha256-rjRxdk6Wa4SMM/f2KyeaY1UtNikZUxCS586x5f69wnU=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-BUBXN8rrJanBWMepwq1BFANdi9iM0PQ0qCxOvRaDZjg='; style-src 'self' 'sha256-rjRxdk6Wa4SMM/f2KyeaY1UtNikZUxCS586x5f69wnU=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -147,6 +147,13 @@ const server = http.createServer(async (req, res) => {
     // Wavelength wallets. Off unless YEBENTE_BRIDGE=1; the module enforces
     // Host/Origin guards and its per-start token on every route, so the
     // public domain only ever sees 403s here.
+    // Self-Custody relay: dumb sealed-mailbox store-and-forward between
+    // the hosted page and the operator's local bridge. Holds no keys and
+    // no plaintext; memory only, capped and expiring. Off unless RELAY=1.
+    if (url.pathname.startsWith("/relay/")) {
+      const relay = await import("./lib/relay.mjs");
+      try { return await relay.handleRelay(req, res, url.pathname); } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"error":"relay error"}'); return; }
+    }
     if (url.pathname.startsWith("/bridge/")) {
       const bridge = await import("./lib/yebente-bridge.mjs");
       try { return await bridge.handleBridge(req, res, url.pathname); } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"error":"bridge error"}'); return; }

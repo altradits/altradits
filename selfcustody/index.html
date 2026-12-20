@@ -356,6 +356,12 @@
       <div class="row-btns">
         <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
       </div>
+      <p class="panel-text" data-i18n="relayPairText">Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.</p>
+      <div class="row-btns">
+        <input class="addr-input" id="relayPairInput" type="password" autocomplete="off" spellcheck="false" placeholder="ye-relay1:..." aria-label="Relay pairing string">
+        <button type="button" class="mini-btn ghost" id="relayPairBtn" data-i18n="relayPairBtn">Pair relay</button>
+      </div>
+      <p class="mini-status" id="relayPairStatus" aria-live="polite" hidden></p>
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
   </section>
@@ -767,6 +773,10 @@
       balanceWord: "Balance",
       switchUnitsSentence: "Switch amount format"
 ,
+      relayPairText: "Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.",
+      relayPairBtn: "Pair relay",
+      relayPaired: "Relay paired. Refreshing your wallet.",
+      relayBadPair: "That pairing string does not look right. It starts with ye-relay1:",
       back: "Back",
       menu: "Menu",
       close: "Close",
@@ -944,6 +954,10 @@
       balanceWord: "Salio",
       switchUnitsSentence: "Badilisha umbo la kiasi"
 ,
+      relayPairText: "Au unganisha kupitia relay na mfuatano kutoka kwa bridge yako. Yeyote aliyenayo anaweza kutumia kutoka kwa pochi iliyounganishwa. Iweke siri; unganisha tena kuifuta.",
+      relayPairBtn: "Unganisha relay",
+      relayPaired: "Relay imeunganishwa. Inapakua pochi yako.",
+      relayBadPair: "Mfuatano huo hauonekani sahihi. Huanza na ye-relay1:",
       back: "Rudi",
       menu: "Menyu",
       close: "Funga",
@@ -1121,6 +1135,10 @@
       balanceWord: "ሂሳብ ቀሪ",
       switchUnitsSentence: "የመጠን ቅርጸት ቀይር"
 ,
+      relayPairText: "ከድልድዩዎ ከተገኘው መስመር ጋር በሪሌዩ ያገናኙ። ያለው ማንኛውም ሰው ከተገናኘው ቦርሳ መወጃ ማድረግ ይችላል። ሚስጥራዊ ያድርጉት፤ ለመሻር እንደገና ያገናኙ።",
+      relayPairBtn: "ሪሌዩን ያገናኙ",
+      relayPaired: "ሪሌዩ ተገናኝቷል። ቦርሳዎን እያደሱ ነው።",
+      relayBadPair: "ያ ማገናኛ መስመር ትክክል አይመስልም። ye-relay1 ይጀምራል፡",
       back: "ተመለስ",
       menu: "ሜኑ",
       close: "ዝጋ",
@@ -1288,7 +1306,65 @@
   });
   function showErr(el, msg) { el.textContent = msg || ""; el.hidden = !msg; }
   function busy(btn, on, label) { btn.disabled = on; btn.setAttribute("aria-busy", on ? "true" : "false"); if (label) btn.textContent = label; }
+  var relayState = null;
+  try {
+    var storedPair = localStorage.getItem("ye-relay-pair") || "";
+    var pairParts = storedPair.split(":");
+    if (pairParts[0] === "ye-relay1" && pairParts.length === 3) relayState = { mailbox: pairParts[1], secret: pairParts[2], after: 0 };
+  } catch (e) { relayState = null; }
+  function relayDigestHex(text) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    });
+  }
+  async function relaySeal(key, obj) {
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    var ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv: iv }, key, new TextEncoder().encode(JSON.stringify(obj)));
+    var out = new Uint8Array(iv.length + ct.byteLength);
+    out.set(iv, 0);
+    out.set(new Uint8Array(ct), iv.length);
+    var bin = "";
+    out.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  async function relayUnseal(key, payload) {
+    var bin = atob(payload);
+    var buf = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf.slice(0, 12) }, key, buf.slice(12));
+    return JSON.parse(new TextDecoder().decode(pt));
+  }
+  async function relayApi(path, body) {
+    var encHex = await relayDigestHex("ye-relay-enc:" + relayState.secret);
+    var encBytes = new Uint8Array(encHex.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    var key = await crypto.subtle.importKey("raw", encBytes, "AES-GCM", false, ["encrypt", "decrypt"]);
+    var auth = await relayDigestHex("ye-relay-auth:" + relayState.secret);
+    var id = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+    var payload = await relaySeal(key, { id: id, method: body === undefined ? "GET" : "POST", path: path, body: body });
+    var sent = await fetch("/relay/send", { method: "POST", headers: { "Content-Type": "application/json", "x-relay-auth": auth }, body: JSON.stringify({ mailbox: relayState.mailbox, box: "bridge", payload: payload }) }).catch(function () { return null; });
+    if (!sent || !sent.ok) { var ne = new Error(t("bridgeUnreachable")); ne.status = 0; throw ne; }
+    var deadline = Date.now() + 30000;
+    while (Date.now() < deadline) {
+      var pr = await fetch("/relay/poll?mailbox=" + encodeURIComponent(relayState.mailbox) + "&box=page&after=" + relayState.after, { headers: { "x-relay-auth": auth } }).catch(function () { return null; });
+      if (pr && pr.ok) {
+        var data = await pr.json().catch(function () { return {}; });
+        for (var ev of (data.events || [])) {
+          relayState.after = Math.max(relayState.after, ev.seq);
+          var msg = null;
+          try { msg = await relayUnseal(key, ev.payload); } catch (e) { continue; }
+          if (!msg || msg.id !== id) continue;
+          if (msg.status >= 400) { var err = new Error((msg.body && msg.body.error) || ("Request failed (" + msg.status + ")")); err.status = msg.status; throw err; }
+          return msg.body;
+        }
+      }
+      await new Promise(function (r) { setTimeout(r, 1000); });
+    }
+    var te = new Error(t("bridgeUnreachable"));
+    te.status = 0;
+    throw te;
+  }
   async function api(path, body, retried) {
+    if (relayState) return relayApi(path, body);
     var res;
     try {
       res = await fetch(path, {
@@ -2816,6 +2892,23 @@ setAmtInput(sendAmtEl, S.confirmed);
     S.token = null;
     boot();
     setTimeout(function () { btn.disabled = false; }, 1200);
+  });
+  var relayPairBtn = document.getElementById("relayPairBtn");
+  if (relayPairBtn) relayPairBtn.addEventListener("click", function () {
+    var v = (document.getElementById("relayPairInput").value || "").trim();
+    var st = document.getElementById("relayPairStatus");
+    var parts = v.split(":");
+    if (parts[0] !== "ye-relay1" || parts.length !== 3 || !/^[a-f0-9]{32}$/.test(parts[1]) || !/^[a-f0-9]{64}$/.test(parts[2])) {
+      st.hidden = false;
+      st.textContent = t("relayBadPair");
+      return;
+    }
+    try { localStorage.setItem("ye-relay-pair", v); } catch (e) {}
+    relayState = { mailbox: parts[1], secret: parts[2], after: 0 };
+    st.hidden = false;
+    st.textContent = t("relayPaired");
+    S.token = null;
+    boot();
   });
   boot();
 
