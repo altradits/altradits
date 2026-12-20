@@ -296,6 +296,13 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("timingSafeEqual"), "bridge token compare is constant-time");
   assert.ok(bridge.includes("BRIDGE_NETWORK"), "bridge network is explicit env, not hardcoded");
   assert.ok(bridge.includes("YEBENTE_BRIDGE_MAINNET"), "mainnet needs its explicit opt-in switch");
+  const relay = read("lib/relay.mjs");
+  assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
+  assert.ok(relay.includes("timingSafeEqual"), "relay auth compares in constant time");
+  assert.ok(relay.includes('RELAY === "1"'), "relay is opt-in");
+  assert.ok(bridge.includes("ye-relay1:"), "bridge issues ye-relay1 pairing strings");
+  assert.ok(bridge.includes("/bridge/relay-pair"), "bridge pairing endpoint stays");
+  assert.ok(head.includes("ye-relay1"), "self-custody page carries the relay pairing path");
   assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");

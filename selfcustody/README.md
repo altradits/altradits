@@ -49,6 +49,27 @@ wallet in the switcher (the bridge always lists a default
 wallet1 as well; it shows as not connected until its daemon
 runs).
 
+## Relay pairing (hosted page to local bridge)
+
+The hosted page cannot call a loopback bridge. Pairing closes
+that gap through the relay in `lib/relay.mjs` (enable on the
+server with `RELAY=1`): page and bridge exchange sealed
+envelopes through memory-only mailboxes. The relay stores
+opaque ciphertext with a 10-minute event TTL, caps every box,
+and never sees keys, amounts or destinations.
+
+To pair: on the machine running the bridge, POST
+`/bridge/relay-pair` (with the bridge token, as the page does
+locally). It returns a pairing string
+(`ye-relay1:mailbox:secret`). Paste it into the hosted page's
+connect panel and choose Pair relay. That string is a
+spend-capable credential, like an NWC connection string:
+anyone holding it can spend from the paired wallet. Keep it
+secret, and pair again (or restart the bridge) to revoke. A
+restarted bridge needs a fresh pairing. While the bridge
+machine is off, the paired wallet is simply unreachable; the
+custodial wallet keeps serving everyone around the clock.
+
 ## Mainnet (opt-in, real coins)
 
 The bridge defaults to Signet. Mainnet needs both switches,
