@@ -1062,6 +1062,10 @@ test("Receive shows only the available balance conversion and rate under its uni
   assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
   assert.ok(page.includes("syncRecvUnitSeg"), "Receive unit toggle stays in sync with the balance tap");
+  assert.ok(recv.includes('id="recvLnNote"'), "created invoice carries the outside-sender note");
+  assert.equal((page.match(/recvLnNote:/g) || []).length, 3, "invoice note is translated in all three languages");
+  assert.ok(page.includes('lnNote.hidden = false'), "invoice note shows when an invoice is created");
+  assert.ok(page.includes('lnNote0.hidden = true'), "invoice note hides when the echo clears");
 });
 
 test("conversions stay visible at zero balance and currencies are findable in Settings", () => {

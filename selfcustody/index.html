@@ -405,6 +405,7 @@
       </div>
       <div class="recv-status">
         <p class="mini-status" id="recvEcho" hidden></p>
+        <p class="mini-status" id="recvLnNote" data-i18n="recvLnNote" hidden></p>
         <p class="mini-status" id="recvExpiry" hidden></p>
       </div>
       <div class="field">
@@ -766,6 +767,7 @@
       recvOutOn: "On-chain address, for regular bitcoin wallets",
       createdInvoiceFor: "Created invoice for",
       noFeeReceive: "No fee to receive.",
+      recvLnNote: "Other wallets cannot pay this invoice yet. For a sender outside Your Keys, use the on-chain address instead.",
       pasteOnchainFirst: "Paste an on-chain address first.",
       pasteInvoiceFirst: "Paste first.",
       unknownDest: "That does not look like an invoice, address or Lightning address.",
@@ -979,6 +981,7 @@
       recvOutOn: "Anwani ya on-chain, kwa wallet za kawaida za bitcoin",
       createdInvoiceFor: "Ankara imetengenezwa kwa",
       noFeeReceive: "Hakuna ada ya kupokea.",
+      recvLnNote: "Wallets nyingine haziwezi kulipa ankara hii bado. Kwa mtumaji aliye nje ya Your Keys, tumia anwani ya on-chain badala yake.",
       pasteOnchainFirst: "Bandika anwani ya on-chain kwanza.",
       pasteInvoiceFirst: "Bandika kwanza.",
       unknownDest: "Hiyo haionekani kama ankara, anwani au anwani ya Lightning.",
@@ -1192,6 +1195,7 @@
       recvOutOn: "የኦን-ቼይን አድራሻ፤ ለመደበኛ የቢትኮይን ዌሌቶች",
       createdInvoiceFor: "የተዘጋጀ ደረሰኝ ለ",
       noFeeReceive: "ለመቀበል ክፍያ የለም።",
+      recvLnNote: "ሌሎች ጀርባዎች ይህን ክፍያ አሁንም መክፈል አይችሉም። ከYour Keys ውጭ ላኪ፣ በምትኩ የon-chain አድራሻን ይጠቀሙ።",
       pasteOnchainFirst: "በመጀመሪያ የኦን-ቼይን አድራሻን ለጥፍ።",
       pasteInvoiceFirst: "በመጀመሪያ ለጥፍ።",
       unknownDest: "ይህ እንደ ደረሰኝ፣ አድራሻ ወይም የ Lightning አድራሻ አይመስልም።",
@@ -1991,9 +1995,10 @@ async function recvAmtToSats() {
     var el = document.getElementById("recvEcho");
     lastEchoAmt = amtVal || 0;
     lastEchoMemo = memo || "";
-    if (!amtVal) { el.hidden = true; el.textContent = ""; return; }
+    if (!amtVal) { el.hidden = true; el.textContent = ""; var lnNote0 = document.getElementById("recvLnNote"); if (lnNote0) lnNote0.hidden = true; return; }
     el.textContent = t("createdInvoiceFor") + " " + fmtAmt(amtVal) + "." + (memo ? " " + t("memo") + ": " + memo + "." : "") + " " + t("noFeeReceive");
     el.hidden = false;
+    var lnNote = document.getElementById("recvLnNote"); if (lnNote) lnNote.hidden = false;
     if (window.yeFmtInCurrency) {
       var echoCur = S.currency || "KES", echoSym = CUR_SYMBOLS[echoCur] || echoCur, echoAmt = amtVal;
       window.yeFmtInCurrency(echoAmt, echoCur).then(function (v) {
