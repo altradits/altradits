@@ -1341,13 +1341,21 @@
     var auth = await relayDigestHex("ye-relay-auth:" + relayState.secret);
     var id = Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
     var payload = await relaySeal(key, { id: id, method: body === undefined ? "GET" : "POST", path: path, body: body });
-    var sent = await fetch("/relay/send", { method: "POST", headers: { "Content-Type": "application/json", "x-relay-auth": auth }, body: JSON.stringify({ mailbox: relayState.mailbox, box: "bridge", payload: payload }) }).catch(function () { return null; });
+    var sent = null;
+    // A 404 here usually means the relay lost the mailbox (restart or
+    // expiry) and the bridge is about to re-register it. Give the bridge
+    // a few ticks to come back before calling it unreachable.
+    for (var attempt = 0; attempt < 4 && !sent; attempt++) {
+      sent = await fetch("/relay/send", { method: "POST", headers: { "Content-Type": "application/json", "x-relay-auth": auth }, body: JSON.stringify({ mailbox: relayState.mailbox, box: "bridge", payload: payload }) }).catch(function () { return null; });
+      if (sent && sent.status === 404 && attempt < 3) { sent = null; await new Promise(function (r) { setTimeout(r, 1500); }); }
+    }
     if (!sent || !sent.ok) { var ne = new Error(t("bridgeUnreachable")); ne.status = 0; throw ne; }
     var deadline = Date.now() + 30000;
     while (Date.now() < deadline) {
       var pr = await fetch("/relay/poll?mailbox=" + encodeURIComponent(relayState.mailbox) + "&box=page&after=" + relayState.after, { headers: { "x-relay-auth": auth } }).catch(function () { return null; });
       if (pr && pr.ok) {
         var data = await pr.json().catch(function () { return {}; });
+        if (typeof data.latest === "number" && data.latest < relayState.after) relayState.after = 0;
         for (var ev of (data.events || [])) {
           relayState.after = Math.max(relayState.after, ev.seq);
           var msg = null;
