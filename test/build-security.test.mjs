@@ -956,6 +956,7 @@ test("selfcustody page: saved addresses are network-checked, unlock cannot doubl
   assert.ok(page.includes('entry.net || addrNet(entry.address)'), "selfcustody/index.html: filling a saved address checks its network first (legacy entries derive it)");
   assert.ok(page.includes('busy(btn, true, t("busyUnlocking"))'), "selfcustody/index.html: unlock disables its button while running");
   assert.ok(page.includes("walletsNow.length === 1 && S.wallet !== walletsNow[0].id"), "selfcustody/index.html: a one-wallet bridge under another name is adopted, not sat on as unreachable");
+  assert.ok(!page.includes('applyScannedPayload(dest);\n        showErr(sendErr, "")'), "selfcustody/index.html: the Paste button must not clear the warning applyScannedPayload just set (blocked pastes looked silent)");
   const bridge = read("lib/yebente-bridge.mjs");
   assert.ok(bridge.includes('redirect: "manual"'), "bridge LNURL resolve: redirects are followed hop by hop, each checked");
   assert.ok(bridge.includes("net.isIP(host) && privateIp(host)"), "bridge LNURL resolve: https to private IP literals is refused");

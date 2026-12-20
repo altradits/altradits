@@ -2452,7 +2452,6 @@ document.getElementById("recvShare").addEventListener("click", async function ()
         var dest = String(text || "").trim();
         if (!dest) return showErr(sendErr, t("clipboardEmpty"));
         applyScannedPayload(dest);
-        showErr(sendErr, "");
       } catch (e) { showErr(sendErr, t("clipboardRefused")); }
     });
     document.getElementById("sendInv").addEventListener("paste", function (e) {
