@@ -338,6 +338,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(read(".htaccess").includes('Header set Cache-Control "public, max-age=31536000, immutable"') && read(".htaccess").includes("max-age=2592000"), "Apache stack mirrors the font/image cache tiers");
   assert.ok(head.includes("/self-custody/fonts/BananaYeti-Extrabold.woff2") && custodialShell.includes("/yebente/fonts/BananaYeti-Extrabold.woff2"), "both wallets preload the subset WOFF2 brand font");
   assert.ok(bridge.includes("s-maxage=30"), "rates feed is edge-cacheable for 30s (success only; errors stay no-store)");
+  assert.ok(head.includes('logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes("/self-custody/assets/altradits-wordmark.png"), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph");
   assert.ok(srv.includes('".webp": "image/webp"'), "WebP MIME is explicit on the Node stack (octet-stream would be refused under nosniff)");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
@@ -1126,7 +1127,7 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(!page.includes('id="recvCreate"') && !page.includes('id="recvSegLn"') && !page.includes('recvLnurlBox'), "broken Lightning and LNURL receive removed; on-chain is the receive path");
   assert.ok(page.includes('id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive"'), "Receive is a modal dialog slab (visually-hidden title kept inside)");
   assert.ok(!page.includes('class="suffix"> sats<') && recv.indexOf('id="recvBalText"') > recv.indexOf('id="recvQrView"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance sits above the QR code (top-right in sats); the centred line is the requested amount");
-  assert.ok(page.includes("#0F1B2D") && page.includes("#F7931A") && page.includes("qrModules * 0.4 - 2"), "QR modules render dark on white with the orange stroke and centre plate drawn into the SVG");
+  assert.ok(page.includes("#0F1B2D") && page.includes("#F7931A") && page.includes("qrModules * 0.58") && page.includes('darkPath.setAttribute("stroke-linecap", "butt")') && !page.includes('darkPath.setAttribute("stroke-linecap", "round")'), "QR modules render dark on white with the orange stroke, centre wordmark plate and butt linecaps (round caps merged modules and made QRs unscannable)");
   assert.ok(page.includes('id="recvQrSpin"') && page.includes('id="recvWaiting"') && page.includes('id="recvLoadError"') && page.includes("paymentReceived"), "QR spinner, waiting-for-payment line, load-error panel and paid heading exist");
   assert.ok(recv.includes('data-amt="100"') && recv.includes('data-amt="5000"') && !recv.includes('data-amt="50000"'), "quick amounts are 100/500/1,000/5,000 sats");
   assert.ok(page.includes("showRecvLoadError") && page.includes('t("walletUnreachable")') && page.includes("recvRetryBtn"), "load failure shows the centred error panel with retry (bridge errors mapped, not raw)");
