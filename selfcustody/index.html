@@ -480,12 +480,14 @@
         </div>
       <div class="recv-addr-wrap" id="recvAddrWrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-label="Address" data-i18n-aria="walletAddress" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
+        <div class="recv-actions" id="recvCopyWrap" hidden>
+          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+        </div>
       </div>
       <div class="recv-type-row" id="recvTypeRow">
         <span class="recv-type-label" id="recvAddrType" data-i18n="onchainInstead">On-chain</span>
         <div class="recv-actions" id="recvActions" hidden>
           <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
-          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
       </div>
       <div class="row-btns recv-create-open" id="recvCreateOpenRow">
@@ -926,6 +928,7 @@
       settingsLanguage: "Language",
       amountFormat: "Amount format",
       createInvoice: "Create invoice",
+      createAnotherInvoice: "Create another invoice",
       doneWord: "Done",
       receiveType: "Receive type",
       sendType: "Send type",
@@ -1151,6 +1154,7 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
+      createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
       sendType: "Aina ya kutuma",
@@ -2086,6 +2090,8 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     out.hidden = false;
     var recvActionsEl = document.getElementById("recvActions");
     if (recvActionsEl) recvActionsEl.hidden = false;
+    var recvCopyWrapEl = document.getElementById("recvCopyWrap");
+    if (recvCopyWrapEl) recvCopyWrapEl.hidden = false;
     loadQr(qrText || text);
   }
   async function loadRecvFx() {
@@ -2330,6 +2336,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeUpdateRecvConv = updateRecvConv;
     document.addEventListener("ye-unit", syncRecvUnitSeg);
     document.addEventListener("ye-unit", updateRecvConv);
+    document.addEventListener("ye-lang", syncRecvCreateLabel);
     [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
       var b = document.getElementById(pair[0]);
       if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
@@ -2351,6 +2358,10 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
       syncQuick(); updateRecvConv();
     });
+    function syncRecvCreateLabel() {
+      var sp = document.querySelector("#recvCreateOpen span");
+      if (sp) sp.textContent = S.boardAmt > 0 ? t("createAnotherInvoice") : t("createInvoice");
+    }
     function showRecvQrView() {
       var qv = document.getElementById("recvQrView");
       var av = document.getElementById("recvAmtView");
@@ -2360,6 +2371,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       if (qv) qv.hidden = false;
       if (av) av.hidden = true;
       if (typeof updateRecvConv === "function") updateRecvConv();
+      syncRecvCreateLabel();
     }
     function showRecvAmtView() {
       var qv = document.getElementById("recvQrView");

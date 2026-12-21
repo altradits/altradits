@@ -1080,12 +1080,13 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(recv.indexOf('id="recvBalConv"') > recv.indexOf('id="recvAmtView"'), "available conversion sits on the amount page under the input");
   assert.ok(page.includes('id="recvCreateBtn"') && page.includes("function showRecvPaid(") && page.includes("function startRecvWatch(") && page.includes("window.yeShowRecvQrView = showRecvQrView"), "Create invoice regenerates the QR; a payment collapses it to the paid check; the back handler reaches the QR view through the window hook");
   assert.ok(page.includes('class="mini-btn wide nav-btn" id="recvCreateOpen"') && page.includes('class="mini-btn wide nav-btn" id="recvCreateBtn"') && page.includes('class="mini-btn wide nav-btn" id="recvPaidDone"'), "journey buttons carry navigation icons beside their labels");
+  assert.ok(page.includes("createAnotherInvoice") && page.includes("function syncRecvCreateLabel("), "after an invoice exists the opener reads Create another invoice");
   assert.ok(page.includes('pair[0] === "recvAmt"'), "receive amount suffix names the unit inside the input (sats/BTC)");
   assert.ok(recv.includes('id="recvBalText"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance amount sits above the QR code");
   assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; the balance conversion is labelled Available");
   assert.ok(!page.includes("left: calc(100% + 0.5rem)"), "receive actions are not anchored off-screen");
   assert.ok(page.includes('class="mini-status recv-fee-note"'), "receive carries the fee-expectation line on the amount page");
-  assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"') && page.includes('id="recvAddrType"'), "copy and share sit in the type row below the address as icon buttons with check feedback (no badge element)");
+  assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"') && page.includes('id="recvAddrType"') && recv.indexOf('id="recvCopy"') < recv.indexOf('id="recvTypeRow"'), "copy sits alongside the address below the QR with check feedback; share stays in the type row (no badge element)");
   assert.ok(!page.includes(">Back</button>") && page.includes('aria-label="Back" data-i18n-aria="back"'), "screen bars carry a chevron icon only (no Back word, logo is not a link)");
   assert.ok(page.includes('id="recvAddrText"') && page.includes('class="icon-action addr-share" id="recvShare"'), "address box carries its text span and the share button sits at its end");
   assert.ok(!page.includes("recvOutOn") && !page.includes('id="recvOutLabel"'), "no rail caption on Receive; the QR is centred with the address immediately below");
