@@ -143,6 +143,9 @@
   .ok-line { color: var(--blush); font-size: 0.92rem; font-weight: 600; margin: 0.8rem 0 0; line-height: 1.55; }
   #recvQrBox { margin-top: 0.25rem; text-align: center; }
   #recvQrBox svg { width: 100%; height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  .recv-balance { text-align: center; margin: 0.2rem 0 0.9rem; }
+  .recv-bal-amount { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
   .screen-bar { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; padding-top: 0.35rem; }
   .screen-bar .back-btn { padding: .9rem .75rem .5rem 0; min-height: 48px; min-width: 48px; display: flex; align-items: center; }
   .back-btn svg { width: 22px; height: 22px; display: block; }
@@ -452,6 +455,10 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
+      <div class="recv-balance" id="recvBalance" hidden>
+        <p class="recv-bal-amount" id="recvBalText">—</p>
+        <p class="mini-status" id="recvBalConv" aria-live="polite" hidden></p>
+      </div>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
           <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
           <span id="recvQrSymbol" aria-hidden="true">₿</span>
@@ -467,13 +474,12 @@
       <div class="field">
         <label for="recvAmt" class="visually-hidden" data-i18n="amount">Amount</label>
         <div class="amount-wrap">
-          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000" aria-describedby="recvBalConv"><span class="suffix" id="recvAmtSuffix">₿</span></span>
+          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000"><span class="suffix" id="recvAmtSuffix">₿</span></span>
           <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
             <button type="button" class="mini-btn big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
             <button type="button" class="mini-btn ghost big-choice" id="recvUnitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
           </div>
         </div>
-        <p class="mini-status" id="recvBalConv" aria-live="polite" hidden></p>
         <div class="quick-row" id="recvQuick" role="group" aria-label="Quick amounts" data-i18n-aria="quickAmounts">
           <button type="button" class="quick-chip" data-amt="1000">1,000</button>
           <button type="button" class="quick-chip" data-amt="5000">5,000</button>
@@ -2276,6 +2282,13 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     function updateRecvConv() {
       var balEl = document.getElementById("recvBalConv");
       if (!balEl) return;
+      var balWrap = document.getElementById("recvBalance");
+      var balAmt = document.getElementById("recvBalText");
+      if (balWrap && balAmt) {
+        if (S.hidden) { balAmt.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; balWrap.hidden = false; }
+        else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { balWrap.hidden = true; }
+        else { balAmt.textContent = fmtAmt(S.confirmed); balWrap.hidden = false; }
+      }
       var seq = ++recvConvSeq;
       var cur = S.currency || "KES", sym = CUR_SYMBOLS[cur] || cur;
       if (S.hidden) { balEl.textContent = t("availableHidden"); balEl.hidden = false; return; }
@@ -2283,7 +2296,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       if (balSats === null || balSats === undefined || balSats < 0) { balEl.hidden = true; balEl.textContent = ""; return; }
       fmtInCurrency(balSats, cur).then(function (v) {
         if (seq !== recvConvSeq || S.currency !== cur || S.hidden) return;
-        balEl.textContent = t("availableWord") + " " + fmt(balSats) + " sats \u2248 " + sym + " " + v;
+        balEl.textContent = "\u2248 " + sym + " " + v;
         balEl.hidden = false;
       }).catch(function () { if (seq !== recvConvSeq || S.currency !== cur) return; balEl.textContent = t("rateUnavailable"); balEl.hidden = false; });
     }

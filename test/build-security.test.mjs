@@ -1071,14 +1071,15 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
 });
 
-test("Receive shows only the available balance conversion and rate under its unit toggle", () => {
+test("Receive shows the wallet balance and its conversion centred above the QR code", () => {
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
   for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvBalConv", "recvAmtSuffix"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
-  assert.ok(recv.indexOf('id="recvUnitSatsBtn"') < recv.indexOf('id="recvBalConv"'), "balance conversion sits immediately below the sats/BTC toggle");
-  assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; the balance conversion is labelled Available");
+  assert.ok(recv.indexOf('id="recvBalConv"') < recv.indexOf('id="recvQrWrap"'), "balance conversion sits with the balance above the QR code");
+  assert.ok(recv.includes('id="recvBalText"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance amount sits above the QR code");
+  assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; Available word stays for the Send availability line");
   assert.ok(!page.includes("left: calc(100% + 0.5rem)"), "receive actions are not anchored off-screen");
   assert.ok(page.includes('class="mini-status recv-fee-note"'), "receive carries the fee-expectation line under the address");
   assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"'), "copy and share sit at the address row end as icon buttons with check feedback (no badge element)");
