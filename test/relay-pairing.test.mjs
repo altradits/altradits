@@ -82,7 +82,7 @@ if (a.includes("getinfo")) console.log(JSON.stringify({ wallet_state: "WALLET_ST
 else console.log("{}");
 `);
   fs.chmodSync(fake, 0o755);
-  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1", ...(opts.relayEnv || {}) });
+  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1", RELAY_STATE_FILE: path.join(dir, "relay-state.json"), ...(opts.relayEnv || {}) });
   const relayPort = await waitPort(relayProc);
   assert.ok(relayPort, "relay child came up");
   const bridgeProc = bootChild(dir, "serve-bridge.mjs", bridgeCode(path.join(root, "lib", "yebente-bridge.mjs")), {
@@ -306,7 +306,7 @@ else if (a.includes("recv")) { fs.appendFileSync(${JSON.stringify(countFile)}, "
 else console.log("{}");
 `);
   fs.chmodSync(fake, 0o755);
-  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1" });
+  const relayProc = bootChild(dir, "serve-relay.mjs", relayCode(path.join(root, "lib", "relay.mjs")), { RELAY: "1", RELAY_STATE_FILE: path.join(dir, "relay-state.json") });
   return waitPort(relayProc).then(async (relayPort) => {
     assert.ok(relayPort, "relay child came up");
     const bridgeProc = bootChild(dir, "serve-bridge.mjs", bridgeCode(path.join(root, "lib", "yebente-bridge.mjs")), {
