@@ -568,6 +568,11 @@
           <button type="button" class="quick-chip" data-amt="1000">1,000</button>
           <button type="button" class="quick-chip" data-amt="5000">5,000</button>
         </div>
+        <div class="mode-segments" role="group" aria-label="Invoice type" data-i18n-aria="invoiceType">
+          <button type="button" class="mini-btn big-choice" id="recvKindOnchainBtn" aria-pressed="true"><span data-i18n="onchainInstead">On-chain</span></button>
+          <button type="button" class="mini-btn ghost big-choice" id="recvKindLnBtn" aria-pressed="false"><span data-i18n="railLightning">Lightning</span></button>
+        </div>
+        <p class="mini-status" id="recvLnHint" aria-live="polite" hidden></p>
       </div>
       <p class="err" id="recvAmtErr" role="alert" hidden></p>
       <div class="row-btns">
@@ -933,6 +938,8 @@
       railInWallet: "In wallet network",
       railOnchain: "On-chain",
       railLightning: "Lightning",
+      invoiceType: "Invoice type",
+      lnMinHint: "Lightning needs at least 25,000 sats.",
       scanningHint: "Scanning… centre the QR code. Tap the preview to refocus.",
       cameraUnsupported: "Camera scan needs Chrome or Edge here. Paste the invoice instead.",
       cameraUnavailable: "Camera unavailable. Paste the invoice instead.",
@@ -1165,6 +1172,8 @@
       railInWallet: "Katika mtandao wa wallet",
       railOnchain: "On-chain",
       railLightning: "Lightning",
+      invoiceType: "Aina ya ankara",
+      lnMinHint: "Lightning inahitaji angalau sats 25,000.",
       scanningHint: "Inachanganua… weka msimbo wa QR katikati. Gusa onyesho ili kuzingatia tena.",
       cameraUnsupported: "Kuchanganua kwa kamera kunahitaji Chrome au Edge hapa. Bandika ankara badala yake.",
       cameraUnavailable: "Kamera haipatikani. Bandika ankara badala yake.",
@@ -1385,6 +1394,8 @@
       railInWallet: "በዌሌት አውታረ መረብ",
       railOnchain: "ኦን-ቼይን",
       railLightning: "Lightning",
+      invoiceType: "የደረሰኝ አይነት",
+      lnMinHint: "Lightning ቢያንስ 25,000 ሳት ይፈልጋል።",
       scanningHint: "በቃኙ ላይ… የ QR ኮድን መሃል አድርጎ አስቀምጥ። እንደገና ለማነጣጠር ቅድመ እይታውን መታ ያድርጉ።",
       cameraUnsupported: "የካሜራ ቃኝ እዚህ Chrome ወይም Edge ይጠይቃል። ይልቅ ደረሰኙን ለጥፍ።",
       cameraUnavailable: "ካሜራው አይገኝም። ይልቅ ደረሰኙን ለጥፍ።",
@@ -2153,7 +2164,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         else if (b === createBtn) {
           var amtEl = document.getElementById("recvAmt");
           var rawAmt = amtEl ? String(amtEl.value || "").trim() : "";
-          b.disabled = rawAmt !== "" && parseAmtInput(amtEl) <= 0;
+          b.disabled = (rawAmt !== "" && parseAmtInput(amtEl) <= 0) || recvLnTooSmall();
         } else b.disabled = false;
       });
     }
@@ -2261,6 +2272,17 @@ async function recvAmtToSats() {
   }
   var recvBolt11 = "", recvBoltTimer = null;
   function clearRecvBolt() { recvBolt11 = ""; if (recvBoltTimer) { clearTimeout(recvBoltTimer); recvBoltTimer = null; } }
+  var recvKind = "onchain";
+  function recvLnTooSmall() {
+    var el = document.getElementById("recvAmt");
+    return recvKind === "ln" && !!el && parseAmtInput(el) < 25000;
+  }
+  function syncRecvLnHint() {
+    var h = document.getElementById("recvLnHint");
+    if (!h) return;
+    h.hidden = !recvLnTooSmall();
+    if (!h.hidden) h.textContent = t("lnMinHint");
+  }
   function recvQrTextFor(addr) {
     if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
     if (!(S.boardAmt > 0)) return addr;
@@ -2497,7 +2519,22 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeUpdateRecvConv = updateRecvConv;
     document.addEventListener("ye-unit", syncRecvUnitSeg);
     document.addEventListener("ye-unit", updateRecvConv);
-    document.addEventListener("ye-lang", syncRecvCreateLabel);
+    document.addEventListener("ye-lang", function () { syncRecvCreateLabel(); syncRecvLnHint(); });
+    function syncRecvKindSeg() {
+      [["recvKindOnchainBtn", "onchain"], ["recvKindLnBtn", "ln"]].forEach(function (pair) {
+        var b = document.getElementById(pair[0]);
+        if (!b) return;
+        var on = recvKind === pair[1];
+        b.setAttribute("aria-pressed", on ? "true" : "false");
+        b.classList.toggle("ghost", !on);
+      });
+    }
+    [["recvKindOnchainBtn", "onchain"], ["recvKindLnBtn", "ln"]].forEach(function (pair) {
+      var b = document.getElementById(pair[0]);
+      if (b) b.addEventListener("click", function () { if (recvKind !== pair[1]) { recvKind = pair[1]; syncRecvKindSeg(); validateRecvAmt(); } });
+    });
+    syncRecvKindSeg();
+    syncRecvLnHint();
     [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
       var b = document.getElementById(pair[0]);
       if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
@@ -2510,7 +2547,8 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
       if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
       var createBtnEl = document.getElementById("recvCreateBtn");
-      if (createBtnEl) createBtnEl.disabled = amtBad;
+      if (createBtnEl) createBtnEl.disabled = amtBad || recvLnTooSmall();
+      syncRecvLnHint();
       return !amtBad;
     }
     document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
@@ -2634,7 +2672,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       S.boardAmt = amt2 > 0 ? amt2 : 0;
       clearRecvBolt();
       recvPaidBaseline = (S.confirmed === null || S.confirmed === undefined) ? null : S.confirmed;
-      if (amt2 > 0 && S.boardAddr) {
+      if (recvKind === "ln" && amt2 > 0 && S.boardAddr) {
         var createBtnEl = document.getElementById("recvCreateBtn");
         var boltSpin = createBtnEl ? createBtnEl.querySelector(".btn-spinner") : null;
         var boltIcon = createBtnEl ? createBtnEl.querySelector("svg") : null;
