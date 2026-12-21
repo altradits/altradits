@@ -321,6 +321,13 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("timingSafeEqual"), "bridge token compare is constant-time");
   assert.ok(bridge.includes("BRIDGE_NETWORK"), "bridge network is explicit env, not hardcoded");
   assert.ok(bridge.includes("YEBENTE_BRIDGE_MAINNET"), "mainnet needs its explicit opt-in switch");
+  assert.ok(fs.existsSync(path.join(root, "lib/boltz.mjs")), "Boltz client module ships beside the bridge");
+  const boltz = read("lib/boltz.mjs");
+  assert.ok(boltz.includes("BOLTZ_API") && boltz.includes("api.boltz.exchange"), "Boltz base URL is the BOLTZ_API env seam with the public default");
+  assert.ok(!boltz.includes("referralId"), "Boltz create omits affiliate fields entirely");
+  assert.ok(bridge.includes("BOLTZ_API") && bridge.includes("findBoardingAddress") && bridge.includes("body.boltz === true"), "bridge Boltz branch re-derives the boarding address from the daemon, never the client");
+  assert.ok(head.includes("recvBolt11") && head.includes("{ boltz: true, amt: amt2 }"), "Receive create asks the bridge for a Boltz invoice by amount only");
+  assert.ok(head.indexOf('var recvBolt11 = "", recvBoltTimer = null;') > -1 && head.indexOf('var recvBolt11 = "", recvBoltTimer = null;') < head.indexOf("function recvQrTextFor(addr)"), "BOLT11 state lives in the outer scope beside recvQrTextFor (its only reader)");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
   assert.ok(relay.includes("timingSafeEqual"), "relay auth compares in constant time");
