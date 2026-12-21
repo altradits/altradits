@@ -1033,6 +1033,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
   assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
   assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
+  assert.ok(page.includes('id="eyeToggle" aria-label="Hide digits" aria-expanded="true"'), "hide-digits toggle starts expanded: the balance is visible by default (init collapses it only for a saved hidden preference)");
   const qStart = page.indexOf('id="screen-questions"');
   const questions = page.slice(qStart, page.indexOf('id="screen-settings"', qStart));
   assert.ok(questions.includes('join-paths') && questions.includes('id="feesAccrued"') && questions.includes('id="feesCollectAt"') && questions.includes('id="feesServiceVal"') && questions.includes('id="feesHeading"'), "Questions holds the join-paths text and the fees information");
