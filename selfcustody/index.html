@@ -287,8 +287,8 @@
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
-  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); aspect-ratio: 1 / 1; margin: 0 auto; }
-  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
+  .recv-qr-wrap { position: relative; width: min(86vw, 360px, 44vh); aspect-ratio: 1 / 1; margin: 0 auto; }
+  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(86vw, 360px, 44vh); margin: 0.6rem auto 0; }
   .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
   .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
   .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
@@ -336,7 +336,7 @@
   #recvOut { flex: 1; min-width: 0; }
   #recvAddrText { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .addr-check { width: 20px; height: 20px; margin-left: auto; color: var(--blush); flex: 0 0 auto; }
-  .recv-type-row { display: flex; align-items: center; gap: 0.5rem; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
+  .recv-type-row { display: flex; align-items: center; gap: 0.5rem; width: min(86vw, 360px, 44vh); margin: 0.6rem auto 0; }
   .recv-type-label { font-size: 0.88rem; color: var(--lilac); }
   .recv-type-row .recv-actions { margin-left: auto; }
   .recv-create-open { margin-top: 1rem; }
@@ -2464,22 +2464,36 @@ var badgeTimer = null;
       var a = btn.querySelector(iconSel), b = btn.querySelector(".ic-check");
       if (a) a.hidden = true;
       if (b) b.hidden = false;
-      setTimeout(function () { if (a) a.hidden = false; if (b) b.hidden = true; }, 1500);
+      setTimeout(function () { if (a) a.hidden = false; if (b) b.hidden = true; }, 2000);
+    }
+    async function copyTextAggressive(text) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through to execCommand */ }
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+        var okCopy = false;
+        try { okCopy = document.execCommand("copy"); } catch (e2) { okCopy = false; }
+        document.body.removeChild(ta);
+        return okCopy === true;
+      } catch (e3) { return false; }
     }
     document.getElementById("recvCopy").addEventListener("click", async function () {
       var btn = this;
+      flashCheck(btn, ".ic-copy", "copy");
+      var addrCheck = document.querySelector("#recvOut .addr-check"); if (addrCheck) { addrCheck.hidden = false; setTimeout(function () { addrCheck.hidden = true; }, 2000); }
       var out = document.getElementById("recvOut");
-      var copied = false;
-      try { await navigator.clipboard.writeText(recvQrTextFor(out.textContent)); copied = true; }
-      catch (e) {
+      var copied = await copyTextAggressive(recvQrTextFor(out.textContent));
+      if (!copied) {
         try { var rng = document.createRange(); rng.selectNodeContents(out); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
-        copied = false;
+        out.focus();
+        return showErr(recvErr, t("copyFailedText"));
       }
-      if (!copied) { out.focus(); return showErr(recvErr, t("copyFailedText")); }
       showErr(recvErr, "");
       flashCopiedBadge();
-      flashCheck(btn, ".ic-copy", "copy");
-      var addrCheck = document.querySelector("#recvOut .addr-check"); if (addrCheck) { addrCheck.hidden = false; setTimeout(function () { addrCheck.hidden = true; }, 1500); }
     });
 
 document.getElementById("recvOut").addEventListener("click", function () {
@@ -2493,7 +2507,7 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       var text = recvQrTextFor(document.getElementById("recvOut").textContent);
       if (!text) return;
       if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; /* fall through to copy */ } }
-      try { await navigator.clipboard.writeText(text); showErr(recvErr, ""); flashCopiedBadge(); flashCheck(btn, ".ic-share", "share"); } catch (e) { showErr(recvErr, t("copyFailedText")); }
+      if (await copyTextAggressive(text)) { showErr(recvErr, ""); flashCopiedBadge(); flashCheck(btn, ".ic-share", "share"); } else { showErr(recvErr, t("copyFailedText")); }
     });
 
     // Pasted-invoice readout: amount from the invoice prefix, memo
