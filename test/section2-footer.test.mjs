@@ -15,7 +15,7 @@ test("footer keeps all 12 links, icons and order", () => {
   assert.equal([...foot.matchAll(/<a\b/g)].length, 12, "whitepaper + 7 core links + 4 social icons");
   assert.deepEqual(
     [...foot.matchAll(/href="([^"]*)"/g)].map((m) => m[1]),
-    ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide",
+    ["https://bitcoin.org/bitcoin.pdf", "/ktown", "/ndalashi", "/ktown/terms", "/yebente/", "/wallet-guide",
       "/library", "/contact", "https://github.com/altradits",
       "https://www.linkedin.com/in/stanmobitech/", "https://x.com/altradits",
       "https://www.tiktok.com/@5tan_lee"],
@@ -23,7 +23,7 @@ test("footer keeps all 12 links, icons and order", () => {
   for (const label of ["GitHub profile", "LinkedIn profile", "X profile", "TikTok profile"])
     assert.ok(foot.includes(`aria-label="${label}"`), `social keeps its label: ${label}`);
   assert.equal((foot.match(/<svg/g) || []).length, 4, "four icon svgs, no text names");
-  assert.ok(html.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet anchor byte-identical");
+  assert.ok(html.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet anchor byte-identical (slashed, never the redirecting no-slash URL)");
   assert.ok(html.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "guide anchor byte-identical");
 });
 

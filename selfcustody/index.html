@@ -148,6 +148,7 @@
   .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
   .screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
   .screen-bar .back-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .screen-bar .logo-btn { width: auto; padding: 0 14px; }
   .back-btn svg { width: 20px; height: 20px; display: block; color: var(--lilac); }
   .screen-bar .panel-title { margin: 0; }
   #recvPanel, #sendPanel { margin-top: 0.6rem; padding-top: 0.5rem; }
@@ -510,8 +511,9 @@
   </section>
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
     <div class="screen-bar">
-      <button type="button" class="back-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+      <button type="button" class="back-btn logo-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></button>
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
+      <button type="button" class="back-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
       <div id="recvQrView">
@@ -594,8 +596,9 @@
   </section>
   <section class="screen" id="screen-send" hidden>
     <div class="screen-bar">
-      <button type="button" class="back-btn" data-go="home" data-from="send" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+      <button type="button" class="back-btn logo-btn" data-go="home" data-from="send" aria-label="Back" data-i18n-aria="back"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></button>
       <h2 class="panel-title visually-hidden" id="sendTitle" data-i18n="send">Send</h2>
+      <button type="button" class="back-btn" data-go="home" data-from="send" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     </div>
     <section class="panel" id="sendPanel" aria-labelledby="sendTitle" hidden>
       <div class="row-btns flush">
@@ -674,7 +677,7 @@
       <h3>New to self-custody</h3>
       <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
       <h3>I have the custodial Ye₿ente</h3>
-      <p>That wallet stays on its own. To bring sats here, unlock this wallet, open Receive, and pay the on-chain address shown there from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
+      <p>That wallet stays on its own. To bring sats here, unlock this wallet, open Receive, and pay the on-chain address shown there from your <a href="https://altradits.com/yebente/">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
     </section>
     <section class="listing" aria-labelledby="questionsHeading">
       <h2 id="questionsHeading" data-i18n="questions">Questions</h2>
@@ -3802,6 +3805,24 @@ setAmtInput(sendAmtEl, S.confirmed);
   document.querySelectorAll("[data-go]").forEach(function (b) {
     b.addEventListener("click", function () {
       var from = b.getAttribute("data-from");
+      if (b.classList.contains("logo-btn")) {
+        if (from === "receive") {
+          if (window.yeStopRecvWatch) window.yeStopRecvWatch();
+          var rpL = document.getElementById("recvPanel"); if (rpL) rpL.hidden = true;
+          var raL = document.getElementById("recvAmt");
+          if (raL && raL.value) { raL.value = ""; S.boardAmt = 0; raL.dispatchEvent(new Event("input", { bubbles: true })); }
+        }
+        if (from === "send") {
+          var ccL = document.getElementById("sendConfirm");
+          if (ccL && !ccL.hidden) { var cbL = document.getElementById("sendCancelBtn"); if (cbL) cbL.click(); }
+          yeStopCam();
+          var spL = document.getElementById("sendPanel"); if (spL) spL.hidden = true;
+        }
+        window.showScreen("home");
+        if (from === "receive") { var rbL = document.getElementById("recvBtn"); if (rbL) rbL.focus(); }
+        if (from === "send") { var sbL = document.getElementById("sendBtn"); if (sbL) sbL.focus(); }
+        return;
+      }
       if (from === "receive") {
         var loadErrEl = document.getElementById("recvLoadError");
         if (loadErrEl && !loadErrEl.hidden) {

@@ -348,7 +348,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
-  assert.match(head, /href="https:\/\/altradits\.com\/yebente"/, "custodial wallet link stays for joiners");
+  assert.match(head, /href="https:\/\/altradits\.com\/yebente\/"/, "custodial wallet link stays for joiners (slashed, never the redirecting no-slash URL)");
   assert.equal((head.match(/id="currencySelect"/g) || []).length, 1, "exactly one currency select on the page");
   assert.ok(!head.includes("menuCurrencySelect"), "drawer currency duplicate is gone");
   assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
@@ -677,7 +677,7 @@ test("guide links: home, wallet settings and kTown all point at guidance", () =>
   const home = read("index.html");
   assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
   assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the three-face nav");
-  assert.ok(home.includes('<a href="/yebente">Ye₿ente wallet</a>'), "home: the footer links the wallet");
+  assert.ok(home.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "home: the footer links the wallet with the trailing slash (never the redirecting no-slash URL)");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
   assert.ok(bundle && read(`yebente/app/assets/${bundle}`).includes("See the wallet guide"), "yebente/app: the built bundle carries the settings guide link (rebuild: cd yebente && npm run build)");
@@ -837,7 +837,7 @@ test("M-Pesa failures say what happened and never invite a double spend", () => 
 test("a wrong address answers our 404 page, still a 404, with links out", () => {
   const nf = read("404.html");
   assert.match(nf, /<meta name="robots" content="noindex">/, "404.html: never indexed");
-  for (const href of ["/", "/wallet-guide", "/ktown", "/yebente"])
+  for (const href of ["/", "/wallet-guide", "/ktown", "/yebente/"])
     assert.ok(nf.includes(`href="${href}"`), `404.html: links ${href}`);
   assert.doesNotMatch(nf, /—/, "404.html: no em-dashes");
   const srv = read("server.mjs");
@@ -872,7 +872,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
   assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Donate, Wallet current");
-  assert.ok(guide.includes('<a href="/yebente">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente");
+  assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
     assert.doesNotMatch(read(f), /<a\b[^>]*href="\/"[^>]*>[^<]*(?:wallet|Ye₿ente)[^<]*<\/a>/i, `${f}: wallet links go to /yebente, never /`);
@@ -1104,7 +1104,8 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(!page.includes("recv-fee-note") && recv.includes('for="recvAmt"'), "amount page carries no fee note, only its visible Amount label");
   assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"') && page.includes('id="recvAddrStart"') && page.includes('id="recvCopyWrap"') && page.includes('id="recvCopy"') && !page.includes('id="recvQrSymbol"') && !recv.includes('id="recvAddrType"') && !page.includes("recvInvoiceRow"), "address start and copy icon wrap together in the pill below the QR (no badge element, no QR symbol overlay, no invoice chrome)");
   assert.ok(page.includes(".recv-type-row { display: flex; align-items: center; justify-content: center;"), "pill and share are centre-aligned as one group above Create invoice");
-  assert.ok(!page.includes(">Back</button>") && page.includes('aria-label="Back" data-i18n-aria="back"'), "screen bars carry a chevron icon only (no Back word, logo is not a link)");
+  assert.ok(!page.includes(">Back</button>") && page.includes('class="back-btn logo-btn" data-go="home" data-from="receive"') && page.includes('class="back-btn logo-btn" data-go="home" data-from="send"') && page.includes('class="back-btn" data-go="home" data-from="receive"') && page.includes('class="back-btn" data-go="home" data-from="send"') && page.includes('classList.contains("logo-btn")'), "Receive and Send bars carry the Ye₿ente wordmark (straight home) beside the chevron (step back)");
+  assert.ok(!page.includes('href="/yebente"') && !page.includes('altradits.com/yebente"'), "no no-slash yebente URL anywhere in the wallet page (a cached permanent redirect for it once emitted a server filesystem path)");
   assert.ok(page.includes('id="recvAddrText"') && page.includes('class="icon-action addr-share" id="recvShare"'), "address box carries its text span and the share button sits at its end");
   assert.ok(!page.includes("recvOutOn") && !page.includes('id="recvOutLabel"'), "no rail caption on Receive; the QR is centred with the address immediately below");
   assert.ok(page.includes(".quick-chip { min-height: 44px") && page.includes(".addr-del { min-height: 44px; min-width: 44px"), "quick chips and address delete reach 44px targets");
