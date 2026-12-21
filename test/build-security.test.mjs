@@ -1026,13 +1026,20 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   const start = page.indexOf('id="screen-settings"');
   assert.ok(start > 0, "a single screen-settings section exists");
   const settings = page.slice(start, page.indexOf("</main>", start));
-  for (const id of ["walletHeading", "walletSwitcher", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
+  for (const id of ["walletHeading", "walletHeadingRow", "themeToggle", "walletSwitcher", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
     assert.ok(settings.includes(`id="${id}"`), `settings screen holds #${id} (set once, applies everywhere)`);
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
   assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
   assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
+  assert.ok(!settings.includes('data-i18n="settingsLanguage"') && !settings.includes('data-i18n="currency">Currency</h3>') && !settings.includes('data-i18n="amountFormat">Amount format</h3>') && !settings.includes('data-i18n="textSizeTitle">Text size</h3>') && !settings.includes('data-i18n="hideDigits">Hide balance</h3>'), "self-evident controls carry no repeated title heading (Language over EN/SW/AM, Amount format over sats/BTC, Currency over its select, Text size over A, Hide digits over the eye)");
+  assert.ok(settings.includes('data-i18n="fees">Fees</h3>') && settings.includes('id="walletHeading"'), "Fees and Wallet headings stay: their controls do not say what they mean on their own");
+  assert.ok(page.includes('id="langSwitcher" role="group" aria-label="Language"') && page.includes('id="unitSeg" role="group" aria-label="Amount format"'), "controls keep aria labels after their visible titles go");
+  assert.ok((settings.match(/class="row-icon"/g) || []).length >= 3, "settings controls carry leading icons (currency, wallet, language)");
+  assert.ok(page.includes(':root[data-theme="light"]') && page.includes('localStorage.getItem("yebente-theme")'), "light theme variables and the saved theme choice exist (benchmark: Phoenix and Zeus theme settings)");
+  assert.ok(page.includes('class="eye-slash"') && page.includes('getElementById("walletHeadingRow")'), "eye-off slash and wallet heading row are wired to their toggles");
+  assert.ok(!page.includes("background: var(--purple); color: var(--ivory)"), "no purple surface uses var(--ivory) text (it turns dark in light theme)");
   assert.ok(page.includes('id="eyeToggle" aria-label="Hide digits" aria-expanded="true"'), "hide-digits toggle starts expanded: the balance is visible by default (init collapses it only for a saved hidden preference)");
   const qStart = page.indexOf('id="screen-questions"');
   const questions = page.slice(qStart, page.indexOf('id="screen-settings"', qStart));
