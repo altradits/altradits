@@ -175,22 +175,26 @@
   .activity-toggle { display: flex; align-items: center; justify-content: center; gap: 0.4rem; width: 100%; min-height: 44px; margin-top: 0; background: transparent; border: 0; color: var(--lilac); font: inherit; font-size: 0.92rem; font-weight: 600; cursor: pointer; }
   .activity-toggle:hover { color: var(--ivory); }
   .activity-toggle-wrap { flex: 1 0 auto; display: flex; align-items: center; }
-  #screen-home.activity-open .activity-toggle-wrap { flex: 0 0 auto; }
+  #screen-home.activity-open .activity-toggle-wrap { display: none; }
   #screen-home #connectPanel { padding-bottom: 1rem; }
   #screen-home.activity-open .activity-toggle { margin-top: 0.4rem; }
   #screen-home:has(#connectPanel:not([hidden])) .activity-toggle-wrap { flex: 0 0 auto; }
   #screen-home:has(#connectPanel:not([hidden])) .activity-toggle { margin-top: 1.25rem; }
   .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
   .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
-  .home-activity { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); margin-top: 0.6rem; padding-top: 0.9rem; padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+  .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
+  @keyframes sheet-in { from { transform: translateY(26px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .home-activity { animation: none; } }
+  .home-activity.dragging { animation: none; }
+  .sheet-handle { display: flex; justify-content: center; padding: 0.55rem 0 0.2rem; cursor: grab; touch-action: none; }
+  .sheet-pill { width: 44px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0.15rem 0 0.4rem; }
+  .sheet-title { margin: 0; font-size: 1.05rem; }
+  .sheet-close { min-width: 44px; min-height: 44px; font-size: 1.35rem; line-height: 1; background: transparent; border: 0; color: var(--ivory); cursor: pointer; }
   .home-activity .listing { border-top: 0; margin-top: 0; padding-top: 0.2rem; }
   .balance-block { transition: padding-top 0.25s ease, padding-bottom 0.25s ease; }
   .balance { transition: font-size 0.25s ease; }
   .balance-symbol-shadow { transition: font-size 0.25s ease; }
-  #screen-home.activity-open .balance-block { padding-top: 3.4rem; padding-bottom: 1.1rem; }
-  #screen-home.activity-open .balance { font-size: clamp(2rem, 9vw, 2.6rem); }
-  #screen-home.activity-open .balance-symbol-shadow { font-size: clamp(6rem, min(36vw, 32dvh), 9rem); }
-  #screen-home.activity-open .actions { display: none; }
   .activity-list { list-style: none; margin: 0; padding: 0; }
   .tx-group { font-size: 0.8rem; font-weight: 700; color: var(--lilac); padding: 0.9rem 0 0.35rem; }
   .tx-group:first-child { padding-top: 0.1rem; }
@@ -257,9 +261,7 @@
   #screen-home .balance-block { padding-top: clamp(3rem, 14dvh, 7rem); }
   @media (max-height: 500px) {
     #screen-home .balance-block { padding-top: 1.8rem; }
-    #screen-home.activity-open .balance-block { padding-top: 1.8rem; }
     .balance-symbol-shadow { font-size: clamp(6rem, min(56vw, 30dvh), 15rem); }
-    #screen-home.activity-open .balance-symbol-shadow { font-size: clamp(4.5rem, min(36vw, 22dvh), 9rem); }
   }
   .btn { padding: 1.05rem 1.2rem; font-size: 1.12rem; border-radius: 18px; }
   .back-btn { background: none; border: 0; color: var(--blush); font: inherit; font-size: 1rem; font-weight: 700; padding: 0.9rem 0 0.4rem; cursor: pointer; min-height: 44px; }
@@ -449,7 +451,12 @@
     <div class="activity-toggle-wrap"><button type="button" class="activity-toggle" id="homeActivityToggle" aria-expanded="false" aria-controls="homeActivity">
       <span data-i18n="activity">Activity</span><span class="activity-count" id="activityCount"></span><span class="activity-caret" aria-hidden="true">▾</span>
     </button></div>
-    <div class="home-activity" id="homeActivity" hidden>
+    <div class="home-activity" id="homeActivity" hidden role="dialog" aria-label="Activity">
+      <div class="sheet-handle" id="activityHandle" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="sheet-head">
+        <h2 class="sheet-title" data-i18n="activity">Activity</h2>
+        <button type="button" class="sheet-close" id="activityClose" aria-label="Close" data-i18n-aria="close">×</button>
+      </div>
     <section class="listing" aria-labelledby="activityHeading">
       <h2 class="visually-hidden" id="activityHeading" data-i18n="activity">Activity</h2>
       <div class="tx-tools" role="group" aria-label="Filter activity" data-i18n-aria="filterActivity">
@@ -2075,9 +2082,12 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   function setActivityOpen(open) {
     if (!homeActivityPanel || !homeActivityToggle) return;
     homeActivityPanel.hidden = !open;
+    homeActivityPanel.style.transform = "";
     homeActivityToggle.setAttribute("aria-expanded", open ? "true" : "false");
     if (homeScreenEl) homeScreenEl.classList.toggle("activity-open", open);
     if (open) {
+      var closeBtn0 = document.getElementById("activityClose");
+      if (closeBtn0) closeBtn0.focus({ preventScroll: true });
       renderActivity();
       homeActivityPanel.scrollTop = 0;
       loadActivity().catch(function () { /* Cached rows stay visible; Refresh retries. */ });
@@ -2087,6 +2097,40 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   if (homeActivityToggle) homeActivityToggle.addEventListener("click", function () {
     setActivityOpen(homeActivityPanel.hidden);
   });
+  var activityCloseBtn = document.getElementById("activityClose");
+  if (activityCloseBtn) activityCloseBtn.addEventListener("click", function () { setActivityOpen(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && homeActivityPanel && !homeActivityPanel.hidden) setActivityOpen(false);
+  });
+  if (homeScreenEl) homeScreenEl.addEventListener("click", function (e) {
+    if (!homeActivityPanel || homeActivityPanel.hidden) return;
+    if (e.target.closest && (e.target.closest("#homeActivity") || e.target.closest("#homeActivityToggle"))) return;
+    setActivityOpen(false);
+  });
+  var activityHandle = document.getElementById("activityHandle");
+  if (activityHandle && homeActivityPanel) {
+    var sheetDragY = null;
+    activityHandle.addEventListener("pointerdown", function (e) {
+      sheetDragY = e.clientY;
+      homeActivityPanel.classList.add("dragging");
+      try { activityHandle.setPointerCapture(e.pointerId); } catch (err) { /* plain drag still tracks */ }
+    });
+    activityHandle.addEventListener("pointermove", function (e) {
+      if (sheetDragY === null) return;
+      var dy = Math.max(0, e.clientY - sheetDragY);
+      homeActivityPanel.style.transform = "translateY(" + dy + "px)";
+    });
+    var endSheetDrag = function (e) {
+      if (sheetDragY === null) return;
+      var dy = Math.max(0, e.clientY - sheetDragY);
+      sheetDragY = null;
+      homeActivityPanel.classList.remove("dragging");
+      if (dy > 90) setActivityOpen(false);
+      else homeActivityPanel.style.transform = "";
+    };
+    activityHandle.addEventListener("pointerup", endSheetDrag);
+    activityHandle.addEventListener("pointercancel", endSheetDrag);
+  }
   async function loadActivity() {
     var data = await api("/bridge/" + S.wallet + "/activity", {});
     S.txEntries = entries(data).filter(function (e) {
@@ -3888,6 +3932,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     S.token = "spark";
     var cp3 = document.getElementById("connectPanel"); if (cp3) cp3.hidden = true;
     applySparkUi();
+    setActivityOpen(false);
   }
   function sparkWordsList(el, words) {
     el.innerHTML = "";
