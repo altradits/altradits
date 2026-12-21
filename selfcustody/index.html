@@ -142,13 +142,13 @@
   .err { color: var(--danger); font-size: 0.88rem; margin: 0.8rem 0 0; line-height: 1.5; }
   .ok-line { color: var(--blush); font-size: 0.92rem; font-weight: 600; margin: 0.8rem 0 0; line-height: 1.55; }
   #recvQrBox { margin-top: 0.25rem; text-align: center; }
-  #recvQrBox svg { width: 100%; height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  #recvQrBox svg { width: 100%; height: auto; max-width: 100%; background: #fff; border-radius: 24px; padding: 12px; box-sizing: border-box; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); image-rendering: pixelated; display: block; }
   .recv-balance { text-align: center; margin: 0.2rem 0 0.9rem; }
   .recv-bal-amount { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
   .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
-  .screen-bar { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; padding-top: 0.35rem; }
-  .screen-bar .back-btn { padding: .9rem .75rem .5rem 0; min-height: 48px; min-width: 48px; display: flex; align-items: center; }
-  .back-btn svg { width: 22px; height: 22px; display: block; }
+  .screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
+  .screen-bar .back-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .back-btn svg { width: 20px; height: 20px; display: block; color: var(--lilac); }
   .screen-bar .panel-title { margin: 0; }
   #recvPanel, #sendPanel { margin-top: 0.6rem; padding-top: 0.5rem; }
   .scan-frame { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 16px; margin-top: 0.8rem; background: #000; cursor: pointer; display: block; }
@@ -262,14 +262,13 @@
   #recvPanel .field { margin-bottom: 0.7rem; }
   #recvPanel .sticky-bar { padding-top: 0.45rem; padding-bottom: calc(env(safe-area-inset-bottom) + 0.45rem); }
   body.bare .site-header { display: none; }
-  #screen-receive { display: flex; flex-direction: column; }
-  #recvPanel { display: flex; flex-direction: column; flex: 1 0 auto; gap: 0.5rem; padding-bottom: 0; }
+  #screen-receive { display: flex; flex-direction: column; background: var(--surface); width: 100dvw; margin-left: calc(50% - 50dvw); margin-right: calc(50% - 50dvw); }
+  #recvPanel { display: flex; flex-direction: column; flex: 1 0 auto; align-items: center; justify-content: center; gap: 20px; width: 100%; padding: 0 20px max(20px, env(safe-area-inset-bottom)); }
   #recvPanel .field, #recvPanel .row-btns, #recvPanel .mini-status, #recvPanel .err { margin: 0; }
   #recvPanel .sticky-bar { margin-top: auto; }
   #recvPanel .quick-row { margin-top: 0.5rem; }
   #recvQrBox { margin-top: 0; }
   #recvPanel { margin-top: 0.2rem; padding-top: 0.25rem; }
-  #screen-receive .screen-bar { padding-top: 0.2rem; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .big-choice { flex: 1; padding: 1rem 0.75rem; font-size: 1.05rem; min-height: 52px; }
   .mode-btn { flex: 1; padding: 0.95rem 0.5rem; min-height: 52px; }
@@ -287,15 +286,13 @@
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
-  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); aspect-ratio: 1 / 1; margin: 0 auto; }
-  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
-  .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+  .recv-qr-wrap { position: relative; width: min(84vw, 58vh, 480px); aspect-ratio: 1 / 1; margin: 0; box-sizing: border-box; }
+  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(84vw, 58vh, 480px); margin: 0; }
   .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
   .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
   .icon-action:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .icon-action:active { opacity: 0.75; }
   .icon-action svg { width: 20px; height: 20px; }
-  #recvQrSymbol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #120e16; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; border: 0; padding: 0; cursor: pointer; font-family: inherit; pointer-events: none; }
   #recvOut:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   #recvOut:active { opacity: 0.75; }
   #recvOut { cursor: pointer; background: var(--field); border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .85rem; line-height: 1.45; padding: .65rem .9rem; min-height: 48px; display: flex; align-items: center; box-shadow: inset 0 0 0 1px var(--line); }
@@ -305,10 +302,8 @@
   .amount-wrap input { flex: 1; }
   #recvPanel .amount-wrap input { flex: 1 1 auto; min-width: 0; }
   #recvPanel .field { margin-top: 0.5rem; }
-  .recv-fee-note { font-size: .82rem; }
   #recvPanel .amt-input-box { position: relative; flex: 1; display: flex; min-width: 0; }
   #recvPanel .amt-input-box input { flex: 1; min-width: 0; }
-  #recvPanel .amount-wrap .mode-segments { flex: 0 0 7.25rem; margin: 0; }
   #recvPanel .amount-wrap .big-choice { padding: .5rem .35rem; font-size: .95rem; }
   #sendPanel .mode-segments { margin-top: .75rem; margin-bottom: .75rem; }
   #sendPanel .field { margin-bottom: .75rem; }
@@ -336,21 +331,68 @@
   #recvOut { flex: 1; min-width: 0; }
   #recvAddrText { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .addr-check { width: 20px; height: 20px; margin-left: auto; color: var(--blush); flex: 0 0 auto; }
-  .recv-type-row { display: flex; align-items: center; gap: 0.5rem; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
-  .recv-type-label { font-size: 0.88rem; color: var(--lilac); }
-  .recv-type-row .recv-actions { margin-left: auto; }
-  .recv-create-open { margin-top: 1rem; }
-  #recvCreateOpen, #recvCreateBtn { min-height: 52px; }
+  .recv-type-row { display: flex; align-items: center; justify-content: center; gap: 8px; width: min(84vw, 58vh, 480px); margin: 0; }
+  .recv-addr-start { display: inline-flex; align-items: center; gap: 0.5rem; background: var(--field); border-radius: 12px; padding: 0.3rem 0.4rem 0.3rem 0.9rem; min-height: 48px; cursor: pointer; box-shadow: inset 0 0 0 1px var(--line); }
+  #recvAddrStart { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.85rem; color: var(--ivory); white-space: nowrap; }
   #recvAmtView .field label { display: block; margin-bottom: 0.4rem; }
-  #recvPaid { text-align: center; padding-top: 0.5rem; }
-  .recv-paid-check { width: 88px; height: 88px; margin: 0.5rem auto 1rem; border-radius: 50%; background: var(--field); color: var(--blush); display: flex; align-items: center; justify-content: center; }
-  .recv-paid-check svg { width: 44px; height: 44px; }
-  .recv-paid-amt { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .recv-create-open { margin-top: 1rem; }
+  #recvCreateOpen, #recvCreateBtn { height: 48px; min-height: 48px; border-radius: 999px; width: 100%; max-width: 384px; margin: 0 auto; font-size: 14px; font-weight: 700; }
+  #recvCreateOpen svg, #recvCreateBtn svg { width: 16px; height: 16px; }
+  #recvPaid { text-align: center; padding-top: 0.5rem; width: min(100%, 384px); }
+  .recv-paid-badge { position: relative; width: 96px; height: 96px; margin: 0.5rem auto 1rem; }
+  .recv-paid-badge::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid #34d399; opacity: 0.5; animation: recv-ripple 1.8s ease-out infinite; }
+  .recv-paid-check { width: 96px; height: 96px; border-radius: 50%; border: 2px solid #34d399; background: color-mix(in srgb, #34d399 16%, transparent); color: #34d399; display: flex; align-items: center; justify-content: center; position: relative; animation: recv-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .recv-paid-check svg { width: 40px; height: 40px; }
+  .recv-paid-coin { position: absolute; top: -6px; font-size: 18px; font-weight: 800; color: #F7931A; animation: recv-coin 0.9s ease-out both; pointer-events: none; }
+  .recv-paid-coin-1 { left: 35%; animation-delay: 0s; }
+  .recv-paid-coin-2 { left: 50%; animation-delay: 0.22s; opacity: 0; }
+  .recv-paid-coin-3 { left: 65%; animation-delay: 0.44s; opacity: 0; }
+  @keyframes recv-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+  @keyframes recv-ripple { from { transform: scale(0.85); opacity: 0.6; } to { transform: scale(1.25); opacity: 0; } }
+  @keyframes recv-coin { from { transform: translateY(-10px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .recv-paid-check, .recv-paid-coin, .recv-paid-badge::before { animation: none !important; } .recv-paid-coin { opacity: 0.9; } .recv-paid-badge::before { opacity: 0; } }
+  .recv-paid-title { margin: 0 0 0.5rem; font-size: 18px; font-weight: 700; color: var(--ivory); }
+  .recv-paid-amt { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; color: #34d399; }
+  .recv-paid-amt .suffix { font-size: 14px; font-weight: 600; color: #34d399; }
   #recvPaid .mini-status { text-align: center; }
   #recvPaid .row-btns { margin-top: 1.2rem; }
-  #recvPaidDone { min-height: 52px; }
+  #recvPaidDone { height: 48px; min-height: 48px; border-radius: 999px; width: 100%; max-width: 384px; margin: 0 auto; font-size: 14px; font-weight: 700; }
   .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
   .nav-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
+  /* Receive round: dialog slab rhythm, invoice chrome, busy and error states */
+  #recvQrView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; }
+  .recv-balance, .recv-addr-wrap, .recv-type-row, #recvQrWrap { margin: 0; }
+  #recvPanel #recvAmtView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; padding: 0; }
+  #recvAmtView .field { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
+  #recvAmtView .amount-wrap { width: min(100%, 384px); margin: 0; }
+  #recvPanel .amt-input-box { max-width: 384px; width: 100%; }
+  #recvAmt { flex: 1; min-width: 0; width: 100%; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 24px; font-weight: 700; text-align: center; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; color: var(--ivory); }
+  #recvAmt[aria-invalid="true"] { box-shadow: none; }
+  #recvAmtSuffix { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px; font-weight: 600; color: var(--blush); pointer-events: none; }
+  #recvAmtView .row-btns { width: min(100%, 384px); margin: 0; }
+  #recvAmtView .sticky-bar { position: static; margin-top: 0; padding: 0; background: none; }
+  #recvQuick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 384px); margin: 0; }
+  #recvQuick .quick-chip { border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--lilac); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 500; min-height: 44px; padding: 0 4px; }
+  #recvQuick .quick-chip.active { background: var(--field); border-color: var(--purple); color: var(--ivory); box-shadow: none; }
+  #recvAmtErr { font-size: 12px; color: #f0a3a3; margin: 0; text-align: center; }
+  #recvErr { margin: 0; text-align: center; }
+  #recvCreateOpenRow { width: min(100%, 384px); margin: 0; }
+  .recv-create-open { margin: 0; }
+  #recvInvoiceText { flex: 1; min-width: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; font-weight: 400; color: var(--lilac); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #recvShare { width: 48px; height: 48px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ivory); }
+  #recvShare svg { width: 20px; height: 20px; }
+  .qr-spinner { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px 0 0 -16px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--purple); animation: recv-spin 0.7s linear infinite; }
+  .btn-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(248, 240, 231, 0.35); border-top-color: #f8f0e7; animation: recv-spin 0.7s linear infinite; flex: 0 0 auto; }
+  .waiting-spinner { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); border-top-color: var(--purple); animation: recv-spin 0.7s linear infinite; flex: 0 0 auto; }
+  @keyframes recv-spin { to { transform: rotate(360deg); } }
+  .recv-waiting { display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--lilac); font-size: 14px; margin: 0; text-align: center; }
+  .recv-load-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; width: min(100%, 384px); margin: 0 auto; padding: 20px 0; }
+  .recv-error-icon { width: 64px; height: 64px; border-radius: 50%; background: rgba(239, 68, 68, 0.2); border: 1px solid rgba(239, 68, 68, 0.4); color: #f87171; display: flex; align-items: center; justify-content: center; }
+  .recv-load-error h3 { margin: 0; font-size: 18px; font-weight: 700; color: var(--ivory); }
+  .recv-error-text { margin: 0; font-size: 12px; color: #f0a3a3; line-height: 1.5; }
+  .recv-error-actions { display: flex; gap: 8px; width: 100%; margin: 0; }
+  #recvRetryBtn { flex: 1; height: 44px; min-height: 44px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  #recvErrorBackBtn { flex: 1; height: 44px; min-height: 44px; border-radius: 16px; font-size: 12px; font-weight: 700; }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
@@ -464,7 +506,7 @@
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
   </section>
-  <section class="screen" id="screen-receive" hidden>
+  <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
     <div class="screen-bar">
       <button type="button" class="back-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
@@ -475,30 +517,36 @@
         <p class="recv-bal-amount" id="recvBalText">—</p>
       </div>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
+          <div id="recvQrSpin" class="qr-spinner" aria-hidden="true" hidden></div>
           <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
-          <span id="recvQrSymbol" aria-hidden="true">₿</span>
         </div>
       <div class="recv-addr-wrap" id="recvAddrWrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-label="Address" data-i18n-aria="walletAddress" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
-        <div class="recv-actions" id="recvCopyWrap" hidden>
-          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
-        </div>
       </div>
       <div class="recv-type-row" id="recvTypeRow">
-        <span class="recv-type-label" id="recvAddrType" data-i18n="onchainInstead">On-chain</span>
+        <div class="recv-addr-start" id="recvCopyWrap" hidden>
+          <span id="recvAddrStart"></span>
+          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg><svg class="ic-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+        </div>
         <div class="recv-actions" id="recvActions" hidden>
-          <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
         </div>
       </div>
+      <div class="recv-waiting" id="recvWaiting" aria-live="polite" hidden><span class="waiting-spinner" aria-hidden="true"></span><span data-i18n="waitingForPayment">Waiting for payment</span></div>
+      <p class="err" id="recvErr" role="alert" hidden></p>
       <div class="row-btns recv-create-open" id="recvCreateOpenRow">
-        <button type="button" class="mini-btn wide nav-btn" id="recvCreateOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M12 8v6M9 11h6"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
+        <button type="button" class="mini-btn wide nav-btn" id="recvCreateOpen"><span class="btn-spinner" hidden aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M12 8v6M9 11h6"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
       </div>
       <div id="recvPaid" hidden>
-        <p class="visually-hidden" data-i18n="received">Received</p>
-        <div class="recv-paid-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
-        <p class="recv-paid-amt" id="recvPaidAmt">—</p>
+        <div class="recv-paid-badge" aria-hidden="true">
+          <div class="recv-paid-check"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+          <span class="recv-paid-coin recv-paid-coin-1">₿</span>
+          <span class="recv-paid-coin recv-paid-coin-2">₿</span>
+          <span class="recv-paid-coin recv-paid-coin-3">₿</span>
+        </div>
+        <h3 class="recv-paid-title" data-i18n="paymentReceived">Payment Received</h3>
+        <p class="recv-paid-amt" id="recvPaidAmt"><span id="recvPaidAmtNum">—</span> <span class="suffix">sats</span></p>
         <p class="mini-status" id="recvPaidConv" hidden></p>
-        <p class="mini-status recv-paid-when" id="recvPaidWhen"></p>
         <div class="row-btns"><button type="button" class="mini-btn wide nav-btn" id="recvPaidDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="doneWord">Done</span></button></div>
       </div>
       </div>
@@ -507,7 +555,7 @@
       <div class="field">
         <label for="recvAmt" data-i18n="amount">Amount</label>
         <div class="amount-wrap">
-          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000"><span class="suffix" id="recvAmtSuffix">sats</span></span>
+          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000" aria-label="Amount in sats" data-i18n-aria="amountInSats" autofocus><span class="suffix" id="recvAmtSuffix">sats</span></span>
           <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
             <button type="button" class="mini-btn big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
             <button type="button" class="mini-btn ghost big-choice" id="recvUnitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
@@ -515,18 +563,26 @@
         </div>
         <p class="mini-status" id="recvBalConv" aria-live="polite" hidden></p>
         <div class="quick-row" id="recvQuick" role="group" aria-label="Quick amounts" data-i18n-aria="quickAmounts">
+          <button type="button" class="quick-chip" data-amt="100">100</button>
+          <button type="button" class="quick-chip" data-amt="500">500</button>
           <button type="button" class="quick-chip" data-amt="1000">1,000</button>
           <button type="button" class="quick-chip" data-amt="5000">5,000</button>
-          <button type="button" class="quick-chip" data-amt="10000">10,000</button>
-          <button type="button" class="quick-chip" data-amt="50000">50,000</button>
         </div>
       </div>
       <p class="err" id="recvAmtErr" role="alert" hidden></p>
-      <div class="row-btns sticky-bar">
-        <button type="button" class="mini-btn wide nav-btn" id="recvCreateBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
+      <div class="row-btns">
+        <button type="button" class="mini-btn wide nav-btn" id="recvCreateBtn"><span class="btn-spinner" hidden aria-hidden="true"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
       </div>
       </div>
-      <p class="err" id="recvErr" role="alert" hidden></p>
+      <div id="recvLoadError" class="recv-load-error" hidden>
+        <div class="recv-error-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg></div>
+        <h3 data-i18n="invoiceUnavailable">Invoice unavailable</h3>
+        <p id="recvLoadErrorText" class="recv-error-text"></p>
+        <div class="recv-error-actions">
+          <button type="button" class="mini-btn" id="recvRetryBtn"><span data-i18n="retry">Retry</span></button>
+          <button type="button" class="mini-btn ghost" id="recvErrorBackBtn"><span data-i18n="back">Back</span></button>
+        </div>
+      </div>
     </section>
   </section>
   <section class="screen" id="screen-send" hidden>
@@ -847,8 +903,13 @@
       recvOutLn: "Invoice",
       availableWord: "Available",
       availableHidden: "Available hidden",
-      amountInvalid: "Enter a whole number of sats for this amount.",
-      feeRecvNote: "No fee to receive here. The sender pays the network fee.",
+      amountInvalid: "Please enter an amount of 1 satoshi or more.",
+      amountInSats: "Amount in sats",
+      waitingForPayment: "Waiting for payment",
+      invoiceUnavailable: "Invoice unavailable",
+      walletUnreachable: "Couldn't reach your wallet. Check the bridge connection and try again.",
+      paymentReceived: "Payment Received",
+      retry: "Retry",
       copyBtn: "Copy",
       qrFailed: "Could not load the QR code. The address below still works.",
       createdInvoiceFor: "Created invoice for",
@@ -928,6 +989,7 @@
       settingsLanguage: "Language",
       amountFormat: "Amount format",
       createInvoice: "Create invoice",
+      feeRecvNote: "No fee to receive here. The sender pays the network fee.",
       createAnotherInvoice: "Create another invoice",
       doneWord: "Done",
       receiveType: "Receive type",
@@ -1073,8 +1135,13 @@
       recvOutLn: "Ankara",
       availableWord: "Inayopatikana",
       availableHidden: "Inayopatikana imefichwa",
-      amountInvalid: "Weka namba kamili ya sats kwa kiasi hiki.",
-      feeRecvNote: "Hakuna ada ya kupokea hapa. Mtumaji hulipa ada ya mtandao.",
+      amountInvalid: "Tafadhali weka kiasi cha angalau sats 1.",
+      amountInSats: "Kiasi kwa sats",
+      waitingForPayment: "Inasubiri malipo",
+      invoiceUnavailable: "Ankara haipatikani",
+      walletUnreachable: "Imeshindwa kufikia pochi yako. Kagua muunganisho na ujaribu tena.",
+      paymentReceived: "Malipo yamepokelewa",
+      retry: "Jaribu tena",
       copyBtn: "Nakili",
       qrFailed: "Imeshindwa kupakia QR. Anwani iliyo hapa chini bado inafanya kazi.",
       createdInvoiceFor: "Ankara imetengenezwa kwa",
@@ -1154,6 +1221,7 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
+      feeRecvNote: "Hakuna ada ya kupokea hapa. Mtumaji hulipa ada ya mtandao.",
       createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
@@ -2069,29 +2137,107 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   async function loadQr(text) {
     var wrap = document.getElementById("recvQrWrap");
     var box = document.getElementById("recvQrBox");
+    var spin = document.getElementById("recvQrSpin");
+    var errEl = document.getElementById("recvErr");
     if (!S.token && !relayState) return;
+    var createOpenBtn = document.getElementById("recvCreateOpen");
+    var createBtn = document.getElementById("recvCreateBtn");
+    function setCreateBusy(on) {
+      [createOpenBtn, createBtn].forEach(function (b) {
+        if (!b) return;
+        var sp = b.querySelector(".btn-spinner");
+        var ic = b.querySelector("svg");
+        if (sp) sp.hidden = !on;
+        if (ic) { if (on) ic.setAttribute("hidden", ""); else ic.removeAttribute("hidden"); }
+        if (on) b.disabled = true;
+        else if (b === createBtn) {
+          var amtEl = document.getElementById("recvAmt");
+          var rawAmt = amtEl ? String(amtEl.value || "").trim() : "";
+          var nAmt = Number(rawAmt);
+          b.disabled = !rawAmt || !Number.isInteger(nAmt) || nAmt <= 0;
+        } else b.disabled = false;
+      });
+    }
+    if (spin) spin.hidden = false;
+    if (box) box.hidden = true;
+    wrap.hidden = false;
+    setCreateBusy(true);
     try {
       var d = await api("/bridge/qr", { text: text });
       if (d.svg) {
         box.innerHTML = d.svg;
-        wrap.hidden = false;
+        var svgEl = box.querySelector("svg");
+        if (svgEl) {
+          var paths = svgEl.querySelectorAll("path");
+          var darkPath = paths.length > 1 ? paths[1] : paths[0];
+          if (darkPath) { darkPath.setAttribute("stroke", "#0F1B2D"); darkPath.setAttribute("stroke-linecap", "round"); }
+          var vb = String(svgEl.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
+          var qrSize = vb[2] > 0 ? vb[2] : 45;
+          var qrModules = Math.max(21, qrSize - 4);
+          var logoW = Math.max(6, qrModules * 0.4 - 2);
+          var logoX = (qrSize - logoW) / 2;
+          var svgNS = "http://www.w3.org/2000/svg";
+          var frameEl = document.createElementNS(svgNS, "rect");
+          frameEl.setAttribute("x", "0.4"); frameEl.setAttribute("y", "0.4");
+          frameEl.setAttribute("width", String(qrSize - 0.8)); frameEl.setAttribute("height", String(qrSize - 0.8));
+          frameEl.setAttribute("rx", String(qrSize * 0.07));
+          frameEl.setAttribute("fill", "none"); frameEl.setAttribute("stroke", "#F7931A");
+          frameEl.setAttribute("stroke-width", "1.5"); frameEl.setAttribute("vector-effect", "non-scaling-stroke");
+          svgEl.appendChild(frameEl);
+          var plateEl = document.createElementNS(svgNS, "rect");
+          plateEl.setAttribute("x", logoX.toFixed(2)); plateEl.setAttribute("y", logoX.toFixed(2));
+          plateEl.setAttribute("width", logoW.toFixed(2)); plateEl.setAttribute("height", logoW.toFixed(2));
+          plateEl.setAttribute("rx", (logoW * 0.18).toFixed(2));
+          plateEl.setAttribute("fill", "#ffffff"); plateEl.setAttribute("stroke", "#F7931A"); plateEl.setAttribute("stroke-width", "0.35");
+          svgEl.appendChild(plateEl);
+          var glyphEl = document.createElementNS(svgNS, "text");
+          glyphEl.setAttribute("x", String(qrSize / 2)); glyphEl.setAttribute("y", String(qrSize / 2));
+          glyphEl.setAttribute("text-anchor", "middle"); glyphEl.setAttribute("dominant-baseline", "central");
+          glyphEl.setAttribute("font-size", (logoW * 0.62).toFixed(2)); glyphEl.setAttribute("font-weight", "800");
+          glyphEl.setAttribute("fill", "#F7931A"); glyphEl.setAttribute("font-family", "Plus Jakarta Sans, sans-serif");
+          glyphEl.textContent = "₿";
+          svgEl.appendChild(glyphEl);
+        }
+        box.hidden = false;
         var lnQr = /^ln/i.test(text);
-        document.getElementById("recvQrSymbol").textContent = lnQr ? "⚡" : "₿";
         box.setAttribute("aria-label", lnQr ? t("invoiceQr") : t("receiveQr"));
       }
     } catch (e) {
-      if (!box.querySelector("svg")) showErr(recvErr, t("qrFailed"));
+      if (errEl) showErr(errEl, t("qrFailed"));
+    } finally {
+      if (spin) spin.hidden = true;
+      setCreateBusy(false);
     }
+  }
+  function hideRecvLoadError() {
+    var p = document.getElementById("recvLoadError");
+    if (p) p.hidden = true;
+    var qv = document.getElementById("recvQrView");
+    if (qv) qv.hidden = false;
+  }
+  function showRecvLoadError(msg) {
+    var panel = document.getElementById("recvLoadError");
+    var txt = document.getElementById("recvLoadErrorText");
+    var qv = document.getElementById("recvQrView");
+    var av = document.getElementById("recvAmtView");
+    if (txt) txt.textContent = msg;
+    if (qv) qv.hidden = true;
+    if (av) av.hidden = true;
+    if (panel) panel.hidden = false;
   }
   function setRecvOut(text, qrText) {
     var out = document.getElementById("recvOut");
     var addrTextEl = document.getElementById("recvAddrText");
     if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
+    out.setAttribute("aria-label", t("copyBtn") + " " + text);
     out.hidden = false;
     var recvActionsEl = document.getElementById("recvActions");
     if (recvActionsEl) recvActionsEl.hidden = false;
     var recvCopyWrapEl = document.getElementById("recvCopyWrap");
     if (recvCopyWrapEl) recvCopyWrapEl.hidden = false;
+    var addrStartEl = document.getElementById("recvAddrStart");
+    if (addrStartEl) addrStartEl.textContent = String(text || "").slice(0, 10) + "\u2026";
+    hideRecvLoadError();
     loadQr(qrText || text);
   }
   async function loadRecvFx() {
@@ -2104,8 +2250,15 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     S.fxAt = Date.now();
     return out;
   }
+  function parseRecvAmtSats() {
+    var el = document.getElementById("recvAmt");
+    var raw = String((el && el.value) || "").trim();
+    if (!raw) return 0;
+    var n = Number(raw);
+    return Number.isInteger(n) ? n : 0;
+  }
 async function recvAmtToSats() {
-    return parseAmtInput(document.getElementById("recvAmt"));
+    return parseRecvAmtSats();
   }
   function recvQrTextFor(addr) {
     if (!(S.boardAmt > 0)) return addr;
@@ -2231,13 +2384,17 @@ async function recvAmtToSats() {
         S.boardAddr = addr;
         if (preloadOnly) return;
         setRecvOut(addr, recvQrTextFor(addr));
-      } catch (e) { showErr(recvErr, e.message); }
+      } catch (e) {
+        var loadMsg = (e && e.message) || "";
+        if (loadMsg !== t("noBoardingBack")) loadMsg = t("walletUnreachable");
+        showRecvLoadError(loadMsg);
+      }
       finally { if (btn) busy(btn, false, t("onchainAddress")); }
     }
     var recvAmtEl = document.getElementById("recvAmt");
     function syncQuick() {
       document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
-        c.classList.toggle("active", parseAmtInput(recvAmtEl) === Number(c.getAttribute("data-amt")));
+        c.classList.toggle("active", parseRecvAmtSats() === Number(c.getAttribute("data-amt")));
       });
     }
 
@@ -2268,7 +2425,8 @@ function setCurrency(code) {
     function updateBalanceEquiv() {
       var el = document.getElementById("balanceEquiv");
       if (!el) return;
-      if (S.hidden || S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }
+      if (S.hidden) { el.textContent = "\u2022\u2022\u2022\u2022"; el.hidden = false; return; }
+      if (S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }
       var sats = S.confirmed, cur = S.currency || "KES";
       fmtInCurrency(sats, cur).then(function (v) {
         if (S.hidden || S.confirmed !== sats || S.currency !== cur) return;
@@ -2343,23 +2501,29 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     });
     syncRecvUnitSeg();
     updateRecvConv();
+    function validateRecvAmt() {
+      var rawAmt = String(recvAmtEl.value || "").trim();
+      var amtBad = rawAmt !== "" && parseAmtInput(recvAmtEl) <= 0;
+      recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
+      if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
+      var createBtnEl = document.getElementById("recvCreateBtn");
+      if (createBtnEl) createBtnEl.disabled = amtBad;
+      return !amtBad;
+    }
     document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
       c.addEventListener("click", function () {
 setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
         syncQuick();
         updateRecvConv();
-        showErr(document.getElementById("recvAmtErr"), "");
+        validateRecvAmt();
       });
     });
     recvAmtEl.addEventListener("input", function () {
-      var rawAmt = String(recvAmtEl.value || "").trim();
-      var amtBad = rawAmt !== "" && parseAmtInput(recvAmtEl) <= 0;
-      recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
-      if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
+      validateRecvAmt();
       syncQuick(); updateRecvConv();
     });
     function syncRecvCreateLabel() {
-      var sp = document.querySelector("#recvCreateOpen span");
+      var sp = document.querySelector('#recvCreateOpen [data-i18n="createInvoice"]');
       if (sp) sp.textContent = S.boardAmt > 0 ? t("createAnotherInvoice") : t("createInvoice");
     }
     function showRecvQrView() {
@@ -2367,23 +2531,30 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       var av = document.getElementById("recvAmtView");
       var paidEl0 = document.getElementById("recvPaid");
       if (paidEl0) paidEl0.hidden = true;
+      hideRecvLoadError();
       ["recvBalance", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
       if (qv) qv.hidden = false;
       if (av) av.hidden = true;
       if (typeof updateRecvConv === "function") updateRecvConv();
       syncRecvCreateLabel();
+      setRecvWaiting(!!recvWatchTimer);
     }
     function showRecvAmtView() {
       var qv = document.getElementById("recvQrView");
       var av = document.getElementById("recvAmtView");
+      hideRecvLoadError();
       if (qv) qv.hidden = true;
       if (av) av.hidden = false;
+      validateRecvAmt();
     }
     var recvWatchTimer = null, recvPaidBaseline = null;
-    function stopRecvWatch() { if (recvWatchTimer) { clearInterval(recvWatchTimer); recvWatchTimer = null; } }
+    function setRecvWaiting(on) { var w = document.getElementById("recvWaiting"); if (w) w.hidden = !(on && S.boardAmt > 0); }
+    function stopRecvWatch() { if (recvWatchTimer) { clearInterval(recvWatchTimer); recvWatchTimer = null; } setRecvWaiting(false); }
     window.yeShowRecvQrView = showRecvQrView;
+    window.yeShowRecvAmtView = showRecvAmtView;
     window.yeStopRecvWatch = stopRecvWatch;
     function startRecvWatch() {
+      setRecvWaiting(true);
       if (recvWatchTimer) return;
       recvPaidBaseline = (S.confirmed === null || S.confirmed === undefined) ? null : S.confirmed;
       recvWatchTimer = setInterval(async function () {
@@ -2405,9 +2576,26 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
     }
     function showRecvPaid(gotSats) {
       var amtEl = document.getElementById("recvPaidAmt");
+      var numEl = document.getElementById("recvPaidAmtNum");
       var convEl = document.getElementById("recvPaidConv");
-      var whenEl = document.getElementById("recvPaidWhen");
-      if (amtEl) amtEl.textContent = S.hidden ? "\u2022\u2022\u2022\u2022\u2022\u2022" : fmtAmt(gotSats);
+      setRecvWaiting(false);
+      if (S.hidden) {
+        if (numEl) numEl.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022";
+      } else if (numEl) {
+        var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion) numEl.textContent = "+" + fmt(gotSats);
+        else {
+          var countStart = null;
+          var countStep = function (ts) {
+            if (!countStart) countStart = ts;
+            var prog = Math.min(1, (ts - countStart) / 800);
+            var eased = 1 - Math.pow(1 - prog, 3);
+            numEl.textContent = "+" + fmt(Math.round(gotSats * eased));
+            if (prog < 1) requestAnimationFrame(countStep);
+          };
+          requestAnimationFrame(countStep);
+        }
+      }
       if (convEl) {
         if (S.hidden) { convEl.hidden = true; convEl.textContent = ""; }
         else {
@@ -2416,10 +2604,12 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
           fmtInCurrency(gotSats, curP).then(function (v) { convEl.textContent = "\u2248 " + symP + " " + v; convEl.hidden = false; }).catch(function () { convEl.hidden = true; });
         }
       }
-      if (whenEl) whenEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-      ["recvBalance", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
+      ["recvBalance", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow", "recvWaiting"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
       var paidEl = document.getElementById("recvPaid");
-      if (paidEl) paidEl.hidden = false;
+      if (paidEl) {
+        paidEl.hidden = false;
+        paidEl.setAttribute("aria-label", t("received") + " " + (S.hidden ? "\u2022\u2022\u2022\u2022\u2022\u2022" : fmt(gotSats)) + " sats");
+      }
       var doneEl = document.getElementById("recvPaidDone");
       if (doneEl) doneEl.focus({ preventScroll: true });
     }
@@ -2428,7 +2618,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       syncQuick();
       showRecvAmtView();
       updateRecvConv();
-      showErr(document.getElementById("recvAmtErr"), "");
+      validateRecvAmt();
       recvAmtEl.focus();
     });
     document.getElementById("recvCreateBtn").addEventListener("click", function () {
@@ -2452,48 +2642,78 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       var rb4 = document.getElementById("recvBtn"); if (rb4) rb4.focus();
     });
 
-var badgeTimer = null;
-    function flashCopiedBadge() {
-      var b = document.getElementById("recvCopiedBadge");
-      if (!b) return;
-      b.hidden = false;
-      if (badgeTimer) clearTimeout(badgeTimer);
-      badgeTimer = setTimeout(function () { b.hidden = true; }, 2000);
-    }
-    function flashCheck(btn, iconSel, labelKey) {
+    var flashCheckTimers = new WeakMap();
+    function flashCheck(btn, iconSel) {
+      if (!btn) return;
       var a = btn.querySelector(iconSel), b = btn.querySelector(".ic-check");
-      if (a) a.hidden = true;
-      if (b) b.hidden = false;
-      setTimeout(function () { if (a) a.hidden = false; if (b) b.hidden = true; }, 1500);
+      if (a) a.setAttribute("hidden", "");
+      if (b) b.removeAttribute("hidden");
+      if (flashCheckTimers.has(btn)) clearTimeout(flashCheckTimers.get(btn));
+      flashCheckTimers.set(btn, setTimeout(function () { unflashCheck(btn, iconSel); }, 2000));
     }
-    document.getElementById("recvCopy").addEventListener("click", async function () {
-      var btn = this;
+    function unflashCheck(btn, iconSel) {
+      if (!btn) return;
+      if (flashCheckTimers.has(btn)) { clearTimeout(flashCheckTimers.get(btn)); flashCheckTimers.delete(btn); }
+      var a = btn.querySelector(iconSel), b = btn.querySelector(".ic-check");
+      if (a) a.removeAttribute("hidden");
+      if (b) b.setAttribute("hidden", "");
+    }
+    async function copyTextAggressive(text) {
+      try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through to execCommand */ }
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.opacity = "0"; ta.style.top = "0";
+        document.body.appendChild(ta);
+        ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+        var okCopy = false;
+        try { okCopy = document.execCommand("copy"); } catch (e2) { okCopy = false; }
+        document.body.removeChild(ta);
+        return okCopy === true;
+      } catch (e3) { return false; }
+    }
+    async function copyRecvAddress() {
       var out = document.getElementById("recvOut");
-      var copied = false;
-      try { await navigator.clipboard.writeText(recvQrTextFor(out.textContent)); copied = true; }
-      catch (e) {
-        try { var rng = document.createRange(); rng.selectNodeContents(out); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
-        copied = false;
+      var addrTextEl = document.getElementById("recvAddrText");
+      var addrText = addrTextEl ? addrTextEl.textContent : "";
+      if (!addrText) return;
+      flashCheck(document.getElementById("recvCopy"), ".ic-copy");
+      var addrCheckEl = document.querySelector("#recvOut .addr-check");
+      if (addrCheckEl) { addrCheckEl.removeAttribute("hidden"); setTimeout(function () { addrCheckEl.setAttribute("hidden", ""); }, 2000); }
+      var copied = await copyTextAggressive(recvQrTextFor(addrText));
+      if (!copied) {
+        try { var rng = document.createRange(); rng.selectNodeContents(addrTextEl); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
+        out.focus();
+        return showErr(recvErr, t("copyFailedText"));
       }
-      if (!copied) { out.focus(); return showErr(recvErr, t("copyFailedText")); }
       showErr(recvErr, "");
-      flashCopiedBadge();
-      flashCheck(btn, ".ic-copy", "copy");
-      var addrCheck = document.querySelector("#recvOut .addr-check"); if (addrCheck) { addrCheck.hidden = false; setTimeout(function () { addrCheck.hidden = true; }, 1500); }
-    });
+    }
+    document.getElementById("recvOut").addEventListener("click", function () { copyRecvAddress(); });
 
-document.getElementById("recvOut").addEventListener("click", function () {
-      document.getElementById("recvCopy").click();
+document.getElementById("recvOut").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copyRecvAddress(); }
     });
-    document.getElementById("recvOut").addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); document.getElementById("recvCopy").click(); }
+    document.getElementById("recvCopyWrap").addEventListener("click", function (e) {
+      if (e.target.closest && e.target.closest("#recvCopy")) return;
+      copyRecvAddress();
+    });
+    document.getElementById("recvCopy").addEventListener("click", function () { copyRecvAddress(); });
+    document.getElementById("recvRetryBtn").addEventListener("click", function () {
+      hideRecvLoadError();
+      loadBoardAddress(null);
+    });
+    document.getElementById("recvErrorBackBtn").addEventListener("click", function () {
+      hideRecvLoadError();
+      showErr(recvErr, "");
+      showRecvAmtView();
+      recvAmtEl.focus();
     });
 document.getElementById("recvShare").addEventListener("click", async function () {
-      var btn = this;
-      var text = recvQrTextFor(document.getElementById("recvOut").textContent);
+      var text = recvQrTextFor(document.getElementById("recvAddrText").textContent);
       if (!text) return;
       if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; /* fall through to copy */ } }
-      try { await navigator.clipboard.writeText(text); showErr(recvErr, ""); flashCopiedBadge(); flashCheck(btn, ".ic-share", "share"); } catch (e) { showErr(recvErr, t("copyFailedText")); }
+      if (await copyTextAggressive(text)) { showErr(recvErr, ""); flashCheck(document.getElementById("recvCopy"), ".ic-copy"); } else { showErr(recvErr, t("copyFailedText")); }
     });
 
     // Pasted-invoice readout: amount from the invoice prefix, memo
@@ -3435,8 +3655,26 @@ setAmtInput(sendAmtEl, S.confirmed);
     b.addEventListener("click", function () {
       var from = b.getAttribute("data-from");
       if (from === "receive") {
+        var loadErrEl = document.getElementById("recvLoadError");
+        if (loadErrEl && !loadErrEl.hidden) {
+          loadErrEl.hidden = true;
+          var recvErrNow = document.getElementById("recvErr");
+          if (recvErrNow) { recvErrNow.textContent = ""; recvErrNow.hidden = true; }
+          if (window.yeShowRecvAmtView) window.yeShowRecvAmtView();
+          var raErr = document.getElementById("recvAmt");
+          if (raErr) raErr.focus();
+          return;
+        }
         var av2 = document.getElementById("recvAmtView");
         if (av2 && !av2.hidden && window.yeShowRecvQrView) { window.yeShowRecvQrView(); var co2 = document.getElementById("recvCreateOpen"); if (co2) co2.focus(); return; }
+        var paidNow2 = document.getElementById("recvPaid");
+        var qrNow2 = document.getElementById("recvQrView");
+        if ((!paidNow2 || paidNow2.hidden) && qrNow2 && !qrNow2.hidden && S.boardAmt > 0 && window.yeShowRecvAmtView) {
+          window.yeShowRecvAmtView();
+          var ra2 = document.getElementById("recvAmt");
+          if (ra2) ra2.focus();
+          return;
+        }
         if (window.yeStopRecvWatch) window.yeStopRecvWatch();
         var rp = document.getElementById("recvPanel"); if (rp) rp.hidden = true;
         var ra = document.getElementById("recvAmt");
