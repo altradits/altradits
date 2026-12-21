@@ -89,6 +89,7 @@ export function forgetWallet() {
   withdrawQuotes.clear();
   store().removeItem(WALLET_KEY);
   store().removeItem(DEVICE_KEY);
+  store().removeItem("ye-spark-lnname");
 }
 
 async function initWallet(mnemonicOrSeed) {
@@ -286,6 +287,44 @@ export async function activityItems() {
   });
 }
 
+export function claimedLnName() {
+  try { return store().getItem("ye-spark-lnname") || ""; } catch (e) { return ""; }
+}
+
+export async function registerLightningAddress(name) {
+  const pubkey = String(await wallet.getIdentityPublicKey()).trim().toLowerCase();
+  const res = await fetch("/api/lnaddr/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name: String(name || "").trim().toLowerCase(), pubkey }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not claim that address.");
+  try { store().setItem("ye-spark-lnname", data.name); } catch (e) { /* claim still stands server-side */ }
+  return data.address;
+}
+
+export function isLightningAddress(input) {
+  return /^[a-z0-9][a-z0-9._-]{2,29}@[a-z0-9.-]+$/i.test(String(input || "").trim());
+}
+
+export async function resolveLightningAddress(input, amountSats) {
+  const m = String(input || "").trim().toLowerCase().match(/^([a-z0-9][a-z0-9._-]{2,29})@([a-z0-9.-]+)$/);
+  if (!m) throw new Error("That is not a Lightning address.");
+  if (m[2] !== "altradits.com" && m[2] !== location.hostname) throw new Error("Browser wallet Lightning addresses end in @altradits.com.");
+  const metaRes = await fetch(`/.well-known/lnurlp/${encodeURIComponent(m[1])}`);
+  const meta = await metaRes.json().catch(() => null);
+  if (!metaRes.ok || !meta || meta.tag !== "payRequest" || !meta.callback) throw new Error("Lightning address not found.");
+  const sats = Math.floor(Number(amountSats) || 0);
+  if (!(sats > 0)) throw new Error("Enter the amount to send first.");
+  const cb = new URL(meta.callback, location.href);
+  cb.searchParams.set("amount", String(sats * 1000));
+  const payRes = await fetch(cb.toString());
+  const pay = await payRes.json().catch(() => null);
+  if (!payRes.ok || !pay || !pay.pr) throw new Error((pay && pay.reason) || "Could not get an invoice for that address.");
+  return pay.pr;
+}
+
 export async function qrSvg(text) {
   const mod = await import("./qr-encoder.js");
   return mod.createQrSvg(String(text));
@@ -293,7 +332,7 @@ export async function qrSvg(text) {
 
 // Internals for tests (storage crypto roundtrip without a wallet).
 export const _test = {
-  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress,
+  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress,
   setWallet(w) { wallet = w; },
   clearPending() { sparkAmounts.clear(); lnPreviews.clear(); withdrawQuotes.clear(); },
 };

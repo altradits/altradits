@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-QvucA5lIVG3NoLFROX1g0BrG0WD1BBb5SRsY//35b4k='; worker-src 'self'; style-src 'self' 'sha256-DYkoXOMAz3A42HOKZgJFc/6P7ZIihXm+S7c2lhu13Tc=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-YJwl0DEmdwv3CDxHIqVk8noy+V/31X5qluK4yL8t4ys='; worker-src 'self'; style-src 'self' 'sha256-DYkoXOMAz3A42HOKZgJFc/6P7ZIihXm+S7c2lhu13Tc=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -157,6 +157,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/bridge/")) {
       const bridge = await import("./lib/yebente-bridge.mjs");
       try { return await bridge.handleBridge(req, res, url.pathname); } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"error":"bridge error"}'); return; }
+    }
+    // Lightning addresses (name@altradits.com): public LNURL-pay endpoints
+    // minting delegated Spark invoices for registered browser wallets.
+    if (url.pathname.startsWith("/api/lnaddr/") || url.pathname.startsWith("/.well-known/lnurlp/")) {
+      const lnaddr = await import("./lib/lightning-address.mjs");
+      try { if (await lnaddr.handleLightningAddress(req, res, url) !== false) return; } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"status":"ERROR","reason":"Lightning address error"}'); return; }
     }
     // Self-Custody rates: read-only same-origin price feed for conversions.
     if (url.pathname === "/api/rates" && req.method === "GET") {
@@ -267,7 +273,7 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     if (rel === "/selfcustody/index.html") headers.Link = "</self-custody/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     // Font files never change under the same name: keep them a year.
-    headers["Cache-Control"] = rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/selfcustody/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") ? "public, max-age=2592000" : "no-cache";
+    headers["Cache-Control"] = rel.startsWith("/selfcustody/assets/") && rel.endsWith(".js") ? "public, max-age=0, must-revalidate" : rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") ? "public, max-age=2592000" : "no-cache";
     if (rel.endsWith(".html")) import("./lib/visits.js").then((v) => v.recordVisit(req, url, rel)).catch(() => {});
     sendStatic(req, res, file, headers);
   } catch (err) {

@@ -433,6 +433,7 @@
         <button type="button" class="balance" id="balance" aria-label="Balance. Tap to switch amount format" title="Switch units" data-i18n-title="switchUnitsTitle">—</button></div></div>
       <p class="balance-equiv" id="balanceEquiv" hidden></p>
       <p class="mini-status" id="networkBadge" hidden></p>
+      <p class="mini-status" id="sparkLnHome" hidden></p>
     </section>
     <div class="unlock-row" id="unlockRow" hidden>
       <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
@@ -801,6 +802,13 @@
         <button type="button" class="mini-btn ghost" id="sparkWordsBtn" data-i18n="sparkWordsAgain">Show recovery words</button>
         <button type="button" class="mini-btn ghost" id="sparkForgetBtn" data-i18n="sparkForget">Forget wallet on this device</button>
       </div>
+      <h3 class="panel-title settings-h" data-i18n="sparkLnAddrTitle">Lightning address</h3>
+      <p class="mini-status" id="sparkLnCurrent" hidden></p>
+      <div id="sparkLnClaimRow">
+        <div class="field"><input id="sparkLnName" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="name" aria-label="Lightning address name"></div>
+        <div class="row-btns"><button type="button" class="mini-btn" id="sparkLnClaim" data-i18n="sparkLnClaim">Claim @altradits.com</button></div>
+      </div>
+      <p class="err" id="sparkLnErr" role="alert" hidden></p>
       <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
       <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
     </div>
@@ -1020,6 +1028,9 @@
       sparkUnsupported: "Not supported in the browser wallet.",
       sparkUseLightningMode: "Spark addresses send from the Lightning tab.",
       sparkDestOk: "Spark address. Enter the amount.",
+      sparkLnAddrTitle: "Lightning address",
+      sparkLnClaim: "Claim @altradits.com",
+      lnAddrHint: "Lightning address. Enter the amount.",
       scanningHint: "Scanning… centre the QR code. Tap the preview to refocus.",
       cameraUnsupported: "Camera scan needs Chrome or Edge here. Paste the invoice instead.",
       cameraUnavailable: "Camera unavailable. Paste the invoice instead.",
@@ -3084,8 +3095,8 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       if (info.amountSat) bits.push(fmtAmt(info.amountSat));
       if (info.description) bits.push(info.description.slice(0, 80));
       if (info.expiryUnix) bits.push(info.expiryUnix < Math.floor(Date.now() / 1000) ? "expired" : "Expires " + new Date(info.expiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-      var resolvable = p.kind === "lnurl" || (S.backend === "spark" && p.kind === "spark");
-      if (!bits.length && resolvable) bits.push(p.kind === "spark" ? t("sparkDestOk") : t("lnurlHintPre") + " " + t("reviewPayment") + ".");
+      var resolvable = p.kind === "lnurl" || (S.backend === "spark" && (p.kind === "spark" || p.kind === "lnaddress"));
+      if (!bits.length && resolvable) bits.push(p.kind === "spark" ? t("sparkDestOk") : (p.kind === "lnaddress" ? t("lnAddrHint") : t("lnurlHintPre") + " " + t("reviewPayment") + "."));
       if (amtRow) amtRow.hidden = !resolvable;
       el.textContent = bits.join(" · ");
       el.classList.toggle("field-bad", !!(info.expiryUnix && info.expiryUnix < Math.floor(Date.now() / 1000)));
@@ -3171,6 +3182,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       if (/^(lndconnect|nostr\+walletconnect|walletconnect):\/\//i.test(trimmed)) return { kind: "blocked-credential", dest: "" };
       if (/^ye-relay1:/i.test(trimmed)) return { kind: "relaypair", dest: trimmed.split(/\s+/)[0] };
       if (/^spark1[0-9a-z]+$/i.test(trimmed.replace(/\s+/g, ""))) return { kind: "spark", dest: trimmed.replace(/\s+/g, "") };
+      if (/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(trimmed.replace(/\s+/g, ""))) return { kind: "lnaddress", dest: trimmed.replace(/\s+/g, "") };
       var flat = trimmed.replace(/\s+/g, "");
       var m = flat.match(/^(bitcoin|lightning):(.+)$/i);
       if (m && m[1].toLowerCase() === "lightning") return classifyPayload(m[2]);
@@ -3929,6 +3941,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     if (S.backend !== "spark") return;
     var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
     var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
+    refreshSparkLnUi();
     var ws3 = document.getElementById("walletSwitcher"); if (ws3) ws3.hidden = true;
     var wh3 = document.getElementById("walletHeadingRow"); if (wh3) wh3.hidden = true;
   }
@@ -3966,6 +3979,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     }
     if (path === "/bridge/resolve") {
       var input = String((body && body.input) || "").trim();
+      if (a.isLightningAddress(input)) return { invoice: await a.resolveLightningAddress(input, body.amt) };
       if (a.isSparkAddress(input)) { a.rememberSparkAmount(input, body.amt); return { invoice: input }; }
       throw new Error(t("sparkResolveUnsupported"));
     }
@@ -4084,6 +4098,41 @@ setAmtInput(sendAmtEl, S.confirmed);
     } catch (e) { /* storage clear below still runs */ }
     try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); } catch (e) {}
     location.reload();
+  });
+  function refreshSparkLnUi() {
+    loadSparkAdapter().then(function (a) {
+      var claimed = "";
+      try { claimed = a.claimedLnName(); } catch (e) { claimed = ""; }
+      var cur = document.getElementById("sparkLnCurrent");
+      var homeSap = document.getElementById("sparkLnHome");
+      if (homeSap) {
+        homeSap.hidden = !claimed;
+        if (claimed) homeSap.textContent = claimed + "@altradits.com";
+      }
+      var row = document.getElementById("sparkLnClaimRow");
+      if (claimed) {
+        if (cur) { cur.hidden = false; cur.textContent = claimed + "@altradits.com"; }
+        if (row) row.hidden = true;
+      } else {
+        if (cur) cur.hidden = true;
+        if (row) row.hidden = false;
+      }
+    }).catch(function () {});
+  }
+  var sparkLnClaim = document.getElementById("sparkLnClaim");
+  if (sparkLnClaim) sparkLnClaim.addEventListener("click", async function () {
+    var errEl = document.getElementById("sparkLnErr");
+    var input = document.getElementById("sparkLnName");
+    showErr(errEl, "");
+    sparkLnClaim.disabled = true;
+    try {
+      var a = await loadSparkAdapter();
+      await a.registerLightningAddress(input ? input.value : "");
+      refreshSparkLnUi();
+    } catch (e) {
+      showErr(errEl, sparkErrText(e));
+    }
+    sparkLnClaim.disabled = false;
   });
   boot();
 
