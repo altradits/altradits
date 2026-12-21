@@ -143,6 +143,9 @@
   .ok-line { color: var(--blush); font-size: 0.92rem; font-weight: 600; margin: 0.8rem 0 0; line-height: 1.55; }
   #recvQrBox { margin-top: 0.25rem; text-align: center; }
   #recvQrBox svg { width: 100%; height: auto; max-width: 100%; background: #fff; border-radius: 16px; padding: 12px; box-sizing: border-box; }
+  .recv-balance { text-align: center; margin: 0.2rem 0 0.9rem; }
+  .recv-bal-amount { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
   .screen-bar { display: flex; align-items: center; gap: 0.85rem; min-height: 44px; padding-top: 0.35rem; }
   .screen-bar .back-btn { padding: .9rem .75rem .5rem 0; min-height: 48px; min-width: 48px; display: flex; align-items: center; }
   .back-btn svg { width: 22px; height: 22px; display: block; }
@@ -285,7 +288,7 @@
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
   .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); aspect-ratio: 1 / 1; margin: 0 auto; }
-  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; }
+  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
   .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
   .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
   .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
@@ -295,7 +298,7 @@
   #recvQrSymbol { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 38px; height: 38px; border-radius: 50%; background: #fff; color: #120e16; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 800; border: 0; padding: 0; cursor: pointer; font-family: inherit; pointer-events: none; }
   #recvOut:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   #recvOut:active { opacity: 0.75; }
-  #recvOut { cursor: pointer; background: var(--field); border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .85rem; line-height: 1.45; padding: .65rem .9rem; word-break: break-all; min-height: 48px; display: flex; align-items: center; box-shadow: inset 0 0 0 1px var(--line); }
+  #recvOut { cursor: pointer; background: var(--field); border-radius: 12px; color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .85rem; line-height: 1.45; padding: .65rem .9rem; min-height: 48px; display: flex; align-items: center; box-shadow: inset 0 0 0 1px var(--line); }
   .mode-choice { flex: 1; display: flex; flex-direction: column; gap: 0.3rem; }
   .mode-fee { font-size: 0.72rem; color: var(--lilac); text-align: center; }
   .amount-wrap { display: flex; gap: 0.75rem; align-items: stretch; }
@@ -331,8 +334,23 @@
   #sendAmtEquiv { margin-top: .35rem; min-height: 1.35rem; }
   #recvPanel { border-top: 0; }
   #recvOut { flex: 1; min-width: 0; }
-  #recvAddrText { min-width: 0; }
+  #recvAddrText { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .addr-check { width: 20px; height: 20px; margin-left: auto; color: var(--blush); flex: 0 0 auto; }
+  .recv-type-row { display: flex; align-items: center; gap: 0.5rem; width: min(74vw, 300px, 32vh); margin: 0.6rem auto 0; }
+  .recv-type-label { font-size: 0.88rem; color: var(--lilac); }
+  .recv-type-row .recv-actions { margin-left: auto; }
+  .recv-create-open { margin-top: 1rem; }
+  #recvCreateOpen, #recvCreateBtn { min-height: 52px; }
+  #recvAmtView .field label { display: block; margin-bottom: 0.4rem; }
+  #recvPaid { text-align: center; padding-top: 0.5rem; }
+  .recv-paid-check { width: 88px; height: 88px; margin: 0.5rem auto 1rem; border-radius: 50%; background: var(--field); color: var(--blush); display: flex; align-items: center; justify-content: center; }
+  .recv-paid-check svg { width: 44px; height: 44px; }
+  .recv-paid-amt { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.8rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
+  #recvPaid .mini-status { text-align: center; }
+  #recvPaid .row-btns { margin-top: 1.2rem; }
+  #recvPaidDone { min-height: 52px; }
+  .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+  .nav-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
@@ -452,22 +470,42 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
+      <div id="recvQrView">
+      <div class="recv-balance" id="recvBalance" hidden>
+        <p class="recv-bal-amount" id="recvBalText">—</p>
+      </div>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
           <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
           <span id="recvQrSymbol" aria-hidden="true">₿</span>
         </div>
-      <div class="recv-addr-wrap">
+      <div class="recv-addr-wrap" id="recvAddrWrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-label="Address" data-i18n-aria="walletAddress" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
+      </div>
+      <div class="recv-type-row" id="recvTypeRow">
+        <span class="recv-type-label" id="recvAddrType" data-i18n="onchainInstead">On-chain</span>
         <div class="recv-actions" id="recvActions" hidden>
-          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
           <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
       </div>
+      <div class="row-btns recv-create-open" id="recvCreateOpenRow">
+        <button type="button" class="mini-btn wide nav-btn" id="recvCreateOpen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M12 8v6M9 11h6"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
+      </div>
+      <div id="recvPaid" hidden>
+        <p class="visually-hidden" data-i18n="received">Received</p>
+        <div class="recv-paid-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>
+        <p class="recv-paid-amt" id="recvPaidAmt">—</p>
+        <p class="mini-status" id="recvPaidConv" hidden></p>
+        <p class="mini-status recv-paid-when" id="recvPaidWhen"></p>
+        <div class="row-btns"><button type="button" class="mini-btn wide nav-btn" id="recvPaidDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="doneWord">Done</span></button></div>
+      </div>
+      </div>
+      <div id="recvAmtView" hidden>
       <p class="mini-status recv-fee-note" data-i18n="feeRecvNote">No fee to receive here. The sender pays the network fee.</p>
       <div class="field">
-        <label for="recvAmt" class="visually-hidden" data-i18n="amount">Amount</label>
+        <label for="recvAmt" data-i18n="amount">Amount</label>
         <div class="amount-wrap">
-          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000" aria-describedby="recvBalConv"><span class="suffix" id="recvAmtSuffix">₿</span></span>
+          <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000"><span class="suffix" id="recvAmtSuffix">sats</span></span>
           <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
             <button type="button" class="mini-btn big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
             <button type="button" class="mini-btn ghost big-choice" id="recvUnitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
@@ -480,6 +518,11 @@
           <button type="button" class="quick-chip" data-amt="10000">10,000</button>
           <button type="button" class="quick-chip" data-amt="50000">50,000</button>
         </div>
+      </div>
+      <p class="err" id="recvAmtErr" role="alert" hidden></p>
+      <div class="row-btns sticky-bar">
+        <button type="button" class="mini-btn wide nav-btn" id="recvCreateBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="3" height="3"/><rect x="18" y="18" width="3" height="3"/></svg><span data-i18n="createInvoice">Create invoice</span></button>
+      </div>
       </div>
       <p class="err" id="recvErr" role="alert" hidden></p>
     </section>
@@ -883,6 +926,7 @@
       settingsLanguage: "Language",
       amountFormat: "Amount format",
       createInvoice: "Create invoice",
+      doneWord: "Done",
       receiveType: "Receive type",
       sendType: "Send type",
       install: "Install",
@@ -1107,6 +1151,7 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
+      doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
       sendType: "Aina ya kutuma",
       install: "Sakinisha",
@@ -1159,6 +1204,7 @@
       cancel: "ሰርዝ",
       filterAll: "ሁሉም",
       received: "ተቀብሏል",
+      doneWord: "ተጠናቋል",
       sentChip: "ተልኳል",
       exits: "መውጫዎች",
       refresh: "እንደገና አድስ",
@@ -1413,7 +1459,7 @@
       el.step = btc ? "any" : "1";
       el.inputMode = btc ? "decimal" : "numeric";
       el.placeholder = btc ? (pair[0] === "recvAmt" ? "0.00007" : "0.0001") : (pair[0] === "recvAmt" ? "7,000" : "10,000");
-      if (suf) suf.textContent = "₿";
+      if (suf) suf.textContent = pair[0] === "recvAmt" ? (btc ? "BTC" : "sats") : "₿";
     });
     document.querySelectorAll("#recvQuick .quick-chip, #sendQuick .quick-chip").forEach(function (c) {
       if (c.id === "sendMax") return;
@@ -2146,8 +2192,8 @@ async function recvAmtToSats() {
         });
       }
     } catch (e) { /* Storage unavailable: the first wallet stays the default. */ }
-    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); loadBoardAddress(null).then(function () { var rt = document.getElementById("recvTitle"); if (rt) rt.focus({ preventScroll: true }); }); updateRecvConv(); });
-    sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; });
+    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); showRecvQrView(); startRecvWatch(); loadBoardAddress(null).then(function () { var rt = document.getElementById("recvTitle"); if (rt) rt.focus({ preventScroll: true }); }); updateRecvConv(); });
+    sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; stopRecvWatch(); });
 
     document.getElementById("unlockBtn").addEventListener("click", async function () {
       var btn = this;
@@ -2189,19 +2235,6 @@ async function recvAmtToSats() {
       });
     }
 
-    var recvDebounce = null;
-function scheduleRecvQr() {
-      if (recvDebounce) clearTimeout(recvDebounce);
-      recvDebounce = setTimeout(async function () {
-        try {
-          if (S.boardAddr) {
-            var a2 = await recvAmtToSats();
-            S.boardAmt = a2 > 0 ? a2 : 0;
-            loadQr(recvQrTextFor(S.boardAddr));
-          }
-        } catch (e) { showErr(recvErr, t("amountInvalid")); }
-      }, 300);
-    }
 function fmtInCurrency(sats, cur) {
       var trim = function (s) { return s.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""); };
       if (cur === "sats") return Promise.resolve(String(sats));
@@ -2276,6 +2309,13 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     function updateRecvConv() {
       var balEl = document.getElementById("recvBalConv");
       if (!balEl) return;
+      var balWrap = document.getElementById("recvBalance");
+      var balAmt = document.getElementById("recvBalText");
+      if (balWrap && balAmt) {
+        if (S.hidden) { balAmt.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; balWrap.hidden = false; }
+        else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { balWrap.hidden = true; }
+        else { balAmt.textContent = fmtAmt(S.confirmed); balWrap.hidden = false; }
+      }
       var seq = ++recvConvSeq;
       var cur = S.currency || "KES", sym = CUR_SYMBOLS[cur] || cur;
       if (S.hidden) { balEl.textContent = t("availableHidden"); balEl.hidden = false; return; }
@@ -2301,15 +2341,103 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
 setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
         syncQuick();
         updateRecvConv();
-        scheduleRecvQr();
+        showErr(document.getElementById("recvAmtErr"), "");
       });
     });
     recvAmtEl.addEventListener("input", function () {
       var rawAmt = String(recvAmtEl.value || "").trim();
       var amtBad = rawAmt !== "" && parseAmtInput(recvAmtEl) <= 0;
       recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
-      if (amtBad) showErr(recvErr, t("amountInvalid")); else showErr(recvErr, "");
-      syncQuick(); updateRecvConv(); scheduleRecvQr();
+      if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
+      syncQuick(); updateRecvConv();
+    });
+    function showRecvQrView() {
+      var qv = document.getElementById("recvQrView");
+      var av = document.getElementById("recvAmtView");
+      var paidEl0 = document.getElementById("recvPaid");
+      if (paidEl0) paidEl0.hidden = true;
+      ["recvBalance", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
+      if (qv) qv.hidden = false;
+      if (av) av.hidden = true;
+      if (typeof updateRecvConv === "function") updateRecvConv();
+    }
+    function showRecvAmtView() {
+      var qv = document.getElementById("recvQrView");
+      var av = document.getElementById("recvAmtView");
+      if (qv) qv.hidden = true;
+      if (av) av.hidden = false;
+    }
+    var recvWatchTimer = null, recvPaidBaseline = null;
+    function stopRecvWatch() { if (recvWatchTimer) { clearInterval(recvWatchTimer); recvWatchTimer = null; } }
+    window.yeShowRecvQrView = showRecvQrView;
+    window.yeStopRecvWatch = stopRecvWatch;
+    function startRecvWatch() {
+      if (recvWatchTimer) return;
+      recvPaidBaseline = (S.confirmed === null || S.confirmed === undefined) ? null : S.confirmed;
+      recvWatchTimer = setInterval(async function () {
+        var scrW = document.getElementById("screen-receive");
+        if (!scrW || scrW.hidden) return;
+        try { await refreshWallet(); } catch (e) { return; }
+        if (recvPaidBaseline === null || recvPaidBaseline === undefined) {
+          if (S.confirmed !== null && S.confirmed !== undefined) recvPaidBaseline = S.confirmed;
+          return;
+        }
+        var avNow = document.getElementById("recvAmtView");
+        if (avNow && !avNow.hidden) return;
+        if (S.confirmed !== null && S.confirmed > recvPaidBaseline) {
+          var gotSats = S.confirmed - recvPaidBaseline;
+          stopRecvWatch();
+          showRecvPaid(gotSats);
+        }
+      }, 8000);
+    }
+    function showRecvPaid(gotSats) {
+      var amtEl = document.getElementById("recvPaidAmt");
+      var convEl = document.getElementById("recvPaidConv");
+      var whenEl = document.getElementById("recvPaidWhen");
+      if (amtEl) amtEl.textContent = S.hidden ? "\u2022\u2022\u2022\u2022\u2022\u2022" : fmtAmt(gotSats);
+      if (convEl) {
+        if (S.hidden) { convEl.hidden = true; convEl.textContent = ""; }
+        else {
+          var curP = S.currency || "KES", symP = CUR_SYMBOLS[curP] || curP;
+          convEl.textContent = "";
+          fmtInCurrency(gotSats, curP).then(function (v) { convEl.textContent = "\u2248 " + symP + " " + v; convEl.hidden = false; }).catch(function () { convEl.hidden = true; });
+        }
+      }
+      if (whenEl) whenEl.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      ["recvBalance", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
+      var paidEl = document.getElementById("recvPaid");
+      if (paidEl) paidEl.hidden = false;
+      var doneEl = document.getElementById("recvPaidDone");
+      if (doneEl) doneEl.focus({ preventScroll: true });
+    }
+    document.getElementById("recvCreateOpen").addEventListener("click", function () {
+      if (S.boardAmt > 0) setAmtInput(recvAmtEl, S.boardAmt);
+      syncQuick();
+      showRecvAmtView();
+      updateRecvConv();
+      showErr(document.getElementById("recvAmtErr"), "");
+      recvAmtEl.focus();
+    });
+    document.getElementById("recvCreateBtn").addEventListener("click", function () {
+      var rawAmt2 = String(recvAmtEl.value || "").trim();
+      var amt2 = parseAmtInput(recvAmtEl);
+      if (rawAmt2 !== "" && !(amt2 > 0)) { recvAmtEl.setAttribute("aria-invalid", "true"); showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); recvAmtEl.focus(); return; }
+      recvAmtEl.setAttribute("aria-invalid", "false");
+      showErr(document.getElementById("recvAmtErr"), "");
+      S.boardAmt = amt2 > 0 ? amt2 : 0;
+      if (S.boardAddr) loadQr(recvQrTextFor(S.boardAddr));
+      showRecvQrView();
+      var rt2 = document.getElementById("recvTitle"); if (rt2) rt2.focus({ preventScroll: true });
+    });
+    document.getElementById("recvPaidDone").addEventListener("click", function () {
+      stopRecvWatch();
+      showRecvQrView();
+      if (recvAmtEl && recvAmtEl.value) { recvAmtEl.value = ""; S.boardAmt = 0; recvAmtEl.dispatchEvent(new Event("input", { bubbles: true })); }
+      showErr(recvErr, "");
+      var rp3 = document.getElementById("recvPanel"); if (rp3) rp3.hidden = true;
+      if (window.showScreen) window.showScreen("home");
+      var rb4 = document.getElementById("recvBtn"); if (rb4) rb4.focus();
     });
 
 var badgeTimer = null;
@@ -3295,6 +3423,9 @@ setAmtInput(sendAmtEl, S.confirmed);
     b.addEventListener("click", function () {
       var from = b.getAttribute("data-from");
       if (from === "receive") {
+        var av2 = document.getElementById("recvAmtView");
+        if (av2 && !av2.hidden && window.yeShowRecvQrView) { window.yeShowRecvQrView(); var co2 = document.getElementById("recvCreateOpen"); if (co2) co2.focus(); return; }
+        if (window.yeStopRecvWatch) window.yeStopRecvWatch();
         var rp = document.getElementById("recvPanel"); if (rp) rp.hidden = true;
         var ra = document.getElementById("recvAmt");
         if (ra && ra.value) { ra.value = ""; S.boardAmt = 0; ra.dispatchEvent(new Event("input", { bubbles: true })); }
