@@ -2153,8 +2153,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         else if (b === createBtn) {
           var amtEl = document.getElementById("recvAmt");
           var rawAmt = amtEl ? String(amtEl.value || "").trim() : "";
-          var nAmt = Number(rawAmt);
-          b.disabled = !rawAmt || !Number.isInteger(nAmt) || nAmt <= 0;
+          b.disabled = rawAmt !== "" && parseAmtInput(amtEl) <= 0;
         } else b.disabled = false;
       });
     }
@@ -2258,9 +2257,12 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     return Number.isInteger(n) ? n : 0;
   }
 async function recvAmtToSats() {
-    return parseRecvAmtSats();
+    return parseAmtInput(document.getElementById("recvAmt"));
   }
+  var recvBolt11 = "", recvBoltTimer = null;
+  function clearRecvBolt() { recvBolt11 = ""; if (recvBoltTimer) { clearTimeout(recvBoltTimer); recvBoltTimer = null; } }
   function recvQrTextFor(addr) {
+    if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
     if (!(S.boardAmt > 0)) return addr;
     return "bitcoin:" + addr + "?amount=" + (S.boardAmt / 100000000).toFixed(8).replace(/\.?0+$/, "");
   }
@@ -2374,6 +2376,7 @@ async function recvAmtToSats() {
 
     async function loadBoardAddress(btn, preloadOnly) {
       showErr(recvErr, "");
+      clearRecvBolt();
       if (btn) busy(btn, true, t("busyLoading"));
       try {
         var amtNow = await recvAmtToSats().catch(function () { return 0; });
@@ -2532,7 +2535,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       var paidEl0 = document.getElementById("recvPaid");
       if (paidEl0) paidEl0.hidden = true;
       hideRecvLoadError();
-      ["recvBalance", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
+      ["recvBalance", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = false; });
       if (qv) qv.hidden = false;
       if (av) av.hidden = true;
       if (typeof updateRecvConv === "function") updateRecvConv();
@@ -2549,7 +2552,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
     }
     var recvWatchTimer = null, recvPaidBaseline = null;
     function setRecvWaiting(on) { var w = document.getElementById("recvWaiting"); if (w) w.hidden = !(on && S.boardAmt > 0); }
-    function stopRecvWatch() { if (recvWatchTimer) { clearInterval(recvWatchTimer); recvWatchTimer = null; } setRecvWaiting(false); }
+    function stopRecvWatch() { clearRecvBolt(); if (recvWatchTimer) { clearInterval(recvWatchTimer); recvWatchTimer = null; } setRecvWaiting(false); }
     window.yeShowRecvQrView = showRecvQrView;
     window.yeShowRecvAmtView = showRecvAmtView;
     window.yeStopRecvWatch = stopRecvWatch;
@@ -2575,6 +2578,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       }, 8000);
     }
     function showRecvPaid(gotSats) {
+      clearRecvBolt();
       var amtEl = document.getElementById("recvPaidAmt");
       var numEl = document.getElementById("recvPaidAmtNum");
       var convEl = document.getElementById("recvPaidConv");
@@ -2621,21 +2625,55 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       validateRecvAmt();
       recvAmtEl.focus();
     });
-    document.getElementById("recvCreateBtn").addEventListener("click", function () {
+    document.getElementById("recvCreateBtn").addEventListener("click", async function () {
       var rawAmt2 = String(recvAmtEl.value || "").trim();
       var amt2 = parseAmtInput(recvAmtEl);
       if (rawAmt2 !== "" && !(amt2 > 0)) { recvAmtEl.setAttribute("aria-invalid", "true"); showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); recvAmtEl.focus(); return; }
       recvAmtEl.setAttribute("aria-invalid", "false");
       showErr(document.getElementById("recvAmtErr"), "");
       S.boardAmt = amt2 > 0 ? amt2 : 0;
+      clearRecvBolt();
+      recvPaidBaseline = (S.confirmed === null || S.confirmed === undefined) ? null : S.confirmed;
+      if (amt2 > 0 && S.boardAddr) {
+        var createBtnEl = document.getElementById("recvCreateBtn");
+        var boltSpin = createBtnEl ? createBtnEl.querySelector(".btn-spinner") : null;
+        var boltIcon = createBtnEl ? createBtnEl.querySelector("svg") : null;
+        if (createBtnEl) createBtnEl.disabled = true;
+        if (boltSpin) boltSpin.hidden = false;
+        if (boltIcon) boltIcon.setAttribute("hidden", "");
+        try {
+          var bolt = await api("/bridge/" + S.wallet + "/recv", { boltz: true, amt: amt2 });
+          if (bolt && !bolt.fallback && typeof bolt.invoice === "string" && /^ln/i.test(bolt.invoice)) {
+            recvBolt11 = bolt.invoice;
+            var boltInfo = decodeInvoiceInfo(bolt.invoice);
+            var boltMs = boltInfo.expiryUnix ? (boltInfo.expiryUnix * 1000) - Date.now() : 3600000;
+            if (!(boltMs > 0)) boltMs = 3600000;
+            recvBoltTimer = setTimeout(function () {
+              clearRecvBolt();
+              var qvBolt = document.getElementById("recvQrView");
+              if (S.boardAddr && qvBolt && !qvBolt.hidden) loadQr(recvQrTextFor(S.boardAddr));
+            }, boltMs);
+            if (typeof bolt.address === "string" && bolt.address && bolt.address !== S.boardAddr) {
+              S.boardAddr = bolt.address;
+              setRecvOut(bolt.address, recvQrTextFor(bolt.address));
+            }
+          }
+        } catch (e) { /* silent fallback: the bitcoin: QR below stays payable on-chain */ }
+        finally {
+          if (boltSpin) boltSpin.hidden = true;
+          if (boltIcon) boltIcon.removeAttribute("hidden");
+          if (createBtnEl) createBtnEl.disabled = false;
+        }
+      }
       if (S.boardAddr) loadQr(recvQrTextFor(S.boardAddr));
       showRecvQrView();
       var rt2 = document.getElementById("recvTitle"); if (rt2) rt2.focus({ preventScroll: true });
     });
     document.getElementById("recvPaidDone").addEventListener("click", function () {
       stopRecvWatch();
-      showRecvQrView();
+      clearRecvBolt();
       if (recvAmtEl && recvAmtEl.value) { recvAmtEl.value = ""; S.boardAmt = 0; recvAmtEl.dispatchEvent(new Event("input", { bubbles: true })); }
+      showRecvQrView();
       showErr(recvErr, "");
       var rp3 = document.getElementById("recvPanel"); if (rp3) rp3.hidden = true;
       if (window.showScreen) window.showScreen("home");
