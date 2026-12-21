@@ -334,6 +334,11 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(head.includes("function recvDisplayTextFor(addr)") && head.includes("function setRecvOut(text, qrText, boardText)"), "the address under the QR matches the QR type while the pill keeps the on-chain equivalent");
   assert.ok(head.includes('id="recvReqAmt"') && head.includes('reqAmtEl.textContent = fmt(S.boardAmt) + " sats"') && head.includes('#recvBalance { position: absolute'), "the centred QR amount is what the QR requests and the balance sits top-right");
   assert.ok(head.includes('balAmt.textContent = fmt(S.confirmed) + " sats"') && head.includes('balEl.hidden = true;') && !head.includes('balEl.textContent = t("availableWord")'), "Receive balances show sats top-right with no equivalent and no Available noise line");
+  assert.ok(srv.includes('rel.startsWith("/yebente/app/fonts/")') && srv.includes("max-age=2592000") && srv.includes("immutable"), "static tiers: fonts immutable a year, images a month (Node stack)");
+  assert.ok(read(".htaccess").includes('Header set Cache-Control "public, max-age=31536000, immutable"') && read(".htaccess").includes("max-age=2592000"), "Apache stack mirrors the font/image cache tiers");
+  assert.ok(head.includes("/self-custody/fonts/BananaYeti-Extrabold.woff2") && custodialShell.includes("/yebente/fonts/BananaYeti-Extrabold.woff2"), "both wallets preload the subset WOFF2 brand font");
+  assert.ok(bridge.includes("s-maxage=30"), "rates feed is edge-cacheable for 30s (success only; errors stay no-store)");
+  assert.ok(srv.includes('".webp": "image/webp"'), "WebP MIME is explicit on the Node stack (octet-stream would be refused under nosniff)");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
   assert.ok(relay.includes("timingSafeEqual"), "relay auth compares in constant time");
@@ -659,7 +664,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
   assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
   const disk = { "/yebente/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
-    "/yebente/fonts/BananaYeti-Extrabold.ttf": "yebente/app/fonts/BananaYeti-Extrabold.ttf" };
+    "/yebente/fonts/BananaYeti-Extrabold.woff2": "yebente/app/fonts/BananaYeti-Extrabold.woff2" };
   for (const m of yb.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g))
     assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/app/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
   assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/app/sw.js: same-site reads only");

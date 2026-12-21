@@ -66,6 +66,6 @@ test("portfolio leads with the three apps, nothing folded away", () => {
   for (const guide of ['href="/"', 'href="/wallet-guide"', 'href="/#names-h"']) {
     assert.ok(html.includes(guide), `portfolio.html: flagship subbar links ${guide}`);
   }
-  assert.ok(html.includes('/assets/yebente-home.png'), "portfolio.html: Ye₿ente card showcases the live home screen");
+  assert.ok(html.includes('/assets/yebente-home.webp'), "portfolio.html: Ye₿ente card showcases the live home screen (WebP)");
 });
 

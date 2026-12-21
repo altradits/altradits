@@ -4,13 +4,13 @@
 // cached: money screens always read live, and the app shows its own offline
 // state. Google Fonts stay network-only and fall back to system fonts
 // offline. Scope is /yebente. Bump CACHE when any cached file changes.
-const CACHE = "yebente-v7";
+const CACHE = "yebente-v8";
 const SHELL = [
   "/yebente/",
   "/yebente/manifest.webmanifest",
   "/yebente/icons/icon-192.png",
   "/yebente/icons/icon-512.png",
-  "/yebente/fonts/BananaYeti-Extrabold.ttf",
+  "/yebente/fonts/BananaYeti-Extrabold.woff2",
 ];
 self.addEventListener("install", (ev) => {
   ev.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

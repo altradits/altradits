@@ -13,19 +13,20 @@ test("hero reveals the shop stand and links it to kTown", () => {
   const hero = (html.match(/<header class="hero">[\s\S]*?<\/header>/) || [""])[0];
   assert.ok(hero.length > 100, "hero present");
   assert.ok(hero.includes('<a href="/ktown" aria-label="Get kTown for your shop">'), "stand links to kTown");
-  assert.ok(hero.includes('<img src="/assets/ktown-stand.png"'), "stand artwork shown");
+  assert.ok(hero.includes('<img src="/assets/ktown-stand.webp"'), "stand artwork shown (WebP)");
   assert.ok(hero.includes('width="815" height="1164"'), "intrinsic dimensions kept");
   assert.ok(hero.includes('fetchpriority="high"'), "LCP image prioritized");
   assert.ok(!hero.includes("card-ktown.svg"), "generic illustration gone from the hero");
 });
 
 test("stand assets exist and are real files", () => {
-  for (const f of ["assets/ktown-stand.png", "assets/altradits-shop-kTown.pdf"]) {
+  for (const f of ["assets/ktown-stand.webp", "assets/altradits-shop-kTown.pdf"]) {
     const st = fs.statSync(path.join(ROOT, f));
     assert.ok(st.size > 10000, `${f} is a real file (${st.size} bytes)`);
   }
-  const png = fs.readFileSync(path.join(ROOT, "assets/ktown-stand.png"));
-  assert.deepEqual([...png.subarray(0, 8)], [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], "valid PNG magic");
+  const webp = fs.readFileSync(path.join(ROOT, "assets/ktown-stand.webp"));
+  assert.equal(webp.subarray(0, 4).toString("ascii"), "RIFF", "valid WebP magic (RIFF)");
+  assert.equal(webp.subarray(8, 12).toString("ascii"), "WEBP", "valid WebP magic (WEBP)");
   const pdf = fs.readFileSync(path.join(ROOT, "assets/altradits-shop-kTown.pdf"), "utf8");
   assert.ok(pdf.startsWith("%PDF-"), "valid PDF magic");
 });
