@@ -91,7 +91,7 @@
   .actions { display: flex; gap: 0.6rem; }
   .actions .btn { min-height: 68px; font-size: 1.2rem; }
   .mode-segments { display: flex; gap: 0.6rem; margin-bottom: 1rem; }
-  .mode-segments .big-choice { flex: 1; }
+  .mode-segments .big-choice { flex: 1; white-space: nowrap; }
   .btn { flex: 1; min-height: 52px; border-radius: 16px; border: 0; font: inherit; font-size: 0.98rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; cursor: pointer; }
   .btn.primary { background: var(--purple); color: #f8f0e7; }
   .btn.primary:hover:enabled { background: var(--purple-hover); }
@@ -373,6 +373,7 @@
   #recvAmt[aria-invalid="true"] { box-shadow: none; }
   #recvAmtSuffix { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 14px; font-weight: 600; color: var(--blush); pointer-events: none; }
   #recvAmtView .row-btns { width: min(100%, 384px); margin: 0; }
+  #recvAmtView .field > .mode-segments { width: min(100%, 384px); }
   #recvAmtView .sticky-bar { position: static; margin-top: 0; padding: 0; background: none; }
   #recvQuick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: min(100%, 384px); margin: 0; }
   #recvQuick .quick-chip { border-radius: 12px; border: 1px solid var(--line); background: var(--surface); color: var(--lilac); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; font-weight: 500; min-height: 44px; padding: 0 4px; }
