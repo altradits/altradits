@@ -27,7 +27,9 @@ instead of only the twelve words on paper.
    the email to `POST /api/email-backup/fetch`, gets the ciphertext
    back, and decrypts it on the device with the backup password. A
    wrong password fails decryption on the device; the server never
-   learns it either way.
+   learns it either way. The PIN login screen links straight here when
+   a backup email is saved on the device, so a forgotten PIN has one
+   clear path back.
 
 ## Keys and storage
 

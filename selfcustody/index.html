@@ -595,6 +595,7 @@
       <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkPinGo">Unlock</button></div>
       <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
       <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
+      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover with email backup</button></div>
       <p class="err" id="sparkPinErr" role="alert" hidden></p>
     </section>
   </section>
@@ -1098,7 +1099,7 @@
       sparkPinSetTitle: "Set a PIN",
       sparkPinChangeTitle: "Change PIN",
       sparkPinRemoveTitle: "Remove PIN",
-      sparkPinLoginText: "Enter your PIN to open your wallet on this device.",
+      sparkPinLoginText: "Enter your PIN to open your wallet on this device. Forgot your PIN? Use recovery words or email backup instead; nothing is lost.",
       sparkPinTapText: "Your wallet is saved on this device. Log in to continue.",
       sparkPinSetText: "Optional: protect this wallet with a PIN on this device. 4 to 8 digits; longer is safer.",
       sparkPinCurrent: "Current PIN",
@@ -1111,6 +1112,9 @@
       sparkPinGoRemove: "Remove PIN",
       sparkPinSkip: "Not now",
       sparkPinWords: "Use recovery words instead",
+      sparkPinEmail: "Recover with email backup",
+      sparkOffline: "You're offline. Connect to the internet and try again.",
+      invoiceNoAmountHint: "This invoice has no amount. Enter the amount to pay.",
       sparkPinWrong: "Wrong PIN. Try again.",
       sparkPinMismatch: "PINs do not match.",
       sparkPinInvalid: "PIN must be 4 to 8 digits.",
@@ -3197,8 +3201,10 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       if (info.description) bits.push(info.description.slice(0, 80));
       if (info.expiryUnix) bits.push(info.expiryUnix < Math.floor(Date.now() / 1000) ? "expired" : "Expires " + new Date(info.expiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
       var resolvable = p.kind === "lnurl" || (S.backend === "spark" && (p.kind === "spark" || p.kind === "lnaddress"));
+      var amtlessInv = p.kind === "invoice" && !info.amountSat;
+      if (amtlessInv) bits.unshift(t("invoiceNoAmountHint"));
       if (!bits.length && resolvable) bits.push(p.kind === "spark" ? t("sparkDestOk") : (p.kind === "lnaddress" ? t("lnAddrHint") : t("lnurlHintPre") + " " + t("reviewPayment") + "."));
-      if (amtRow) amtRow.hidden = !resolvable;
+      if (amtRow) amtRow.hidden = !(resolvable || amtlessInv);
       el.textContent = bits.join(" · ");
       el.classList.toggle("field-bad", !!(info.expiryUnix && info.expiryUnix < Math.floor(Date.now() / 1000)));
       el.hidden = !bits.length;
@@ -4035,7 +4041,13 @@ setAmtInput(sendAmtEl, S.confirmed);
     S.token = null;
     boot();
   });
-  function sparkErrText(e) { return (e && e.message) ? String(e.message) : String(e || ""); }
+  function sparkErrText(e) {
+    var m = (e && e.message) ? String(e.message) : String(e || "");
+    var off = false;
+    try { off = (typeof navigator !== "undefined" && navigator.onLine === false); } catch (err) {}
+    if (off || /failed to fetch|networkerror|network error|load failed|fetch failed|timed out|timeout|unreachable|econn(refused|reset)|enotfound/i.test(m)) return t("sparkOffline");
+    return m;
+  }
   var sparkAdapter = null;
   var sparkBootFailed = false;
   function sparkStored() {
@@ -4112,8 +4124,15 @@ setAmtInput(sendAmtEl, S.confirmed);
           var sp = await a.previewSparkTransfer(inv2);
           return { preview: { fee_known: true, expected_fee_sat: 0, amount_sat: sp.amount_sat, total_outflow_known: true, expected_total_outflow_sat: sp.amount_sat } };
         }
-        var info2 = decodeInvoiceInfo(inv2);
-        var lp = await a.previewLightning(inv2, info2.amountSat);
+        var amt2 = 0;
+        var invFlat = String(inv2 || "").trim().toLowerCase().replace(/^(lightning|bitcoin):/, "");
+        var invSep = invFlat.lastIndexOf("1");
+        var invM = invSep > 0 ? invFlat.slice(0, invSep).match(/^ln([a-z]+)([0-9]*)([munp]?)$/) : null;
+        if (invM && invM[2]) {
+          var invTenths = { "": 1000000000, m: 1000000, u: 1000, n: 1, p: 0.1 }[invM[3]];
+          amt2 = Math.round(parseInt(invM[2], 10) * invTenths) / 10;
+        }
+        var lp = await a.previewLightning(inv2, amt2 || parseAmtInput(document.getElementById("sendAmt")));
         return { preview: { fee_known: true, expected_fee_sat: lp.fee_sat, amount_sat: lp.amount_sat, total_outflow_known: true, expected_total_outflow_sat: lp.amount_sat + lp.fee_sat } };
       }
       if (body && body.onchain) return a.withdraw(body.address, body.amt);
@@ -4304,6 +4323,14 @@ setAmtInput(sendAmtEl, S.confirmed);
     if (confRow) confRow.hidden = !(mode === "set" || mode === "change");
     if (skip) skip.hidden = mode !== "set";
     if (words) words.hidden = mode !== "login";
+    var pinEmailBtn = document.getElementById("sparkPinEmail");
+    if (pinEmailBtn) {
+      var pinSavedEmail = "";
+      try { pinSavedEmail = localStorage.getItem("ye-spark-email") || ""; } catch (e) {}
+      if (!pinSavedEmail && sparkAdapter) { try { pinSavedEmail = sparkAdapter.savedEmail() || ""; } catch (e) {} }
+      pinEmailBtn.hidden = !(mode === "login" && pinSavedEmail);
+      pinEmailBtn.textContent = t("sparkPinEmail");
+    }
     if (back) back.hidden = mode === "login" || mode === "tap";
     if (title) title.textContent = mode === "login" ? t("sparkPinLoginTitle") : (mode === "set" ? t("sparkPinSetTitle") : (mode === "change" ? t("sparkPinChangeTitle") : (mode === "remove" ? t("sparkPinRemoveTitle") : t("sparkPinLoginTitle"))));
     if (text) text.textContent = mode === "login" ? t("sparkPinLoginText") : (mode === "tap" ? t("sparkPinTapText") : t("sparkPinSetText"));
@@ -4382,6 +4409,17 @@ setAmtInput(sendAmtEl, S.confirmed);
   if (sparkPinSkip) sparkPinSkip.addEventListener("click", async function () { await afterSparkPin(); });
   var sparkPinWordsBtn = document.getElementById("sparkPinWords");
   if (sparkPinWordsBtn) sparkPinWordsBtn.addEventListener("click", function () { window.showScreen("spark-restore"); });
+  var sparkPinEmailBtn = document.getElementById("sparkPinEmail");
+  if (sparkPinEmailBtn) sparkPinEmailBtn.addEventListener("click", function () {
+    try {
+      var savedEm3 = localStorage.getItem("ye-spark-email") || "";
+      var recEm = document.getElementById("sparkRecoverEmail");
+      if (savedEm3 && recEm && !recEm.value) recEm.value = savedEm3;
+    } catch (e) {}
+    window.showScreen("spark-restore");
+    var recPw = document.getElementById("sparkRecoverPass");
+    if (recPw) recPw.focus();
+  });
   var sparkPinBtn = document.getElementById("sparkPinBtn");
   if (sparkPinBtn) sparkPinBtn.addEventListener("click", async function () {
     var a = await loadSparkAdapter();
