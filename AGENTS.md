@@ -40,6 +40,7 @@ Product direction lives in `docs/discovery-prompt.md` Part 1 and binds every bui
 - **Signed code:** optional since 2026-12-18 (Stanley's call). `deploy/verify-commits.sh` stays as a manual check; merges are protected by the exact-head merge script, tests on the merged result, required CI on main, and the force-push refusal.
 - **Issues:** one issue per feature; "Part of #N" on partial PRs, "Closes #N" on the finishing PR. Never close issues by hand.
 - **Security first:** if a feature and safety conflict, take the safe option and say what was given up. `test/build-security.test.mjs` rules are only extended, never deleted. Run `node deploy/page-csp.mjs` after editing any page. Pin every dependency.
+- **Transact or remove:** a wallet flow that cannot complete end to end for a global user with a standard wallet is fixed or removed, never shipped behind a warning. Keys stay local; receiving works from any standard wallet (on-chain baseline) with no central swap, route-hint or host-reachability dependency. Prove a completed payment before a transaction feature ships or stays.
 - **The node:** never read the LND admin macaroon; use only `readonly.macaroon`. Never move funds, open or close channels, or change node settings.
 - **Secrets:** never display, log or write a secret value; setting names only. Never type passwords, keys or tokens into anything.
 - **Records:** payment records are never lost; archive before any clean-up. Deleting anything needs Stanley's explicit OK.
