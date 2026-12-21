@@ -490,11 +490,17 @@
   </section>
   <section class="screen" id="screen-questions" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
+    <section class="listing join-paths">
+      <h3>New to self-custody</h3>
+      <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
+      <h3>I have the custodial Ye₿ente</h3>
+      <p>That wallet stays on its own. To bring sats here, unlock this wallet, open Receive, and pay the on-chain address shown there from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
+    </section>
     <section class="listing" aria-labelledby="questionsHeading">
       <h2 id="questionsHeading" data-i18n="questions">Questions</h2>
       <details>
         <summary data-i18n="q1">What does sending cost?</summary>
-        <p>Every send shows its costs before you confirm. Rail fee 0.25% as quoted today. The Ye₿ente service fee is 0.25% on every send. It is collected in bulk once at least 1,000 ₿ has accrued by default. Rail plus service never passes 1%. On-chain sends also pay the mining fee, quoted before you send and not capped. The Fees screen lists each line.</p>
+        <p>Every send shows its costs before you confirm. Rail fee 0.25% as quoted today. The Ye₿ente service fee is 0.25% on every send. It is collected in bulk once at least 1,000 ₿ has accrued by default. Rail plus service never passes 1%. On-chain sends also pay the mining fee, quoted before you send and not capped. Each fee line is listed further down this screen.</p>
       </details>
       <details>
         <summary data-i18n="qLnurl">Can I send to a Lightning address or LNURL?</summary>
@@ -529,20 +535,26 @@
         <p>The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md">setup guide</a> in the project repository explains every step. For support beyond the guide, use the <a href="https://altradits.com/contact">Altradits contact page</a>. A person answers. There are no ticket accounts and no automatic replies. One maintainer answers today, so there is no set reply time yet. Never send a seed phrase, password, private key, or bridge token. Send only the page section, the exact error text, and the time.</p>
       </details>
     </section>
+    <section class="listing" aria-labelledby="feesHeading">
+      <h3 id="feesHeading" class="panel-title settings-h" data-i18n="fees">Fees</h3>
+      <p class="section-note"><img class="rail-symbol" src="/self-custody/assets/wavelength.svg" alt="Wavelength symbol" data-i18n-alt="wavelengthSymbol"></p>
+      <div class="fees">
+        <div class="row"><span class="k" data-i18n="feesTotalClientCost">Total client cost</span><span class="v" data-i18n="cappedAt1">capped at 1%</span></div>
+        <div class="row"><span class="k" data-i18n="wavelengthRailFee">Wavelength rail fee</span><span class="v plain" data-i18n="railFeeValue">0.25% as quoted today</span></div>
+        <div class="row"><span class="k" data-i18n="serviceFeeYe">Ye₿ente service fee</span><span class="v plain" id="feesServiceVal" data-i18n="serviceFeeValue">0.25% on every send</span></div>
+        <div class="row"><span class="k" data-i18n="serviceBalance">Service balance</span><span class="v plain" id="feesAccrued">0 ₿ of 1,000 ₿</span></div>
+        <div class="row"><span class="k" data-i18n="bulkCollection">Bulk collection</span><span class="v plain" id="feesCollectAt">Service fees collect in bulk at 1,000 ₿</span></div>
+        <div class="row"><span class="k" data-i18n="onchainMiningFee">On-chain mining fee</span><span class="v plain" data-i18n="miningFeeValue">Quoted before sending, not capped</span></div>
+      </div>
+    </section>
   </section>
   <section class="screen" id="screen-settings" hidden>
     <button type="button" class="back-btn" data-go="home" data-i18n="back">Back</button>
     <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
     <h3 class="panel-title settings-h" data-i18n="currency">Currency</h3>
       <select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select>
-    <h3 class="panel-title settings-h" data-i18n="menuWallet">Wallet</h3>
+    <h3 class="panel-title settings-h" id="walletHeading" data-i18n="menuWallet" hidden>Wallet</h3>
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
-    <section class="listing join-paths">
-      <h3>New to self-custody</h3>
-      <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
-      <h3>I have the custodial Ye₿ente</h3>
-      <p>That wallet stays on its own. To bring sats here, unlock this wallet, create a Lightning invoice under Receive, and pay it from your <a href="https://altradits.com/yebente">custodial wallet</a>. Sats move by payment each way. The two balances never merge.</p>
-    </section>
     <h3 class="panel-title settings-h" data-i18n="settingsLanguage">Language</h3>
     <div class="lang-switcher" id="langSwitcher" role="group" aria-label="Language">
         <button type="button" data-lang="en" aria-pressed="true" aria-label="English">EN</button>
@@ -560,19 +572,10 @@
     <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="false" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
         </button>
-    <section class="listing" aria-labelledby="feesHeading">
-      <h3 id="feesHeading" class="panel-title settings-h" data-i18n="fees">Fees</h3>
-      <p class="section-note"><img class="rail-symbol" src="/self-custody/assets/wavelength.svg" alt="Wavelength symbol" data-i18n-alt="wavelengthSymbol"></p>
-      <div class="fees">
-        <div class="row"><span class="k" data-i18n="feesTotalClientCost">Total client cost</span><span class="v" data-i18n="cappedAt1">capped at 1%</span></div>
-        <div class="row"><span class="k" data-i18n="wavelengthRailFee">Wavelength rail fee</span><span class="v plain" data-i18n="railFeeValue">0.25% as quoted today</span></div>
-        <div class="row"><span class="k" data-i18n="serviceFeeYe">Ye₿ente service fee</span><span class="v plain" id="feesServiceVal" data-i18n="serviceFeeValue">0.25% on every send</span></div>
-        <div class="row"><span class="k" data-i18n="serviceBalance">Service balance</span><span class="v plain" id="feesAccrued">0 ₿ of 1,000 ₿</span></div>
-        <div class="row"><span class="k" data-i18n="bulkCollection">Bulk collection</span><span class="v plain" id="feesCollectAt">Service fees collect in bulk at 1,000 ₿</span></div>
-        <div class="row"><span class="k"><label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
-        <div class="row"><span class="k" data-i18n="onchainMiningFee">On-chain mining fee</span><span class="v plain" data-i18n="miningFeeValue">Quoted before sending, not capped</span></div>
-      </div>
-    </section>
+    <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
+    <div class="fees">
+      <div class="row"><span class="k"><label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
+    </div>
   </section>
 </main>
 
@@ -1976,6 +1979,8 @@ async function recvAmtToSats() {
     // visible text: position and the active state distinguish them.
     var switcher = document.getElementById("walletSwitcher");
     switcher.hidden = (st.wallets || []).length < 2;
+    var walletHeading = document.getElementById("walletHeading");
+    if (walletHeading) walletHeading.hidden = switcher.hidden;
     switcher.innerHTML = "";
     (st.wallets || []).forEach(function (w) {
       var b = document.createElement("button");
