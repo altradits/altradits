@@ -25,6 +25,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.21.0",
     "@branta-ops/branta": "4.8.0",
+    "@buildonspark/spark-sdk": "0.17.0",
     "imapflow": "2.15.0",
     "nodemailer": "10.6.7",
     "nostr-tools": "2.26.1",
