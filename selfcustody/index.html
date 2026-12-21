@@ -430,7 +430,7 @@
 
   <main class="wallet">
   <section class="screen" id="screen-home">
-    <nav class="row-btns flush mode-switch" aria-label="Wallet type">
+    <nav class="row-btns flush mode-switch" id="modeSwitch" aria-label="Wallet type">
       <a class="mini-btn ghost wide" href="/yebente/"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>Custodial</a>
       <span class="mini-btn wide" aria-current="page"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>Your keys</span>
     </nav>
@@ -2605,6 +2605,8 @@ async function recvAmtToSats() {
     if (S.booted) return true;
     S.booted = true;
     document.getElementById("connectPanel").hidden = true;
+    var msb = document.getElementById("modeSwitch"); if (msb) msb.hidden = true;
+    try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
 
     var recvErr = document.getElementById("recvErr");
     var sendErr = document.getElementById("sendErr");
@@ -3950,6 +3952,7 @@ setAmtInput(sendAmtEl, S.confirmed);
   function showConnect(msg) {
     var p = document.getElementById("connectPanel");
     if (p) p.hidden = false;
+    var msc = document.getElementById("modeSwitch"); if (msc) msc.hidden = false;
     if (msg) showErr(document.getElementById("connectErr"), msg);
   }
   var bootRetried = false;
@@ -4073,6 +4076,8 @@ setAmtInput(sendAmtEl, S.confirmed);
     } catch (e) {}
     var ws3 = document.getElementById("walletSwitcher"); if (ws3) ws3.hidden = true;
     var wh3 = document.getElementById("walletHeadingRow"); if (wh3) wh3.hidden = true;
+    var ms3 = document.getElementById("modeSwitch"); if (ms3) ms3.hidden = true;
+    try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
   }
   function enterSparkMode() {
     S.backend = "spark";
@@ -4407,6 +4412,10 @@ setAmtInput(sendAmtEl, S.confirmed);
   });
   var sparkPinSkip = document.getElementById("sparkPinSkip");
   if (sparkPinSkip) sparkPinSkip.addEventListener("click", async function () { await afterSparkPin(); });
+  var modeSwitchLink = document.querySelector("#modeSwitch a");
+  if (modeSwitchLink) modeSwitchLink.addEventListener("click", function () {
+    try { sessionStorage.setItem("yebente-choice", "custodial"); } catch (e) {}
+  });
   var sparkPinWordsBtn = document.getElementById("sparkPinWords");
   if (sparkPinWordsBtn) sparkPinWordsBtn.addEventListener("click", function () { window.showScreen("spark-restore"); });
   var sparkPinEmailBtn = document.getElementById("sparkPinEmail");
