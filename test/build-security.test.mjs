@@ -1113,7 +1113,7 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(!recv.includes('id="recvConv"'), "typed-amount conversion is gone (only the available balance converts)");
   assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
-  assert.ok(page.includes("function syncRecvUnitSeg(") && page.includes("function validateRecvAmt()") && page.includes("parseRecvAmtSats() <= 0"), "Receive amount validates against its own sats/currency parser and the unit segment syncs");
+  assert.ok(page.includes("function syncRecvUnitSeg(") && page.includes("function validateRecvAmt()") && page.includes("recvAmtSatsNow() <= 0") && page.includes("recvAmtSatsExact"), "Receive amount validates against the canonical sats value (display conversions never feed back)");
   assert.ok(!page.includes('recvLnNote'), "invoice warning note removed with invoice receive (superseded by removal)");
   assert.ok(!page.includes('id="recvCreate"') && !page.includes('id="recvSegLn"') && !page.includes('recvLnurlBox'), "broken Lightning and LNURL receive removed; on-chain is the receive path");
   assert.ok(page.includes('id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive"'), "Receive is a modal dialog slab (visually-hidden title kept inside)");

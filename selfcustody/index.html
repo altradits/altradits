@@ -2161,7 +2161,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         else if (b === createBtn) {
           var amtEl = document.getElementById("recvAmt");
           var rawAmt = amtEl ? String(amtEl.value || "").trim() : "";
-          b.disabled = (rawAmt !== "" && parseRecvAmtSats() <= 0) || recvLnTooSmall();
+          b.disabled = (rawAmt !== "" && recvAmtSatsNow() <= 0) || recvLnTooSmall();
         } else b.disabled = false;
       });
     }
@@ -2283,8 +2283,18 @@ async function recvAmtToSats() {
   var recvKind = "onchain";
   var recvAmtUnit = "cur";
   var recvChromeCur = null;
+  var recvAmtSatsExact = null;
+  var recvAmtDisp = {};
+  var recvAmtWriting = false;
+  function recvUnitKey() {
+    return recvAmtUnit === "cur" ? "cur:" + (S.currency || "KES") : recvAmtUnit;
+  }
+  function recvAmtSatsNow() {
+    if (recvAmtSatsExact !== null && recvAmtSatsExact !== undefined) return recvAmtSatsExact;
+    return parseRecvAmtSats();
+  }
   function recvLnTooSmall() {
-    return recvKind === "ln" && parseRecvAmtSats() < 25000;
+    return recvKind === "ln" && recvAmtSatsNow() < 25000;
   }
   function syncRecvLnHint() {
     var h = document.getElementById("recvLnHint");
@@ -2295,13 +2305,24 @@ async function recvAmtToSats() {
   async function recvSetAmtSats(satVal) {
     var el = document.getElementById("recvAmt");
     if (!el) return;
-    if (recvAmtUnit !== "sats") {
+    recvAmtSatsExact = (satVal === "" || satVal === null || satVal === undefined) ? null : (Number(satVal) || 0);
+    var key = recvUnitKey();
+    var slot = recvAmtDisp[key];
+    if (slot && recvAmtSatsExact !== null && slot.sats === recvAmtSatsExact) {
+      el.value = slot.value;
+    } else if (recvAmtUnit !== "sats") {
       var cur = recvAmtUnit === "usd" ? "USD" : (S.currency || "KES");
       var fx = S.fxRates && S.fxRates[cur];
       if (!(fx > 0)) { try { var r = await loadRecvFx(); fx = r && r[cur]; } catch (e) { fx = 0; } }
-      el.value = fx > 0 ? String(Math.round((Number(satVal) || 0) * fx / 1000000) / 100) : String(satVal || 0);
-    } else el.value = String(satVal || "");
+      el.value = fx > 0 ? String(Math.round((recvAmtSatsExact || 0) * fx / 1000000) / 100) : String(recvAmtSatsExact || 0);
+      if (recvAmtSatsExact !== null) recvAmtDisp[key] = { value: el.value, sats: recvAmtSatsExact };
+    } else {
+      el.value = String(recvAmtSatsExact || "");
+      if (recvAmtSatsExact !== null) recvAmtDisp[key] = { value: el.value, sats: recvAmtSatsExact };
+    }
+    recvAmtWriting = true;
     el.dispatchEvent(new Event("input", { bubbles: true }));
+    recvAmtWriting = false;
   }
   function recvQrTextFor(addr) {
     if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
@@ -2443,7 +2464,7 @@ async function recvAmtToSats() {
     var recvAmtEl = document.getElementById("recvAmt");
     function syncQuick() {
       document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
-        c.classList.toggle("active", parseRecvAmtSats() === Number(c.getAttribute("data-amt")));
+        c.classList.toggle("active", recvAmtSatsNow() === Number(c.getAttribute("data-amt")));
       });
     }
 
@@ -2523,12 +2544,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       var prevChromeCur = recvChromeCur;
       recvChromeCur = cur;
       if (prevChromeCur && prevChromeCur !== cur && recvAmtUnit === "cur") {
-        var amtElR = document.getElementById("recvAmt");
-        var fxOld = S.fxRates && S.fxRates[prevChromeCur];
-        if (amtElR && String(amtElR.value || "").trim() !== "" && fxOld > 0) {
-          var vOld = Number(amtElR.value);
-          if (isFinite(vOld) && vOld > 0) recvSetAmtSats(Math.round(vOld * 100000000 / fxOld));
-        }
+        if (recvAmtSatsExact !== null && recvAmtSatsExact !== undefined) recvSetAmtSats(recvAmtSatsExact);
       }
       renderRecvAmtChrome();
       var code = recvAmtUnit === "usd" ? "USD" : cur;
@@ -2590,7 +2606,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     async function setRecvAmtUnit(u) {
       var target = recvAmtUnit === u ? "cur" : u;
       if (recvAmtUnit === target) return;
-      var satsNow = parseRecvAmtSats();
+      var satsNow = recvAmtSatsNow();
       var had = String(recvAmtEl.value || "").trim() !== "";
       recvAmtUnit = target;
       syncRecvUnitSeg();
@@ -2601,7 +2617,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     updateRecvConv();
     function validateRecvAmt() {
       var rawAmt = String(recvAmtEl.value || "").trim();
-      var amtBad = rawAmt !== "" && parseRecvAmtSats() <= 0;
+      var amtBad = rawAmt !== "" && recvAmtSatsNow() <= 0;
       recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
       if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
       var createBtnEl = document.getElementById("recvCreateBtn");
@@ -2618,6 +2634,11 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
       });
     });
     recvAmtEl.addEventListener("input", function () {
+      if (!recvAmtWriting) {
+        var rawT = String(recvAmtEl.value || "").trim();
+        if (rawT === "") { recvAmtSatsExact = null; delete recvAmtDisp[recvUnitKey()]; }
+        else { var psNow = parseRecvAmtSats(); recvAmtSatsExact = psNow; recvAmtDisp[recvUnitKey()] = { value: rawT, sats: psNow }; }
+      }
       validateRecvAmt();
       syncQuick(); updateRecvConv();
     });
@@ -2716,7 +2737,7 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
     });
     document.getElementById("recvCreateBtn").addEventListener("click", async function () {
       var rawAmt2 = String(recvAmtEl.value || "").trim();
-      var amt2 = parseRecvAmtSats();
+      var amt2 = recvAmtSatsNow();
       if (rawAmt2 !== "" && !(amt2 > 0)) { recvAmtEl.setAttribute("aria-invalid", "true"); showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); recvAmtEl.focus(); return; }
       recvAmtEl.setAttribute("aria-invalid", "false");
       showErr(document.getElementById("recvAmtErr"), "");
