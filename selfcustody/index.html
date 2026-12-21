@@ -148,6 +148,11 @@
   .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
   .screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
   .screen-bar .back-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .spark-words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; counter-reset: sparkw; }
+  .spark-words li { padding: 0.65rem 0.3rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.08); font-weight: 800; text-align: center; }
+  .spark-words li::before { counter-increment: sparkw; content: counter(sparkw) ". "; opacity: 0.55; font-weight: 600; }
+  .spark-saved { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.5rem 0 1rem; }
+  .spark-saved input { width: 22px; height: 22px; }
   .screen-bar .logo-btn { width: auto; padding: 0 14px; }
   .back-btn svg { width: 20px; height: 20px; display: block; color: var(--lilac); }
   .screen-bar .panel-title { margin: 0; }
@@ -485,6 +490,11 @@
           <span class="cc-badge" data-i18n="choiceHere">This wallet</span>
         </div>
       </div>
+      <p class="panel-text" data-i18n="sparkCreateText">No node? Create a wallet right here. The 12 words are made on this device and stay on it.</p>
+      <div class="row-btns">
+        <button type="button" class="mini-btn" id="sparkCreateBtn" data-i18n="sparkCreateBtn">Create wallet here</button>
+        <button type="button" class="mini-btn ghost" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
+      </div>
       <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
       <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
       <div class="row-btns" id="connectBtnRow">
@@ -509,6 +519,31 @@
         <a class="mini-btn ghost" href="/yebente/" data-i18n="custodialBtn">Open custodial wallet</a>
       </div>
       <p class="err" id="connectErr" role="alert" hidden></p>
+    </section>
+  </section>
+  <section class="screen" id="screen-spark-create" hidden>
+    <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+    <section class="panel">
+      <h2 class="panel-title" data-i18n="sparkWordsTitle">Save your 12 words</h2>
+      <p class="panel-text" data-i18n="sparkWordsText">Write these words down in order, offline. Anyone with them can spend from this wallet. They are stored only on this device.</p>
+      <p class="mini-status" id="sparkCreateStatus" aria-live="polite" data-i18n="sparkCreating">Creating your wallet...</p>
+      <ol class="spark-words" id="sparkWords" hidden></ol>
+      <label class="spark-saved"><input type="checkbox" id="sparkSavedChk"> <span data-i18n="sparkSavedChk">I wrote my words down</span></label>
+      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkCreateDone" data-i18n="sparkEnterWallet" disabled>Enter wallet</button></div>
+      <p class="err" id="sparkCreateErr" role="alert" hidden></p>
+    </section>
+  </section>
+  <section class="screen" id="screen-spark-restore" hidden>
+    <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+    <section class="panel">
+      <h2 class="panel-title" data-i18n="sparkRestoreTitle">Restore your wallet</h2>
+      <p class="panel-text" data-i18n="sparkRestoreText">Paste your 12 or 24 recovery words. They are checked on this device and never sent anywhere.</p>
+      <div class="field">
+        <textarea id="sparkWordsIn" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="word1 word2 ..." aria-label="Recovery words"></textarea>
+      </div>
+      <p class="mini-status" id="sparkRestoreStatus" aria-live="polite" hidden></p>
+      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRestoreGo" data-i18n="sparkRestoreGo">Restore wallet</button></div>
+      <p class="err" id="sparkRestoreErr" role="alert" hidden></p>
     </section>
   </section>
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
@@ -753,8 +788,17 @@
     <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="true" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16" style="display:none"/></svg>
         </button></div>
+    <div id="sparkSettings" hidden>
+      <h3 class="panel-title settings-h" data-i18n="sparkWallet">Browser wallet</h3>
+      <div class="row-btns">
+        <button type="button" class="mini-btn ghost" id="sparkWordsBtn" data-i18n="sparkWordsAgain">Show recovery words</button>
+        <button type="button" class="mini-btn ghost" id="sparkForgetBtn" data-i18n="sparkForget">Forget wallet on this device</button>
+      </div>
+      <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
+      <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
+    </div>
     <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
-    <div class="fees">
+    <div class="fees" id="feesBlock">
       <div class="row"><span class="k"><span class="icon-glyph" aria-hidden="true">₿</span> <label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
     </div>
   </section>
@@ -947,6 +991,28 @@
       railLightning: "Lightning",
       invoiceType: "Invoice type",
       lnMinHint: "Lightning needs at least 25,000 sats.",
+      sparkCreateText: "No node? Create a wallet right here. The 12 words are made on this device and stay on it.",
+      sparkCreateBtn: "Create wallet here",
+      sparkRestoreBtn: "I have 12 words",
+      sparkWordsTitle: "Save your 12 words",
+      sparkWordsText: "Write these words down in order, offline. Anyone with them can spend from this wallet. They are stored only on this device.",
+      sparkSavedChk: "I wrote my words down",
+      sparkEnterWallet: "Enter wallet",
+      sparkCreating: "Creating your wallet...",
+      sparkRestoreTitle: "Restore your wallet",
+      sparkRestoreText: "Paste your 12 or 24 recovery words. They are checked on this device and never sent anywhere.",
+      sparkRestoreGo: "Restore wallet",
+      sparkChecking: "Opening your wallet...",
+      sparkWallet: "Browser wallet",
+      sparkWordsAgain: "Show recovery words",
+      sparkForget: "Forget wallet on this device",
+      sparkForgetTap: "Tap again to forget the wallet saved on this device. Your words still restore it anywhere.",
+      sparkNotReady: "Browser wallet is not ready yet. Try again.",
+      sparkResolveUnsupported: "Browser wallet sends to Lightning invoices and Spark addresses. Paste one of those.",
+      sparkRecvUnsupported: "Browser wallet cannot create that invoice.",
+      sparkUnsupported: "Not supported in the browser wallet.",
+      sparkUseLightningMode: "Spark addresses send from the Lightning tab.",
+      sparkDestOk: "Spark address. Enter the amount.",
       scanningHint: "Scanning… centre the QR code. Tap the preview to refocus.",
       cameraUnsupported: "Camera scan needs Chrome or Edge here. Paste the invoice instead.",
       cameraUnavailable: "Camera unavailable. Paste the invoice instead.",
@@ -1481,7 +1547,7 @@
   applyLang();
   var eye = document.getElementById("eyeToggle");
   var balanceEl = document.getElementById("balance");
-  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES" };
+  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES", backend: "bridge" };
   try { if (localStorage.getItem("yebente-unit") === "btc") S.unit = "btc"; } catch (e) { /* Storage unavailable: sats stays the default. */ }
     try { var savedCur = localStorage.getItem("yebente-currency"); if (savedCur && ["KES", "UGX", "TZS", "ETB", "RWF", "BIF", "SSP", "SOS", "CDF", "USD"].indexOf(savedCur) >= 0) S.currency = savedCur; } catch (e) { /* Storage unavailable: KSh stays the default. */ }
   var CUR_SYMBOLS = { KES: "KSh", UGX: "USh", TZS: "TSh", ETB: "ብር", RWF: "FRw", BIF: "FBu", SSP: "SSP", SOS: "SOS", CDF: "FC", USD: "USD" };
@@ -1761,6 +1827,7 @@
     throw te;
   }
   async function api(path, body, retried) {
+    if (S.backend === "spark") return sparkApi(path, body);
     if (relayState) return relayApi(path, body);
     var res;
     try {
@@ -2302,7 +2369,7 @@ async function recvAmtToSats() {
     return parseRecvAmtSats();
   }
   function recvLnTooSmall() {
-    return recvKind === "ln" && recvAmtSatsNow() < 25000;
+    return S.backend !== "spark" && recvKind === "ln" && recvAmtSatsNow() < 25000;
   }
   function syncRecvLnHint() {
     var h = document.getElementById("recvLnHint");
@@ -2362,7 +2429,7 @@ async function recvAmtToSats() {
         }
       });
     })();
-    if (!relayState) {
+    if (!relayState && S.backend !== "spark") {
       var sessRes = await fetch("/bridge/session").catch(function () { return null; });
       if (!sessRes || !sessRes.ok) return false;
       var sess = await sessRes.json().catch(function () { return {}; });
@@ -2967,8 +3034,8 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       if (info.amountSat) bits.push(fmtAmt(info.amountSat));
       if (info.description) bits.push(info.description.slice(0, 80));
       if (info.expiryUnix) bits.push(info.expiryUnix < Math.floor(Date.now() / 1000) ? "expired" : "Expires " + new Date(info.expiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }));
-      var resolvable = p.kind === "lnurl";
-      if (!bits.length && resolvable) bits.push(t("lnurlHintPre") + " " + t("reviewPayment") + ".");
+      var resolvable = p.kind === "lnurl" || (S.backend === "spark" && p.kind === "spark");
+      if (!bits.length && resolvable) bits.push(p.kind === "spark" ? t("sparkDestOk") : t("lnurlHintPre") + " " + t("reviewPayment") + ".");
       if (amtRow) amtRow.hidden = !resolvable;
       el.textContent = bits.join(" · ");
       el.classList.toggle("field-bad", !!(info.expiryUnix && info.expiryUnix < Math.floor(Date.now() / 1000)));
@@ -3053,6 +3120,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       if ([12, 15, 18, 21, 24].indexOf(words.length) !== -1 && words.every(function (w) { return /^[a-z]{3,}$/i.test(w); })) return { kind: "blocked-seed", dest: "" };
       if (/^(lndconnect|nostr\+walletconnect|walletconnect):\/\//i.test(trimmed)) return { kind: "blocked-credential", dest: "" };
       if (/^ye-relay1:/i.test(trimmed)) return { kind: "relaypair", dest: trimmed.split(/\s+/)[0] };
+      if (/^spark1[0-9a-z]+$/i.test(trimmed.replace(/\s+/g, ""))) return { kind: "spark", dest: trimmed.replace(/\s+/g, "") };
       var flat = trimmed.replace(/\s+/g, "");
       var m = flat.match(/^(bitcoin|lightning):(.+)$/i);
       if (m && m[1].toLowerCase() === "lightning") return classifyPayload(m[2]);
@@ -3231,6 +3299,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     var collectAtSel = document.getElementById("collectAtSelect");
     if (collectAtSel) collectAtSel.addEventListener("change", function () { setServiceCollectAt(collectAtSel.value); });
     function serviceFeeSat(amount, railSat) {
+      if (S.backend === "spark") return 0;
       var amt = Math.abs(Math.floor(Number(amount) || 0));
       var byRate = Math.floor(amt * SERVICE_BPS / 10000);
       if (amt > 0 && byRate < 1) byRate = 1;
@@ -3286,6 +3355,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       var svcAfter = serviceAccrued() + svc;
       var svcBulk = svcAfter >= serviceCollectAt() && networkMatches(svcAddr);
       var svcHeld = svcAfter >= serviceCollectAt() && !svcBulk;
+      if (S.backend === "spark") { svc = 0; svcAfter = 0; svcBulk = false; svcHeld = false; }
       lastConfirm.svcSat = svc;
       lastConfirm.svcAfter = svcAfter;
       lastConfirm.svcBulk = svcBulk;
@@ -3424,6 +3494,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         if (!(amtVal > 0) && parsedDest.amountSat) { amtVal = parsedDest.amountSat; setAmtInput(document.getElementById("sendAmt"), amtVal); }
         if (!(amtVal > 0)) return showErr(sendErr, S.unit === "btc" ? t("enterAmountBtc") : t("enterAmountSats"));
         if (S.confirmed !== null && amtVal > S.confirmed) return showErr(sendErr, t("amountExceeds"));
+        if (/^spark1/i.test(dest)) return showErr(sendErr, t("sparkUseLightningMode"));
         if (!bech32ChecksumValid(dest)) return showErr(sendErr, t("invalidAddrCheck"));
       }
       showErr(sendErr, "");
@@ -3457,7 +3528,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         var svcPredAmt = p && p.amount_sat !== undefined ? Number(p.amount_sat) : amtVal;
         var svcPred = serviceFeeSat(svcPredAmt, onchain ? 0 : (p.fee_known === true ? Number(p.expected_fee_sat || 0) : 0));
         var svcPredAfter = serviceAccrued() + svcPred;
-        if (svcPredAfter >= serviceCollectAt() && networkMatches(serviceAddress())) {
+        if (S.backend !== "spark" && svcPredAfter >= serviceCollectAt() && networkMatches(serviceAddress())) {
           try {
             var bp = await api("/bridge/" + S.wallet + "/send", { onchain: true, address: serviceAddress(), amt: svcPredAfter, preview: true });
             var bprev = (bp && bp.preview) || bp || {};
@@ -3714,6 +3785,15 @@ setAmtInput(sendAmtEl, S.confirmed);
   }
   var bootRetried = false;
   function boot() {
+    if (sparkStored() && !sparkBootFailed) {
+      return loadSparkAdapter().then(function (a) { return a.openStoredWallet(); }).then(function () {
+        enterSparkMode();
+        return initBridge();
+      }).catch(function () {
+        sparkBootFailed = true;
+        return boot();
+      });
+    }
     var cp = document.getElementById("connectPanel");
     if (cp) cp.hidden = false;
     var cst = document.getElementById("relayPairStatus");
@@ -3785,10 +3865,179 @@ setAmtInput(sendAmtEl, S.confirmed);
     S.token = null;
     boot();
   });
+  function sparkErrText(e) { return (e && e.message) ? String(e.message) : String(e || ""); }
+  var sparkAdapter = null;
+  var sparkBootFailed = false;
+  function sparkStored() {
+    try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
+  }
+  function loadSparkAdapter() {
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js").then(function (m) { sparkAdapter = m; return m; });
+    return Promise.resolve(sparkAdapter);
+  }
+  function applySparkUi() {
+    if (S.backend !== "spark") return;
+    var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
+    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
+    var ws3 = document.getElementById("walletSwitcher"); if (ws3) ws3.hidden = true;
+    var wh3 = document.getElementById("walletHeadingRow"); if (wh3) wh3.hidden = true;
+  }
+  function enterSparkMode() {
+    S.backend = "spark";
+    S.wallet = "spark";
+    S.token = "spark";
+    var cp3 = document.getElementById("connectPanel"); if (cp3) cp3.hidden = true;
+    applySparkUi();
+  }
+  function sparkWordsList(el, words) {
+    el.innerHTML = "";
+    String(words).trim().split(/\s+/).forEach(function (w) {
+      var li = document.createElement("li");
+      li.textContent = w;
+      el.appendChild(li);
+    });
+  }
+  async function sparkApi(path, body) {
+    var a = sparkAdapter;
+    if (!a) throw new Error(t("sparkNotReady"));
+    if (path === "/bridge/status") return { bridge: true, network: "mainnet", wallets: [{ id: "spark", network: "mainnet", ready: true, state: "ready" }] };
+    if (path === "/bridge/spark/balance") return { confirmed_sat: String(await a.balanceSats()) };
+    if (path === "/bridge/spark/activity") return { items: await a.activityItems() };
+    if (path === "/bridge/spark/unlock") return {};
+    if (path === "/bridge/qr") return { svg: await a.qrSvg(body.text) };
+    if (path === "/bridge/spark/recv") {
+      if (body && body.onchain) return { address: await a.depositAddress() };
+      if (body && body.boltz) {
+        var inv = await a.createInvoice(body.amt);
+        return { invoice: inv.invoice, address: await a.depositAddress(), fallback: false };
+      }
+      throw new Error(t("sparkRecvUnsupported"));
+    }
+    if (path === "/bridge/resolve") {
+      var input = String((body && body.input) || "").trim();
+      if (a.isSparkAddress(input)) { a.rememberSparkAmount(input, body.amt); return { invoice: input }; }
+      throw new Error(t("sparkResolveUnsupported"));
+    }
+    if (path === "/bridge/spark/send") {
+      if (body && body.preview) {
+        if (body.onchain) {
+          var wq = await a.previewWithdraw(body.address, body.amt);
+          return { preview: { fee_known: true, expected_fee_sat: wq.fee_sat, amount_sat: wq.amount_sat, total_outflow_known: true, expected_total_outflow_sat: wq.amount_sat + wq.fee_sat } };
+        }
+        var inv2 = String(body.invoice || "");
+        if (/^spark1/i.test(inv2)) {
+          var sp = await a.previewSparkTransfer(inv2);
+          return { preview: { fee_known: true, expected_fee_sat: 0, amount_sat: sp.amount_sat, total_outflow_known: true, expected_total_outflow_sat: sp.amount_sat } };
+        }
+        var info2 = decodeInvoiceInfo(inv2);
+        var lp = await a.previewLightning(inv2, info2.amountSat);
+        return { preview: { fee_known: true, expected_fee_sat: lp.fee_sat, amount_sat: lp.amount_sat, total_outflow_known: true, expected_total_outflow_sat: lp.amount_sat + lp.fee_sat } };
+      }
+      if (body && body.onchain) return a.withdraw(body.address, body.amt);
+      var inv3 = String((body && body.invoice) || "");
+      if (/^spark1/i.test(inv3)) return a.sendSparkTransfer(inv3);
+      return a.payLightning(inv3);
+    }
+    var uerr = new Error(t("sparkUnsupported"));
+    uerr.status = 404;
+    throw uerr;
+  }
+  var sparkCreateBtn = document.getElementById("sparkCreateBtn");
+  if (sparkCreateBtn) sparkCreateBtn.addEventListener("click", async function () {
+    window.showScreen("spark-create");
+    var statusEl = document.getElementById("sparkCreateStatus");
+    var wordsEl = document.getElementById("sparkWords");
+    var doneBtn = document.getElementById("sparkCreateDone");
+    var errEl = document.getElementById("sparkCreateErr");
+    var chk = document.getElementById("sparkSavedChk");
+    wordsEl.hidden = true;
+    wordsEl.innerHTML = "";
+    chk.checked = false;
+    doneBtn.disabled = true;
+    statusEl.hidden = false;
+    statusEl.textContent = t("sparkCreating");
+    showErr(errEl, "");
+    try {
+      var a = await loadSparkAdapter();
+      var created = await a.createWallet();
+      sparkWordsList(wordsEl, created.mnemonic);
+      wordsEl.hidden = false;
+      statusEl.hidden = true;
+    } catch (e) {
+      statusEl.hidden = true;
+      showErr(errEl, sparkErrText(e));
+    }
+  });
+  var sparkSavedChk = document.getElementById("sparkSavedChk");
+  if (sparkSavedChk) sparkSavedChk.addEventListener("change", function () {
+    var doneBtn2 = document.getElementById("sparkCreateDone");
+    if (doneBtn2) doneBtn2.disabled = !sparkSavedChk.checked;
+  });
+  var sparkCreateDone = document.getElementById("sparkCreateDone");
+  if (sparkCreateDone) sparkCreateDone.addEventListener("click", async function () {
+    enterSparkMode();
+    window.showScreen("home");
+    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+  });
+  var sparkRestoreBtn = document.getElementById("sparkRestoreBtn");
+  if (sparkRestoreBtn) sparkRestoreBtn.addEventListener("click", function () {
+    window.showScreen("spark-restore");
+    var ta = document.getElementById("sparkWordsIn");
+    if (ta) ta.focus();
+  });
+  var sparkRestoreGo = document.getElementById("sparkRestoreGo");
+  if (sparkRestoreGo) sparkRestoreGo.addEventListener("click", async function () {
+    var errEl2 = document.getElementById("sparkRestoreErr");
+    var statusEl2 = document.getElementById("sparkRestoreStatus");
+    showErr(errEl2, "");
+    statusEl2.hidden = false;
+    statusEl2.textContent = t("sparkChecking");
+    try {
+      var a2 = await loadSparkAdapter();
+      await a2.restoreWallet(document.getElementById("sparkWordsIn").value);
+      statusEl2.hidden = true;
+      enterSparkMode();
+      window.showScreen("home");
+      await initBridge();
+    } catch (e) {
+      statusEl2.hidden = true;
+      showErr(errEl2, sparkErrText(e));
+    }
+  });
+  var sparkWordsBtn = document.getElementById("sparkWordsBtn");
+  if (sparkWordsBtn) sparkWordsBtn.addEventListener("click", async function () {
+    var list = document.getElementById("sparkWordsAgainList");
+    if (!list.hidden) { list.hidden = true; list.innerHTML = ""; return; }
+    try {
+      var a3 = await loadSparkAdapter();
+      sparkWordsList(list, await a3.recoveryWords());
+      list.hidden = false;
+    } catch (e) {
+      var st3 = document.getElementById("sparkSettingsStatus");
+      st3.hidden = false;
+      st3.textContent = sparkErrText(e);
+    }
+  });
+  var sparkForgetBtn = document.getElementById("sparkForgetBtn");
+  if (sparkForgetBtn) sparkForgetBtn.addEventListener("click", async function () {
+    var st4 = document.getElementById("sparkSettingsStatus");
+    if (!sparkForgetBtn.dataset.armed) {
+      sparkForgetBtn.dataset.armed = "1";
+      st4.hidden = false;
+      st4.textContent = t("sparkForgetTap");
+      return;
+    }
+    try {
+      var a4 = await loadSparkAdapter();
+      a4.forgetWallet();
+    } catch (e) { /* storage clear below still runs */ }
+    try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); } catch (e) {}
+    location.reload();
+  });
   boot();
 
   // App screens: one full-screen step at a time; the menu holds everything else.
-  var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];
+  var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore"];
   window.showScreen = function (name) {
     YE_SCREENS.forEach(function (s) { var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");

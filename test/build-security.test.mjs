@@ -285,7 +285,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "selfcustody", icon.src)), `Self-Custody manifest icon ships: ${icon.src}`);
   const srv = read("server.mjs");
   const csp = srv.match(/const SELFCUSTODY_CSP = "([^"]+)";/)?.[1];
-  assert.ok(csp && csp.includes("script-src 'sha256-") && !csp.includes("'unsafe-inline'"), "Self-Custody scripts are hash-pinned, no unsafe-inline");
+  assert.ok(csp && csp.includes("script-src 'self'") && csp.includes("'sha256-") && csp.includes("'wasm-unsafe-eval'") && !csp.includes("'unsafe-inline'") && !csp.includes("'unsafe-eval'"), "Self-Custody scripts are hash-pinned plus same-origin bundles and WASM signing, no unsafe-inline or bare unsafe-eval");
   assert.ok(read("selfcustody/.htaccess").includes(csp), "Apache carries the same Self-Custody policy");
   const inlineHashes = (tag) => [...head.matchAll(new RegExp(`<${tag}(?![^>]*\\bsrc=)[^>]*>([\\s\\S]*?)<\\/${tag}>`, "gi"))].map((m) => `sha256-${createHash("sha256").update(m[1]).digest("base64")}`);
   const pinnedScripts = (csp.match(/script-src ([^;]+);/)?.[1].match(/sha256-[A-Za-z0-9+/=]+/g) || []).sort();
@@ -339,6 +339,12 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(head.includes("/self-custody/fonts/BananaYeti-Extrabold.woff2") && custodialShell.includes("/yebente/fonts/BananaYeti-Extrabold.woff2"), "both wallets preload the subset WOFF2 brand font");
   assert.ok(bridge.includes("s-maxage=30"), "rates feed is edge-cacheable for 30s (success only; errors stay no-store)");
   assert.ok(head.includes('logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes("/self-custody/assets/altradits-wordmark.png"), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph");
+  const sparkOriginRes = [/connect-src[^;]*0\.spark\.lightspark\.com/, /connect-src[^;]*2\.spark\.flashnet\.xyz/, /connect-src[^;]*api\.lightspark\.com/, /connect-src[^;]*spark-operator\.breez\.technology/, /connect-src[^;]*mempool\.space/];
+  assert.ok(sparkOriginRes.every((re) => re.test(srv)) && srv.includes("'wasm-unsafe-eval'") && srv.includes("script-src 'self'"), "self-custody CSP admits only the pinned Spark origins plus same-origin scripts and WASM (Node stack)");
+  assert.ok(sparkOriginRes.slice(0, 2).every((re) => re.test(read("selfcustody/.htaccess"))) && read("selfcustody/.htaccess").includes("'wasm-unsafe-eval'"), "Apache stack mirrors the Spark CSP origins and WASM allowance");
+  assert.ok(head.includes('id="sparkCreateBtn"') && head.includes('id="screen-spark-create"') && head.includes('id="screen-spark-restore"') && head.includes('S.backend === "spark"') && head.includes('id="sparkSettings"') && head.includes('id="feesBlock"'), "browser Spark wallet screens and backend switch are wired into Your Keys");
+  assert.ok(read("selfcustody/assets/spark-wallet.js").includes("ye-spark-wallet") && read("selfcustody/assets/spark-wallet.js").includes("AES-GCM") && !read("selfcustody/assets/spark-wallet.js").includes('fetch("/bridge'), "Spark adapter keeps encrypted words on device and never posts to a bridge");
+  assert.ok(read("selfcustody/assets/spark-sdk.js").startsWith("/* @buildonspark/spark-sdk 0.17.0"), "Spark SDK bundle is the pinned vendored browser build");
   assert.ok(srv.includes('".webp": "image/webp"'), "WebP MIME is explicit on the Node stack (octet-stream would be refused under nosniff)");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
@@ -347,7 +353,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("ye-relay1:"), "bridge issues ye-relay1 pairing strings");
   assert.ok(bridge.includes("/bridge/relay-pair"), "bridge pairing endpoint stays");
   assert.ok(head.includes("ye-relay1"), "self-custody page carries the relay pairing path");
-  assert.ok(head.includes("if (!relayState)"), "boot skips the localhost session gate when paired");
+  assert.ok(head.includes('if (!relayState && S.backend !== "spark")'), "boot skips the localhost session gate when paired or in browser wallet mode");
   assert.ok(head.includes('id="networkBadge"'), "page carries a visible network badge");
   assert.ok(head.includes("networkMainnet"), "badge has a mainnet label");
   assert.ok(head.includes("networkSignet"), "badge has a signet label");
@@ -1050,7 +1056,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
-  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
+  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore"];'), "screen list matches the unified layout plus browser wallet creation screens");
   assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
   assert.ok(!settings.includes('data-i18n="settingsLanguage"') && !settings.includes('data-i18n="currency">Currency</h3>') && !settings.includes('data-i18n="amountFormat">Amount format</h3>') && !settings.includes('data-i18n="textSizeTitle">Text size</h3>') && !settings.includes('data-i18n="hideDigits">Hide balance</h3>'), "self-evident controls carry no repeated title heading (Language over EN/SW/AM, Amount format over sats/BTC, Currency over its select, Text size over A, Hide digits over the eye)");
   assert.ok(settings.includes('data-i18n="fees">Fees</h3>') && settings.includes('id="walletHeading"'), "Fees and Wallet headings stay: their controls do not say what they mean on their own");

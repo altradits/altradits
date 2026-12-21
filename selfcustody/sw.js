@@ -1,4 +1,4 @@
-var CACHE_NAME = "yebente-v4";
+var CACHE_NAME = "yebente-v5";
 var SHELL = ["/self-custody/", "/self-custody/assets/logo.png", "/self-custody/assets/altradits-wordmark.png", "/self-custody/icons/icon-192.png", "/self-custody/manifest.webmanifest", "/self-custody/assets/wavelength.svg", "/self-custody/fonts/BananaYeti-Extrabold.woff2"];
 
 self.addEventListener("install", function (event) {
