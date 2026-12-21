@@ -1083,6 +1083,8 @@ test("Receive shows only the available balance conversion and rate under its uni
   assert.ok(page.includes('class="mini-status recv-fee-note"'), "receive carries the fee-expectation line under the address");
   assert.ok(page.includes('id="recvQrRow"') && !page.includes('id="recvCopiedBadge"'), "copy and share sit beside the QR as icon buttons with check feedback (no badge element)");
   assert.ok(!page.includes(">Back</button>") && page.includes('aria-label="Back" data-i18n-aria="back"'), "screen bars carry a chevron icon only (no Back word, logo is not a link)");
+  assert.ok(page.includes('id="recvAddrText"') && page.includes('class="icon-action addr-share" id="recvShare"'), "address box carries its text span and the share button sits at its end");
+  assert.ok(page.includes('recvOutOn: "On-chain"') && !page.includes("for regular bitcoin wallets"), "receive rail label is one word: On-chain");
   assert.ok(page.includes(".quick-chip { min-height: 44px") && page.includes(".addr-del { min-height: 44px; min-width: 44px"), "quick chips and address delete reach 44px targets");
   assert.ok(page.includes('id="sendAvail"') && page.includes('id="sendAmtEquiv"'), "send amount shows the available balance and a live fiat equivalent");
   assert.ok(page.includes("cfDestEl.textContent = destRaw ||") && page.includes("feeKnown || totalKnown"), "confirm shows the full destination and refuses unquoted fees");

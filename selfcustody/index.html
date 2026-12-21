@@ -285,7 +285,7 @@
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
   .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); max-width: calc(100% - 56px); aspect-ratio: 1 / 1; margin: 0; }
-  .recv-addr-wrap { position: relative; }
+  .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; }
   .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
   .recv-actions { display: flex; flex-direction: column; gap: 0.5rem; flex: 0 0 auto; }
   .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
@@ -331,6 +331,9 @@
   #sendAvail { margin-top: .25rem; }
   #sendAmtEquiv { margin-top: .35rem; min-height: 1.35rem; }
   #recvPanel { border-top: 0; }
+  #recvOut { flex: 1; min-width: 0; }
+  #recvAddrText { min-width: 0; }
+  .addr-check { width: 20px; height: 20px; margin-left: auto; color: var(--blush); flex: 0 0 auto; }
   .recv-qr-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
@@ -458,12 +461,12 @@
         </div>
         <div class="recv-actions" id="recvActions" hidden>
           <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
-          <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
       </div>
-      <span id="recvOutLabel">Address</span>
+      <span id="recvOutLabel">On-chain</span>
       <div class="recv-addr-wrap">
-        <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden></div>
+        <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
+        <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
       </div>
       <p class="mini-status recv-fee-note" data-i18n="feeRecvNote">No fee to receive here. The sender pays the network fee.</p>
       <div class="field">
@@ -800,7 +803,7 @@
       copyFailedText: "Copy failed here. Select the text and copy it manually.",
       copyFailedAddr: "Copy failed here. Select the address and copy it manually.",
       recvOutLn: "Invoice",
-      recvOutOn: "On-chain address, for regular bitcoin wallets",
+      recvOutOn: "On-chain",
       availableWord: "Available",
       availableHidden: "Available hidden",
       amountInvalid: "Enter a whole number of sats for this amount.",
@@ -1023,7 +1026,7 @@
       copyFailedText: "Imeshindwa kunakili hapa. Chagua maandishi na unakili mwenyewe.",
       copyFailedAddr: "Imeshindwa kunakili hapa. Chagua anwani na unakili mwenyewe.",
       recvOutLn: "Ankara",
-      recvOutOn: "Anwani ya on-chain, kwa wallet za kawaida za bitcoin",
+      recvOutOn: "On-chain",
       availableWord: "Inayopatikana",
       availableHidden: "Inayopatikana imefichwa",
       amountInvalid: "Weka namba kamili ya sats kwa kiasi hiki.",
@@ -2037,7 +2040,8 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var out = document.getElementById("recvOut");
     labelEl.textContent = label;
     labelEl.hidden = false;
-    out.textContent = text;
+    var addrTextEl = document.getElementById("recvAddrText");
+    if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
     out.hidden = false;
     var recvActionsEl = document.getElementById("recvActions");
     if (recvActionsEl) recvActionsEl.hidden = false;
@@ -2340,6 +2344,7 @@ var badgeTimer = null;
       showErr(recvErr, "");
       flashCopiedBadge();
       flashCheck(btn, ".ic-copy", "copy");
+      var addrCheck = document.querySelector("#recvOut .addr-check"); if (addrCheck) { addrCheck.hidden = false; setTimeout(function () { addrCheck.hidden = true; }, 1500); }
     });
 
 document.getElementById("recvOut").addEventListener("click", function () {
