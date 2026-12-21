@@ -341,8 +341,8 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
   assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
   assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the self-custody page");
-  assert.ok(head.includes('href="/yebente/">Custodial<'), "switcher links to the custodial wallet");
-  assert.ok(head.includes('aria-current="page">Your keys<'), "self-custody is the active switcher side here");
+  assert.ok(head.includes('href="/yebente/"') && head.includes('>Custodial</a>'), "switcher links to the custodial wallet (icon pill)");
+  assert.ok(head.includes('aria-current="page">') && head.includes('>Your keys</span>'), "self-custody is the active switcher side here");
   const custodial = read("yebente/app/index.html");
   assert.equal((custodial.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the custodial app");
   assert.ok(custodial.includes('href="/self-custody/"'), "custodial app links back to your keys");
@@ -1064,6 +1064,11 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   assert.ok(page.includes('document.getElementById("unlockRow").hidden) document.getElementById("recvBtn").focus()'), "after a successful unlock, focus moves to Receive instead of vanishing to the body");
   assert.ok(page.includes('href="/yebente/"'), "Your Keys Custodial switcher links straight to the slashed wallet address (no redirect hop)");
   assert.ok(read("yebente/app/index.html").includes('href="/self-custody/"'), "custodial shell Your keys switcher links straight to the slashed address");
+  assert.ok(page.includes('id="walletChoice"') && page.includes('class="choice-card"'), "connect panel carries the two-pocket choice cards (decision-moment grabbers)");
+  assert.ok(page.includes('href="/yebente/" data-i18n="custodialBtn"') && !page.includes('href="/yebente" data-i18n="custodialBtn"'), "Open custodial wallet crosses to the slashed address like every other crossing link");
+  const custPage = read("yebente/app/index.html");
+  assert.ok(custPage.includes('id="holdChoice"') && custPage.includes("You are here") && custPage.includes("Two balances. They never merge."), "custodial hold-choice card badges the current pocket and states balances never merge");
+  assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
 });
 
 test("Receive shows only the available balance conversion and rate under its unit toggle", () => {

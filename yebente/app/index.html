@@ -37,19 +37,24 @@
   </head>
   <body class="bg-[var(--yb-surface)] text-[var(--yb-on-surface)] antialiased selection:bg-[var(--yb-primary-container)] selection:text-[var(--yb-on-surface)]">
     <nav aria-label="Wallet type" style="display:flex;gap:.6rem;max-width:26.5rem;margin:0 auto;padding:.9rem 1.25rem 0">
-      <span aria-current="page" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;background:var(--yb-primary-container)">Custodial</span>
-      <a href="/self-custody/" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4)">Your keys</a>
+      <span aria-current="page" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.8rem 1rem;border-radius:.75rem;background:var(--yb-primary-container)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>Custodial</span>
+      <a href="/self-custody/" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.8rem 1rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4)"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>Your keys</a>
     </nav>
     <section id="holdChoice" aria-label="Choose how to hold your sats" style="max-width:26.5rem;margin:.9rem auto 0;padding:0 1.25rem">
       <div style="border:1px solid rgba(128,128,128,.4);border-radius:.75rem;padding:.9rem 1rem">
-        <p style="margin:0 0 .5rem;font-weight:700">New here? Choose how to hold your sats.</p>
-        <p style="margin:0 0 .5rem;font-size:.92rem;line-height:1.5">Custodial (this wallet): seconds to start, we hold the keys, log back in if you lose your phone. Best for small spending amounts.</p>
-        <p style="margin:0 0 .5rem;font-size:.92rem;line-height:1.5">Your keys: you hold the keys on your device. Safer for savings once your 24 words are written down and checked. Needs your bridge today.</p>
-        <p style="margin:0 0 .8rem;font-size:.92rem;line-height:1.5">First move: test with 1,000 sats. Then move the rest when you are ready.</p>
-        <div style="display:flex;gap:.6rem">
-          <a href="/self-custody/?amt=1000" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4)">Move to Your keys</a>
-          <button type="button" id="holdChoiceDismiss" style="flex:1;text-align:center;padding:.7rem 1rem;border-radius:.75rem;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.4);font:inherit;cursor:pointer">Stay custodial for now</button>
+        <p style="margin:0 0 .7rem;font-weight:700;font-size:1.02rem">New here? Choose how to hold your sats.</p>
+        <div aria-current="page" style="display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border-radius:.75rem;background:var(--yb-primary-container);margin-bottom:.55rem">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>
+          <span style="flex:1"><strong style="display:block">Custodial</strong><span style="display:block;font-size:.88rem;line-height:1.45;margin-top:.15rem">This wallet. Seconds to start. We hold the keys, so log back in if you lose your phone. Best for small spending amounts.</span></span>
+          <span style="font-size:.72rem;font-weight:700;white-space:nowrap">You are here</span>
         </div>
+        <a href="/self-custody/?amt=1000" style="display:flex;align-items:center;gap:.7rem;padding:.7rem .8rem;border-radius:.75rem;text-decoration:none;color:inherit;border:1px solid rgba(128,128,128,.4);margin-bottom:.55rem">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>
+          <span style="flex:1"><strong style="display:block">Your keys</strong><span style="display:block;font-size:.88rem;line-height:1.45;margin-top:.15rem">You hold the keys on your own device. Safer for savings once your 24 words are written down and checked. Needs your bridge today.</span></span>
+          <span aria-hidden="true" style="font-weight:700">›</span>
+        </a>
+        <p style="margin:0 0 .8rem;font-size:.88rem;line-height:1.5">First move: test with 1,000 sats. Then move the rest when you are ready. Two balances. They never merge.</p>
+        <button type="button" id="holdChoiceDismiss" style="width:100%;text-align:center;padding:.7rem 1rem;border-radius:.75rem;color:inherit;background:transparent;border:1px solid rgba(128,128,128,.4);font:inherit;cursor:pointer">Stay custodial for now</button>
       </div>
     </section>
     <div id="root"></div>
