@@ -127,15 +127,6 @@
   .mini-btn:disabled { opacity: 0.5; cursor: wait; }
   .mini-btn.wide { flex: 1; }
   .mode-switch .mini-btn { min-height: 48px; gap: .45rem; text-decoration: none; }
-  .choice-cards { display: flex; flex-direction: column; gap: .6rem; margin: 0 0 1rem; }
-  .choice-card { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .75rem .9rem; border-radius: 14px; background: var(--field); color: var(--ivory); text-decoration: none; }
-  .choice-card svg { width: 24px; height: 24px; color: var(--blush); flex: 0 0 auto; }
-  .choice-card .cc-main { flex: 1; }
-  .choice-card .cc-t { display: block; font-weight: 700; }
-  .choice-card .cc-s { display: block; margin-top: .15rem; color: var(--lilac); font-size: .88rem; line-height: 1.45; }
-  .choice-card .cc-badge { flex: 0 0 auto; color: var(--lilac); font-size: .78rem; font-weight: 700; white-space: nowrap; }
-  a.choice-card:hover { background: var(--surface); }
-  .choice-card.current { box-shadow: inset 0 0 0 1px rgba(118, 54, 152, 0.55); }
   .cmd { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; line-height: 1.6; background: var(--field); border-radius: 12px; padding: 0.8rem 0.9rem; word-break: break-all; margin: 0 0 1rem; }
   .steps { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--lilac); font-size: 0.92rem; line-height: 1.6; }
   .err { color: var(--danger); font-size: 0.88rem; margin: 0.8rem 0 0; line-height: 1.5; }
@@ -189,6 +180,11 @@
   #screen-home.prelogin .activity-toggle-wrap,
   #screen-home.prelogin .unlock-row { display: none; }
   #joinPaths[hidden] { display: none; }
+  .onboard-path { margin-top: 1.3rem; }
+  .onboard-path .panel-text { margin-bottom: 0.7rem; }
+  .bridge-tools { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
+  .bridge-tools summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 1.05rem; color: var(--ivory); }
+  .bridge-body { margin-top: 0.5rem; }
   .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
   .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
   .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
@@ -503,33 +499,42 @@
     <section class="panel" id="connectPanel" aria-labelledby="connectTitle" hidden>
       <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
       <p class="panel-text" data-i18n="keysIntro">You hold the keys on your own device. Create a wallet, restore yours, or connect a local bridge.</p>
-      <p class="panel-text" data-i18n="sparkCreateText">No node? Create a wallet right here. The 12 words are made on this device and stay on it.</p>
-      <div class="row-btns">
-        <button type="button" class="mini-btn wide" id="sparkCreateBtn" data-i18n="sparkCreateBtn">Create wallet here</button>
-      </div>
-      <div class="row-btns">
-        <button type="button" class="mini-btn ghost wide" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
-      </div>
-      <h3 class="panel-title settings-h" data-i18n="bridgeHomeTitle">Connect a local wallet</h3>
-      <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
-      <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
-      <div class="row-btns" id="connectBtnRow">
-        <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
-      </div>
-      <p class="panel-text" data-i18n="relayPairText">Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.</p>
-      <div class="row-btns">
-        <input class="addr-input" id="relayPairInput" type="password" autocomplete="off" spellcheck="false" placeholder="ye-relay1:..." aria-label="Relay pairing string">
-        <button type="button" class="mini-btn ghost" id="relayPairBtn" data-i18n="relayPairBtn">Pair relay</button>
-      </div>
-      <p class="mini-status" id="relayPairStatus" aria-live="polite" hidden></p>
-      <p class="panel-text" data-i18n="newWalletText">New wallet on your machine? Open this local page once and tap the button below. The hosted wallet opens already paired, and this device stays paired for later visits.</p>
-      <div class="row-btns">
-        <button type="button" class="mini-btn" id="autoPairBtn" data-i18n="autoPairBtn">Open hosted wallet, paired automatically</button>
-      </div>
-      <p class="panel-text" id="savedLoginText" data-i18n="savedLoginText" hidden>Wallet saved on this device. Opening this page connects you right away.</p>
-      <div class="row-btns" id="unpairRow" hidden>
-        <button type="button" class="mini-btn ghost" id="relayUnpairBtn" data-i18n="unpairBtn">Unpair this device</button>
-      </div>
+      <section class="onboard-path">
+        <p class="panel-text onboard-hint" data-i18n="sparkCreateText">No node? Create a wallet right here. The 12 words are made on this device and stay on it.</p>
+        <div class="row-btns">
+          <button type="button" class="mini-btn wide" id="sparkCreateBtn" data-i18n="sparkCreateBtn">Create wallet here</button>
+        </div>
+      </section>
+      <section class="onboard-path">
+        <p class="panel-text onboard-hint" data-i18n="keysRestoreHint">Already have your words? Restore here, or recover with an email backup.</p>
+        <div class="row-btns">
+          <button type="button" class="mini-btn ghost wide" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
+        </div>
+      </section>
+      <details class="bridge-tools" id="bridgeTools">
+        <summary data-i18n="bridgeHomeTitle">Connect a local wallet</summary>
+        <div class="bridge-body">
+          <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
+          <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
+          <div class="row-btns" id="connectBtnRow">
+            <button type="button" class="mini-btn" id="connectBtn" data-i18n="connectAgain">Connect</button>
+          </div>
+          <p class="panel-text" data-i18n="relayPairText">Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.</p>
+          <div class="row-btns">
+            <input class="addr-input" id="relayPairInput" type="password" autocomplete="off" spellcheck="false" placeholder="ye-relay1:..." aria-label="Relay pairing string">
+            <button type="button" class="mini-btn ghost" id="relayPairBtn" data-i18n="relayPairBtn">Pair relay</button>
+          </div>
+          <p class="mini-status" id="relayPairStatus" aria-live="polite" hidden></p>
+          <p class="panel-text" data-i18n="newWalletText">New wallet on your machine? Open this local page once and tap the button below. The hosted wallet opens already paired, and this device stays paired for later visits.</p>
+          <div class="row-btns">
+            <button type="button" class="mini-btn" id="autoPairBtn" data-i18n="autoPairBtn">Open hosted wallet, paired automatically</button>
+          </div>
+          <p class="panel-text" id="savedLoginText" data-i18n="savedLoginText" hidden>Wallet saved on this device. Opening this page connects you right away.</p>
+          <div class="row-btns" id="unpairRow" hidden>
+            <button type="button" class="mini-btn ghost" id="relayUnpairBtn" data-i18n="unpairBtn">Unpair this device</button>
+          </div>
+        </div>
+      </details>
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
   </section>
@@ -899,6 +904,7 @@
       connectTitle: "Connect your wallet",
       connectText: "Receive and Send talk to a local bridge on your machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.",
       keysIntro: "You hold the keys on your own device. Create a wallet, restore yours, or connect a local bridge.",
+      keysRestoreHint: "Already have your words? Restore here, or recover with an email backup.",
       bridgeHomeTitle: "Connect a local wallet",
       connectAgain: "Connect",
       amount: "Amount",
@@ -1203,6 +1209,7 @@
       unlockWallet: "Fungua",
       connectTitle: "Unganisha wallet yako",
       keysIntro: "Unashikilia funguo kwenye kifaa chako mwenyewe. Tengeneza pochi, rejesha yako, au unganisha bridge ya ndani.",
+      keysRestoreHint: "Tayari una maneno yako? Rejesha hapa, au rejesha kwa hifadhi ya barua pepe.",
       bridgeHomeTitle: "Unganisha wallet ya ndani",
       connectText: "Pokea na Tuma huzungumza na bridge ya ndani kwenye mashine yako, kamwe sio ukurasa huu wa mtandaoni. Hakuna funguo wala sarafu zinazoshikiliwa hapa. Anzisha seva ya repo hii na YEBENTE_BRIDGE=1, kisha fungua ukurasa wa localhost kwenye /self-custody.",
       connectAgain: "Unganisha",
