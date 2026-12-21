@@ -235,15 +235,8 @@
   #recvPanel .sticky-bar { margin-top: auto; }
   #recvPanel .quick-row { margin-top: 0.5rem; }
   #recvQrBox { margin-top: 0; }
-  .recv-status { display: flex; flex-wrap: wrap; column-gap: 0.5rem; }
-  .recv-status:not(:has(> :not([hidden]))) { display: none; }
   #recvPanel { margin-top: 0.45rem; padding-top: 0.35rem; }
   #screen-receive .screen-bar { padding-top: 0.2rem; }
-  #recvPanel .field:has(#recvMemo) { display: flex; align-items: center; gap: 0.6rem; }
-  #recvPanel .field:has(#recvMemo) label { flex: none; }
-  #recvPanel .field:has(#recvMemo) input { flex: 1; min-width: 0; }
-  #recvEcho:not([hidden]), #recvExpiry:not([hidden]) { display: inline; }
-  #recvExpiry { margin-left: 0.5rem; }
   .recv-qr-wrap.ln-qr #recvQrBox svg { width: min(74vw, 320px, 24vh); }
   .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .big-choice { flex: 1; padding: 1rem 0.75rem; font-size: 1.05rem; min-height: 52px; }
@@ -386,10 +379,6 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
-      <div class="mode-segments" role="group" aria-label="Receive type" data-i18n-aria="receiveType">
-        <button type="button" class="mini-btn big-choice" id="recvSegLn" aria-pressed="true"><span data-i18n="railLightning">Lightning</span></button>
-        <button type="button" class="mini-btn ghost big-choice" id="recvBoard" aria-pressed="false"><span data-i18n="onchainAddress">On-chain</span></button>
-      </div>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
         <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
         <span id="recvQrSymbol" aria-hidden="true">₿</span>
@@ -398,15 +387,10 @@
           <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copy"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
           <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
-      <span id="recvOutLabel" class="visually-hidden" hidden>Invoice</span>
+      <span id="recvOutLabel" class="visually-hidden" hidden>Address</span>
       <div class="recv-addr-wrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden></div>
         <span class="copied-badge" id="recvCopiedBadge" role="status" hidden><span aria-hidden="true">✓</span><span data-i18n="copied">Copied</span></span>
-      </div>
-      <div class="recv-status">
-        <p class="mini-status" id="recvEcho" hidden></p>
-        <p class="mini-status" id="recvLnNote" data-i18n="recvLnNote" hidden></p>
-        <p class="mini-status" id="recvExpiry" hidden></p>
       </div>
       <div class="field">
         <label for="recvAmt" class="visually-hidden" data-i18n="amount">Amount</label>
@@ -426,23 +410,7 @@
           <button type="button" class="quick-chip" data-amt="50000">50,000</button>
         </div>
       </div>
-      <div class="field">
-        <label for="recvMemo"><span data-i18n="memo">Memo</span> <span class="opt" data-i18n="optional">(optional)</span></label>
-        <input id="recvMemo" type="text" placeholder="testnet receipt" data-i18n-placeholder="recvMemoPlaceholder">
-      </div>
-      <div id="recvLnurlBox" hidden>
-        <p class="mini-status"><span data-i18n="lnurlLabel">Lightning address:</span> <span id="recvLnurlAddr"></span></p>
-        <div class="row-btns">
-          <button type="button" class="mini-btn ghost" id="recvLnurlCopy" data-i18n="copyAddress">Copy</button>
-        </div>
-      </div>
       <p class="err" id="recvErr" role="alert" hidden></p>
-      <div class="row-btns sticky-bar" id="recvActionBar">
-        <div class="mode-choice">
-          <button type="button" class="mini-btn big-choice" id="recvCreate" data-i18n="createInvoice">Create invoice</button>
-          <span class="mode-fee">0 ₿</span>
-        </div>
-      </div>
     </section>
   </section>
   <section class="screen" id="screen-send" hidden>
@@ -543,10 +511,6 @@
       <details>
         <summary data-i18n="qSeed">Where is my seed phrase?</summary>
         <p>Your seed phrase stays on your own device. This page never asks for it. Never type it here. Back up your wallet before you fund it. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> in the project repository shows how.</p>
-      </details>
-      <details>
-        <summary data-i18n="qLnRecv">Can I receive on a Lightning address?</summary>
-        <p>Yes, on your own machine. When the local bridge sets a Lightning name, Receive shows your address, like name@this-machine. Payments land in the first wallet. A public address needs a public HTTPS host that stays online. This bridge only serves this machine, so the address works only where this machine can be reached.</p>
       </details>
       <details>
         <summary data-i18n="q3">How do coins become shillings?</summary>
@@ -707,8 +671,6 @@
       showDigits: "Show digits",
       textSizeTitle: "Text size",
       quickAmounts: "Quick amounts",
-      recvMemoPlaceholder: "testnet receipt",
-      lnurlLabel: "Lightning address:",
       copyAddress: "Copy",
       invoiceQr: "Invoice QR code",
       addrNamePlaceholder: "Name for the address above",
@@ -721,7 +683,6 @@
       qLnurl: "Can I send to a Lightning address or LNURL?",
       qCamera: "What if camera scanning does not work?",
       qSeed: "Where is my seed phrase?",
-      qLnRecv: "Can I receive on a Lightning address?",
       bulkCollection: "Bulk collection",
       collectAt: "Collect at",
       svcThresholdAria: "Service fee collection threshold",
@@ -767,7 +728,6 @@
       recvOutOn: "On-chain address, for regular bitcoin wallets",
       createdInvoiceFor: "Created invoice for",
       noFeeReceive: "No fee to receive.",
-      recvLnNote: "Other wallets cannot pay this invoice yet. For a sender outside Your Keys, use the on-chain address instead.",
       pasteOnchainFirst: "Paste an on-chain address first.",
       pasteInvoiceFirst: "Paste first.",
       unknownDest: "That does not look like an invoice, address or Lightning address.",
@@ -921,8 +881,6 @@
       showDigits: "Onyesha tarakimu",
       textSizeTitle: "Ukubwa wa maandishi",
       quickAmounts: "Kiasi cha haraka",
-      recvMemoPlaceholder: "risiti ya testnet",
-      lnurlLabel: "Anwani ya Lightning:",
       copyAddress: "Nakili",
       invoiceQr: "QR ya ankara",
       addrNamePlaceholder: "Jina la anwani iliyo hapo juu",
@@ -935,7 +893,6 @@
       qLnurl: "Je, naweza kutuma kwa anwani ya Lightning au LNURL?",
       qCamera: "Kama kuchanganua kwa kamera hakufanyi kazi?",
       qSeed: "Msemo wangu wa kumbukumbu uko wapi?",
-      qLnRecv: "Je, naweza kupokea kwa anwani ya Lightning?",
       bulkCollection: "Mkusanyiko kwa wingi",
       collectAt: "Kusanya kwa",
       svcThresholdAria: "Kiwango cha ukusanyaji wa ada ya huduma",
@@ -981,7 +938,6 @@
       recvOutOn: "Anwani ya on-chain, kwa wallet za kawaida za bitcoin",
       createdInvoiceFor: "Ankara imetengenezwa kwa",
       noFeeReceive: "Hakuna ada ya kupokea.",
-      recvLnNote: "Wallets nyingine haziwezi kulipa ankara hii bado. Kwa mtumaji aliye nje ya Your Keys, tumia anwani ya on-chain badala yake.",
       pasteOnchainFirst: "Bandika anwani ya on-chain kwanza.",
       pasteInvoiceFirst: "Bandika kwanza.",
       unknownDest: "Hiyo haionekani kama ankara, anwani au anwani ya Lightning.",
@@ -1135,8 +1091,6 @@
       showDigits: "አሃዞችን አሳይ",
       textSizeTitle: "የጽሑፍ መጠን",
       quickAmounts: "ፈጣን መጠኖች",
-      recvMemoPlaceholder: "የ testnet ደረሰኝ",
-      lnurlLabel: "የ Lightning አድራሻ:",
       copyAddress: "ቅዳ",
       invoiceQr: "የደረሰኝ QR ኮድ",
       addrNamePlaceholder: "ከላይ ያለው የአድራሻ ስም",
@@ -1149,7 +1103,6 @@
       qLnurl: "ወደ Lightning አድራሻ ወይም LNURL መላክ እችላለሁ?",
       qCamera: "የካሜራ ቃኝ ካልሰራ ምን ይሆናል?",
       qSeed: "የዘር ሃረግ የት አለ?",
-      qLnRecv: "በ Lightning አድራሻ መቀበል እችላለሁ?",
       bulkCollection: "በጅምላ መሰብሰብ",
       collectAt: "የመሰብሰቢያ መጠን",
       svcThresholdAria: "የአገልግሎት ክፍያ የመሰብሰቢያ ደረጃ",
@@ -1195,7 +1148,6 @@
       recvOutOn: "የኦን-ቼይን አድራሻ፤ ለመደበኛ የቢትኮይን ዌሌቶች",
       createdInvoiceFor: "የተዘጋጀ ደረሰኝ ለ",
       noFeeReceive: "ለመቀበል ክፍያ የለም።",
-      recvLnNote: "ሌሎች ጀርባዎች ይህን ክፍያ አሁንም መክፈል አይችሉም። ከYour Keys ውጭ ላኪ፣ በምትኩ የon-chain አድራሻን ይጠቀሙ።",
       pasteOnchainFirst: "በመጀመሪያ የኦን-ቼይን አድራሻን ለጥፍ።",
       pasteInvoiceFirst: "በመጀመሪያ ለጥፍ።",
       unknownDest: "ይህ እንደ ደረሰኝ፣ አድራሻ ወይም የ Lightning አድራሻ አይመስልም።",
@@ -1295,7 +1247,7 @@
   applyLang();
   var eye = document.getElementById("eyeToggle");
   var balanceEl = document.getElementById("balance");
-  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", recvMode: "onchain", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES" };
+  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES" };
   try { if (localStorage.getItem("yebente-unit") === "btc") S.unit = "btc"; } catch (e) { /* Storage unavailable: sats stays the default. */ }
     try { var savedCur = localStorage.getItem("yebente-currency"); if (savedCur && ["KES", "UGX", "TZS", "ETB", "RWF", "BIF", "SSP", "SOS", "CDF", "USD"].indexOf(savedCur) >= 0) S.currency = savedCur; } catch (e) { /* Storage unavailable: KSh stays the default. */ }
   var CUR_SYMBOLS = { KES: "KSh", UGX: "USh", TZS: "TSh", ETB: "ብር", RWF: "FRw", BIF: "FBu", SSP: "SSP", SOS: "SOS", CDF: "FC", USD: "USD" };
@@ -1370,7 +1322,6 @@
     syncAmtInputs();
     applyBalance();
     renderActivity();
-    if (lastEchoAmt) setRecvEcho(lastEchoAmt, lastEchoMemo);
     document.dispatchEvent(new Event("ye-unit"));
   });
   function syncUnitSeg() {
@@ -1962,17 +1913,6 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (recvActionsEl) recvActionsEl.hidden = false;
     loadQr(qrText || text);
   }
-function setRecvMode(mode) {
-    showErr(recvErr, "");
-    S.recvMode = mode;
-    var bolt = mode === "lightning";
-    document.getElementById("recvCreate").setAttribute("aria-pressed", bolt ? "true" : "false");
-document.getElementById("recvBoard").setAttribute("aria-pressed", bolt ? "false" : "true");
-    var segLn = document.getElementById("recvSegLn");
-    if (segLn) { segLn.setAttribute("aria-pressed", bolt ? "true" : "false"); segLn.classList.toggle("ghost", !bolt); }
-    document.getElementById("recvActionBar").hidden = !bolt;
-    document.getElementById("recvBoard").classList.toggle("ghost", bolt);
-  }
   async function loadRecvFx() {
     if (S.fxRates && Date.now() - S.fxAt < 300000) return S.fxRates;
     var r = await fetch("/api/rates");
@@ -1989,90 +1929,6 @@ async function recvAmtToSats() {
   function recvQrTextFor(addr) {
     if (!(S.boardAmt > 0)) return addr;
     return "bitcoin:" + addr + "?amount=" + (S.boardAmt / 100000000).toFixed(8).replace(/\.?0+$/, "");
-  }
-  var lastEchoAmt = 0, lastEchoMemo = "";
-  function setRecvEcho(amtVal, memo) {
-    var el = document.getElementById("recvEcho");
-    lastEchoAmt = amtVal || 0;
-    lastEchoMemo = memo || "";
-    if (!amtVal) { el.hidden = true; el.textContent = ""; var lnNote0 = document.getElementById("recvLnNote"); if (lnNote0) lnNote0.hidden = true; return; }
-    el.textContent = t("createdInvoiceFor") + " " + fmtAmt(amtVal) + "." + (memo ? " " + t("memo") + ": " + memo + "." : "") + " " + t("noFeeReceive");
-    el.hidden = false;
-    var lnNote = document.getElementById("recvLnNote"); if (lnNote) lnNote.hidden = false;
-    if (window.yeFmtInCurrency) {
-      var echoCur = S.currency || "KES", echoSym = CUR_SYMBOLS[echoCur] || echoCur, echoAmt = amtVal;
-      window.yeFmtInCurrency(echoAmt, echoCur).then(function (v) {
-        if (lastEchoAmt !== echoAmt || S.currency !== echoCur) return;
-        el.textContent = el.textContent + " " + fmt(echoAmt) + " sats \u2248 " + echoSym + " " + v + ".";
-      }).catch(function () {});
-    }
-  }
-  // Expiry is read from the invoice itself: bech32 words after the
-  // separator hold a 7-word timestamp, then tagged fields. Field 6
-  // carries the lifetime in seconds (3600 on the invoices this wallet
-  // issues, verified against daemon dry-run quotes). The last 104
-  // words are the signature and are never walked. Any malformed word
-  // or misaligned walk shows no expiry rather than a wrong one.
-  function invoiceExpiryUnix(inv) {
-    var s = String(inv || "").trim().toLowerCase();
-    if (s.indexOf("ln") !== 0) return 0;
-    var sep = s.lastIndexOf("1");
-    if (sep < 1) return 0;
-    var CS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
-    var data = s.slice(sep + 1);
-    if (data.length < 140) return 0;
-    var words = new Array(data.length);
-    for (var i = 0; i < data.length; i++) {
-      var v = CS.indexOf(data[i]);
-      if (v < 0) return 0;
-      words[i] = v;
-    }
-    var body = words.slice(0, words.length - 110); // drop checksum (6) and signature (104)
-    if (body.length < 10) return 0;
-    var ts = 0;
-    for (var t = 0; t < 7; t++) ts = ts * 32 + body[t];
-    var j = 7, exp = 0, sawHash = false;
-    while (j < body.length) {
-      if (j + 2 >= body.length) return 0;
-      var tag = body[j], len = body[j + 1] * 32 + body[j + 2];
-      if (j + 3 + len > body.length) return 0;
-      if (tag === 1 && len === 52) sawHash = true;
-      if (tag === 6 && len >= 1 && len <= 8) {
-        var n = 0;
-        for (var k = 0; k < len; k++) n = n * 32 + body[j + 3 + k];
-        exp = n;
-      }
-      j += 3 + len;
-    }
-    if (!sawHash || !exp || exp > 30 * 86400) return 0;
-    return ts + exp;
-  }
-  var recvExpiryUnix = 0;
-  var recvExpiryTimer = null;
-  function expiryRel(exp) {
-    var d = exp - Math.floor(Date.now() / 1000);
-    if (d <= 0) return "expired";
-    if (d < 60) return "in under a minute";
-    var m = Math.floor(d / 60);
-    if (m < 60) return "in " + m + " min";
-    var h = Math.floor(m / 60);
-    var rm = m % 60;
-    return rm ? "in " + h + " h " + rm + " min" : "in " + h + " h";
-  }
-  function renderRecvExpiry() {
-    var el = document.getElementById("recvExpiry");
-    var qr = document.getElementById("recvQrBox");
-    if (!recvExpiryUnix) { el.hidden = true; el.textContent = ""; if (qr) qr.style.opacity = ""; return; }
-    if (qr) qr.style.opacity = recvExpiryUnix < Math.floor(Date.now() / 1000) ? "0.35" : "";
-    el.textContent = "Expires " + new Date(recvExpiryUnix * 1000).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " · " + expiryRel(recvExpiryUnix) + ".";
-    el.hidden = false;
-  }
-  function setRecvExpiry(inv) {
-    recvExpiryUnix = inv ? invoiceExpiryUnix(inv) : 0;
-    renderRecvExpiry();
-    if (recvExpiryUnix && !recvExpiryTimer) {
-      recvExpiryTimer = setInterval(renderRecvExpiry, 30000);
-    }
   }
   async function initBridge() {
     var CUR_NAMES = { KES: "Kenya", UGX: "Uganda", TZS: "Tanzania", ETB: "Ethiopia", RWF: "Rwanda", BIF: "Burundi", SSP: "South Sudan", SOS: "Somalia", CDF: "DR Congo", USD: "US dollar" };
@@ -2131,12 +1987,6 @@ async function recvAmtToSats() {
       b.setAttribute("aria-pressed", on ? "true" : "false");
       switcher.appendChild(b);
     });
-    // Lightning address receive (issue #44): the bridge advertises one
-    // name or none. Shown here, payments mint into the first wallet.
-    if (st.lnurlUsername && !relayState) {
-      document.getElementById("recvLnurlAddr").textContent = st.lnurlUsername + "@" + window.location.host;
-      document.getElementById("recvLnurlBox").hidden = false;
-    }
     // Receive/Send enablement follows wallet state via refreshWallet().
 
     document.querySelectorAll("#walletSwitcher button").forEach(function (b) {
@@ -2165,7 +2015,7 @@ async function recvAmtToSats() {
         });
       }
     } catch (e) { /* Storage unavailable: the first wallet stays the default. */ }
-    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); setRecvMode("lightning"); loadBoardAddress(null, true); updateRecvConv(); document.getElementById("recvAmt").focus(); });
+    rb.addEventListener("click", function () { if (window.showScreen) window.showScreen("receive"); recvPanel.hidden = false; sendPanel.hidden = true; stopScan(); loadBoardAddress(null); updateRecvConv(); document.getElementById("recvAmt").focus(); });
     sb.addEventListener("click", function () { if (window.showScreen) window.showScreen("send"); sendPanel.hidden = false; recvPanel.hidden = true; document.getElementById("sendInv").focus(); });
 
     document.getElementById("unlockBtn").addEventListener("click", async function () {
@@ -2186,28 +2036,6 @@ async function recvAmtToSats() {
       }
     });
 
-    document.getElementById("recvCreate").addEventListener("click", async function () {
-      var btn = this;
-      setRecvMode("lightning");
-      var amt;
-      try { amt = await recvAmtToSats(); } catch (e) { return showErr(recvErr, t("rateUnavailable")); }
-if (!(amt > 0)) return showErr(recvErr, t("enterAmountSats"));
-if (amt < 1000) return showErr(recvErr, t("minReceive"));
-      showErr(recvErr, "");
-      busy(btn, true, t("busyCreating"));
-      try {
-        var memo = document.getElementById("recvMemo").value.trim();
-        var d = await api("/bridge/" + S.wallet + "/recv", memo ? { amt: amt, memo: memo } : { amt: amt });
-        var inv = findInvoice(d);
-        if (!inv) throw new Error(t("noInvoiceBack"));
-        setRecvOut(t("recvOutLn"), inv);
-        setRecvEcho(amt, memo);
-        setRecvExpiry(inv);
-        await refreshWallet();
-      } catch (e) { showErr(recvErr, /capacity|admission|credit subsystem|route hints|no online backends/i.test(e.message || "") ? t("tryLater") : e.message); }
-      finally { busy(btn, false, t("createInvoice")); }
-    });
-
     async function loadBoardAddress(btn, preloadOnly) {
       showErr(recvErr, "");
       if (btn) busy(btn, true, t("busyLoading"));
@@ -2220,18 +2048,9 @@ if (amt < 1000) return showErr(recvErr, t("minReceive"));
         S.boardAddr = addr;
         if (preloadOnly) return;
         setRecvOut(t("recvOutOn"), addr, recvQrTextFor(addr));
-        setRecvEcho(null, "");
-        setRecvExpiry(null);
       } catch (e) { showErr(recvErr, e.message); }
       finally { if (btn) busy(btn, false, t("onchainAddress")); }
     }
-    document.getElementById("recvBoard").addEventListener("click", function () {
-      setRecvMode("onchain");
-      if (S.boardAddr) { setRecvOut(t("recvOutOn"), S.boardAddr, recvQrTextFor(S.boardAddr)); setRecvEcho(null, ""); setRecvExpiry(null); }
-      else loadBoardAddress(this);
-    });
-    document.getElementById("recvSegLn").addEventListener("click", function () { setRecvMode("lightning"); document.getElementById("recvAmt").focus(); });
-
     var recvAmtEl = document.getElementById("recvAmt");
     function syncQuick() {
       document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
@@ -2240,19 +2059,11 @@ if (amt < 1000) return showErr(recvErr, t("minReceive"));
     }
 
     var recvDebounce = null;
-    function clickCreateWhenReady(tries) {
-      var btn = document.getElementById("recvCreate");
-      if (!btn.disabled) { btn.click(); return; }
-      if (tries < 24) setTimeout(function () { clickCreateWhenReady(tries + 1); }, 500);
-    }
 function scheduleRecvQr() {
       if (recvDebounce) clearTimeout(recvDebounce);
       recvDebounce = setTimeout(async function () {
         try {
-          if (S.recvMode === "lightning") {
-            var amt = await recvAmtToSats();
-            if (amt > 0) clickCreateWhenReady(0);
-          } else if (S.boardAddr) {
+          if (S.boardAddr) {
             var a2 = await recvAmtToSats();
             S.boardAmt = a2 > 0 ? a2 : 0;
             loadQr(recvQrTextFor(S.boardAddr));
@@ -2281,7 +2092,6 @@ function setCurrency(code) {
       updateBalanceEquiv();
       updateRecvConv();
       updateSendConv();
-      if (lastEchoAmt) setRecvEcho(lastEchoAmt, lastEchoMemo);
       if (window.yeRenderActivity) window.yeRenderActivity();
     }
     var equivRetries = 0;
@@ -2358,7 +2168,6 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       });
     }
     window.yeUpdateRecvConv = updateRecvConv;
-    window.yeFmtInCurrency = fmtInCurrency;
     document.addEventListener("ye-unit", syncRecvUnitSeg);
     document.addEventListener("ye-unit", updateRecvConv);
     [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
@@ -2419,25 +2228,6 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       if (!text) return;
       if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { /* fall through to copy */ } }
       try { await navigator.clipboard.writeText(text); showErr(recvErr, ""); flashCopiedBadge(); flashCheck(btn, ".ic-share", "share"); } catch (e) { showErr(recvErr, t("copyFailedText")); }
-    });
-    document.getElementById("recvLnurlCopy").addEventListener("click", async function () {
-      var btn = this;
-      var addr = document.getElementById("recvLnurlAddr").textContent;
-      var copied = false;
-      try { await navigator.clipboard.writeText(addr); copied = true; }
-      catch (e) {
-        try {
-          var ta = document.createElement("textarea");
-          ta.value = addr;
-          document.body.appendChild(ta);
-          ta.select();
-          copied = document.execCommand("copy");
-          ta.remove();
-        } catch (e2) { copied = false; }
-      }
-      if (!copied) return showErr(recvErr, t("copyFailedAddr"));
-      btn.textContent = t("copied");
-      setTimeout(function () { btn.textContent = t("copyAddress"); }, 1500);
     });
 
     // Pasted-invoice readout: amount from the invoice prefix, memo

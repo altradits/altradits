@@ -1032,14 +1032,14 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
   assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
-  for (const id of ["recvSegLn", "recvBoard", "sendSegLn", "sendSegOn"]) assert.ok(page.includes(`id="${id}"`), `visible mode segment #${id}`);
+  for (const id of ["sendSegLn", "sendSegOn"]) assert.ok(page.includes(`id="${id}"`), `visible mode segment #${id}`);
   assert.ok(!page.includes('<button type="button" id="recvQrSymbol"'), "QR symbol is a badge, not a hidden mode-toggle button");
   assert.ok(page.includes('id="sendModeOnchain" hidden'), "send mode checkbox kept as the state carrier behind the segments");
   assert.ok(page.includes("syncUnitSeg"), "amount format segmented control stays in sync with the balance tap");
   const homeStart = page.indexOf('id="screen-home"');
   const home = page.slice(homeStart, page.indexOf('id="screen-receive"', homeStart));
   assert.ok(home.includes('id="unlockRow"') && home.includes('id="unlockBtn"'), "unlock action lives on Home where the locked state shows (not buried in Settings)");
-  assert.ok(page.includes('setRecvMode("lightning"); loadBoardAddress(null, true)'), "Receive lands on Lightning with the on-chain address preloaded");
+  assert.ok(page.includes('loadBoardAddress(null); updateRecvConv();'), "Receive loads and shows the on-chain address");
 });
 
 test("locked wallet lands focus on Unlock; successful unlock lands on Receive", () => {
@@ -1062,10 +1062,8 @@ test("Receive shows only the available balance conversion and rate under its uni
   assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
   assert.ok(page.includes("syncRecvUnitSeg"), "Receive unit toggle stays in sync with the balance tap");
-  assert.ok(recv.includes('id="recvLnNote"'), "created invoice carries the outside-sender note");
-  assert.equal((page.match(/recvLnNote:/g) || []).length, 3, "invoice note is translated in all three languages");
-  assert.ok(page.includes('lnNote.hidden = false'), "invoice note shows when an invoice is created");
-  assert.ok(page.includes('lnNote0.hidden = true'), "invoice note hides when the echo clears");
+  assert.ok(!page.includes('recvLnNote'), "invoice warning note removed with invoice receive (superseded by removal)");
+  assert.ok(!page.includes('id="recvCreate"') && !page.includes('id="recvSegLn"') && !page.includes('recvLnurlBox'), "broken Lightning and LNURL receive removed; on-chain is the receive path");
 });
 
 test("conversions stay visible at zero balance and currencies are findable in Settings", () => {
@@ -1087,6 +1085,6 @@ test("conversions stay visible at zero balance and currencies are findable in Se
   assert.ok(page.includes('host.innerHTML = ""'), "currency builder is idempotent across boot retries");
   assert.ok(page.includes('id="cfConv"'), "confirm box carries the transaction conversion line");
   assert.ok(page.includes("function updateSendConv()"), "send review conversion updates live");
-  assert.ok(page.includes("window.yeFmtInCurrency"), "invoice echo conversion reuses the currency formatter");
+  assert.ok(!page.includes('yeFmtInCurrency'), "invoice echo formatter removed with invoice receive");
   assert.ok(page.indexOf("var CUR_SYMBOLS = ") < page.indexOf("async function initBridge()"), "currency list lives in outer scope so the invoice echo can convert before boot completes");
 });
