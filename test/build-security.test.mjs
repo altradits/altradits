@@ -353,6 +353,10 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(head.includes('id="screen-spark-pin"') && head.includes('id="sparkPinGo"') && head.includes('id="sparkLockBtn"') && head.includes('id="sparkSetup"') && head.includes('id="setupStepWords"') && head.includes("PBKDF2") === false, "browser wallet has PIN login, logout, and setup checklist screens");
   assert.ok(read("selfcustody/assets/spark-wallet.js").includes("PBKDF2") && read("selfcustody/assets/spark-wallet.js").includes("hasPinWallet") && read("selfcustody/assets/spark-wallet.js").includes("unlockWithPin"), "PIN unlock derives its key on device and stored wallets can require it");
   assert.ok(read("selfcustody/assets/spark-wallet.js").includes("ye-spark-wallet") && read("selfcustody/assets/spark-wallet.js").includes("AES-GCM") && !read("selfcustody/assets/spark-wallet.js").includes('fetch("/bridge'), "Spark adapter keeps encrypted words on device and never posts to a bridge");
+  assert.ok(head.includes('id="sparkPinEmail"') && head.includes("invoiceNoAmountHint") && head.includes("previewLightning(inv2, amt2 || parseAmtInput") && head.includes("Connect to the internet and try again"), "borrowed Ye₿ente flows: PIN login offers email-backup recovery, offline errors read plainly, amountless invoices ask for an amount");
+  assert.ok(read("yebente/choose.html").includes('data-choice="custodial"') && read("yebente/choose.html").includes('data-choice="yourkeys"') && read("yebente/choose.html").includes('href="/"'), "Ye₿ente entry offers the wallet choice with a logo back home");
+  assert.ok(srv.includes('"/yebente/choose.html"') && srv.includes('"/yebente/app/index.html"') && read(".htaccess").includes("^yebente/app/?$") && read("yebente/app/sw.js").includes('"/yebente/app/"'), "Node and Apache serve the choice at /yebente and the custodial app at /yebente/app");
+  assert.ok(head.includes('id="modeSwitch"') && head.includes('getElementById("modeSwitch")'), "self-custody hides the wallet tabs once a wallet is entered");
   assert.ok(read("selfcustody/assets/spark-sdk.js").startsWith("/* @buildonspark/spark-sdk 0.17.0"), "Spark SDK bundle is the pinned vendored browser build");
   assert.ok(head.includes('id="sparkEmailSave"') && head.includes('id="sparkRecoverGo"') && head.includes("saveEmailBackup") && head.includes("recoverEmailBackup"), "browser wallet Settings saves an email backup and Restore can recover with it");
   assert.ok(srv.includes('url.pathname.startsWith("/api/email-backup/")') && read("lib/email-backup.mjs").includes("pendingHash") && read("lib/email-backup.mjs").includes("confirmBackupToken") && read("lib/email-backup.mjs").includes("sendEmail"), "email backups stay pending until the inbox confirms, reusing the custodial mailer");
@@ -680,7 +684,7 @@ test("link audit: the guide target, favicons and offline terms stay fixed", () =
 test("Ye₿ente worker: versioned shell, served on both stacks, never cached long, API never cached", () => {
   const yb = read("yebente/app/sw.js");
   assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
-  const disk = { "/yebente/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
+  const disk = { "/yebente/": "yebente/choose.html", "/yebente/app/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
     "/yebente/fonts/BananaYeti-Extrabold.woff2": "yebente/app/fonts/BananaYeti-Extrabold.woff2" };
   for (const m of yb.match(/const SHELL = \[([\s\S]*?)\];/)[1].matchAll(/"([^"]+)"/g))
