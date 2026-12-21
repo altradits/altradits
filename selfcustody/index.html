@@ -1554,7 +1554,7 @@
   applyLang();
   var eye = document.getElementById("eyeToggle");
   var balanceEl = document.getElementById("balance");
-  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES", backend: "bridge" };
+  var S = { token: null, wallet: "wallet1", confirmed: null, hidden: false, unit: "sats", txFilter: "all", txQuery: "", txEntries: [], txShown: 20, network: "", fxRates: null, fxAt: 0, boardAddr: "", boardAmt: 0, currency: "KES", backend: "bridge", sparkAddr: "" };
   try { if (localStorage.getItem("yebente-unit") === "btc") S.unit = "btc"; } catch (e) { /* Storage unavailable: sats stays the default. */ }
     try { var savedCur = localStorage.getItem("yebente-currency"); if (savedCur && ["KES", "UGX", "TZS", "ETB", "RWF", "BIF", "SSP", "SOS", "CDF", "USD"].indexOf(savedCur) >= 0) S.currency = savedCur; } catch (e) { /* Storage unavailable: KSh stays the default. */ }
   var CUR_SYMBOLS = { KES: "KSh", UGX: "USh", TZS: "TSh", ETB: "ብር", RWF: "FRw", BIF: "FBu", SSP: "SSP", SOS: "SOS", CDF: "FC", USD: "USD" };
@@ -2352,6 +2352,10 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (panel) panel.hidden = false;
   }
   function setRecvOut(text, qrText, boardText) {
+    if (S.backend === "spark" && S.sparkAddr) {
+      if (!boardText) boardText = text;
+      text = S.sparkAddr;
+    }
     var out = document.getElementById("recvOut");
     var addrTextEl = document.getElementById("recvAddrText");
     if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
@@ -2569,6 +2573,7 @@ async function recvAmtToSats() {
         S.boardAmt = amtNow > 0 ? amtNow : 0;
         var d = await api("/bridge/" + S.wallet + "/recv", { onchain: true });
         var addr = findAddress(d) || d.address || "";
+        if (d && d.sparkAddress) S.sparkAddr = String(d.sparkAddress);
         if (!addr) throw new Error(t("noBoardingBack"));
         S.boardAddr = addr;
         if (preloadOnly) return;
@@ -2940,7 +2945,7 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
         return okCopy === true;
       } catch (e3) { return false; }
     }
-    async function copyRecvAddress() {
+    async function copyRecvAddress(wantSpark) {
       var out = document.getElementById("recvOut");
       var addrTextEl = document.getElementById("recvAddrText");
       var addrText = addrTextEl ? addrTextEl.textContent : "";
@@ -2948,7 +2953,8 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
       flashCheck(document.getElementById("recvCopy"), ".ic-copy");
       var addrCheckEl = document.querySelector("#recvOut .addr-check");
       if (addrCheckEl) { addrCheckEl.removeAttribute("hidden"); setTimeout(function () { addrCheckEl.setAttribute("hidden", ""); }, 2000); }
-      var copied = await copyTextAggressive(recvQrTextFor(addrText));
+      var copySrc = (S.backend === "spark" && S.boardAddr) ? S.boardAddr : addrText;
+      var copied = await copyTextAggressive((wantSpark && S.backend === "spark" && S.sparkAddr) ? S.sparkAddr : recvQrTextFor(copySrc));
       if (!copied) {
         try { var rng = document.createRange(); rng.selectNodeContents(addrTextEl); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
         out.focus();
@@ -2956,10 +2962,10 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
       }
       showErr(recvErr, "");
     }
-    document.getElementById("recvOut").addEventListener("click", function () { copyRecvAddress(); });
+    document.getElementById("recvOut").addEventListener("click", function () { copyRecvAddress(true); });
 
 document.getElementById("recvOut").addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copyRecvAddress(); }
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); copyRecvAddress(true); }
     });
     document.getElementById("recvCopyWrap").addEventListener("click", function (e) {
       if (e.target.closest && e.target.closest("#recvCopy")) return;
@@ -2977,7 +2983,7 @@ document.getElementById("recvOut").addEventListener("keydown", function (e) {
       recvAmtEl.focus();
     });
 document.getElementById("recvShare").addEventListener("click", async function () {
-      var text = recvQrTextFor(document.getElementById("recvAddrText").textContent);
+      var text = recvQrTextFor((S.backend === "spark" && S.boardAddr) ? S.boardAddr : document.getElementById("recvAddrText").textContent);
       if (!text) return;
       if (navigator.share) { try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; /* fall through to copy */ } }
       if (await copyTextAggressive(text)) { showErr(recvErr, ""); flashCheck(document.getElementById("recvCopy"), ".ic-copy"); } else { showErr(recvErr, t("copyFailedText")); }
@@ -3951,10 +3957,10 @@ setAmtInput(sendAmtEl, S.confirmed);
     if (path === "/bridge/spark/unlock") return {};
     if (path === "/bridge/qr") return { svg: await a.qrSvg(body.text) };
     if (path === "/bridge/spark/recv") {
-      if (body && body.onchain) return { address: await a.depositAddress() };
+      if (body && body.onchain) return { address: await a.depositAddress(), sparkAddress: await a.sparkAddress() };
       if (body && body.boltz) {
         var inv = await a.createInvoice(body.amt);
-        return { invoice: inv.invoice, address: await a.depositAddress(), fallback: false };
+        return { invoice: inv.invoice, address: await a.depositAddress(), sparkAddress: await a.sparkAddress(), fallback: false };
       }
       throw new Error(t("sparkRecvUnsupported"));
     }
