@@ -284,10 +284,10 @@
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
-  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); max-width: calc(100% - 56px); aspect-ratio: 1 / 1; margin: 0; }
+  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); aspect-ratio: 1 / 1; margin: 0 auto; }
   .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; }
   .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
-  .recv-actions { display: flex; flex-direction: column; gap: 0.5rem; flex: 0 0 auto; }
+  .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
   .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
   .icon-action:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .icon-action:active { opacity: 0.75; }
@@ -302,7 +302,6 @@
   .amount-wrap input { flex: 1; }
   #recvPanel .amount-wrap input { flex: 1 1 auto; min-width: 0; }
   #recvPanel .field { margin-top: 0.5rem; }
-  #recvOutLabel { display: block; font-size: .85rem; color: var(--lilac); margin: 0; }
   .recv-fee-note { font-size: .82rem; }
   #recvPanel .amt-input-box { position: relative; flex: 1; display: flex; min-width: 0; }
   #recvPanel .amt-input-box input { flex: 1; min-width: 0; }
@@ -334,7 +333,6 @@
   #recvOut { flex: 1; min-width: 0; }
   #recvAddrText { min-width: 0; }
   .addr-check { width: 20px; height: 20px; margin-left: auto; color: var(--blush); flex: 0 0 auto; }
-  .recv-qr-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
@@ -454,19 +452,16 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
-      <div class="recv-qr-row" id="recvQrRow">
-        <div class="recv-qr-wrap" id="recvQrWrap" hidden>
+      <div class="recv-qr-wrap" id="recvQrWrap" hidden>
           <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
           <span id="recvQrSymbol" aria-hidden="true">₿</span>
         </div>
+      <div class="recv-addr-wrap">
+        <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-label="Address" data-i18n-aria="walletAddress" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
         <div class="recv-actions" id="recvActions" hidden>
           <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
         </div>
-      </div>
-      <span id="recvOutLabel">On-chain</span>
-      <div class="recv-addr-wrap">
-        <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden><span id="recvAddrText"></span><svg class="addr-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></div>
-        <button type="button" class="icon-action addr-share" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
       </div>
       <p class="mini-status recv-fee-note" data-i18n="feeRecvNote">No fee to receive here. The sender pays the network fee.</p>
       <div class="field">
@@ -751,6 +746,8 @@
       quickAmounts: "Quick amounts",
       copyAddress: "Copy",
       invoiceQr: "Invoice QR code",
+      receiveQr: "Receive QR code",
+      walletAddress: "Address",
       addrNamePlaceholder: "Name for the address above",
       searchPlaceholder: "Search memo, amount, reference",
       searchAria: "Search activity",
@@ -803,7 +800,6 @@
       copyFailedText: "Copy failed here. Select the text and copy it manually.",
       copyFailedAddr: "Copy failed here. Select the address and copy it manually.",
       recvOutLn: "Invoice",
-      recvOutOn: "On-chain",
       availableWord: "Available",
       availableHidden: "Available hidden",
       amountInvalid: "Enter a whole number of sats for this amount.",
@@ -974,6 +970,8 @@
       quickAmounts: "Kiasi cha haraka",
       copyAddress: "Nakili",
       invoiceQr: "QR ya ankara",
+      receiveQr: "QR ya kupokea",
+      walletAddress: "Anwani",
       addrNamePlaceholder: "Jina la anwani iliyo hapo juu",
       searchPlaceholder: "Tafuta maelezo, kiasi, rejea",
       searchAria: "Tafuta shughuli",
@@ -1026,7 +1024,6 @@
       copyFailedText: "Imeshindwa kunakili hapa. Chagua maandishi na unakili mwenyewe.",
       copyFailedAddr: "Imeshindwa kunakili hapa. Chagua anwani na unakili mwenyewe.",
       recvOutLn: "Ankara",
-      recvOutOn: "On-chain",
       availableWord: "Inayopatikana",
       availableHidden: "Inayopatikana imefichwa",
       amountInvalid: "Weka namba kamili ya sats kwa kiasi hiki.",
@@ -1195,6 +1192,8 @@
       quickAmounts: "ፈጣን መጠኖች",
       copyAddress: "ቅዳ",
       invoiceQr: "የደረሰኝ QR ኮድ",
+      receiveQr: "ዠመቀበያ QR ደይ",
+      walletAddress: "አድራሻ",
       addrNamePlaceholder: "ከላይ ያለው የአድራሻ ስም",
       searchPlaceholder: "ማስታወሻ፣ መጠን፣ ማጣቀሻ ፍለጋ",
       searchAria: "እንቅስቃሴን ፍለጋ",
@@ -1247,7 +1246,6 @@
       copyFailedText: "እዚህ ላይ መቅዳት አልተሳካም። ጽሑፉን ምረጥና እራስዎ ቅዱ።",
       copyFailedAddr: "እዚህ ላይ መቅዳት አልተሳካም። አድራሻውን ምረጥና እራስዎ ቅዱ።",
       recvOutLn: "ደረሰኝ",
-      recvOutOn: "የኦን-ቼይን አድራሻ፤ ለመደበኛ የቢትኮይን ዌሌቶች",
       createdInvoiceFor: "የተዘጋጀ ደረሰኝ ለ",
       noFeeReceive: "ለመቀበል ክፍያ የለም።",
       pasteOnchainFirst: "በመጀመሪያ የኦን-ቼይን አድራሻን ለጥፍ።",
@@ -2029,17 +2027,14 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         wrap.hidden = false;
         var lnQr = /^ln/i.test(text);
         document.getElementById("recvQrSymbol").textContent = lnQr ? "⚡" : "₿";
-        box.setAttribute("aria-label", lnQr ? t("invoiceQr") : t("recvOutOn"));
+        box.setAttribute("aria-label", lnQr ? t("invoiceQr") : t("receiveQr"));
       }
     } catch (e) {
       if (!box.querySelector("svg")) showErr(recvErr, t("qrFailed"));
     }
   }
-  function setRecvOut(label, text, qrText) {
-    var labelEl = document.getElementById("recvOutLabel");
+  function setRecvOut(text, qrText) {
     var out = document.getElementById("recvOut");
-    labelEl.textContent = label;
-    labelEl.hidden = false;
     var addrTextEl = document.getElementById("recvAddrText");
     if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
     out.hidden = false;
@@ -2183,7 +2178,7 @@ async function recvAmtToSats() {
         if (!addr) throw new Error(t("noBoardingBack"));
         S.boardAddr = addr;
         if (preloadOnly) return;
-        setRecvOut(t("recvOutOn"), addr, recvQrTextFor(addr));
+        setRecvOut(addr, recvQrTextFor(addr));
       } catch (e) { showErr(recvErr, e.message); }
       finally { if (btn) busy(btn, false, t("onchainAddress")); }
     }
