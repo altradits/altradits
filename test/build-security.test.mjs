@@ -1055,7 +1055,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   const homeStart = page.indexOf('id="screen-home"');
   const home = page.slice(homeStart, page.indexOf('id="screen-receive"', homeStart));
   assert.ok(home.includes('id="unlockRow"') && home.includes('id="unlockBtn"'), "unlock action lives on Home where the locked state shows (not buried in Settings)");
-  assert.ok(page.includes('loadBoardAddress(null); updateRecvConv();'), "Receive loads and shows the on-chain address");
+  assert.ok(page.includes('loadBoardAddress(null).then('), "Receive loads and shows the on-chain address, then focuses its title (no amount autofocus)");
 });
 
 test("locked wallet lands focus on Unlock; successful unlock lands on Receive", () => {
@@ -1075,10 +1075,19 @@ test("Receive shows only the available balance conversion and rate under its uni
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
-  for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvRate", "recvBalConv"])
+  for (const id of ["recvUnitSatsBtn", "recvUnitBtcBtn", "recvBalConv", "recvAmtSuffix"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
   assert.ok(recv.indexOf('id="recvUnitSatsBtn"') < recv.indexOf('id="recvBalConv"'), "balance conversion sits immediately below the sats/BTC toggle");
-  assert.ok(recv.indexOf('id="recvBalConv"') < recv.indexOf('id="recvRate"'), "rate line sits below the balance conversion");
+  assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; the balance conversion is labelled Available");
+  assert.ok(!page.includes("left: calc(100% + 0.5rem)"), "receive actions are not anchored off-screen");
+  assert.ok(page.includes('class="mini-status recv-fee-note"'), "receive carries the fee-expectation line under the address");
+  assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"'), "copy and share sit at the address row end as icon buttons with check feedback (no badge element)");
+  assert.ok(!page.includes(">Back</button>") && page.includes('aria-label="Back" data-i18n-aria="back"'), "screen bars carry a chevron icon only (no Back word, logo is not a link)");
+  assert.ok(page.includes('id="recvAddrText"') && page.includes('class="icon-action addr-share" id="recvShare"'), "address box carries its text span and the share button sits at its end");
+  assert.ok(!page.includes("recvOutOn") && !page.includes('id="recvOutLabel"'), "no rail caption on Receive; the QR is centred with the address immediately below");
+  assert.ok(page.includes(".quick-chip { min-height: 44px") && page.includes(".addr-del { min-height: 44px; min-width: 44px"), "quick chips and address delete reach 44px targets");
+  assert.ok(page.includes('id="sendAvail"') && page.includes('id="sendAmtEquiv"'), "send amount shows the available balance and a live fiat equivalent");
+  assert.ok(page.includes("cfDestEl.textContent = destRaw ||") && page.includes("feeKnown || totalKnown"), "confirm shows the full destination and refuses unquoted fees");
   assert.ok(!recv.includes('id="recvConv"'), "typed-amount conversion is gone (only the available balance converts)");
   assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
@@ -1090,7 +1099,7 @@ test("Receive shows only the available balance conversion and rate under its uni
 test("conversions stay visible at zero balance and currencies are findable in Settings", () => {
   const page = read("selfcustody/index.html");
   assert.ok(page.includes('if (S.hidden || S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }'), "home balance conversion shows at zero balance once loaded (hidden only by the eye toggle or before load)");
-  assert.ok(page.includes('balSats >= 0'), "Receive balance conversion converts zero balances too");
+  assert.ok(page.includes('balSats < 0'), "Receive balance conversion converts zero balances too (guard excludes only negative)");
   const sStart = page.indexOf('id="screen-settings"');
   const settings = page.slice(sStart, page.indexOf("</main>", sStart));
   assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('id="walletHeading"'), "currency sits above the wallet switcher in Settings");
@@ -1098,7 +1107,7 @@ test("conversions stay visible at zero balance and currencies are findable in Se
   for (const name of ["Kenya", "Uganda", "Tanzania", "Rwanda", "Burundi", "South Sudan", "Ethiopia", "Somalia", "DR Congo"])
     assert.ok(page.includes(name), `currency options name ${name} so East African currencies are findable`);
   assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
-  assert.ok(page.includes('rateEl.textContent = t("rateUnavailable")'), "Receive conversion failure is shown, not silently hidden");
+  assert.ok(page.includes('balEl.textContent = t("rateUnavailable")'), "Receive conversion failure is shown, not silently hidden");
   const initAt = page.indexOf("async function initBridge()");
   const buildAt = page.indexOf("(function buildCurrencySelects()", initAt);
   const sessAt = page.indexOf('await fetch("/bridge/session")', initAt);
