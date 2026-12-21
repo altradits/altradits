@@ -100,3 +100,19 @@ test("vendored bundles exist with pin banners", () => {
   assert.ok(!ad.includes('fetch("/bridge'), "adapter never posts wallet data to a bridge");
   assert.ok(ad.includes("AES-GCM") && ad.includes("ye-spark-wallet"));
 });
+
+test("PIN payload roundtrips and wrong PIN fails", async () => {
+  adapter.forgetWallet();
+  assert.ok(_test.pinValid("246810"));
+  assert.ok(!_test.pinValid("123"));
+  assert.ok(!_test.pinValid("123456789"));
+  assert.ok(!_test.pinValid("12a4"));
+  const enc = await _test.encryptWordsPin(WORDS, "246810");
+  assert.equal(enc.v, 2);
+  assert.ok(!enc.cipher.includes("collect"));
+  assert.equal(await _test.decryptWordsPin(enc, "246810"), WORDS);
+  await assert.rejects(() => _test.decryptWordsPin(enc, "111111"));
+  assert.ok(!_test.backupPasswordValid("short"));
+  assert.ok(!_test.backupPasswordValid("123456789"));
+  assert.ok(_test.backupPasswordValid("1234567890"));
+});

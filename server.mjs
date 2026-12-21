@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-YJwl0DEmdwv3CDxHIqVk8noy+V/31X5qluK4yL8t4ys='; worker-src 'self'; style-src 'self' 'sha256-DYkoXOMAz3A42HOKZgJFc/6P7ZIihXm+S7c2lhu13Tc=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-HRTlJAhRGz6EqRekYN06jmBR/UXQSzNxhpoVAhh9Ewc='; worker-src 'self'; style-src 'self' 'sha256-4xwHyNNVpgPFJdwTWONxRg/SvUrGKsbWLQtRrwNkQMg=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -157,6 +157,12 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith("/bridge/")) {
       const bridge = await import("./lib/yebente-bridge.mjs");
       try { return await bridge.handleBridge(req, res, url.pathname); } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"error":"bridge error"}'); return; }
+    }
+    // Email backups for browser wallets: encrypted blobs only, keyed by
+    // a password the server never sees. See docs/email-backup.md.
+    if (url.pathname.startsWith("/api/email-backup/")) {
+      const emb = await import("./lib/email-backup.mjs");
+      try { return await emb.handleEmailBackup(req, res, url); } catch { if (!res.headersSent) res.writeHead(500, { "Content-Type": "application/json" }).end('{"error":"email backup error"}'); return; }
     }
     // Lightning addresses (name@altradits.com): public LNURL-pay endpoints
     // minting delegated Spark invoices for registered browser wallets.

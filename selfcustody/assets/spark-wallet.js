@@ -72,6 +72,90 @@ async function decryptWords(payload) {
   return new TextDecoder().decode(plain);
 }
 
+const PIN_ITERATIONS = 310000;
+
+export function pinValid(pin) {
+  return /^[0-9]{4,8}$/.test(String(pin || ""));
+}
+
+async function derivePinKey(pin, saltB64) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(pin)), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64ToBytes(saltB64), iterations: PIN_ITERATIONS, hash: "SHA-256" },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+async function encryptWordsPin(words, pin) {
+  const salt = bytesToB64(crypto.getRandomValues(new Uint8Array(16)));
+  const key = await derivePinKey(pin, salt);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(words));
+  return { v: 2, salt, iv: bytesToB64(iv), cipher: bytesToB64(new Uint8Array(cipher)) };
+}
+
+async function decryptWordsPin(payload, pin) {
+  const key = await derivePinKey(pin, payload.salt);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64ToBytes(payload.iv) }, key, b64ToBytes(payload.cipher));
+  return new TextDecoder().decode(plain);
+}
+
+function storedPayload() {
+  try { return JSON.parse(store().getItem(WALLET_KEY) || "null"); } catch (e) { return null; }
+}
+
+export function hasPinWallet() {
+  const p = storedPayload();
+  return !!(p && p.v === 2);
+}
+
+export async function setPin(pin) {
+  if (!pinValid(pin)) throw new Error("PIN must be 4 to 8 digits.");
+  const words = await recoveryWords();
+  const enc = await encryptWordsPin(words, pin);
+  store().setItem(WALLET_KEY, JSON.stringify(enc));
+  store().removeItem(DEVICE_KEY);
+  wordsCache = words;
+}
+
+export async function changePin(oldPin, newPin) {
+  if (!pinValid(newPin)) throw new Error("PIN must be 4 to 8 digits.");
+  const p = storedPayload();
+  if (!p || p.v !== 2) throw new Error("No PIN is set on this wallet.");
+  const words = await decryptWordsPin(p, oldPin);
+  const enc = await encryptWordsPin(words, newPin);
+  store().setItem(WALLET_KEY, JSON.stringify(enc));
+  wordsCache = words;
+}
+
+export async function removePin(pin) {
+  const p = storedPayload();
+  if (!p || p.v !== 2) return;
+  const words = await decryptWordsPin(p, pin);
+  await persistWords(words);
+  wordsCache = words;
+}
+
+export async function unlockWithPin(pin) {
+  const p = storedPayload();
+  if (!p || p.v !== 2) throw new Error("No PIN wallet on this device.");
+  const words = await decryptWordsPin(p, pin);
+  wordsCache = words;
+  await initWallet(words);
+  return {};
+}
+
+export function lockWallet() {
+  wallet = null;
+  wordsCache = null;
+  sparkAmounts.clear();
+  lnPreviews.clear();
+  withdrawQuotes.clear();
+}
+
 async function persistWords(words) {
   const enc = await encryptWords(words);
   store().setItem(WALLET_KEY, JSON.stringify(enc));
@@ -90,6 +174,9 @@ export function forgetWallet() {
   store().removeItem(WALLET_KEY);
   store().removeItem(DEVICE_KEY);
   store().removeItem("ye-spark-lnname");
+  store().removeItem("ye-spark-words-saved");
+  store().removeItem("ye-spark-setup-dismissed");
+  store().removeItem("ye-spark-email");
 }
 
 async function initWallet(mnemonicOrSeed) {
@@ -127,6 +214,12 @@ export async function restoreWallet(text) {
 export async function openStoredWallet() {
   const raw = store().getItem(WALLET_KEY);
   if (!raw) throw new Error("No saved browser wallet on this device.");
+  const parsed0 = JSON.parse(raw);
+  if (parsed0 && parsed0.v === 2) {
+    const needPin = new Error("PIN_REQUIRED");
+    needPin.code = "NEED_PIN";
+    throw needPin;
+  }
   const words = await decryptWords(JSON.parse(raw));
   wordsCache = words;
   await initWallet(words);
@@ -325,6 +418,60 @@ export async function resolveLightningAddress(input, amountSats) {
   return pay.pr;
 }
 
+export function backupPasswordValid(password) {
+  return String(password || "").length >= 10;
+}
+
+async function sha256Hex(text) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(text)));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function validEmailClient(email) {
+  const em = String(email || "").trim().toLowerCase();
+  return em.length <= 254 && /^[^\s@]{1,64}@[^\s@]+\.[^\s@]{2,}$/.test(em) ? em : null;
+}
+
+export async function saveEmailBackup(email, password) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  if (!backupPasswordValid(password)) throw new Error("Backup password must be at least 10 characters.");
+  const words = await recoveryWords();
+  const enc = await encryptWordsPin(words, String(password));
+  const verifier = await sha256Hex(enc.salt + ":" + String(password));
+  const res = await fetch("/api/email-backup/store", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em, salt: enc.salt, iv: enc.iv, cipher: enc.cipher, verifier }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Could not save the backup.");
+  try { store().setItem("ye-spark-email", em); } catch (e) {}
+  return { email: em, pending: !!data.pending, emailed: data.emailed !== false };
+}
+
+export function savedEmail() {
+  try { return store().getItem("ye-spark-email") || ""; } catch (e) { return ""; }
+}
+
+export async function recoverEmailBackup(email, password) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  const res = await fetch("/api/email-backup/fetch", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "No backup found for that email.");
+  const words = await decryptWordsPin({ salt: data.salt, iv: data.iv, cipher: data.cipher }, String(password || ""));
+  wordsCache = words;
+  await initWallet(words);
+  await persistWords(words);
+  try { store().setItem("ye-spark-email", em); } catch (e) {}
+  return words;
+}
+
 export async function qrSvg(text) {
   const mod = await import("./qr-encoder.js");
   return mod.createQrSvg(String(text));
@@ -332,7 +479,7 @@ export async function qrSvg(text) {
 
 // Internals for tests (storage crypto roundtrip without a wallet).
 export const _test = {
-  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress,
+  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid,
   setWallet(w) { wallet = w; },
   clearPending() { sparkAmounts.clear(); lnPreviews.clear(); withdrawQuotes.clear(); },
 };
