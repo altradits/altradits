@@ -126,6 +126,17 @@
   .mini-btn.ghost:hover { background: rgba(248, 240, 231, 0.05); }
   .mini-btn:disabled { opacity: 0.5; cursor: wait; }
   .mini-btn.wide { flex: 1; }
+  .mode-switch .mini-btn { min-height: 48px; gap: .45rem; text-decoration: none; }
+  .mode-switch .pocket-icon { width: 18px; height: 18px; flex: 0 0 auto; }
+  .choice-cards { display: flex; flex-direction: column; gap: .6rem; margin: 0 0 1rem; }
+  .choice-card { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .75rem .9rem; border-radius: 14px; background: var(--field); color: var(--ivory); text-decoration: none; }
+  .choice-card svg { width: 24px; height: 24px; color: var(--blush); flex: 0 0 auto; }
+  .choice-card .cc-main { flex: 1; }
+  .choice-card .cc-t { display: block; font-weight: 700; }
+  .choice-card .cc-s { display: block; margin-top: .15rem; color: var(--lilac); font-size: .88rem; line-height: 1.45; }
+  .choice-card .cc-badge { flex: 0 0 auto; color: var(--lilac); font-size: .78rem; font-weight: 700; white-space: nowrap; }
+  a.choice-card:hover { background: var(--surface); }
+  .choice-card.current { box-shadow: inset 0 0 0 1px rgba(118, 54, 152, 0.55); }
   .cmd { display: block; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.78rem; line-height: 1.6; background: var(--field); border-radius: 12px; padding: 0.8rem 0.9rem; word-break: break-all; margin: 0 0 1rem; }
   .steps { margin: 0 0 1rem; padding-left: 1.2rem; color: var(--lilac); font-size: 0.92rem; line-height: 1.6; }
   .err { color: var(--danger); font-size: 0.88rem; margin: 0.8rem 0 0; line-height: 1.5; }
@@ -309,8 +320,8 @@
   <main class="wallet">
   <section class="screen" id="screen-home">
     <nav class="row-btns flush mode-switch" aria-label="Wallet type">
-      <a class="mini-btn ghost wide" href="/yebente/">Custodial</a>
-      <span class="mini-btn wide" aria-current="page">Your keys</span>
+      <a class="mini-btn ghost wide" href="/yebente/"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>Custodial</a>
+      <span class="mini-btn wide" aria-current="page"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>Your keys</span>
     </nav>
     <section class="balance-block">
       <div class="balance-stage"><span class="balance-symbol-shadow" aria-hidden="true">₿</span>
@@ -365,6 +376,18 @@
     </div>
     <section class="panel" id="connectPanel" aria-labelledby="connectTitle" hidden>
       <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
+      <div class="choice-cards" id="walletChoice">
+        <a class="choice-card" href="/yebente/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>
+          <span class="cc-main"><span class="cc-t" data-i18n="choiceCustodialT">Custodial</span><span class="cc-s" data-i18n="choiceCustodialS">We hold the keys. Seconds to start. Best for small spending amounts.</span></span>
+          <span class="cc-badge" aria-hidden="true">›</span>
+        </a>
+        <div class="choice-card current" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>
+          <span class="cc-main"><span class="cc-t" data-i18n="choiceKeysT">Your keys</span><span class="cc-s" data-i18n="choiceKeysS">You hold the keys on your own device. Connect below to open this wallet.</span></span>
+          <span class="cc-badge" data-i18n="choiceHere">This wallet</span>
+        </div>
+      </div>
       <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
       <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
       <div class="row-btns" id="connectBtnRow">
@@ -386,7 +409,7 @@
       </div>
       <p class="panel-text" data-i18n="custodialPathText">Already have a wallet elsewhere? Save its address under Saved addresses in Send to pay it in one tap. Prefer Ye₿ente custodial, no bridge needed:</p>
       <div class="row-btns">
-        <a class="mini-btn ghost" href="/yebente" data-i18n="custodialBtn">Open custodial wallet</a>
+        <a class="mini-btn ghost" href="/yebente/" data-i18n="custodialBtn">Open custodial wallet</a>
       </div>
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
@@ -809,6 +832,11 @@
       unpairBtn: "Unpair this device",
       custodialPathText: "Already have a wallet elsewhere? Save its address under Saved addresses in Send to pay it in one tap. Prefer Ye₿ente custodial, no bridge needed:",
       custodialBtn: "Open custodial wallet",
+      choiceCustodialT: "Custodial",
+      choiceCustodialS: "We hold the keys. Seconds to start. Best for small spending amounts.",
+      choiceKeysT: "Your keys",
+      choiceKeysS: "You hold the keys on your own device. Connect below to open this wallet.",
+      choiceHere: "This wallet",
       back: "Back",
       menu: "Menu",
       close: "Close",
@@ -1021,6 +1049,11 @@
       unpairBtn: "Ondoa muunganisho kwenye kifaa hiki",
       custodialPathText: "Tayari una pochi nyingine? Hifadhi anwani yake chini ya Anwani zilizohifadhiwa kwenye Tuma ili kulipa kwa mguso mmoja. Unapendelea pochi ya Ye₿ente ya uangalizi, hakuna bridge inayohitajika:",
       custodialBtn: "Fungua pochi ya uangalizi",
+      choiceCustodialT: "Custodial",
+      choiceCustodialS: "Tunashikilia funguo. Kuanza kwa sekunde. Bora kwa kiasi kidogo cha matumizi.",
+      choiceKeysT: "Funguo zako",
+      choiceKeysS: "Unashikilia funguo kwenye kifaa chako mwenyewe. Unganisha hapa chini kufungua pochi hii.",
+      choiceHere: "Pochi hii",
       back: "Rudi",
       menu: "Menyu",
       close: "Funga",
