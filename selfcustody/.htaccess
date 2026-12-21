@@ -16,7 +16,7 @@
 # blocks run; the page may call only this origin (rates and the loopback
 # bridge), and nothing frames it. No partner price feeds, no node rails.
 <IfModule mod_headers.c>
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-v58ML7YygsodQhL7RpD/miWBp2MIbDHWFdZPFrCT6NY='; worker-src 'self'; style-src 'self' 'sha256-+lEHAqsceKalKQ/jVr1XCxscOEjU9c3WK9p4v5gD4F4=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-wY5UZerieBIcDlg8+bP/v337QpSWkOkFQ08RGmTSu3M='; worker-src 'self'; style-src 'self' 'sha256-ogCYUno10XicIWJv5PFxRcYXvqOCQg9u6RwrX9gW3ZY=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "no-referrer"
