@@ -1,0 +1,5 @@
+# Vendored browser bundles are third-party code (see docs/spark-browser-wallet.md).
+# CodeQL still scans all first-party code; these paths are excluded only.
+paths-ignore:
+  - selfcustody/assets/spark-sdk.js
+  - selfcustody/assets/qr-encoder.js
