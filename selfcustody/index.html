@@ -559,8 +559,8 @@
         <div class="amount-wrap">
           <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000" aria-label="Amount in sats" data-i18n-aria="amountInSats" autofocus><span class="suffix" id="recvAmtSuffix">sats</span></span>
           <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
+            <button type="button" class="mini-btn ghost big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="false">sats</button>
             <button type="button" class="mini-btn ghost big-choice" id="recvUnitUsdBtn" data-unit="usd" aria-pressed="false">$</button>
-            <button type="button" class="mini-btn ghost big-choice" id="recvUnitCurBtn" data-unit="cur" aria-pressed="false">KSh</button>
           </div>
         </div>
         <p class="mini-status" id="recvBalConv" aria-live="polite" hidden></p>
@@ -2281,7 +2281,8 @@ async function recvAmtToSats() {
   var recvBolt11 = "", recvBoltTimer = null;
   function clearRecvBolt() { recvBolt11 = ""; if (recvBoltTimer) { clearTimeout(recvBoltTimer); recvBoltTimer = null; } }
   var recvKind = "onchain";
-  var recvAmtUnit = "sats";
+  var recvAmtUnit = "cur";
+  var recvChromeCur = null;
   function recvLnTooSmall() {
     return recvKind === "ln" && parseRecvAmtSats() < 25000;
   }
@@ -2510,16 +2511,25 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeFillEquivSpans = fillEquivSpans;
     var recvConvSeq = 0;
     function syncRecvUnitSeg() {
-      var uBtn = document.getElementById("recvUnitUsdBtn"), cBtn = document.getElementById("recvUnitCurBtn");
-      if (!uBtn || !cBtn) return;
+      var sBtn = document.getElementById("recvUnitSatsBtn"), uBtn = document.getElementById("recvUnitUsdBtn");
+      if (!sBtn || !uBtn) return;
       var cur = S.currency || "KES";
-      var usdOn = recvAmtUnit === "usd", curOn = recvAmtUnit === "cur";
+      var satsOn = recvAmtUnit === "sats", usdOn = recvAmtUnit === "usd";
+      sBtn.setAttribute("aria-pressed", satsOn ? "true" : "false");
       uBtn.setAttribute("aria-pressed", usdOn ? "true" : "false");
-      cBtn.setAttribute("aria-pressed", curOn ? "true" : "false");
+      sBtn.classList.toggle("ghost", !satsOn);
       uBtn.classList.toggle("ghost", !usdOn);
-      cBtn.classList.toggle("ghost", !curOn);
-      cBtn.textContent = CUR_SYMBOLS[cur] || cur;
-      cBtn.hidden = cur === "USD";
+      uBtn.hidden = cur === "USD";
+      var prevChromeCur = recvChromeCur;
+      recvChromeCur = cur;
+      if (prevChromeCur && prevChromeCur !== cur && recvAmtUnit === "cur") {
+        var amtElR = document.getElementById("recvAmt");
+        var fxOld = S.fxRates && S.fxRates[prevChromeCur];
+        if (amtElR && String(amtElR.value || "").trim() !== "" && fxOld > 0) {
+          var vOld = Number(amtElR.value);
+          if (isFinite(vOld) && vOld > 0) recvSetAmtSats(Math.round(vOld * 100000000 / fxOld));
+        }
+      }
       renderRecvAmtChrome();
       var code = recvAmtUnit === "usd" ? "USD" : cur;
       if (recvAmtUnit !== "sats" && !(S.fxRates && S.fxRates[code] > 0)) loadRecvFx().then(function () { renderRecvAmtChrome(); }).catch(function () {});
@@ -2573,12 +2583,12 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     });
     syncRecvKindSeg();
     syncRecvLnHint();
-    [["recvUnitUsdBtn", "usd"], ["recvUnitCurBtn", "cur"]].forEach(function (pair) {
+    [["recvUnitSatsBtn", "sats"], ["recvUnitUsdBtn", "usd"]].forEach(function (pair) {
       var b = document.getElementById(pair[0]);
       if (b) b.addEventListener("click", function () { setRecvAmtUnit(pair[1]); });
     });
     async function setRecvAmtUnit(u) {
-      var target = recvAmtUnit === u ? "sats" : u;
+      var target = recvAmtUnit === u ? "cur" : u;
       if (recvAmtUnit === target) return;
       var satsNow = parseRecvAmtSats();
       var had = String(recvAmtEl.value || "").trim() !== "";
