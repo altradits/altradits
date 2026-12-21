@@ -2182,12 +2182,14 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         if (svgEl) {
           var paths = svgEl.querySelectorAll("path");
           var darkPath = paths.length > 1 ? paths[1] : paths[0];
-          if (darkPath) { darkPath.setAttribute("stroke", "#0F1B2D"); darkPath.setAttribute("stroke-linecap", "round"); }
+          if (darkPath) { darkPath.setAttribute("stroke", "#0F1B2D"); darkPath.setAttribute("stroke-linecap", "butt"); }
           var vb = String(svgEl.getAttribute("viewBox") || "").split(/[\s,]+/).map(Number);
           var qrSize = vb[2] > 0 ? vb[2] : 45;
           var qrModules = Math.max(21, qrSize - 4);
-          var logoW = Math.max(6, qrModules * 0.4 - 2);
-          var logoX = (qrSize - logoW) / 2;
+          var plateW = Math.max(10, qrModules * 0.58);
+          var plateH = plateW * 0.4;
+          var plateX = (qrSize - plateW) / 2;
+          var plateY = (qrSize - plateH) / 2;
           var svgNS = "http://www.w3.org/2000/svg";
           var frameEl = document.createElementNS(svgNS, "rect");
           frameEl.setAttribute("x", "0.4"); frameEl.setAttribute("y", "0.4");
@@ -2197,18 +2199,19 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
           frameEl.setAttribute("stroke-width", "1.5"); frameEl.setAttribute("vector-effect", "non-scaling-stroke");
           svgEl.appendChild(frameEl);
           var plateEl = document.createElementNS(svgNS, "rect");
-          plateEl.setAttribute("x", logoX.toFixed(2)); plateEl.setAttribute("y", logoX.toFixed(2));
-          plateEl.setAttribute("width", logoW.toFixed(2)); plateEl.setAttribute("height", logoW.toFixed(2));
-          plateEl.setAttribute("rx", (logoW * 0.18).toFixed(2));
+          plateEl.setAttribute("x", plateX.toFixed(2)); plateEl.setAttribute("y", plateY.toFixed(2));
+          plateEl.setAttribute("width", plateW.toFixed(2)); plateEl.setAttribute("height", plateH.toFixed(2));
+          plateEl.setAttribute("rx", (plateH * 0.22).toFixed(2));
           plateEl.setAttribute("fill", "#ffffff"); plateEl.setAttribute("stroke", "#F7931A"); plateEl.setAttribute("stroke-width", "0.35");
           svgEl.appendChild(plateEl);
-          var glyphEl = document.createElementNS(svgNS, "text");
-          glyphEl.setAttribute("x", String(qrSize / 2)); glyphEl.setAttribute("y", String(qrSize / 2));
-          glyphEl.setAttribute("text-anchor", "middle"); glyphEl.setAttribute("dominant-baseline", "central");
-          glyphEl.setAttribute("font-size", (logoW * 0.62).toFixed(2)); glyphEl.setAttribute("font-weight", "800");
-          glyphEl.setAttribute("fill", "#F7931A"); glyphEl.setAttribute("font-family", "Plus Jakarta Sans, sans-serif");
-          glyphEl.textContent = "₿";
-          svgEl.appendChild(glyphEl);
+          var logoEl = document.createElementNS(svgNS, "image");
+          logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png");
+          logoEl.setAttribute("x", (plateX + plateW * 0.07).toFixed(2));
+          logoEl.setAttribute("y", (plateY + (plateH - plateW * 0.86 * 0.366) / 2).toFixed(2));
+          logoEl.setAttribute("width", (plateW * 0.86).toFixed(2));
+          logoEl.setAttribute("height", (plateW * 0.86 * 0.366).toFixed(2));
+          logoEl.setAttribute("preserveAspectRatio", "xMidYMid meet");
+          svgEl.appendChild(logoEl);
         }
         box.hidden = false;
         var lnQr = /^ln/i.test(text);
