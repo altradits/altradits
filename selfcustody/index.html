@@ -283,11 +283,11 @@
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
   .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
   .menu-note { line-height: 1.5; }
-  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); aspect-ratio: 1 / 1; margin: 0 auto; }
+  .recv-qr-wrap { position: relative; width: min(74vw, 300px, 32vh); max-width: calc(100% - 56px); aspect-ratio: 1 / 1; margin: 0; }
   .recv-addr-wrap { position: relative; }
   .copied-badge { position: absolute; top: -0.55rem; right: 0.4rem; background: var(--purple); color: #f8f0e7; border-radius: 999px; padding: 0.28rem 0.65rem; font-size: 0.78rem; font-weight: 700; line-height: 1.2; display: inline-flex; align-items: center; gap: 0.3rem; pointer-events: none; font-family: "Plus Jakarta Sans", system-ui, sans-serif; box-shadow: 0 2px 10px rgba(0,0,0,0.35); }
-  .recv-actions { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-  .icon-action { min-width: 44px; height: 48px; padding: 0 .9rem; gap: .45rem; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; font-size: .92rem; font-weight: 600; }
+  .recv-actions { display: flex; flex-direction: column; gap: 0.5rem; flex: 0 0 auto; }
+  .icon-action { width: 48px; height: 48px; padding: 0; border-radius: 12px; border: 0; background: var(--field); color: var(--ivory); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font: inherit; }
   .icon-action:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .icon-action:active { opacity: 0.75; }
   .icon-action svg { width: 20px; height: 20px; }
@@ -330,6 +330,7 @@
   #sendAvail { margin-top: .25rem; }
   #sendAmtEquiv { margin-top: .35rem; min-height: 1.35rem; }
   #recvPanel { border-top: 0; }
+  .recv-qr-row { display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
@@ -449,18 +450,19 @@
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
     </div>
     <section class="panel" id="recvPanel" aria-labelledby="recvTitle" hidden>
-      <div class="recv-qr-wrap" id="recvQrWrap" hidden>
-        <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
-        <span id="recvQrSymbol" aria-hidden="true">₿</span>
-      </div>
-        <div class="recv-actions" id="recvActions" hidden>
-          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="copyBtn">Copy</span></button>
-          <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg><span data-i18n="share">Share</span></button>
+      <div class="recv-qr-row" id="recvQrRow">
+        <div class="recv-qr-wrap" id="recvQrWrap" hidden>
+          <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
+          <span id="recvQrSymbol" aria-hidden="true">₿</span>
         </div>
+        <div class="recv-actions" id="recvActions" hidden>
+          <button type="button" class="icon-action" id="recvCopy" aria-label="Copy" data-i18n-aria="copyBtn" title="Copy" data-i18n-title="copyBtn"><svg class="ic-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+          <button type="button" class="icon-action" id="recvShare" aria-label="Share" data-i18n-aria="share" title="Share" data-i18n-title="share"><svg class="ic-share" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg><svg class="ic-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden><path d="M20 6 9 17l-5-5"/></svg></button>
+        </div>
+      </div>
       <span id="recvOutLabel">Address</span>
       <div class="recv-addr-wrap">
         <div id="recvOut" class="recv-address" role="button" tabindex="0" aria-labelledby="recvOutLabel" hidden></div>
-        <span class="copied-badge" id="recvCopiedBadge" role="status" hidden><span aria-hidden="true">✓</span><span data-i18n="copied">Copied</span></span>
       </div>
       <p class="mini-status recv-fee-note" data-i18n="feeRecvNote">No fee to receive here. The sender pays the network fee.</p>
       <div class="field">
