@@ -926,6 +926,7 @@
       settingsLanguage: "Language",
       amountFormat: "Amount format",
       createInvoice: "Create invoice",
+      createAnotherInvoice: "Create another invoice",
       doneWord: "Done",
       receiveType: "Receive type",
       sendType: "Send type",
@@ -1151,6 +1152,7 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
+      createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
       sendType: "Aina ya kutuma",
@@ -2330,6 +2332,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeUpdateRecvConv = updateRecvConv;
     document.addEventListener("ye-unit", syncRecvUnitSeg);
     document.addEventListener("ye-unit", updateRecvConv);
+    document.addEventListener("ye-lang", syncRecvCreateLabel);
     [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
       var b = document.getElementById(pair[0]);
       if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
@@ -2351,6 +2354,10 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
       syncQuick(); updateRecvConv();
     });
+    function syncRecvCreateLabel() {
+      var sp = document.querySelector("#recvCreateOpen span");
+      if (sp) sp.textContent = S.boardAmt > 0 ? t("createAnotherInvoice") : t("createInvoice");
+    }
     function showRecvQrView() {
       var qv = document.getElementById("recvQrView");
       var av = document.getElementById("recvAmtView");
@@ -2360,6 +2367,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       if (qv) qv.hidden = false;
       if (av) av.hidden = true;
       if (typeof updateRecvConv === "function") updateRecvConv();
+      syncRecvCreateLabel();
     }
     function showRecvAmtView() {
       var qv = document.getElementById("recvQrView");

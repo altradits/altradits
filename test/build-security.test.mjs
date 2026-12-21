@@ -1080,6 +1080,7 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(recv.indexOf('id="recvBalConv"') > recv.indexOf('id="recvAmtView"'), "available conversion sits on the amount page under the input");
   assert.ok(page.includes('id="recvCreateBtn"') && page.includes("function showRecvPaid(") && page.includes("function startRecvWatch(") && page.includes("window.yeShowRecvQrView = showRecvQrView"), "Create invoice regenerates the QR; a payment collapses it to the paid check; the back handler reaches the QR view through the window hook");
   assert.ok(page.includes('class="mini-btn wide nav-btn" id="recvCreateOpen"') && page.includes('class="mini-btn wide nav-btn" id="recvCreateBtn"') && page.includes('class="mini-btn wide nav-btn" id="recvPaidDone"'), "journey buttons carry navigation icons beside their labels");
+  assert.ok(page.includes("createAnotherInvoice") && page.includes("function syncRecvCreateLabel("), "after an invoice exists the opener reads Create another invoice");
   assert.ok(page.includes('pair[0] === "recvAmt"'), "receive amount suffix names the unit inside the input (sats/BTC)");
   assert.ok(recv.includes('id="recvBalText"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance amount sits above the QR code");
   assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; the balance conversion is labelled Available");
