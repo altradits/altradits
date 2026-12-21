@@ -153,6 +153,13 @@
   .spark-words li::before { counter-increment: sparkw; content: counter(sparkw) ". "; opacity: 0.55; font-weight: 600; }
   .spark-saved { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.5rem 0 1rem; }
   .spark-saved input { width: 22px; height: 22px; }
+  .spark-setup { margin-top: 1rem; }
+  .setup-steps { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.4rem; }
+  .setup-steps li { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
+  .setup-mark { width: 28px; height: 28px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; font-weight: 800; flex: 0 0 auto; }
+  .setup-steps li.done .setup-mark { background: var(--ivory); color: #171020; }
+  .setup-steps li.done .setup-text { opacity: 0.65; }
+  .setup-steps .mini-btn { margin-left: auto; }
   .screen-bar .logo-btn { width: auto; padding: 0 14px; }
   .back-btn svg { width: 20px; height: 20px; display: block; color: var(--lilac); }
   .screen-bar .panel-title { margin: 0; }
@@ -449,6 +456,17 @@
         <span data-i18n="send">Send</span>
       </button>
     </div>
+    <section class="panel spark-setup" id="sparkSetup" hidden aria-label="Wallet setup">
+      <div class="sheet-head">
+        <h2 class="sheet-title" data-i18n="setupTitle">Set up your wallet</h2>
+        <button type="button" class="sheet-close" id="sparkSetupClose" aria-label="Close" data-i18n-aria="close">×</button>
+      </div>
+      <ol class="setup-steps">
+        <li id="setupStepWords"><span class="setup-mark" aria-hidden="true">1</span><span class="setup-text" data-i18n="setupWords">Save your recovery words</span><button type="button" class="mini-btn ghost" id="setupWordsBtn" data-i18n="setupView">View</button></li>
+        <li id="setupStepName"><span class="setup-mark" aria-hidden="true">2</span><span class="setup-text" data-i18n="setupName">Claim your @altradits.com address</span><button type="button" class="mini-btn ghost" id="setupNameBtn" data-i18n="setupClaim">Claim</button></li>
+        <li id="setupStepRecv"><span class="setup-mark" aria-hidden="true">3</span><span class="setup-text" data-i18n="setupRecv">Receive your first sats</span><button type="button" class="mini-btn ghost" id="setupRecvBtn" data-i18n="receive">Receive</button></li>
+      </ol>
+    </section>
     <div class="activity-toggle-wrap"><button type="button" class="activity-toggle" id="homeActivityToggle" aria-expanded="false" aria-controls="homeActivity">
       <span data-i18n="activity">Activity</span><span class="activity-count" id="activityCount"></span><span class="activity-caret" aria-hidden="true">▾</span>
     </button></div>
@@ -552,6 +570,32 @@
       <p class="mini-status" id="sparkRestoreStatus" aria-live="polite" hidden></p>
       <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRestoreGo" data-i18n="sparkRestoreGo">Restore wallet</button></div>
       <p class="err" id="sparkRestoreErr" role="alert" hidden></p>
+      <h3 class="panel-title settings-h" data-i18n="sparkRecoverTitle">Recover with email backup</h3>
+      <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkRecoverEmail" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
+      <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkRecoverPass" type="password" autocomplete="current-password"></label></div>
+      <p class="mini-status" id="sparkRecoverStatus" hidden></p>
+      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRecoverGo" data-i18n="sparkRecoverBtn">Recover with email backup</button></div>
+      <p class="err" id="sparkRecoverErr" role="alert" hidden></p>
+    </section>
+  </section>
+  <section class="screen" id="screen-spark-pin" hidden>
+    <button type="button" class="back-btn" id="sparkPinBack" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+    <section class="panel">
+      <h2 class="panel-title" id="sparkPinTitle">Log in to your wallet</h2>
+      <p class="panel-text" id="sparkPinText"></p>
+      <div class="field" id="sparkPinCurrentRow" hidden>
+        <label><span id="sparkPinCurrentLabel">Current PIN</span> <input id="sparkPinCurrent" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+      </div>
+      <div class="field" id="sparkPinNewRow">
+        <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+      </div>
+      <div class="field" id="sparkPinConfirmRow" hidden>
+        <label><span id="sparkPinConfirmLabel">Repeat PIN</span> <input id="sparkPinConfirm" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+      </div>
+      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkPinGo">Unlock</button></div>
+      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
+      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
+      <p class="err" id="sparkPinErr" role="alert" hidden></p>
     </section>
   </section>
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
@@ -719,6 +763,8 @@
   <section class="screen" id="screen-questions" hidden>
     <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     <section class="listing join-paths">
+      <h3>No node? Start here</h3>
+      <p>Create a wallet in your browser with 12 recovery words. Nothing to install, and your keys never leave this device. <button type="button" class="mini-btn ghost" id="questionsSparkCreate" data-i18n="sparkCreateBtn">Create wallet here</button> <button type="button" class="mini-btn ghost" id="questionsSparkRestore" data-i18n="sparkRestoreBtn">I have 12 words</button></p>
       <h3>New to self-custody</h3>
       <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
       <h3>I have the custodial Ye₿ente</h3>
@@ -740,11 +786,11 @@
       </details>
       <details>
         <summary data-i18n="q2">Who holds my keys?</summary>
-        <p>You do. The wallet and its keys stay on this device. This page talks only to a local bridge on your machine and can never move coins by itself.</p>
+        <p>You do. The wallet and its keys stay on this device. The bridge wallet talks only to a local bridge on your machine; the browser wallet keeps its keys in this browser. Neither can be moved by Altradits servers.</p>
       </details>
       <details>
         <summary data-i18n="qSeed">Where is my seed phrase?</summary>
-        <p>Your seed phrase stays on your own device. This page never asks for it. Never type it here. Back up your wallet before you fund it. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> in the project repository shows how.</p>
+        <p>Your seed phrase stays on your own device. Only the Restore screen asks for it, and only to open the wallet on this device. Never type it anywhere else. Back up your wallet before you fund it. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> in the project repository shows how.</p>
       </details>
       <details>
         <summary data-i18n="q3">How do coins become shillings?</summary>
@@ -802,6 +848,11 @@
         <button type="button" class="mini-btn ghost" id="sparkWordsBtn" data-i18n="sparkWordsAgain">Show recovery words</button>
         <button type="button" class="mini-btn ghost" id="sparkForgetBtn" data-i18n="sparkForget">Forget wallet on this device</button>
       </div>
+      <div class="row-btns">
+        <button type="button" class="mini-btn ghost" id="sparkPinBtn">Set PIN</button>
+        <button type="button" class="mini-btn ghost" id="sparkPinRemoveBtn" hidden>Remove PIN</button>
+        <button type="button" class="mini-btn ghost" id="sparkLockBtn" data-i18n="lockWallet">Log out</button>
+      </div>
       <h3 class="panel-title settings-h" data-i18n="sparkLnAddrTitle">Lightning address</h3>
       <p class="mini-status" id="sparkLnCurrent" hidden></p>
       <div id="sparkLnClaimRow">
@@ -809,6 +860,14 @@
         <div class="row-btns"><button type="button" class="mini-btn" id="sparkLnClaim" data-i18n="sparkLnClaim">Claim @altradits.com</button></div>
       </div>
       <p class="err" id="sparkLnErr" role="alert" hidden></p>
+      <h3 class="panel-title settings-h" data-i18n="sparkEmailTitle">Email backup</h3>
+      <p class="panel-text" data-i18n="sparkEmailText">Save an encrypted copy of your recovery words under your email and a backup password. We email you a confirmation link, and the backup works only after you tap it. Only someone with both can restore it. If you lose both your words and this password, recovery is impossible.</p>
+      <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkEmailInput" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
+      <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkEmailPass" type="password" autocomplete="new-password"></label></div>
+      <div class="field"><label><span data-i18n="sparkBackupPass2">Repeat backup password</span> <input id="sparkEmailPass2" type="password" autocomplete="new-password"></label></div>
+      <div class="row-btns"><button type="button" class="mini-btn" id="sparkEmailSave" data-i18n="sparkEmailSaveBtn">Save encrypted backup</button></div>
+      <p class="mini-status" id="sparkEmailStatus" hidden></p>
+      <p class="err" id="sparkEmailErr" role="alert" hidden></p>
       <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
       <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
     </div>
@@ -1029,6 +1088,48 @@
       sparkUseLightningMode: "Spark addresses send from the Lightning tab.",
       sparkDestOk: "Spark address. Enter the amount.",
       sparkLnAddrTitle: "Lightning address",
+      setupTitle: "Set up your wallet",
+      setupWords: "Save your recovery words",
+      setupName: "Claim your @altradits.com address",
+      setupRecv: "Receive your first sats",
+      setupView: "View",
+      setupClaim: "Claim",
+      sparkPinLoginTitle: "Log in to your wallet",
+      sparkPinSetTitle: "Set a PIN",
+      sparkPinChangeTitle: "Change PIN",
+      sparkPinRemoveTitle: "Remove PIN",
+      sparkPinLoginText: "Enter your PIN to open your wallet on this device.",
+      sparkPinTapText: "Your wallet is saved on this device. Log in to continue.",
+      sparkPinSetText: "Optional: protect this wallet with a PIN on this device. 4 to 8 digits; longer is safer.",
+      sparkPinCurrent: "Current PIN",
+      sparkPinNew: "PIN",
+      sparkPinConfirm: "Repeat PIN",
+      sparkPinGoUnlock: "Unlock",
+      sparkPinGoTap: "Log in",
+      sparkPinGoSet: "Set PIN",
+      sparkPinGoChange: "Change PIN",
+      sparkPinGoRemove: "Remove PIN",
+      sparkPinSkip: "Not now",
+      sparkPinWords: "Use recovery words instead",
+      sparkPinWrong: "Wrong PIN. Try again.",
+      sparkPinMismatch: "PINs do not match.",
+      sparkPinInvalid: "PIN must be 4 to 8 digits.",
+      lockWallet: "Log out",
+      pinSetBtn: "Set PIN",
+      pinChangeBtn: "Change PIN",
+      pinRemoveBtn: "Remove PIN",
+      sparkEmailTitle: "Email backup",
+      sparkEmailText: "Save an encrypted copy of your recovery words under your email and a backup password. We email you a confirmation link, and the backup works only after you tap it. Only someone with both can restore it. If you lose both your words and this password, recovery is impossible.",
+      sparkEmail: "Email",
+      sparkBackupPass: "Backup password (10+ characters)",
+      sparkBackupPass2: "Repeat backup password",
+      sparkEmailSaveBtn: "Save encrypted backup",
+      sparkEmailSaved: "Encrypted backup saved for",
+      sparkEmailConfirm: "Now open the confirmation email we sent and tap Confirm. The backup works only after that.",
+      sparkEmailNoMail: "The confirmation email could not be sent. Tap Save again in a moment.",
+      sparkRecoverTitle: "Recover with email backup",
+      sparkRecoverBtn: "Recover with email backup",
+      sparkRecovering: "Recovering your wallet...",
       sparkLnClaim: "Claim @altradits.com",
       lnAddrHint: "Lightning address. Enter the amount.",
       scanningHint: "Scanning… centre the QR code. Tap the preview to refocus.",
@@ -3848,7 +3949,14 @@ setAmtInput(sendAmtEl, S.confirmed);
   var bootRetried = false;
   function boot() {
     if (sparkStored() && !sparkBootFailed) {
-      return loadSparkAdapter().then(function (a) { return a.openStoredWallet(); }).then(function () {
+      return loadSparkAdapter().then(function (a) {
+        if (a.hasPinWallet()) { showSparkPin("login"); return null; }
+        var locked1 = false;
+        try { locked1 = sessionStorage.getItem("ye-spark-locked") === "1"; } catch (e) {}
+        if (locked1) { showSparkPin("tap"); return null; }
+        return a.openStoredWallet();
+      }).then(function (r) {
+        if (!r) return null;
         enterSparkMode();
         return initBridge();
       }).catch(function () {
@@ -3942,6 +4050,15 @@ setAmtInput(sendAmtEl, S.confirmed);
     var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
     var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
     refreshSparkLnUi();
+    refreshSparkSetup();
+    refreshSparkPinUi();
+    try {
+      var savedEm = sparkAdapter ? sparkAdapter.savedEmail() : "";
+      var emInput = document.getElementById("sparkEmailInput");
+      if (savedEm && emInput && !emInput.value) emInput.value = savedEm;
+      var recInput = document.getElementById("sparkRecoverEmail");
+      if (savedEm && recInput && !recInput.value) recInput.value = savedEm;
+    } catch (e) {}
     var ws3 = document.getElementById("walletSwitcher"); if (ws3) ws3.hidden = true;
     var wh3 = document.getElementById("walletHeadingRow"); if (wh3) wh3.hidden = true;
   }
@@ -3951,6 +4068,7 @@ setAmtInput(sendAmtEl, S.confirmed);
     S.token = "spark";
     var cp3 = document.getElementById("connectPanel"); if (cp3) cp3.hidden = true;
     applySparkUi();
+    try { sessionStorage.removeItem("ye-spark-locked"); } catch (e) {}
     setActivityOpen(false);
   }
   function sparkWordsList(el, words) {
@@ -4040,9 +4158,9 @@ setAmtInput(sendAmtEl, S.confirmed);
   });
   var sparkCreateDone = document.getElementById("sparkCreateDone");
   if (sparkCreateDone) sparkCreateDone.addEventListener("click", async function () {
-    enterSparkMode();
-    window.showScreen("home");
-    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+    try { localStorage.setItem("ye-spark-words-saved", "1"); } catch (e) {}
+    sparkPinNext = "enter";
+    showSparkPin("set");
   });
   var sparkRestoreBtn = document.getElementById("sparkRestoreBtn");
   if (sparkRestoreBtn) sparkRestoreBtn.addEventListener("click", function () {
@@ -4060,10 +4178,10 @@ setAmtInput(sendAmtEl, S.confirmed);
     try {
       var a2 = await loadSparkAdapter();
       await a2.restoreWallet(document.getElementById("sparkWordsIn").value);
+      try { localStorage.setItem("ye-spark-words-saved", "1"); } catch (e) {}
       statusEl2.hidden = true;
-      enterSparkMode();
-      window.showScreen("home");
-      await initBridge();
+      sparkPinNext = "enter";
+      showSparkPin("set");
     } catch (e) {
       statusEl2.hidden = true;
       showErr(errEl2, sparkErrText(e));
@@ -4077,6 +4195,8 @@ setAmtInput(sendAmtEl, S.confirmed);
       var a3 = await loadSparkAdapter();
       sparkWordsList(list, await a3.recoveryWords());
       list.hidden = false;
+      try { localStorage.setItem("ye-spark-words-saved", "1"); } catch (e) {}
+      refreshSparkSetup();
     } catch (e) {
       var st3 = document.getElementById("sparkSettingsStatus");
       st3.hidden = false;
@@ -4098,6 +4218,233 @@ setAmtInput(sendAmtEl, S.confirmed);
     } catch (e) { /* storage clear below still runs */ }
     try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); } catch (e) {}
     location.reload();
+  });
+  function sparkSetupFlag(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function sparkSetupSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function setupStepDone(id, done) {
+    var li = document.getElementById(id);
+    if (!li) return done;
+    li.classList.toggle("done", done);
+    var mark = li.querySelector(".setup-mark");
+    if (mark) mark.textContent = done ? "✓" : String(li.id === "setupStepWords" ? 1 : (li.id === "setupStepName" ? 2 : 3));
+    var btn = li.querySelector("button");
+    if (btn) btn.hidden = done;
+    return done;
+  }
+  async function refreshSparkSetup() {
+    var box = document.getElementById("sparkSetup");
+    if (!box || S.backend !== "spark") return;
+    if (sparkSetupFlag("ye-spark-setup-dismissed") === "1") { box.hidden = true; return; }
+    if (!sparkAdapter) return;
+    var wordsDone = sparkSetupFlag("ye-spark-words-saved") === "1";
+    var claimed = "";
+    try { claimed = sparkAdapter.claimedLnName(); } catch (e) {}
+    var received = false;
+    try {
+      var items = await sparkAdapter.activityItems();
+      received = items.some(function (it) { return it.kind === "RECV" || it.kind === "DEPOSIT"; });
+    } catch (e) {}
+    if (sparkSetupFlag("ye-spark-setup-dismissed") === "1") { box.hidden = true; return; }
+    var d1 = setupStepDone("setupStepWords", wordsDone);
+    var d2 = setupStepDone("setupStepName", !!claimed);
+    var d3 = setupStepDone("setupStepRecv", received);
+    if (d1 && d2 && d3) {
+      sparkSetupSet("ye-spark-setup-dismissed", "1");
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+  }
+  var sparkSetupClose = document.getElementById("sparkSetupClose");
+  if (sparkSetupClose) sparkSetupClose.addEventListener("click", function () {
+    sparkSetupSet("ye-spark-setup-dismissed", "1");
+    var box2 = document.getElementById("sparkSetup");
+    if (box2) box2.hidden = true;
+  });
+  var setupWordsBtn = document.getElementById("setupWordsBtn");
+  if (setupWordsBtn) setupWordsBtn.addEventListener("click", function () { window.showScreen("settings"); });
+  var setupNameBtn = document.getElementById("setupNameBtn");
+  if (setupNameBtn) setupNameBtn.addEventListener("click", function () { window.showScreen("settings"); });
+  var setupRecvBtn = document.getElementById("setupRecvBtn");
+  if (setupRecvBtn) setupRecvBtn.addEventListener("click", function () {
+    var rb = document.getElementById("recvBtn");
+    if (rb) rb.click();
+  });
+  var questionsSparkCreate = document.getElementById("questionsSparkCreate");
+  if (questionsSparkCreate) questionsSparkCreate.addEventListener("click", function () {
+    var b = document.getElementById("sparkCreateBtn");
+    if (b) b.click();
+  });
+  var questionsSparkRestore = document.getElementById("questionsSparkRestore");
+  if (questionsSparkRestore) questionsSparkRestore.addEventListener("click", function () {
+    var b2 = document.getElementById("sparkRestoreBtn");
+    if (b2) b2.click();
+  });
+  var sparkPinMode = "login";
+  var sparkPinNext = "enter";
+  function showSparkPin(mode) {
+    sparkPinMode = mode;
+    var title = document.getElementById("sparkPinTitle");
+    var text = document.getElementById("sparkPinText");
+    var go = document.getElementById("sparkPinGo");
+    var curRow = document.getElementById("sparkPinCurrentRow");
+    var newRow = document.getElementById("sparkPinNewRow");
+    var confRow = document.getElementById("sparkPinConfirmRow");
+    var skip = document.getElementById("sparkPinSkip");
+    var words = document.getElementById("sparkPinWords");
+    var back = document.getElementById("sparkPinBack");
+    var err = document.getElementById("sparkPinErr");
+    if (err) showErr(err, "");
+    ["sparkPinCurrent", "sparkPinNew", "sparkPinConfirm"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.value = "";
+    });
+    if (curRow) curRow.hidden = !(mode === "change" || mode === "remove");
+    if (newRow) newRow.hidden = mode === "tap" || mode === "remove";
+    if (confRow) confRow.hidden = !(mode === "set" || mode === "change");
+    if (skip) skip.hidden = mode !== "set";
+    if (words) words.hidden = mode !== "login";
+    if (back) back.hidden = mode === "login" || mode === "tap";
+    if (title) title.textContent = mode === "login" ? t("sparkPinLoginTitle") : (mode === "set" ? t("sparkPinSetTitle") : (mode === "change" ? t("sparkPinChangeTitle") : (mode === "remove" ? t("sparkPinRemoveTitle") : t("sparkPinLoginTitle"))));
+    if (text) text.textContent = mode === "login" ? t("sparkPinLoginText") : (mode === "tap" ? t("sparkPinTapText") : t("sparkPinSetText"));
+    if (go) go.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
+    if (skip) skip.textContent = t("sparkPinSkip");
+    if (words) words.textContent = t("sparkPinWords");
+    var curLabel = document.getElementById("sparkPinCurrentLabel");
+    if (curLabel) curLabel.textContent = t("sparkPinCurrent");
+    var newLabel = document.getElementById("sparkPinNewLabel");
+    if (newLabel) newLabel.textContent = t("sparkPinNew");
+    var confLabel = document.getElementById("sparkPinConfirmLabel");
+    if (confLabel) confLabel.textContent = t("sparkPinConfirm");
+    var cpPin = document.getElementById("connectPanel");
+    if (cpPin) cpPin.hidden = true;
+    window.showScreen("spark-pin");
+    var focusEl = document.getElementById(mode === "change" || mode === "remove" ? "sparkPinCurrent" : "sparkPinNew");
+    if (mode === "tap") { if (go) go.focus(); }
+    else if (focusEl) focusEl.focus();
+  }
+  async function finishSparkEnter() {
+    enterSparkMode();
+    window.showScreen("home");
+    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+  }
+  async function afterSparkPin() {
+    refreshSparkPinUi();
+    if (sparkPinNext === "settings") {
+      window.showScreen("settings");
+      return;
+    }
+    await finishSparkEnter();
+  }
+  function refreshSparkPinUi() {
+    if (!sparkAdapter) return;
+    var hasPin = false;
+    try { hasPin = sparkAdapter.hasPinWallet(); } catch (e) {}
+    var btn = document.getElementById("sparkPinBtn");
+    if (btn) btn.textContent = hasPin ? t("pinChangeBtn") : t("pinSetBtn");
+    var rm = document.getElementById("sparkPinRemoveBtn");
+    if (rm) { rm.hidden = !hasPin; rm.textContent = t("pinRemoveBtn"); }
+  }
+  var sparkPinGo = document.getElementById("sparkPinGo");
+  if (sparkPinGo) sparkPinGo.addEventListener("click", async function () {
+    var err = document.getElementById("sparkPinErr");
+    showErr(err, "");
+    var cur = document.getElementById("sparkPinCurrent");
+    var nw = document.getElementById("sparkPinNew");
+    var conf = document.getElementById("sparkPinConfirm");
+    try {
+      var a = await loadSparkAdapter();
+      if (sparkPinMode === "login") {
+        await a.unlockWithPin(nw ? nw.value : "");
+        await finishSparkEnter();
+      } else if (sparkPinMode === "tap") {
+        await a.openStoredWallet();
+        await finishSparkEnter();
+      } else if (sparkPinMode === "set") {
+        if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
+        if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
+        await a.setPin(nw.value);
+        await afterSparkPin();
+      } else if (sparkPinMode === "change") {
+        if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
+        if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
+        await a.changePin(cur ? cur.value : "", nw.value);
+        await afterSparkPin();
+      } else if (sparkPinMode === "remove") {
+        await a.removePin(cur ? cur.value : "");
+        await afterSparkPin();
+      }
+    } catch (e) {
+      showErr(err, (e && e.name === "OperationError") ? t("sparkPinWrong") : sparkErrText(e));
+    }
+  });
+  var sparkPinSkip = document.getElementById("sparkPinSkip");
+  if (sparkPinSkip) sparkPinSkip.addEventListener("click", async function () { await afterSparkPin(); });
+  var sparkPinWordsBtn = document.getElementById("sparkPinWords");
+  if (sparkPinWordsBtn) sparkPinWordsBtn.addEventListener("click", function () { window.showScreen("spark-restore"); });
+  var sparkPinBtn = document.getElementById("sparkPinBtn");
+  if (sparkPinBtn) sparkPinBtn.addEventListener("click", async function () {
+    var a = await loadSparkAdapter();
+    sparkPinNext = "settings";
+    showSparkPin(a.hasPinWallet() ? "change" : "set");
+  });
+  var sparkPinRemoveBtn = document.getElementById("sparkPinRemoveBtn");
+  if (sparkPinRemoveBtn) sparkPinRemoveBtn.addEventListener("click", function () {
+    sparkPinNext = "settings";
+    showSparkPin("remove");
+  });
+  var sparkLockBtn = document.getElementById("sparkLockBtn");
+  if (sparkLockBtn) sparkLockBtn.addEventListener("click", async function () {
+    try {
+      var a = await loadSparkAdapter();
+      a.lockWallet();
+    } catch (e) {}
+    try { sessionStorage.setItem("ye-spark-locked", "1"); } catch (e) {}
+    location.reload();
+  });
+  var sparkEmailSave = document.getElementById("sparkEmailSave");
+  if (sparkEmailSave) sparkEmailSave.addEventListener("click", async function () {
+    var errEl = document.getElementById("sparkEmailErr");
+    var statusEl = document.getElementById("sparkEmailStatus");
+    showErr(errEl, "");
+    if (statusEl) statusEl.hidden = true;
+    var p1 = document.getElementById("sparkEmailPass");
+    var p2 = document.getElementById("sparkEmailPass2");
+    if (!p1 || p1.value !== (p2 ? p2.value : "")) { showErr(errEl, t("sparkPinMismatch")); return; }
+    sparkEmailSave.disabled = true;
+    try {
+      var a = await loadSparkAdapter();
+      var saved = await a.saveEmailBackup(document.getElementById("sparkEmailInput").value, p1.value);
+      if (p1) p1.value = "";
+      if (p2) p2.value = "";
+      if (statusEl) {
+        statusEl.hidden = false;
+        var msg = t("sparkEmailSaved") + " " + saved.email + ".";
+        if (saved.pending) msg += " " + t(saved.emailed ? "sparkEmailConfirm" : "sparkEmailNoMail");
+        statusEl.textContent = msg;
+      }
+    } catch (e) {
+      showErr(errEl, sparkErrText(e));
+    }
+    sparkEmailSave.disabled = false;
+  });
+  var sparkRecoverGo = document.getElementById("sparkRecoverGo");
+  if (sparkRecoverGo) sparkRecoverGo.addEventListener("click", async function () {
+    var errEl = document.getElementById("sparkRecoverErr");
+    var statusEl = document.getElementById("sparkRecoverStatus");
+    showErr(errEl, "");
+    if (statusEl) { statusEl.hidden = false; statusEl.textContent = t("sparkRecovering"); }
+    try {
+      var a = await loadSparkAdapter();
+      await a.recoverEmailBackup(document.getElementById("sparkRecoverEmail").value, document.getElementById("sparkRecoverPass").value);
+      try { localStorage.setItem("ye-spark-words-saved", "1"); } catch (e) {}
+      if (statusEl) statusEl.hidden = true;
+      sparkPinNext = "enter";
+      showSparkPin("set");
+    } catch (e) {
+      if (statusEl) statusEl.hidden = true;
+      showErr(errEl, (e && e.name === "OperationError") ? t("sparkPinWrong") : sparkErrText(e));
+    }
   });
   function refreshSparkLnUi() {
     loadSparkAdapter().then(function (a) {
@@ -4129,6 +4476,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       var a = await loadSparkAdapter();
       await a.registerLightningAddress(input ? input.value : "");
       refreshSparkLnUi();
+      refreshSparkSetup();
     } catch (e) {
       showErr(errEl, sparkErrText(e));
     }
@@ -4137,7 +4485,7 @@ setAmtInput(sendAmtEl, S.confirmed);
   boot();
 
   // App screens: one full-screen step at a time; the menu holds everything else.
-  var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore"];
+  var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-pin"];
   window.showScreen = function (name) {
     YE_SCREENS.forEach(function (s) { var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");
