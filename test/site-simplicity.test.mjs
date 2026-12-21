@@ -29,7 +29,7 @@ test("every public page shares one concise mission footer without switched-off c
   for (const f of ["index.html", ...INNER]) {
     const html = read(f);
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
-    for (const href of ["/ktown", "/ndalashi", "/ktown/terms", "/yebente", "/wallet-guide", "/library", "/contact"]) {
+    for (const href of ["/ktown", "/ndalashi", "/ktown/terms", "/yebente/", "/wallet-guide", "/library", "/contact"]) {
       assert.ok(foot.includes(`href="${href}"`), `${f}: footer links ${href}`);
     }
     for (const href of ["https://github.com/altradits", "https://x.com/altradits", "https://www.tiktok.com/@5tan_lee", "https://www.linkedin.com/in/stanmobitech/"]) {
@@ -55,7 +55,7 @@ test("sitemap ranks kTown and home first, and retired features are out", () => {
 test("portfolio leads with the three apps, nothing folded away", () => {
   const html = read("portfolio.html");
   assert.ok(!html.includes('<details class="more-apps">'), "portfolio.html: no folded secondary gallery");
-  for (const href of ["/ktown", "/yebente", "/ndalashi"]) {
+  for (const href of ["/ktown", "/yebente/", "/ndalashi"]) {
     assert.ok(html.includes(`href="${href}"`), `portfolio.html: grid features ${href}`);
   }
   const topCards = [...html.matchAll(/<a class="card"/g)].length;
