@@ -127,7 +127,6 @@
   .mini-btn:disabled { opacity: 0.5; cursor: wait; }
   .mini-btn.wide { flex: 1; }
   .mode-switch .mini-btn { min-height: 48px; gap: .45rem; text-decoration: none; }
-  .mode-switch .pocket-icon { width: 18px; height: 18px; flex: 0 0 auto; }
   .choice-cards { display: flex; flex-direction: column; gap: .6rem; margin: 0 0 1rem; }
   .choice-card { display: flex; align-items: center; gap: .8rem; min-height: 56px; padding: .75rem .9rem; border-radius: 14px; background: var(--field); color: var(--ivory); text-decoration: none; }
   .choice-card svg { width: 24px; height: 24px; color: var(--blush); flex: 0 0 auto; }
@@ -185,8 +184,11 @@
   #screen-home.activity-open .activity-toggle-wrap { display: none; }
   #screen-home #connectPanel { padding-bottom: 1rem; }
   #screen-home.activity-open .activity-toggle { margin-top: 0.4rem; }
-  #screen-home:has(#connectPanel:not([hidden])) .activity-toggle-wrap { flex: 0 0 auto; }
-  #screen-home:has(#connectPanel:not([hidden])) .activity-toggle { margin-top: 1.25rem; }
+  #screen-home.prelogin .balance-block,
+  #screen-home.prelogin .actions,
+  #screen-home.prelogin .activity-toggle-wrap,
+  #screen-home.prelogin .unlock-row { display: none; }
+  #joinPaths[hidden] { display: none; }
   .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
   .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
   .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
@@ -429,11 +431,7 @@
   </header>
 
   <main class="wallet">
-  <section class="screen" id="screen-home">
-    <nav class="row-btns flush mode-switch" id="modeSwitch" aria-label="Wallet type">
-      <a class="mini-btn ghost wide" href="/yebente/"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>Custodial</a>
-      <span class="mini-btn wide" aria-current="page"><svg class="pocket-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>Your keys</span>
-    </nav>
+  <section class="screen prelogin" id="screen-home">
     <section class="balance-block">
       <div class="balance-stage"><span class="balance-symbol-shadow" aria-hidden="true">₿</span>
             <div class="balance-row">
@@ -504,23 +502,15 @@
     </div>
     <section class="panel" id="connectPanel" aria-labelledby="connectTitle" hidden>
       <h2 class="panel-title" id="connectTitle" data-i18n="connectTitle">Connect your wallet</h2>
-      <div class="choice-cards" id="walletChoice">
-        <a class="choice-card" href="/yebente/">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2.5 5 13.5h5.5L9 21.5l8-11h-5.5L13 2.5z"/></svg>
-          <span class="cc-main"><span class="cc-t" data-i18n="choiceCustodialT">Custodial</span><span class="cc-s" data-i18n="choiceCustodialS">We hold the keys. Seconds to start. Best for small spending amounts.</span></span>
-          <span class="cc-badge" aria-hidden="true">›</span>
-        </a>
-        <div class="choice-card current" aria-current="page">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15.5" r="4.5"/><path d="m11.2 12.3 8-8"/><path d="m15.7 7.8 2.8 2.8"/></svg>
-          <span class="cc-main"><span class="cc-t" data-i18n="choiceKeysT">Your keys</span><span class="cc-s" data-i18n="choiceKeysS">You hold the keys on your own device. Connect below to open this wallet.</span></span>
-          <span class="cc-badge" data-i18n="choiceHere">This wallet</span>
-        </div>
-      </div>
+      <p class="panel-text" data-i18n="keysIntro">You hold the keys on your own device. Create a wallet, restore yours, or connect a local bridge.</p>
       <p class="panel-text" data-i18n="sparkCreateText">No node? Create a wallet right here. The 12 words are made on this device and stay on it.</p>
       <div class="row-btns">
-        <button type="button" class="mini-btn" id="sparkCreateBtn" data-i18n="sparkCreateBtn">Create wallet here</button>
-        <button type="button" class="mini-btn ghost" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
+        <button type="button" class="mini-btn wide" id="sparkCreateBtn" data-i18n="sparkCreateBtn">Create wallet here</button>
       </div>
+      <div class="row-btns">
+        <button type="button" class="mini-btn ghost wide" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
+      </div>
+      <h3 class="panel-title settings-h" data-i18n="bridgeHomeTitle">Connect a local wallet</h3>
       <p class="panel-text" data-i18n="connectText">Receive and Send talk to a local bridge on your own machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.</p>
       <code class="cmd" id="bridgeCmd">YEBENTE_BRIDGE=1 WAVE_CLI=/path/to/wavecli npm start</code>
       <div class="row-btns" id="connectBtnRow">
@@ -539,10 +529,6 @@
       <p class="panel-text" id="savedLoginText" data-i18n="savedLoginText" hidden>Wallet saved on this device. Opening this page connects you right away.</p>
       <div class="row-btns" id="unpairRow" hidden>
         <button type="button" class="mini-btn ghost" id="relayUnpairBtn" data-i18n="unpairBtn">Unpair this device</button>
-      </div>
-      <p class="panel-text" data-i18n="custodialPathText">Already have a wallet elsewhere? Save its address under Saved addresses in Send to pay it in one tap. Prefer Ye₿ente custodial, no bridge needed:</p>
-      <div class="row-btns">
-        <a class="mini-btn ghost" href="/yebente/" data-i18n="custodialBtn">Open custodial wallet</a>
       </div>
       <p class="err" id="connectErr" role="alert" hidden></p>
     </section>
@@ -763,7 +749,7 @@
   </section>
   <section class="screen" id="screen-questions" hidden>
     <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-    <section class="listing join-paths">
+    <section class="listing join-paths" id="joinPaths">
       <h3>No node? Start here</h3>
       <p>Create a wallet in your browser with 12 recovery words. Nothing to install, and your keys never leave this device. <button type="button" class="mini-btn ghost" id="questionsSparkCreate" data-i18n="sparkCreateBtn">Create wallet here</button> <button type="button" class="mini-btn ghost" id="questionsSparkRestore" data-i18n="sparkRestoreBtn">I have 12 words</button></p>
       <h3>New to self-custody</h3>
@@ -912,6 +898,8 @@
       unlockWallet: "Unlock",
       connectTitle: "Connect your wallet",
       connectText: "Receive and Send talk to a local bridge on your machine, never to this hosted page. No keys or coins are held here. Start this repo's server with YEBENTE_BRIDGE=1, then open the localhost page at /self-custody.",
+      keysIntro: "You hold the keys on your own device. Create a wallet, restore yours, or connect a local bridge.",
+      bridgeHomeTitle: "Connect a local wallet",
       connectAgain: "Connect",
       amount: "Amount",
       memo: "Memo",
@@ -1214,6 +1202,8 @@
       fees: "Ada",
       unlockWallet: "Fungua",
       connectTitle: "Unganisha wallet yako",
+      keysIntro: "Unashikilia funguo kwenye kifaa chako mwenyewe. Tengeneza pochi, rejesha yako, au unganisha bridge ya ndani.",
+      bridgeHomeTitle: "Unganisha wallet ya ndani",
       connectText: "Pokea na Tuma huzungumza na bridge ya ndani kwenye mashine yako, kamwe sio ukurasa huu wa mtandaoni. Hakuna funguo wala sarafu zinazoshikiliwa hapa. Anzisha seva ya repo hii na YEBENTE_BRIDGE=1, kisha fungua ukurasa wa localhost kwenye /self-custody.",
       connectAgain: "Unganisha",
       amount: "Kiasi",
@@ -2605,7 +2595,10 @@ async function recvAmtToSats() {
     if (S.booted) return true;
     S.booted = true;
     document.getElementById("connectPanel").hidden = true;
-    var msb = document.getElementById("modeSwitch"); if (msb) msb.hidden = true;
+    var homeBridge = document.getElementById("screen-home");
+    if (homeBridge) homeBridge.classList.remove("prelogin");
+    var jpBridge = document.getElementById("joinPaths");
+    if (jpBridge) jpBridge.hidden = true;
     try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
 
     var recvErr = document.getElementById("recvErr");
@@ -3952,11 +3945,16 @@ setAmtInput(sendAmtEl, S.confirmed);
   function showConnect(msg) {
     var p = document.getElementById("connectPanel");
     if (p) p.hidden = false;
-    var msc = document.getElementById("modeSwitch"); if (msc) msc.hidden = false;
+    var homeShow = document.getElementById("screen-home");
+    if (homeShow) homeShow.classList.add("prelogin");
+    var jpShow = document.getElementById("joinPaths");
+    if (jpShow) jpShow.hidden = false;
     if (msg) showErr(document.getElementById("connectErr"), msg);
   }
   var bootRetried = false;
   function boot() {
+    var homeBoot = document.getElementById("screen-home");
+    if (homeBoot) homeBoot.classList.add("prelogin");
     if (sparkStored() && !sparkBootFailed) {
       return loadSparkAdapter().then(function (a) {
         if (a.hasPinWallet()) { showSparkPin("login"); return null; }
@@ -4076,7 +4074,10 @@ setAmtInput(sendAmtEl, S.confirmed);
     } catch (e) {}
     var ws3 = document.getElementById("walletSwitcher"); if (ws3) ws3.hidden = true;
     var wh3 = document.getElementById("walletHeadingRow"); if (wh3) wh3.hidden = true;
-    var ms3 = document.getElementById("modeSwitch"); if (ms3) ms3.hidden = true;
+    var homeSpark = document.getElementById("screen-home");
+    if (homeSpark) homeSpark.classList.remove("prelogin");
+    var jpSpark = document.getElementById("joinPaths");
+    if (jpSpark) jpSpark.hidden = true;
     try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
   }
   function enterSparkMode() {
@@ -4412,10 +4413,6 @@ setAmtInput(sendAmtEl, S.confirmed);
   });
   var sparkPinSkip = document.getElementById("sparkPinSkip");
   if (sparkPinSkip) sparkPinSkip.addEventListener("click", async function () { await afterSparkPin(); });
-  var modeSwitchLink = document.querySelector("#modeSwitch a");
-  if (modeSwitchLink) modeSwitchLink.addEventListener("click", function () {
-    try { sessionStorage.setItem("yebente-choice", "custodial"); } catch (e) {}
-  });
   var sparkPinWordsBtn = document.getElementById("sparkPinWords");
   if (sparkPinWordsBtn) sparkPinWordsBtn.addEventListener("click", function () { window.showScreen("spark-restore"); });
   var sparkPinEmailBtn = document.getElementById("sparkPinEmail");

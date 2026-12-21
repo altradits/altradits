@@ -356,7 +356,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(head.includes('id="sparkPinEmail"') && head.includes("invoiceNoAmountHint") && head.includes("previewLightning(inv2, amt2 || parseAmtInput") && head.includes("Connect to the internet and try again"), "borrowed Ye₿ente flows: PIN login offers email-backup recovery, offline errors read plainly, amountless invoices ask for an amount");
   assert.ok(read("yebente/choose.html").includes('data-choice="custodial"') && read("yebente/choose.html").includes('data-choice="yourkeys"') && read("yebente/choose.html").includes('href="/"'), "Ye₿ente entry offers the wallet choice with a logo back home");
   assert.ok(srv.includes('"/yebente/choose.html"') && srv.includes('"/yebente/app/index.html"') && read(".htaccess").includes("^yebente/app/?$") && read("yebente/app/sw.js").includes('"/yebente/app/"'), "Node and Apache serve the choice at /yebente and the custodial app at /yebente/app");
-  assert.ok(head.includes('id="modeSwitch"') && head.includes('getElementById("modeSwitch")'), "self-custody hides the wallet tabs once a wallet is entered");
+  assert.ok(!head.includes('id="modeSwitch"') && head.includes("screen-home.prelogin") && head.includes('data-i18n="keysIntro"') && !head.includes('data-i18n="choiceCustodialT"'), "self-custody pre-login has no wallet debate or balance block; the choice lives at /yebente");
   assert.ok(read("selfcustody/assets/spark-sdk.js").startsWith("/* @buildonspark/spark-sdk 0.17.0"), "Spark SDK bundle is the pinned vendored browser build");
   assert.ok(head.includes('id="sparkEmailSave"') && head.includes('id="sparkRecoverGo"') && head.includes("saveEmailBackup") && head.includes("recoverEmailBackup"), "browser wallet Settings saves an email backup and Restore can recover with it");
   assert.ok(srv.includes('url.pathname.startsWith("/api/email-backup/")') && read("lib/email-backup.mjs").includes("pendingHash") && read("lib/email-backup.mjs").includes("confirmBackupToken") && read("lib/email-backup.mjs").includes("sendEmail"), "email backups stay pending until the inbox confirms, reusing the custodial mailer");
@@ -380,9 +380,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!head.includes("menuCurrencySelect"), "drawer currency duplicate is gone");
   assert.ok(!head.includes('id="sendDone"'), "send Done duplicate exit is gone");
   assert.ok(!head.includes('data-i18n="connectStep'), "connect step narration is gone");
-  assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the self-custody page");
-  assert.ok(head.includes('href="/yebente/"') && head.includes('>Custodial</a>'), "switcher links to the custodial wallet (icon pill)");
-  assert.ok(head.includes('aria-current="page">') && head.includes('>Your keys</span>'), "self-custody is the active switcher side here");
+  assert.equal((head.match(/aria-label="Wallet type"/g) || []).length, 0, "no wallet-type switcher on the self-custody page (the choice lives at /yebente)");
   const custodial = read("yebente/app/index.html");
   assert.equal((custodial.match(/aria-label="Wallet type"/g) || []).length, 1, "one wallet-type switcher on the custodial app");
   assert.ok(custodial.includes('href="/self-custody/"'), "custodial app links back to your keys");
@@ -1102,10 +1100,10 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   const page = read("selfcustody/index.html");
   assert.ok(page.includes('mode === "locked" && !wasLocked'), "setWalletUi focuses Unlock once when the wallet becomes locked (the row can sit below the fold)");
   assert.ok(page.includes('document.getElementById("unlockRow").hidden) document.getElementById("recvBtn").focus()'), "after a successful unlock, focus moves to Receive instead of vanishing to the body");
-  assert.ok(page.includes('href="/yebente/"'), "Your Keys Custodial switcher links straight to the slashed wallet address (no redirect hop)");
+  assert.ok(!page.includes('href="/yebente/"'), "self-custody carries no custodial switcher link (the choice lives at /yebente)");
   assert.ok(read("yebente/app/index.html").includes('href="/self-custody/"'), "custodial shell Your keys switcher links straight to the slashed address");
-  assert.ok(page.includes('id="walletChoice"') && page.includes('class="choice-card"'), "connect panel carries the two-pocket choice cards (decision-moment grabbers)");
-  assert.ok(page.includes('href="/yebente/" data-i18n="custodialBtn"') && !page.includes('href="/yebente" data-i18n="custodialBtn"'), "Open custodial wallet crosses to the slashed address like every other crossing link");
+  assert.ok(!page.includes('id="walletChoice"') && !page.includes('class="choice-card"'), "connect panel carries no wallet choice cards (the choice lives at /yebente)");
+  assert.ok(!page.includes('data-i18n="custodialBtn"'), "connect panel has no Open custodial wallet button (the choice lives at /yebente)");
   const custPage = read("yebente/app/index.html");
   assert.ok(custPage.includes('id="holdChoice"') && custPage.includes("You are here") && custPage.includes("Two balances. They never merge."), "custodial hold-choice card badges the current pocket and states balances never merge");
   assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
