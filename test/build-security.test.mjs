@@ -331,6 +331,9 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(head.includes('id="recvKindOnchainBtn"') && head.includes('id="recvKindLnBtn"') && head.includes('id="recvLnHint"'), "Receive amount page offers an explicit on-chain or Lightning invoice choice with a minimum hint");
   assert.ok(head.includes('recvKind === "ln" && amt2 > 0 && S.boardAddr'), "A Lightning invoice is minted only when the receiver picked Lightning");
   assert.ok(head.includes("lnMinHint") && head.includes("recvLnTooSmall"), "Lightning minimum hint and create gating ship with the page");
+  assert.ok(head.includes("function recvDisplayTextFor(addr)") && head.includes("function setRecvOut(text, qrText, boardText)"), "the address under the QR matches the QR type while the pill keeps the on-chain equivalent");
+  assert.ok(head.includes('id="recvReqAmt"') && head.includes('reqAmtEl.textContent = fmt(S.boardAmt) + " sats"') && head.includes('#recvBalance { position: absolute'), "the centred QR amount is what the QR requests and the balance sits top-right");
+  assert.ok(head.includes('balAmt.textContent = fmt(S.confirmed) + " sats"') && head.includes('balEl.hidden = true;') && !head.includes('balEl.textContent = t("availableWord")'), "Receive balances show sats top-right with no equivalent and no Available noise line");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
   assert.ok(relay.includes("timingSafeEqual"), "relay auth compares in constant time");
@@ -1085,20 +1088,20 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
-  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitSatsBtn", "recvUnitBtcBtn"])
+  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitUsdBtn", "recvUnitCurBtn", "recvReqAmt"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
   assert.ok(recv.indexOf('id="recvBalConv"') > recv.indexOf('id="recvAmtView"'), "available conversion sits on the amount page under the input");
-  assert.ok(recv.includes('id="recvUnitSatsBtn"') && recv.includes('id="recvUnitBtcBtn"') && page.includes("function syncRecvUnitSeg("), "receive amount page keeps the sats/BTC segment mirroring Settings");
+  assert.ok(recv.includes('id="recvUnitUsdBtn"') && recv.includes('id="recvUnitCurBtn"') && page.includes("function syncRecvUnitSeg("), "receive amount toggle carries the USD and local-currency symbol alternatives (amount reads sats by default)");
   assert.ok(page.includes('id="recvCreateBtn"') && page.includes("function showRecvPaid(") && page.includes("function startRecvWatch(") && page.includes("window.yeShowRecvQrView = showRecvQrView"), "Create invoice regenerates the QR; a payment collapses it to the paid check; the back handler reaches the QR view through the window hook");
   assert.ok(page.includes('class="mini-btn wide nav-btn" id="recvCreateOpen"') && page.includes('class="mini-btn wide nav-btn" id="recvCreateBtn"') && page.includes('class="mini-btn wide nav-btn" id="recvPaidDone"'), "journey buttons carry navigation icons beside their labels");
-  assert.ok(page.includes("createAnotherInvoice") && page.includes("function syncRecvCreateLabel(") && page.includes("feeRecvNote"), "opener switches to Create another invoice after an amount exists; amount page keeps its fee note");
+  assert.ok(page.includes("createAnotherInvoice") && page.includes("function syncRecvCreateLabel(") && !page.includes("feeRecvNote"), "opener switches to Create another invoice after an amount exists; amount page carries no fee note");
   assert.ok(page.includes("async function copyTextAggressive(text)") && page.includes("document.execCommand(\"copy\")") && page.indexOf('flashCheck(document.getElementById("recvCopy"), ".ic-copy")') < page.indexOf("copyTextAggressive(recvQrTextFor(addrText))") && page.includes('a.setAttribute("hidden", "")') && !page.includes("unflashCheck(out,"), "the tick shows on copy tap via the hidden attribute (SVG property toggle does not paint); the copy itself runs clipboard API then execCommand");
   assert.ok(page.includes("min(84vw, 58vh, 480px)"), "QR code uses the min(84vw,58vh) frame capped at 480px");
-  assert.ok(page.includes('"recvAmt", "recvAmtSuffix"') && page.includes('pair[0] === "recvAmt" ? (btc ? "BTC" : "sats")'), "receive amount suffix names the unit inside the input (sats/BTC)");
-  assert.ok(recv.includes('id="recvBalText"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance amount sits above the QR code");
-  assert.ok(!recv.includes('id="recvRate"') && page.includes("availableWord"), "no separate rate line on Receive; the balance conversion is labelled Available");
+  assert.ok(page.includes('id="recvUnitUsdBtn" data-unit="usd"') && page.includes('id="recvUnitCurBtn" data-unit="cur"') && page.includes('recvAmtUnit === u ? "sats" : u') && page.includes('code === "USD" ? "$"'), "receive amount reads sats by default; tapping $ or the local symbol switches, tapping again returns to sats");
+  assert.ok(recv.includes('id="recvBalText"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance sits above the QR code (rendered top-right)");
+  assert.ok(!recv.includes('id="recvRate"') && !recv.includes('feeRecvNote'), "no rate line and no fee note on Receive");
   assert.ok(!page.includes("left: calc(100% + 0.5rem)"), "receive actions are not anchored off-screen");
-  assert.ok(page.includes("recv-fee-note") && recv.includes('for="recvAmt"'), "amount page carries its fee note and visible Amount label");
+  assert.ok(!page.includes("recv-fee-note") && recv.includes('for="recvAmt"'), "amount page carries no fee note, only its visible Amount label");
   assert.ok(page.includes('id="recvQrWrap"') && !page.includes('id="recvCopiedBadge"') && page.includes('id="recvAddrStart"') && page.includes('id="recvCopyWrap"') && page.includes('id="recvCopy"') && !page.includes('id="recvQrSymbol"') && !recv.includes('id="recvAddrType"') && !page.includes("recvInvoiceRow"), "address start and copy icon wrap together in the pill below the QR (no badge element, no QR symbol overlay, no invoice chrome)");
   assert.ok(page.includes(".recv-type-row { display: flex; align-items: center; justify-content: center;"), "pill and share are centre-aligned as one group above Create invoice");
   assert.ok(!page.includes(">Back</button>") && page.includes('aria-label="Back" data-i18n-aria="back"'), "screen bars carry a chevron icon only (no Back word, logo is not a link)");
@@ -1110,11 +1113,11 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(!recv.includes('id="recvConv"'), "typed-amount conversion is gone (only the available balance converts)");
   assert.ok(!page.includes('recvCurrencySelect'), "no currency selection on the main windows (Settings only)");
   assert.ok(page.includes("function updateRecvConv()"), "Receive conversion line updates live");
-  assert.ok(page.includes("function syncRecvUnitSeg(") && page.includes("function validateRecvAmt()") && page.includes("parseAmtInput(recvAmtEl) <= 0"), "Receive amount validates unit-aware and the unit segment syncs");
+  assert.ok(page.includes("function syncRecvUnitSeg(") && page.includes("function validateRecvAmt()") && page.includes("parseRecvAmtSats() <= 0"), "Receive amount validates against its own sats/currency parser and the unit segment syncs");
   assert.ok(!page.includes('recvLnNote'), "invoice warning note removed with invoice receive (superseded by removal)");
   assert.ok(!page.includes('id="recvCreate"') && !page.includes('id="recvSegLn"') && !page.includes('recvLnurlBox'), "broken Lightning and LNURL receive removed; on-chain is the receive path");
   assert.ok(page.includes('id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive"'), "Receive is a modal dialog slab (visually-hidden title kept inside)");
-  assert.ok(!page.includes('class="suffix"> sats<') && recv.indexOf('id="recvBalText"') > recv.indexOf('id="recvQrView"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance sits centred above the QR code in the chosen unit");
+  assert.ok(!page.includes('class="suffix"> sats<') && recv.indexOf('id="recvBalText"') > recv.indexOf('id="recvQrView"') && recv.indexOf('id="recvBalText"') < recv.indexOf('id="recvQrWrap"'), "wallet balance sits above the QR code (top-right in sats); the centred line is the requested amount");
   assert.ok(page.includes("#0F1B2D") && page.includes("#F7931A") && page.includes("qrModules * 0.4 - 2"), "QR modules render dark on white with the orange stroke and centre plate drawn into the SVG");
   assert.ok(page.includes('id="recvQrSpin"') && page.includes('id="recvWaiting"') && page.includes('id="recvLoadError"') && page.includes("paymentReceived"), "QR spinner, waiting-for-payment line, load-error panel and paid heading exist");
   assert.ok(recv.includes('data-amt="100"') && recv.includes('data-amt="5000"') && !recv.includes('data-amt="50000"'), "quick amounts are 100/500/1,000/5,000 sats");
@@ -1123,18 +1126,18 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(page.includes('id="recvPaidAmtNum"') && !page.includes('id="recvPaidWhen"'), "paid view counts up +N sats with no time line");
 });
 
-test("conversions stay visible at zero balance and currencies are findable in Settings", () => {
+test("home conversion stays visible at zero balance, Receive balances are sats-only, currencies are findable in Settings", () => {
   const page = read("selfcustody/index.html");
   assert.ok(page.includes('if (S.hidden) { el.textContent = "\\u2022\\u2022\\u2022\\u2022"; el.hidden = false; return; }') && page.includes('if (S.confirmed === null || S.confirmed === undefined) { el.hidden = true; return; }'), "home balance conversion shows at zero balance once loaded; hidden digits mask it with bullets instead of hiding the line");
-  assert.ok(page.includes('balSats < 0'), "Receive balance conversion converts zero balances too (guard excludes only negative)");
+  assert.ok(page.includes('balEl.hidden = true;') && !page.includes('balEl.textContent = t("availableWord")'), "Receive Available line is gone entirely (no noise line under the amount, zero balance included)");
   const sStart = page.indexOf('id="screen-settings"');
   const settings = page.slice(sStart, page.indexOf("</main>", sStart));
   assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('id="walletHeading"'), "currency sits above the wallet switcher in Settings");
-  assert.ok(!settings.includes('id="settingsRate"'), "Settings carries no separate rate line (one global currency choice, conversions on Home and Receive)");
+  assert.ok(!settings.includes('id="settingsRate"'), "Settings carries no separate rate line (one global currency choice, conversion on Home and at transaction time)");
   for (const name of ["Kenya", "Uganda", "Tanzania", "Rwanda", "Burundi", "South Sudan", "Ethiopia", "Somalia", "DR Congo"])
     assert.ok(page.includes(name), `currency options name ${name} so East African currencies are findable`);
   assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
-  assert.ok(page.includes('balEl.textContent = t("rateUnavailable")'), "Receive conversion failure is shown, not silently hidden");
+  assert.ok(!page.includes('balEl.textContent = t("rateUnavailable")'), "Receive balances carry no fiat conversion that could fail (sats only, no equivalent)");
   const initAt = page.indexOf("async function initBridge()");
   const buildAt = page.indexOf("(function buildCurrencySelects()", initAt);
   const sessAt = page.indexOf('await fetch("/bridge/session")', initAt);

@@ -360,8 +360,10 @@
   .nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
   .nav-btn svg { width: 20px; height: 20px; flex: 0 0 auto; }
   /* Receive round: dialog slab rhythm, invoice chrome, busy and error states */
-  #recvQrView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; }
+  #recvQrView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; position: relative; }
   .recv-balance, .recv-addr-wrap, .recv-type-row, #recvQrWrap { margin: 0; }
+  #recvBalance { position: absolute; top: 0; right: 0; margin: 0; text-align: right; }
+  #recvReqAmt { margin: 1.8rem 0 0; text-align: center; }
   #recvPanel #recvAmtView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; padding: 0; }
   #recvAmtView .field { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
   #recvAmtView .amount-wrap { width: min(100%, 384px); margin: 0; }
@@ -516,6 +518,7 @@
       <div class="recv-balance" id="recvBalance" hidden>
         <p class="recv-bal-amount" id="recvBalText">—</p>
       </div>
+      <p class="recv-bal-amount" id="recvReqAmt" hidden></p>
       <div class="recv-qr-wrap" id="recvQrWrap" hidden>
           <div id="recvQrSpin" class="qr-spinner" aria-hidden="true" hidden></div>
           <div id="recvQrBox" role="img" aria-label="Invoice QR code" data-i18n-aria="invoiceQr"></div>
@@ -551,14 +554,13 @@
       </div>
       </div>
       <div id="recvAmtView" hidden>
-      <p class="mini-status recv-fee-note" data-i18n="feeRecvNote">No fee to receive here. The sender pays the network fee.</p>
       <div class="field">
         <label for="recvAmt" data-i18n="amount">Amount</label>
         <div class="amount-wrap">
           <span class="amt-input-box"><input id="recvAmt" type="number" min="0" step="1" inputmode="numeric" placeholder="7,000" aria-label="Amount in sats" data-i18n-aria="amountInSats" autofocus><span class="suffix" id="recvAmtSuffix">sats</span></span>
           <div class="mode-segments" role="group" aria-label="Amount format" data-i18n-aria="amountFormat">
-            <button type="button" class="mini-btn big-choice" id="recvUnitSatsBtn" data-unit="sats" aria-pressed="true">sats</button>
-            <button type="button" class="mini-btn ghost big-choice" id="recvUnitBtcBtn" data-unit="btc" aria-pressed="false">BTC</button>
+            <button type="button" class="mini-btn ghost big-choice" id="recvUnitUsdBtn" data-unit="usd" aria-pressed="false">$</button>
+            <button type="button" class="mini-btn ghost big-choice" id="recvUnitCurBtn" data-unit="cur" aria-pressed="false">KSh</button>
           </div>
         </div>
         <p class="mini-status" id="recvBalConv" aria-live="polite" hidden></p>
@@ -996,7 +998,6 @@
       settingsLanguage: "Language",
       amountFormat: "Amount format",
       createInvoice: "Create invoice",
-      feeRecvNote: "No fee to receive here. The sender pays the network fee.",
       createAnotherInvoice: "Create another invoice",
       doneWord: "Done",
       receiveType: "Receive type",
@@ -1230,7 +1231,6 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
-      feeRecvNote: "Hakuna ada ya kupokea hapa. Mtumaji hulipa ada ya mtandao.",
       createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
@@ -1535,16 +1535,16 @@
   }
   function syncAmtInputs() {
     var btc = S.unit === "btc";
-    [["sendAmt", "sendAmtSuffix"], ["recvAmt", "recvAmtSuffix"]].forEach(function (pair) {
+    [["sendAmt", "sendAmtSuffix"]].forEach(function (pair) {
       var el = document.getElementById(pair[0]);
       var suf = document.getElementById(pair[1]);
       if (!el) return;
       el.step = btc ? "any" : "1";
       el.inputMode = btc ? "decimal" : "numeric";
-      el.placeholder = btc ? (pair[0] === "recvAmt" ? "0.00007" : "0.0001") : (pair[0] === "recvAmt" ? "7,000" : "10,000");
-      if (suf) suf.textContent = pair[0] === "recvAmt" ? (btc ? "BTC" : "sats") : "₿";
+      el.placeholder = btc ? "0.0001" : "10,000";
+      if (suf) suf.textContent = "₿";
     });
-    document.querySelectorAll("#recvQuick .quick-chip, #sendQuick .quick-chip").forEach(function (c) {
+    document.querySelectorAll("#sendQuick .quick-chip").forEach(function (c) {
       if (c.id === "sendMax") return;
       var v = Number(c.getAttribute("data-amt"));
       c.textContent = S.unit === "btc" ? btcInputText(v) : fmt(v);
@@ -1564,13 +1564,10 @@
     if (window.yeUpdateSendAvail) window.yeUpdateSendAvail();
   }
   balanceEl.addEventListener("click", function () {
-    var recvEl0 = document.getElementById("recvAmt");
     var sendEl0 = document.getElementById("sendAmt");
-    var recvSat0 = parseAmtInput(recvEl0);
     var sendSat0 = parseAmtInput(sendEl0);
     S.unit = S.unit === "sats" ? "btc" : "sats";
     try { localStorage.setItem("yebente-unit", S.unit); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
-    if (recvEl0 && recvEl0.value) setAmtInput(recvEl0, recvSat0);
     if (sendEl0 && sendEl0.value) setAmtInput(sendEl0, sendSat0);
     syncAmtInputs();
     applyBalance();
@@ -2164,7 +2161,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
         else if (b === createBtn) {
           var amtEl = document.getElementById("recvAmt");
           var rawAmt = amtEl ? String(amtEl.value || "").trim() : "";
-          b.disabled = (rawAmt !== "" && parseAmtInput(amtEl) <= 0) || recvLnTooSmall();
+          b.disabled = (rawAmt !== "" && parseRecvAmtSats() <= 0) || recvLnTooSmall();
         } else b.disabled = false;
       });
     }
@@ -2235,7 +2232,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (av) av.hidden = true;
     if (panel) panel.hidden = false;
   }
-  function setRecvOut(text, qrText) {
+  function setRecvOut(text, qrText, boardText) {
     var out = document.getElementById("recvOut");
     var addrTextEl = document.getElementById("recvAddrText");
     if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
@@ -2246,7 +2243,12 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var recvCopyWrapEl = document.getElementById("recvCopyWrap");
     if (recvCopyWrapEl) recvCopyWrapEl.hidden = false;
     var addrStartEl = document.getElementById("recvAddrStart");
-    if (addrStartEl) addrStartEl.textContent = String(text || "").slice(0, 10) + "\u2026";
+    if (addrStartEl) addrStartEl.textContent = String(boardText || text || "").slice(0, 10) + "\u2026";
+    var reqAmtEl = document.getElementById("recvReqAmt");
+    if (reqAmtEl) {
+      if (S.boardAmt > 0) { reqAmtEl.textContent = fmt(S.boardAmt) + " sats"; reqAmtEl.hidden = false; }
+      else { reqAmtEl.textContent = ""; reqAmtEl.hidden = true; }
+    }
     hideRecvLoadError();
     loadQr(qrText || text);
   }
@@ -2264,18 +2266,24 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var el = document.getElementById("recvAmt");
     var raw = String((el && el.value) || "").trim();
     if (!raw) return 0;
+    if (recvAmtUnit !== "sats") {
+      var code = recvAmtUnit === "usd" ? "USD" : (S.currency || "KES");
+      var fx = S.fxRates && S.fxRates[code];
+      var v = Number(raw);
+      return (fx > 0 && isFinite(v) && v > 0) ? Math.round(v * 100000000 / fx) : 0;
+    }
     var n = Number(raw);
     return Number.isInteger(n) ? n : 0;
   }
 async function recvAmtToSats() {
-    return parseAmtInput(document.getElementById("recvAmt"));
+    return parseRecvAmtSats();
   }
   var recvBolt11 = "", recvBoltTimer = null;
   function clearRecvBolt() { recvBolt11 = ""; if (recvBoltTimer) { clearTimeout(recvBoltTimer); recvBoltTimer = null; } }
   var recvKind = "onchain";
+  var recvAmtUnit = "sats";
   function recvLnTooSmall() {
-    var el = document.getElementById("recvAmt");
-    return recvKind === "ln" && !!el && parseAmtInput(el) < 25000;
+    return recvKind === "ln" && parseRecvAmtSats() < 25000;
   }
   function syncRecvLnHint() {
     var h = document.getElementById("recvLnHint");
@@ -2283,10 +2291,25 @@ async function recvAmtToSats() {
     h.hidden = !recvLnTooSmall();
     if (!h.hidden) h.textContent = t("lnMinHint");
   }
+  async function recvSetAmtSats(satVal) {
+    var el = document.getElementById("recvAmt");
+    if (!el) return;
+    if (recvAmtUnit !== "sats") {
+      var cur = recvAmtUnit === "usd" ? "USD" : (S.currency || "KES");
+      var fx = S.fxRates && S.fxRates[cur];
+      if (!(fx > 0)) { try { var r = await loadRecvFx(); fx = r && r[cur]; } catch (e) { fx = 0; } }
+      el.value = fx > 0 ? String(Math.round((Number(satVal) || 0) * fx / 1000000) / 100) : String(satVal || 0);
+    } else el.value = String(satVal || "");
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  }
   function recvQrTextFor(addr) {
     if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
     if (!(S.boardAmt > 0)) return addr;
     return "bitcoin:" + addr + "?amount=" + (S.boardAmt / 100000000).toFixed(8).replace(/\.?0+$/, "");
+  }
+  function recvDisplayTextFor(addr) {
+    if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
+    return addr;
   }
   async function initBridge() {
     var CUR_NAMES = { KES: "Kenya", UGX: "Uganda", TZS: "Tanzania", ETB: "Ethiopia", RWF: "Rwanda", BIF: "Burundi", SSP: "South Sudan", SOS: "Somalia", CDF: "DR Congo", USD: "US dollar" };
@@ -2487,13 +2510,35 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     window.yeFillEquivSpans = fillEquivSpans;
     var recvConvSeq = 0;
     function syncRecvUnitSeg() {
-      var sBtn = document.getElementById("recvUnitSatsBtn"), bBtn = document.getElementById("recvUnitBtcBtn");
-      if (!sBtn || !bBtn) return;
-      var btc = S.unit === "btc";
-      sBtn.setAttribute("aria-pressed", btc ? "false" : "true");
-      bBtn.setAttribute("aria-pressed", btc ? "true" : "false");
-      sBtn.classList.toggle("ghost", btc);
-      bBtn.classList.toggle("ghost", !btc);
+      var uBtn = document.getElementById("recvUnitUsdBtn"), cBtn = document.getElementById("recvUnitCurBtn");
+      if (!uBtn || !cBtn) return;
+      var cur = S.currency || "KES";
+      var usdOn = recvAmtUnit === "usd", curOn = recvAmtUnit === "cur";
+      uBtn.setAttribute("aria-pressed", usdOn ? "true" : "false");
+      cBtn.setAttribute("aria-pressed", curOn ? "true" : "false");
+      uBtn.classList.toggle("ghost", !usdOn);
+      cBtn.classList.toggle("ghost", !curOn);
+      cBtn.textContent = CUR_SYMBOLS[cur] || cur;
+      cBtn.hidden = cur === "USD";
+      renderRecvAmtChrome();
+      var code = recvAmtUnit === "usd" ? "USD" : cur;
+      if (recvAmtUnit !== "sats" && !(S.fxRates && S.fxRates[code] > 0)) loadRecvFx().then(function () { renderRecvAmtChrome(); }).catch(function () {});
+    }
+    function renderRecvAmtChrome() {
+      var el = document.getElementById("recvAmt"), suf = document.getElementById("recvAmtSuffix");
+      var code = recvAmtUnit === "usd" ? "USD" : (S.currency || "KES");
+      var fx = S.fxRates && S.fxRates[code];
+      var inFx = recvAmtUnit !== "sats";
+      if (el) {
+        el.step = inFx ? "any" : "1";
+        el.inputMode = inFx ? "decimal" : "numeric";
+        el.placeholder = inFx ? (fx > 0 ? String(Math.round(7000 * fx / 10000000) / 10) : "0") : "7,000";
+      }
+      if (suf) suf.textContent = !inFx ? "sats" : (code === "USD" ? "$" : (CUR_SYMBOLS[code] || code));
+      document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
+        var v = Number(c.getAttribute("data-amt"));
+        c.textContent = inFx && fx > 0 ? String(Math.round(v * fx / 10000000) / 10) : fmt(v);
+      });
     }
     function updateRecvConv() {
       var balEl = document.getElementById("recvBalConv");
@@ -2503,18 +2548,11 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       if (balWrap && balAmt) {
         if (S.hidden) { balAmt.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; balWrap.hidden = false; }
         else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { balWrap.hidden = true; }
-        else { balAmt.textContent = fmtAmt(S.confirmed); balWrap.hidden = false; }
+        else { balAmt.textContent = fmt(S.confirmed) + " sats"; balWrap.hidden = false; }
       }
-      var seq = ++recvConvSeq;
-      var cur = S.currency || "KES", sym = CUR_SYMBOLS[cur] || cur;
-      if (S.hidden) { balEl.textContent = t("availableHidden"); balEl.hidden = false; return; }
-      var balSats = S.confirmed;
-      if (balSats === null || balSats === undefined || balSats < 0) { balEl.hidden = true; balEl.textContent = ""; return; }
-      fmtInCurrency(balSats, cur).then(function (v) {
-        if (seq !== recvConvSeq || S.currency !== cur || S.hidden) return;
-        balEl.textContent = t("availableWord") + " " + fmt(balSats) + " sats \u2248 " + sym + " " + v;
-        balEl.hidden = false;
-      }).catch(function () { if (seq !== recvConvSeq || S.currency !== cur) return; balEl.textContent = t("rateUnavailable"); balEl.hidden = false; });
+      balEl.hidden = true;
+      balEl.textContent = "";
+      syncRecvUnitSeg();
     }
     window.yeUpdateRecvConv = updateRecvConv;
     document.addEventListener("ye-unit", syncRecvUnitSeg);
@@ -2535,15 +2573,25 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     });
     syncRecvKindSeg();
     syncRecvLnHint();
-    [["recvUnitSatsBtn", "sats"], ["recvUnitBtcBtn", "btc"]].forEach(function (pair) {
+    [["recvUnitUsdBtn", "usd"], ["recvUnitCurBtn", "cur"]].forEach(function (pair) {
       var b = document.getElementById(pair[0]);
-      if (b) b.addEventListener("click", function () { if (S.unit !== pair[1]) balanceEl.click(); });
+      if (b) b.addEventListener("click", function () { setRecvAmtUnit(pair[1]); });
     });
+    async function setRecvAmtUnit(u) {
+      var target = recvAmtUnit === u ? "sats" : u;
+      if (recvAmtUnit === target) return;
+      var satsNow = parseRecvAmtSats();
+      var had = String(recvAmtEl.value || "").trim() !== "";
+      recvAmtUnit = target;
+      syncRecvUnitSeg();
+      if (had) await recvSetAmtSats(satsNow);
+      syncQuick(); updateRecvConv(); validateRecvAmt();
+    }
     syncRecvUnitSeg();
     updateRecvConv();
     function validateRecvAmt() {
       var rawAmt = String(recvAmtEl.value || "").trim();
-      var amtBad = rawAmt !== "" && parseAmtInput(recvAmtEl) <= 0;
+      var amtBad = rawAmt !== "" && parseRecvAmtSats() <= 0;
       recvAmtEl.setAttribute("aria-invalid", amtBad ? "true" : "false");
       if (amtBad) showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); else showErr(document.getElementById("recvAmtErr"), "");
       var createBtnEl = document.getElementById("recvCreateBtn");
@@ -2553,7 +2601,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
     }
     document.querySelectorAll("#recvQuick .quick-chip").forEach(function (c) {
       c.addEventListener("click", function () {
-setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
+recvSetAmtSats(Number(c.getAttribute("data-amt")));
         syncQuick();
         updateRecvConv();
         validateRecvAmt();
@@ -2638,15 +2686,8 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
           requestAnimationFrame(countStep);
         }
       }
-      if (convEl) {
-        if (S.hidden) { convEl.hidden = true; convEl.textContent = ""; }
-        else {
-          var curP = S.currency || "KES", symP = CUR_SYMBOLS[curP] || curP;
-          convEl.textContent = "";
-          fmtInCurrency(gotSats, curP).then(function (v) { convEl.textContent = "\u2248 " + symP + " " + v; convEl.hidden = false; }).catch(function () { convEl.hidden = true; });
-        }
-      }
-      ["recvBalance", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow", "recvWaiting"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
+      if (convEl) { convEl.hidden = true; convEl.textContent = ""; }
+      ["recvBalance", "recvReqAmt", "recvQrWrap", "recvAddrWrap", "recvTypeRow", "recvCreateOpenRow", "recvWaiting"].forEach(function (id) { var el = document.getElementById(id); if (el) el.hidden = true; });
       var paidEl = document.getElementById("recvPaid");
       if (paidEl) {
         paidEl.hidden = false;
@@ -2656,7 +2697,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
       if (doneEl) doneEl.focus({ preventScroll: true });
     }
     document.getElementById("recvCreateOpen").addEventListener("click", function () {
-      if (S.boardAmt > 0) setAmtInput(recvAmtEl, S.boardAmt);
+      if (S.boardAmt > 0) recvSetAmtSats(S.boardAmt);
       syncQuick();
       showRecvAmtView();
       updateRecvConv();
@@ -2665,7 +2706,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
     });
     document.getElementById("recvCreateBtn").addEventListener("click", async function () {
       var rawAmt2 = String(recvAmtEl.value || "").trim();
-      var amt2 = parseAmtInput(recvAmtEl);
+      var amt2 = parseRecvAmtSats();
       if (rawAmt2 !== "" && !(amt2 > 0)) { recvAmtEl.setAttribute("aria-invalid", "true"); showErr(document.getElementById("recvAmtErr"), t("amountInvalid")); recvAmtEl.focus(); return; }
       recvAmtEl.setAttribute("aria-invalid", "false");
       showErr(document.getElementById("recvAmtErr"), "");
@@ -2689,11 +2730,11 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
             recvBoltTimer = setTimeout(function () {
               clearRecvBolt();
               var qvBolt = document.getElementById("recvQrView");
-              if (S.boardAddr && qvBolt && !qvBolt.hidden) loadQr(recvQrTextFor(S.boardAddr));
+              if (S.boardAddr && qvBolt && !qvBolt.hidden) setRecvOut(S.boardAddr, recvQrTextFor(S.boardAddr));
             }, boltMs);
             if (typeof bolt.address === "string" && bolt.address && bolt.address !== S.boardAddr) {
               S.boardAddr = bolt.address;
-              setRecvOut(bolt.address, recvQrTextFor(bolt.address));
+              setRecvOut(recvDisplayTextFor(bolt.address), recvQrTextFor(bolt.address), bolt.address);
             }
           }
         } catch (e) { /* silent fallback: the bitcoin: QR below stays payable on-chain */ }
@@ -2703,7 +2744,7 @@ setAmtInput(recvAmtEl, Number(c.getAttribute("data-amt")));
           if (createBtnEl) createBtnEl.disabled = false;
         }
       }
-      if (S.boardAddr) loadQr(recvQrTextFor(S.boardAddr));
+      if (S.boardAddr) setRecvOut(recvDisplayTextFor(S.boardAddr), recvQrTextFor(S.boardAddr), S.boardAddr);
       showRecvQrView();
       var rt2 = document.getElementById("recvTitle"); if (rt2) rt2.focus({ preventScroll: true });
     });
