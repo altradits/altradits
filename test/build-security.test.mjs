@@ -1026,12 +1026,20 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   const start = page.indexOf('id="screen-settings"');
   assert.ok(start > 0, "a single screen-settings section exists");
   const settings = page.slice(start, page.indexOf("</main>", start));
-  for (const id of ["walletSwitcher", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
+  for (const id of ["walletHeading", "walletSwitcher", "langSwitcher", "currencySelect", "unitSatsBtn", "unitBtcBtn", "textToggle", "eyeToggle", "collectAtSelect"])
     assert.ok(settings.includes(`id="${id}"`), `settings screen holds #${id} (set once, applies everywhere)`);
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
   assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings"];'), "screen list matches the unified layout");
+  assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
+  const qStart = page.indexOf('id="screen-questions"');
+  const questions = page.slice(qStart, page.indexOf('id="screen-settings"', qStart));
+  assert.ok(questions.includes('join-paths') && questions.includes('id="feesAccrued"') && questions.includes('id="feesCollectAt"') && questions.includes('id="feesServiceVal"') && questions.includes('id="feesHeading"'), "Questions holds the join-paths text and the fees information");
+  assert.ok(!questions.includes('id="collectAtSelect"') && settings.includes('id="collectAtSelect"'), "the collect-at control stays in Settings while its fee lines live on Questions");
+  assert.ok(page.includes('getElementById("walletHeading")'), "wallet heading hides with the switcher when only one wallet exists");
+  assert.ok(!page.includes("create a Lightning invoice under Receive"), "join-paths text no longer instructs the removed Lightning receive flow");
+  assert.ok(page.includes("Each fee line is listed further down this screen."), "sending-cost answer points at the fees listing on this screen");
   for (const id of ["sendSegLn", "sendSegOn"]) assert.ok(page.includes(`id="${id}"`), `visible mode segment #${id}`);
   assert.ok(!page.includes('<button type="button" id="recvQrSymbol"'), "QR symbol is a badge, not a hidden mode-toggle button");
   assert.ok(page.includes('id="sendModeOnchain" hidden'), "send mode checkbox kept as the state carrier behind the segments");
@@ -1072,7 +1080,7 @@ test("conversions stay visible at zero balance and currencies are findable in Se
   assert.ok(page.includes('balSats >= 0'), "Receive balance conversion converts zero balances too");
   const sStart = page.indexOf('id="screen-settings"');
   const settings = page.slice(sStart, page.indexOf("</main>", sStart));
-  assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('join-paths'), "currency sits above the join-paths text in Settings");
+  assert.ok(settings.indexOf('id="currencySelect"') < settings.indexOf('id="walletHeading"'), "currency sits above the wallet switcher in Settings");
   assert.ok(!settings.includes('id="settingsRate"'), "Settings carries no separate rate line (one global currency choice, conversions on Home and Receive)");
   for (const name of ["Kenya", "Uganda", "Tanzania", "Rwanda", "Burundi", "South Sudan", "Ethiopia", "Somalia", "DR Congo"])
     assert.ok(page.includes(name), `currency options name ${name} so East African currencies are findable`);
