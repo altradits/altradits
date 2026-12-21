@@ -328,6 +328,9 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("BOLTZ_API") && bridge.includes("findBoardingAddress") && bridge.includes("body.boltz === true"), "bridge Boltz branch re-derives the boarding address from the daemon, never the client");
   assert.ok(head.includes("recvBolt11") && head.includes("{ boltz: true, amt: amt2 }"), "Receive create asks the bridge for a Boltz invoice by amount only");
   assert.ok(head.indexOf('var recvBolt11 = "", recvBoltTimer = null;') > -1 && head.indexOf('var recvBolt11 = "", recvBoltTimer = null;') < head.indexOf("function recvQrTextFor(addr)"), "BOLT11 state lives in the outer scope beside recvQrTextFor (its only reader)");
+  assert.ok(head.includes('id="recvKindOnchainBtn"') && head.includes('id="recvKindLnBtn"') && head.includes('id="recvLnHint"'), "Receive amount page offers an explicit on-chain or Lightning invoice choice with a minimum hint");
+  assert.ok(head.includes('recvKind === "ln" && amt2 > 0 && S.boardAddr'), "A Lightning invoice is minted only when the receiver picked Lightning");
+  assert.ok(head.includes("lnMinHint") && head.includes("recvLnTooSmall"), "Lightning minimum hint and create gating ship with the page");
   const relay = read("lib/relay.mjs");
   assert.ok(relay.includes("MAX_PAYLOAD"), "relay caps payload size");
   assert.ok(relay.includes("timingSafeEqual"), "relay auth compares in constant time");
