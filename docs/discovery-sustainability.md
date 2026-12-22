@@ -195,7 +195,10 @@ Converged corrected package, accepted in substance by all three:
    VASP advice. A fee needing custody without that paperwork is
    refused at any profit.
 
-## Percentages Stanley is asked to agree
+## Percentages agreed by Stanley (22 Dec 2026)
+
+Stanley agreed this price list and chose shops as the first pilot
+(merchant flat fee). The freelancer slice stays a later candidate.
 
 - Developer API: keep coded 0.5% prepaid, 100% to the node.
 - Corridor sends (when the net pilot earns it): 1.5% gross on
@@ -235,9 +238,8 @@ volume to KSh 80,000, volume to $10,000, costs, caps.
   Ye₿ente plus B2C payout: needs Kenyan counsel in writing.
 - Resolved 22 Dec 2026: the $10,000 gate is surplus after living
   costs (Stanley confirmed). Monthly kept fees at or under
-  KSh 80,000 never reach it. The standing price list still awaits
-  Stanley's explicit agreement, and the first pilot choice
-  (merchant flat fee or freelancer invoice slice) is still open.
+  KSh 80,000 never reach it. Price list agreed and first pilot
+  chosen (shops) by Stanley on 22 Dec 2026.
 - Ticket-size distribution and both-legs cohort share: unknown.
   No usage data in repo.
 - Splice four confirmations, Airtel TZ operator schedule, and
