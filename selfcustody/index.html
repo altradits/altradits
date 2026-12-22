@@ -2590,7 +2590,8 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (S.backend === "spark" && S.sparkAddr) {
       var claimedLn = "";
       try { claimedLn = sparkAdapter ? sparkAdapter.claimedLnName() : ""; } catch (e) {}
-      if (!boardText) boardText = claimedLn ? (lnurlForName(claimedLn) || text) : text;
+      if (claimedLn && recvKind !== "onchain") boardText = lnurlForName(claimedLn) || boardText || text;
+      else if (!boardText) boardText = text;
       text = claimedLn ? claimedLn + "@altradits.com" : S.sparkAddr;
     }
     S.recvBoardText = boardText || text;
