@@ -736,8 +736,8 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
-  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the three-face nav");
+  assert.ok(home.includes('<a href="/yebente/app/">Ye₿ente</a>'), "home: the nav links Ye₿ente straight to the custodial app");
+  assert.ok(read("wallet-guide.html").includes('<a href="/yebente/app/">Ye₿ente</a>'), "wallet-guide: nav links Ye₿ente straight to the custodial app");
   assert.ok(home.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "home: the footer links the wallet with the trailing slash (never the redirecting no-slash URL)");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
@@ -932,7 +932,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Donate, Wallet current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam and Donate");
   assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
@@ -989,7 +989,7 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
-  assert.ok(read("index.html").includes('<a href="/ndalashi">Till</a>'), "index.html: homepage top nav links Till (Ndalashi)");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
 });
 
 test("clicking the Altradits logo on any page or application returns home", () => {
@@ -1044,7 +1044,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));
