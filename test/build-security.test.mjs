@@ -1159,9 +1159,10 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
-  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitSatsBtn", "recvUnitUsdBtn", "recvReqAmt"])
+  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitSatsBtn", "recvUnitUsdBtn", "recvReqAmt", "recvExpectCredit"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
   assert.ok(recv.indexOf('id="recvBalConv"') > recv.indexOf('id="recvAmtView"'), "available conversion sits on the amount page under the input");
+  assert.ok(page.includes("function syncRecvExpectCredit(") && page.includes('S.backend === "spark" && recvKind === "ln"') && page.includes("youReceive"), "amount page surfaces the expected Spark Lightning credit next to Create invoice");
   assert.ok(recv.includes('id="recvUnitSatsBtn"') && recv.includes('id="recvUnitUsdBtn"') && page.includes("function syncRecvUnitSeg("), "receive amount toggle carries sats and USD alternatives (amount defaults to the Settings currency)");
   assert.ok(page.includes('id="recvCreateBtn"') && page.includes("function showRecvPaid(") && page.includes("function startRecvWatch(") && page.includes("window.yeShowRecvQrView = showRecvQrView"), "Create invoice regenerates the QR; a payment collapses it to the paid check; the back handler reaches the QR view through the window hook");
   assert.ok(page.includes('class="mini-btn wide nav-btn" id="recvCreateOpen"') && page.includes('class="mini-btn wide nav-btn" id="recvCreateBtn"') && page.includes('class="mini-btn wide nav-btn" id="recvPaidDone"'), "journey buttons carry navigation icons beside their labels");

@@ -744,6 +744,7 @@
           <button type="button" class="mini-btn ghost big-choice" id="recvKindLnBtn" aria-pressed="false"><span data-i18n="railLightning">Lightning</span></button>
         </div>
         <p class="mini-status" id="recvLnHint" aria-live="polite" hidden></p>
+        <p class="mini-status" id="recvExpectCredit" aria-live="polite" hidden></p>
       </div>
       <p class="err" id="recvAmtErr" role="alert" hidden></p>
       <div class="row-btns">
@@ -1199,6 +1200,7 @@
       sparkPinMismatch: "PINs do not match.",
       sparkPinInvalid: "PIN must be 4 to 8 digits.",
       sparkStale: "This wallet page is out of date. Reload the page, then try again.",
+      youReceive: "You receive",
       lockWallet: "Log out",
       pinSetBtn: "Set PIN",
       pinChangeBtn: "Change PIN",
@@ -1519,6 +1521,7 @@
       settingsLanguage: "Lugha",
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
+      youReceive: "Unapokea",
       createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
@@ -2663,6 +2666,17 @@ async function recvAmtToSats() {
     if (!h) return;
     h.hidden = !recvLnTooSmall();
     if (!h.hidden) h.textContent = t("lnMinHint");
+    syncRecvExpectCredit();
+  }
+  function syncRecvExpectCredit() {
+    var el = document.getElementById("recvExpectCredit");
+    if (!el) return;
+    var amt = 0;
+    try { amt = recvAmtSatsNow() || 0; } catch (e) {}
+    if (S.backend === "spark" && recvKind === "ln" && amt > 0) {
+      el.textContent = t("youReceive") + " " + fmt(amt) + " sats";
+      el.hidden = false;
+    } else el.hidden = true;
   }
   async function recvSetAmtSats(satVal) {
     var el = document.getElementById("recvAmt");
