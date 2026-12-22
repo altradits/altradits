@@ -1244,3 +1244,15 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(setRecvBlock, /lnurlForName\(claimedLn\)/, "second line shows the LNURL equivalent of the claimed address");
   assert.match(page, /S\.recvBoardText/, "pill copy target is tracked for the LNURL line");
 });
+
+test("collapsed activity rows show only sats and date/time; details keep fee and currency", () => {
+  const page = read("selfcustody/index.html");
+  const renderAt = page.indexOf("function renderActivity()");
+  const renderBlock = page.slice(renderAt, page.indexOf("function renderRecent()", renderAt));
+  assert.ok(!renderBlock.includes('eqSpan.className = "tx-equiv"'), "collapsed row carries no currency equivalent span");
+  assert.match(renderBlock, /day \+ /, "collapsed sub-line shows the day label with the time");
+  assert.equal((renderBlock.match(/data-equiv-sat/g) || []).length, 1, "exactly one equivalent span remains, in the expanded detail");
+  const fillAt = page.indexOf("function fillEquivSpans()");
+  const fillBlock = page.slice(fillAt, page.indexOf("window.yeFillEquivSpans", fillAt));
+  assert.match(fillBlock, /if \(S\.hidden\)/, "hidden digits mask activity equivalents too");
+});
