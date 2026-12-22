@@ -1245,6 +1245,18 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /S\.recvBoardText/, "pill copy target is tracked for the LNURL line");
 });
 
+test("settings are grouped controls: display group, wallet actions, danger last, fees heading scoped", () => {
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('data-i18n="settingsDisplay"'), "display group heading groups the global display controls");
+  assert.ok(page.includes('class="set-action danger" id="sparkForgetBtn"'), "forget wallet is a separated danger action");
+  assert.ok(!page.includes('data-i18n="sparkEmailText"'), "email explanation paragraph left Settings for the guide");
+  assert.ok(page.includes("self-custody-quickstart.md#email-backup"), "email backup text links to the guide section");
+  assert.ok(page.includes("CUR_NAMES") && page.includes("Uganda"), "currency options keep country names so East African currencies stay findable");
+  const feesAt = page.indexOf('id="feesBlock"');
+  assert.ok(page.indexOf('data-i18n="fees"', feesAt) > feesAt && page.indexOf('data-i18n="fees"', feesAt) < page.indexOf('id="collectAtSelect"', feesAt), "fees heading hides with its block in Spark mode");
+  assert.ok(page.includes('btn.querySelector("span")'), "PIN button label updates without wiping its icon");
+});
+
 test("collapsed activity rows show only sats and date/time; details keep fee and currency", () => {
   const page = read("selfcustody/index.html");
   const renderAt = page.indexOf("function renderActivity()");
