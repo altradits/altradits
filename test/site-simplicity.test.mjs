@@ -1,5 +1,5 @@
 // Site simplicity guard (#818, was Part of #577): every inner page shares
-// one three-face top nav (Shop, Wallet, Till) and every public page
+// one top nav (kTown, Ndalashi, Ye₿ente, Your keys, Roam, Donate) and every public page
 // shares one concise mission footer without switched-off clutter.
 // Run: node --test test/site-simplicity.test.mjs
 import { test } from "node:test";
@@ -12,16 +12,16 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 const SKIP = new Set(["index.html", "admin.html", "receipt.html", "404.html"]);
 const INNER = fs.readdirSync(ROOT).filter((f) => f.endsWith(".html") && !SKIP.has(f)).sort();
 
-test("every inner page uses the unified three-face top nav", () => {
+test("every inner page uses the unified top nav", () => {
   assert.ok(INNER.length >= 15, "inner pages found");
   for (const f of INNER) {
     const html = read(f);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-    for (const href of ["/ktown", "/wallet-guide", "/ndalashi", "/donate"]) {
+    for (const href of ["/ktown", "/ndalashi", "/yebente/app/", "/self-custody/", "/roam", "/donate"]) {
       assert.ok(nav.includes(`href="${href}"`), `${f}: topnav links ${href}`);
     }
     const links = [...nav.matchAll(/<a\b/g)].length;
-    assert.equal(links, 4, `${f}: topnav stays focused at the three faces plus Donate`);
+    assert.equal(links, 6, `${f}: topnav stays focused at shop faces, both wallets, Roam plus Donate`);
   }
 });
 

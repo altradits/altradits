@@ -57,6 +57,38 @@ Partner docs arrive late. Demo liquidity runs thin. A rescue rail settles but it
 
 Sources for public claims: Aqua's August 2026 Lightning outage is documented in independent outage notes (https://docs.megalithic.me/rizful-alternatives/best-free-aqua-wallet-alternative/ and https://bitcoin.wealthyhealthy.pro/education/daily-life). Boltz fees: https://api.docs.boltz.exchange/swap-limits-and-fees.html. SMS rates: https://www.buildstudio.com.ng/compare/africas-talking-api-vs-whatsapp-cloud-api.
 
+## Travel wallet: both directions, one quote (22 Dec 2026)
+
+Stanley's travel requirement: one wallet across the continent, no
+app-hopping between Tando, BitMsika, Kotani and the rest, and no
+stranding when one off-ramp falters. Landed server-side in
+`lib/roam.js` (quote only, no money moves):
+
+- Off-ramp quotes: `offQuotes` lists every switched-on rail serving
+  the destination currency, health first from `railsWithHealth`,
+  then cheapest sats. Partner rails quote by fetching the unpaid
+  LNURL invoice for the exact local amount and reading sats inside
+  the BOLT11, with the callback pinned to the rail's own host and
+  the total sanity-checked against the partner's currency
+  multiplier. Direct rails quote through `quoteMobile`, the same
+  guard as a real send. A failing rail stays listed with its
+  reason. `bestRailId` names the first working rail.
+- On-ramp quotes: `onQuotes` mirrors it for buying sats with local
+  money. Kenya today: Bitika (sats from its rate endpoint, fee
+  named). Currencies with no buy rail return an empty market,
+  never an invented quote. New buy partners join as one entry plus
+  a quote function, the same pattern as payout rails.
+- Endpoints: `POST wallet/roam/off-quote` and
+  `POST wallet/roam/on-quote` (signed-in wallet, rate limited).
+  The app (built bundle, source elsewhere) consumes these next;
+  until then the Send Mobile rail list remains the manual picker,
+  and rescue-before-pay semantics above still bind every retry.
+
+Expansion per corridor stays the seven-item list in
+docs/discovery-ramps.md: named disburser, local float,
+telco approval, FX quote, compliance map, limits, failure path.
+The wallet and quote UX do not change per border. Partners do.
+
 ## Validation
 
 Success: quote-path health observed live, one new approved rail settling $1 with verified invoice and receipt, full `npm test` green, no change to kTown or Buy flows. Kill: health repair fails, invoice verification cannot land cleanly, or any existing flow regresses.
