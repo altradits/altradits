@@ -1,5 +1,5 @@
-var CACHE_NAME = "yebente-v6";
-var SHELL = ["/self-custody/", "/self-custody/assets/logo.png", "/self-custody/assets/altradits-wordmark.png", "/self-custody/icons/icon-192.png", "/self-custody/manifest.webmanifest", "/self-custody/assets/wavelength.svg", "/self-custody/fonts/BananaYeti-Extrabold.woff2"];
+var CACHE_NAME = "wavelength-v8";
+var SHELL = ["/self-custody/", "/self-custody/icons/icon-512.png", "/assets/logo.png", "/self-custody/icons/icon-192.png", "/self-custody/manifest.webmanifest", "/self-custody/assets/wavelength.svg", "/self-custody/fonts/BananaYeti-Extrabold.woff2"];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(
@@ -15,7 +15,7 @@ self.addEventListener("activate", function (event) {
   event.waitUntil(
     caches.keys().then(function (keys) {
       return Promise.all(keys.map(function (key) {
-        return key === CACHE_NAME ? null : caches.delete(key);
+        return key.startsWith("wavelength-") && key !== CACHE_NAME ? caches.delete(key) : null;
       }));
     }).then(function () {
       return self.clients.claim();

@@ -10,10 +10,9 @@ The other wallet in this repo stays as it was: the Custodial
 app built into yebente/app with its API in api/yebente.js and
 lib/ywallet.js. Self-Custody does not replace it and shares
 no wallet code with it beyond this repo's server shell and the
-switcher links. A Wallet type switcher on both apps (Custodial
-at /yebente, Your keys here) lets people move between them.
+switcher links. The custodial app links here with a Wallet type switcher. This app carries no switcher back. The choice lives at /yebente/.
 The balances stay separate: sats cross only by a Lightning
-payment the user makes.
+payment the user makes. The two balances are never summed on any screen, API response or total. Every balance says who holds the keys.
 
 ## Develop here
 

@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-xUwIu3HylGO9N7MujU8Ki2SQUyj8NHDDrqo7usSAAbk='; worker-src 'self'; style-src 'self' 'sha256-L6e3CLO0tSuoFJcaEo6o43BHflhDFxSLJn9rK//ohVc=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-4QCmOQLS/yHhdeYCCif2+MuQPV0RwTsHwKJQVkM159E='; worker-src 'self'; style-src 'self' 'sha256-L6e3CLO0tSuoFJcaEo6o43BHflhDFxSLJn9rK//ohVc=' https://fonts.googleapis.com; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -116,7 +116,7 @@ const OLD_ORDERS = "bio captions schedule graphics reel newsletter blog product-
 const server = http.createServer(async (req, res) => {
   const url = publicUrl(req);
   try {
-    if (url.pathname === "/healthz") { const sha = deployedHead(ROOT); res.writeHead(200, { "Content-Type": "text/plain" }).end(sha ? `ok ${sha}` : "ok"); dueJobs(); return; }
+    if (url.pathname === "/healthz") { const sha = deployedHead(ROOT); res.writeHead(200, { "Content-Type": "text/plain" }).end(sha ? `ok ${sha}` : "ok"); if (adminAuthed(req.headers.authorization)) dueJobs(); return; }
     if (url.pathname === "/api/tracker") {
       if (req.method !== "GET") { res.writeHead(405).end("Method not allowed"); return; }
       try {
@@ -229,7 +229,7 @@ const server = http.createServer(async (req, res) => {
     // Clean addresses: /library, /journey… for pages. Old *.html addresses
     // redirect to the clean ones; pages that sold tasks and kits (the agency
     // moved to altradits/chouMi) redirect to their nearest page here.
-    const GONE = { cv: "library", products: "library", templates: "library", va: "", hunt: "", join: "", team: "", portal: "", proposal: "", collect: "", hourly: "", "bitcoin-setup": "bitcoin", lightning: "bitcoin", wallet: "",
+    const GONE = { cv: "library", products: "library", templates: "library", va: "", hunt: "", join: "", team: "", portal: "", proposal: "", collect: "", hourly: "", "bitcoin-setup": "bitcoin", wallet: "",
       // Old order links (one per task), shared in posts and emails: home.
       ...Object.fromEntries(OLD_ORDERS.map((s) => [s, ""])) };
     const old = url.pathname.match(/^\/([a-z-]+)(?:\.html|\/)?$/);
