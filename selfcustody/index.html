@@ -10,7 +10,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="/self-custody/assets/logo.png">
+<link rel="apple-touch-icon" href="/self-custody/icons/icon-512.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -930,7 +930,7 @@
       </div>
       <p class="err" id="sparkLnErr" role="alert" hidden></p>
       <h3 class="panel-title settings-h" data-i18n="sparkEmailTitle">Email backup</h3>
-      <p class="panel-text" data-i18n="sparkEmailText">Save an encrypted copy of your recovery words under your email and a backup password. We email you a confirmation link, and the backup works only after you tap it. Only someone with both can restore it. If you lose both your words and this password, recovery is impossible.</p>
+      <p class="panel-text" data-i18n="sparkEmailText">Save an encrypted copy of your recovery words under your email and a backup password. It works only after you confirm by email. Lose both your words and this password and recovery is impossible.</p>
       <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkEmailInput" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkEmailPass" type="password" autocomplete="new-password"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass2">Repeat backup password</span> <input id="sparkEmailPass2" type="password" autocomplete="new-password"></label></div>
@@ -1194,7 +1194,7 @@
       pinChangeBtn: "Change PIN",
       pinRemoveBtn: "Remove PIN",
       sparkEmailTitle: "Email backup",
-      sparkEmailText: "Save an encrypted copy of your recovery words under your email and a backup password. We email you a confirmation link, and the backup works only after you tap it. Only someone with both can restore it. If you lose both your words and this password, recovery is impossible.",
+      sparkEmailText: "Save an encrypted copy of your recovery words under your email and a backup password. It works only after you confirm by email. Lose both your words and this password and recovery is impossible.",
       sparkEmail: "Email",
       sparkBackupPass: "Backup password (10+ characters)",
       sparkBackupPass2: "Repeat backup password",
@@ -2506,7 +2506,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
           plateEl.setAttribute("fill", "#ffffff"); plateEl.setAttribute("stroke", "#F7931A"); plateEl.setAttribute("stroke-width", "0.35");
           svgEl.appendChild(plateEl);
           var logoEl = document.createElementNS(svgNS, "image");
-          logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png");
+          logoEl.setAttribute("href", "/assets/logo.png");
           logoEl.setAttribute("x", (plateX + plateW * 0.07).toFixed(2));
           logoEl.setAttribute("y", (plateY + (plateH - plateW * 0.86 * 0.366) / 2).toFixed(2));
           logoEl.setAttribute("width", (plateW * 0.86).toFixed(2));

@@ -29,7 +29,7 @@ no bridge, no node. The Wavelength bridge path is unchanged.
   own `lib/qr` (same encoder the bridge uses, ECC H, margin 2), so Receive
   QRs render client-side with the wordmark plate.
 - `selfcustody/assets/spark-wallet.js`: our adapter. Storage keys:
-  `ye-spark-key` (device key), `ye-spark-wallet` (ciphertext + iv),
+  `ye-spark-device-key` (device key), `ye-spark-wallet` (ciphertext + iv),
   `ye-spark-mode` is in-page state only (`S.backend`), pending Spark-send
   amounts are memory-only for the session.
 - Page wiring: `S.backend === "spark"` routes the existing bridge-shaped
@@ -51,8 +51,10 @@ no bridge, no node. The Wavelength bridge path is unchanged.
   on-chain address (withdrawal fee quote first). Review then Confirm, as
   everywhere. A failed Lightning attempt is reconciled, never blindly
   retried: each logical payment reuses one `transferId`.
-- Not in v1: LNURL and lightning-address resolution in Spark mode (connect
-  rules below), token balances, unilateral-exit tooling.
+- Not in v1: LNURL resolution in Spark mode (connect rules below),
+  token balances, unilateral-exit tooling. Lightning-address register and
+  resolve ship in the adapter (`registerLightningAddress`,
+  `resolveLightningAddress`).
 
 ## CSP
 
@@ -89,3 +91,14 @@ Words restore the wallet on any device (Spark derives keys from the
 mnemonic). Settings in Spark mode shows the words again behind a tap.
 Forgetting the wallet on a device deletes the encrypted copy only; the
 words remain the recovery path.
+
+## No iframe embeds
+
+The wallet pages refuse to load inside another site's frame, by design.
+Both wallet areas send frame-ancestors 'none' and X-Frame-Options DENY,
+and the custodial bundle goes blank when framed.
+
+A partner iframe would need a separate framed-safe minimal build with an
+origin allowlist. Never loosen the frame headers on the wallet pages
+themselves. A framed custody handoff puts a stranger's frame between the
+user and their keys.
