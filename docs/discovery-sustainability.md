@@ -8,7 +8,7 @@ three vote lenses (principles, security, simplicity and commercial).
 The first synthesis was rejected 3 of 3 as written. All three lenses
 then converged on the same corrected package. This note records the
 inventory, the math, the amended rules, and the percentages Stanley
-is asked to agree. No code changes by itself.
+Stanley agreed on 22 Dec 2026: surplus gate, price list below, shops first pilot.
 
 Rates used below were fetched 22 Dec 2026: USD/KES 130.29 (XE direct
 fetch), BTC/USD $45,343 (FRED benchmark via secondary). Sources at
@@ -211,8 +211,8 @@ Stanley agreed this price list and chose shops as the first pilot
 - Services (Ledger A): flat KSh 50,000 to 150,000 a build by
   scope, 50% up front. Never counts toward the $10,000.
 
-If Stanley agrees, these percentages become the standing price
-list. Changes need the same fee-sheet rule: payer, kept percent,
+These percentages are the standing price list from 22 Dec 2026.
+Changes need the same fee-sheet rule: payer, kept percent,
 volume to KSh 80,000, volume to $10,000, costs, caps.
 
 ## First actions, in order
