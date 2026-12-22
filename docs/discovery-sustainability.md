@@ -1,7 +1,9 @@
 # Discovery: sustainability rules, or why Altradits kept building free products
 
 Date: 2026-12-22. Monthly survival target set by Stanley: KSh 80,000
-all in. Proof target: $10,000 in real kept fees. Research loop with
+all in. Proof target: $10,000 surplus in real kept fees after
+living costs (Stanley confirmed the surplus reading 22 Dec 2026).
+Research loop with
 three vote lenses (principles, security, simplicity and commercial).
 The first synthesis was rejected 3 of 3 as written. All three lenses
 then converged on the same corrected package. This note records the
@@ -54,8 +56,13 @@ Kept fee must equal KSh 80,000 a month (about $615 at 130.29):
 - At 2% kept: KSh 4,000,000 a month.
 
 $10,000 kept needs $1,000,000 settled at 1% (KSh 130.3M), or
-$500,000 at 2%. At exactly KSh 80,000 kept a month, $10,000 gross
-accumulates in about 16.3 months, longer net of costs. At 0% kept,
+$500,000 at 2%. Surplus reading, confirmed by Stanley: the gate is
+$10,000 accumulated after living costs are drawn, so months to gate
+equals KSh 1,302,900 divided by monthly surplus (kept fee minus
+KSh 80,000). At exactly KSh 80,000 kept a month surplus is zero and
+the gate is never reached. At KSh 160,000 kept a month (surplus
+KSh 80,000) the gate lands in about 16.3 months. At KSh 240,000
+kept it lands in about 8.1 months. At 0% kept,
 no finite volume works. That is the Tando shape today.
 
 Gross is not net. Safaricom's B2C flat fee (secondary sources say
@@ -167,6 +174,10 @@ Converged corrected package, accepted in substance by all three:
    partner volume, sandbox sats, grants and services income do
    not count. Two ledgers, always labelled: Ledger A services
    and grants for survival, Ledger B product kept-fees for proof.
+   The $10,000 counter accumulates surplus only: each month up to
+   KSh 80,000 of kept fees may be drawn for living costs, and only
+   the remainder counts. Kept fees at exactly KSh 80,000 a month
+   prove survival, never the gate.
 4. Kill or pause on no inflow. Four-week pilots. Zero kept inflow
    30 days after live on a real phone pauses the slice. Custody
    or licence work needed to earn anything pauses at the gate.
@@ -222,9 +233,11 @@ volume to KSh 80,000, volume to $10,000, costs, caps.
   conflicting (roughly KSh 5 to 13 at the top band).
 - VASP category, capital and KYC consequence for custodial
   Ye₿ente plus B2C payout: needs Kenyan counsel in writing.
-- Whether the $10,000 gate means gross kept fees or surplus
-  after living costs: gross reading used above (16.3 months at
-  target pace). Stanley to confirm or restate.
+- Resolved 22 Dec 2026: the $10,000 gate is surplus after living
+  costs (Stanley confirmed). Monthly kept fees at or under
+  KSh 80,000 never reach it. The standing price list still awaits
+  Stanley's explicit agreement, and the first pilot choice
+  (merchant flat fee or freelancer invoice slice) is still open.
 - Ticket-size distribution and both-legs cohort share: unknown.
   No usage data in repo.
 - Splice four confirmations, Airtel TZ operator schedule, and
