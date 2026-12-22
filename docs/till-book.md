@@ -213,15 +213,16 @@ browser allows it, native companion later).
 
 Proximity payment flow:
 
-1. Till creates the invoice on the node (gateway online, or from
-   a batch pre-created while online). Shop does not invent money
-   locally.
+1. The shop wallet creates the invoice (self-custody leg below:
+   shop's own Spark wallet or Lightning address, gateway online or
+   batch pre-created). Shop does not invent money locally.
 2. Invoice reaches the customer phone over Bluetooth (fragmented
    packet) or QR fallback. Customer wallet pays by Lightning.
    Automatic: customer phone data, shop gateway, or later sync.
 3. Settlement proof (payment hash status) returns over mesh or
-   gateway. The till marks paid only on node poll. Mesh speeds
-   the announcement; it never proves payment by itself.
+   gateway. The till marks paid only on wallet-verified settlement
+   (shop wallet poll, or node poll for node-issued invoices). Mesh
+   speeds the announcement; it never proves payment by itself.
 4. Both sides offline: the invoice waits as a recorded obligation
    (the deni and lay-by books). Goods release on unpaid invoices
    is the shop's explicit credit decision, recorded as such. No
@@ -248,6 +249,38 @@ up. The word escrow needs a hard line:
   (pickup code from the guardian, rider presents, guardian
   confirms), recorded rider identity, and an insurance answer.
   V1 rider work is goods, letters and errands only.
+
+## Transport and custody: self-custodial hybrid (confirmed 22 Dec)
+
+Stanley's call: use self-custody, not our node, as the shop leg.
+The node is inconsistent (single box behind a tunnel), and the
+till should not die when it sleeps. Hybrid shape:
+
+- Wallets are the participants' own. Shop, customer and rider
+  hold keys in the browser Spark wallet already built
+  (selfcustody/), or their own Lightning wallet via NWC. The
+  kTown direct-receive mode already pays the seller's own
+  Lightning address with Altradits touching no sats. M-Pesa
+  cash-out still runs through the shop's own till or Tando today;
+  that partner leg is named, not hidden.
+- Identity is self-custodial too. Each participant signs mesh
+  packets and announcements with their own key (bitchat packet
+  signatures). No Altradits account gates participation.
+- Transport: Bluetooth mesh first, Nostr relays as the internet
+  fallback (announcements, order envelopes, receipt gossip with
+  store-and-forward mailboxes), our server last as a convenience
+  mirror and sync point. Records are authored by the shop wallet;
+  mirrors never outrank wallet-verified settlement.
+- Our LND node keeps exactly two jobs: receiving Altradits' own
+  fees (subscriptions, Developer API) into the fee ledger, and the
+  optional custodial Ye₿ente pocket for users who chooser-first
+  pick it. It is nobody's till anymore.
+
+Honest caveats, recorded not hidden: Spark balances depend on the
+Spark operator network today, with on-chain exit as the way out;
+the exit drill for our own wallet is still open (issue #253).
+Self-custodial here means no Altradits custody. Operator trust is
+named wherever Spark is used, and the exit path must stay tested.
 
 ## Who pays (fee sheet v0, for agreement after pilot)
 
