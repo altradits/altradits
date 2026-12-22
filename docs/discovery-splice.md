@@ -60,9 +60,9 @@ rail. Altradits would do its own sats leg.
 From `lib/rails.js` and the corridor notes:
 
 - Kenya M-Pesa has two working paths. The Tando partner rail (1%,
-  sender pays) and the direct YeBente Daraja B2C rail (1% by default,
+  sender pays) and the direct Ye₿ente Daraja B2C rail (1% by default,
   sender pays in sats, capped 10 to 5,000 KES per send).
-- YeBente to YeBente transfers are free and instant. External sends
+- Ye₿ente to Ye₿ente transfers are free and instant. External sends
   are sender paid, with the network fee reserved and refunded unused.
 - Tanzania Airtel exists as health scaffolding only. Payouts are not
   wired. It needs a signed float policy before live money.
@@ -90,14 +90,14 @@ the opening. It is also where Altradits has no Uganda path at all.
 
 ### 1. Uganda send mobile via Splice settlement (top candidate)
 
-A Kenyan custodial YeBente user picks a Uganda MTN MoMo number and
+A Kenyan custodial Ye₿ente user picks a Uganda MTN MoMo number and
 pays in sats from the existing ledger. Altradits' prefunded Splice
 institution account settles to a Uganda receiving institution, which
 disburses shillings to MoMo. The user never holds a stablecoin.
 Self custody is untouched.
 
 Who pays: the sender. A disclosed 1% sender fee, matching the
-existing rail convention. Internal YeBente moves stay at 0%.
+existing rail convention. Internal Ye₿ente moves stay at 0%.
 Altradits keeps a margin only if the negotiated Splice fee and FX
 spread leave one at 1% all in. If all in cost exceeds about 1.5%,
 the corridor is killed, not launched at a loss.
