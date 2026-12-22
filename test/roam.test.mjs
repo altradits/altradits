@@ -1,0 +1,113 @@
+// Roam quotes (lib/roam.js): one wallet, every corridor, both directions.
+// Fake fetchers stand in for partners: the LNURL payRequest and callback,
+// the BOLT11 sats parser, the direct-rail quote guard, and the Bitika buy
+// quote. No network, no money moves in a quote.
+// Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+
+process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-roam-")));
+for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR", "YEBENTE_TELEBIRR", "AIRTEL_TZ",
+  "YEBENTE_BITIKA_BUY", "BITIKA_API_KEY"]) delete process.env[k];
+Object.assign(process.env, {
+  SITE_URL: "https://altradits.test",
+  YEBENTE_B2C: "on", YEBENTE_SHOW_TEST_FEATURES: "on", YEBENTE_B2C_FLOAT_KES: "100000",
+  MPESA_B2C_CONSUMER_KEY: "k", MPESA_B2C_CONSUMER_SECRET: "s", MPESA_B2C_SHORTCODE: "600000",
+  MPESA_B2C_INITIATOR: "api", MPESA_B2C_INITIATOR_PASSWORD: "p", MPESA_B2C_CERT: "x".repeat(220),
+  YEBENTE_B2C_CALLBACK_SECRET: "0123456789abcdef0123",
+});
+
+const roam = await import("../lib/roam.js");
+const api = await import("../api/yebente.js");
+
+let partnerDown = false;
+roam.setRoamHooks({
+  fetch: async (u) => {
+    const url = new URL(u);
+    if (url.pathname.startsWith("/.well-known/lnurlp/")) {
+      if (partnerDown) throw new Error("connect refused");
+      return { status: 200, ok: true, body: { tag: "payRequest", callback: "https://bitcoin.co.ke/callback",
+        currency: { code: "KES", minSendable: 15, maxSendable: 150000, multiplier: 1700 },
+        minSendable: 15000, maxSendable: 255000000 } };
+    }
+    if (url.hostname === "bitcoin.co.ke" && url.pathname === "/callback") {
+      assert.equal(url.searchParams.get("amount"), "5000", "whole shillings go to the partner callback");
+      return { status: 200, ok: true, body: { pr: "lnbc-fake" } };
+    }
+    throw new Error(`unexpected fetch ${u}`);
+  },
+  msats: (pr) => (pr === "lnbc-fake" ? 8500000 : null), // 8,500 sats for KSh 5,000 at 1,700 msat/KES
+  quoteMobile: async (w, kes) => ({ kes, sats: 8400, rate: 6000000, feePct: 1 }),
+  bitikaOn: () => true,
+  bitikaQuote: async (kes) => (kes === 5000 ? 8200 : null),
+  bitikaFee: (kes) => Math.round(kes * 3) / 100,
+});
+
+const wallet = { id: "ywtestwallet" };
+
+test("off-ramp KES: both rails quote exact sats, cheapest working rail is best", async () => {
+  const r = await roam.offQuotes({ wallet, currency: "KES", phone: "0707 172 370", amountLocal: 5000 });
+  assert.equal(r.bestRailId, "mpesa-direct", "direct at 8,400 sats beats partner at 8,500");
+  const partner = r.quotes.find((q) => q.railId === "mpesa");
+  assert.equal(partner.ok, true);
+  assert.equal(partner.sats, 8500);
+  assert.equal(partner.feeSats, 0, "Tando fee sits inside its rate, multiplier already net");
+  assert.equal(partner.deliverLocal, 5000);
+  assert.equal(partner.phone, "254707172370");
+  const direct = r.quotes.find((q) => q.railId === "mpesa-direct");
+  assert.equal(direct.ok, true);
+  assert.equal(direct.sats, 8400);
+  assert.ok(direct.feeSats >= 0 && direct.feeSats < 200, "direct fee is the 1% on top");
+});
+
+test("a partner that stops answering drops to a named error, direct still quotes", async () => {
+  partnerDown = true;
+  try {
+    const r = await roam.offQuotes({ wallet, currency: "KES", phone: "254707172370", amountLocal: 5000 });
+    assert.equal(r.bestRailId, "mpesa-direct");
+    const partner = r.quotes.find((q) => q.railId === "mpesa");
+    assert.equal(partner.ok, false);
+    assert.ok(partner.error.length > 0);
+    assert.equal(r.quotes.at(-1).railId, "mpesa", "failing rail lists last");
+  } finally { partnerDown = false; }
+});
+
+test("a number that fits no rail quotes nothing and names no best rail", async () => {
+  const r = await roam.offQuotes({ wallet, currency: "KES", phone: "999", amountLocal: 5000 });
+  assert.equal(r.bestRailId, null);
+  assert.ok(r.quotes.length >= 2);
+  assert.ok(r.quotes.every((q) => !q.ok));
+});
+
+test("a currency with no switched-on rail returns an honest empty market", async () => {
+  const r = await roam.offQuotes({ wallet, currency: "UGX", phone: "256700000000", amountLocal: 50000 });
+  assert.deepEqual(r.quotes, []);
+  assert.equal(r.bestRailId, null);
+});
+
+test("on-ramp KES: Bitika quotes sats for the shillings, fee named", async () => {
+  const r = await roam.onQuotes({ currency: "KES", amountLocal: 5000 });
+  assert.equal(r.bestRailId, "bitika");
+  assert.equal(r.quotes[0].sats, 8200);
+  assert.equal(r.quotes[0].feeLocal, 150);
+});
+
+test("on-ramp for a currency with no buy rail is empty, never invented", async () => {
+  const r = await roam.onQuotes({ currency: "UGX", amountLocal: 50000 });
+  assert.deepEqual(r.quotes, []);
+  assert.equal(r.bestRailId, null);
+});
+
+test("roam quote endpoints need a signed-in wallet", async () => {
+  const req = (action) => new Request(`https://altradits.test/api/yebente/wallet/${action}`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ currency: "KES", amountLocal: 5000, phone: "254707172370" }),
+  });
+  for (const action of ["roam/off-quote", "roam/on-quote"]) {
+    const r = await api.POST(req(action));
+    assert.equal(r.status, 401, action);
+  }
+});
