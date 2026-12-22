@@ -121,6 +121,36 @@ written term sheet answering minimum order, Kenya spares and
 warranty, import duty, and repair turnaround. No term sheet, no
 hardware promise to shops.
 
+Decision, 22 Dec 2026: production hardware is on the customer's
+cost. For the prototype Stanley secures one demonstration unit
+himself, after the software is complete and the wallet is
+configured to manage the operation. Building and programming his
+own Arduino-class components is prioritised for that unit.
+
+Prototype unit, shop cluster (local only):
+
+- One till phone (gateway). It runs the till, holds the shop
+  wallet face, and is the only device with internet. All payment
+  proof comes from the node through this gateway (poll), never
+  from a local radio message.
+- ESP32-class DIY nodes programmed by Stanley: a scan bridge
+  (scanner or camera input forwarded to the till), and later
+  price-tag displays. Each node speaks Bluetooth to the till
+  phone. Prototype uses simple Bluetooth peripherals (one phone
+  hub, devices connect directly). Full Bluetooth mesh relaying is
+  a later step only if a demo needs multi-hop range.
+- Optional 58mm thermal printer (shop bought, KSh 6,000 to 15,000
+  band above) for receipts and order tickets.
+
+Honest scope of radios: Bluetooth reaches tens of metres and
+carries small messages. It suits the shop floor cluster (scan,
+print, shelf display, rider pickup ping at the counter). It does
+not replace internet for customer ordering from home, rider jobs
+across town, or Lightning settlement. Those ride the phone data
+connection through the same gateway pattern. "No WiFi" is met
+inside the shop; wide-area traffic still needs a data path, named
+plainly in every demo.
+
 ## Rider plans, and the escrow line
 
 Riders serve companies, individuals and families: letters, errands,
@@ -200,8 +230,11 @@ build. Zero yeses pauses the book and returns hours to services.
   order from the same catalog.
 - S4: Supplier order draft and payment-date reminders; rider job
   records with plan schedules and handoff codes (no held funds).
-- S5: Hardware evaluation unit only, gated on 10 paying shops and
-  a written ODM term sheet (see Hardware).
+- S5: Production hardware route only (shop-funded): shop phone
+  plus optional scanner or printer now; ODM or white-label terminal
+  evaluation gated on 10 paying shops and a written term sheet.
+  Stanley's own DIY prototype unit (ESP32 nodes, Bluetooth to the
+  till phone) is a demo rig, not a production promise.
 
 Each slice gets its own fee sheet line and test before build,
 per the sustainability rules.
