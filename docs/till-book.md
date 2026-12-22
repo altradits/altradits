@@ -151,6 +151,82 @@ connection through the same gateway pattern. "No WiFi" is met
 inside the shop; wide-area traffic still needs a data path, named
 plainly in every demo.
 
+Refined purpose, 22 Dec 2026: Bluetooth carries close-proximity
+payment handoff and shop communication between connected devices
+(shop nodes, customer phone at the counter, rider at pickup), so
+the app does not wholly depend on internet. Internet is the
+fallback transport when Bluetooth fails or devices are apart.
+Next section picks the exact design to borrow for this.
+
+## Borrowed design: bitchat proximity mesh
+
+Source: https://github.com/permissionlesstech/bitchat.git at commit
+85699cd646a61dc074ebaaf881fa3d6b8fa81824 (cloned from the official
+GitHub repo 22 Dec 2026; the project warns that mirrors after
+takedown demands cannot be trusted, so only this origin counts).
+Licence: the Unlicense (public domain). Credit, as Stanley
+directed: bitchat by Jack Dorsey and its contributors
+(permissionlesstech). Borrowed code, when written, carries that
+credit in its header and cites the pinned commit.
+
+What bitchat is: an app-level mesh over Bluetooth LE connections
+(central and peripheral roles), maximum 7 hops, dual transport
+with internet fallback, store-and-forward couriers. Its BLE layer
+is large (about 21,800 lines of Swift in Services/BLE alone), so
+Altradits borrows the protocol design and ports the small parts,
+not the codebase.
+
+Picked for the shop cluster:
+
+1. Compact packet discipline: binary header (version, type, TTL,
+   timestamp, flags), 8-byte sender and recipient IDs, payload,
+   optional Ed25519 signature excluding the TTL byte so relays
+   can decrement it. Port this format to ESP32 firmware.
+2. Controlled flooding: TTL starts at 7; duplicate suppression by
+   seen-set; relay jitter; fanout subsetting in dense graphs
+   with split horizon. Prevents router storms between shop nodes.
+3. Fragmentation: packets over link size split into about
+   469-byte fragments and reassemble per receiving node. BOLT11
+   invoices and orders need this.
+4. Signed announcements and presence: devices announce, peers
+   stay reachable for a minute after last contact. Shop nodes and
+   till advertise presence; customer and rider phones discover
+   the shop by announcement when in range.
+5. Courier store-and-forward: sealed envelopes handed to moving
+   peers who physically meet the recipient. Our rider is that
+   courier by business model: job envelopes and payment receipts
+   travel with the rider between shop and customer when no
+   internet path exists, with copy budgets and expiry.
+6. Dual-transport discipline: Bluetooth first, internet gateway
+   second, outbox retries with caps. Same shape as bitchat,
+   different internet leg (our node API, not Nostr relays).
+
+Not borrowed for v1: the Noise encryption stack (live sessions
+and one-time prekey couriers), Nostr, Tor, media, voice, groups,
+geohash channels. V1 integrity rests on BOLT11 payment hashes,
+Ed25519 packet signatures, Bluetooth LE Secure Connections
+pairing inside a shop cluster, and node-poll payment proof.
+Noise-equivalent sealing is a later step if the threat model
+demands it. Swift and iOS code is not ported; targets are ESP32
+firmware and the existing web till (Web Bluetooth GATT where the
+browser allows it, native companion later).
+
+Proximity payment flow:
+
+1. Till creates the invoice on the node (gateway online, or from
+   a batch pre-created while online). Shop does not invent money
+   locally.
+2. Invoice reaches the customer phone over Bluetooth (fragmented
+   packet) or QR fallback. Customer wallet pays by Lightning.
+   Automatic: customer phone data, shop gateway, or later sync.
+3. Settlement proof (payment hash status) returns over mesh or
+   gateway. The till marks paid only on node poll. Mesh speeds
+   the announcement; it never proves payment by itself.
+4. Both sides offline: the invoice waits as a recorded obligation
+   (the deni and lay-by books). Goods release on unpaid invoices
+   is the shop's explicit credit decision, recorded as such. No
+   silent "paid" states.
+
 ## Rider plans, and the escrow line
 
 Riders serve companies, individuals and families: letters, errands,
@@ -276,6 +352,11 @@ per the sustainability rules.
 - Sunmi ISV partner route (SDK, evaluation unit, volume tiers):
   https://blog.rospertech.com/become-sunmi-reseller-isv-partner-north-america/
   (North-America distributor page; Kenya route unverified).
+- bitchat (borrowed design, Unlicense): https://github.com/permissionlesstech/bitchat.git
+  at pinned commit 85699cd646a61dc074ebaaf881fa3d6b8fa81824. Credit:
+  Jack Dorsey and the permissionlesstech contributors. Whitepaper
+  sections 4 to 6 (packet, flood control, fragmentation, couriers)
+  and Services/BLE in that repo.
 - Repo: lib/ndalashi.js (manual till), lib/ktown.js,
   assets/till-core.js (20-second confirm poll), docs/flagship.md,
   docs/lender-spec.md, docs/discovery-sustainability.md.
