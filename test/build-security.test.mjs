@@ -1013,6 +1013,8 @@ test("clicking the Altradits logo on any page or application returns home", () =
 test("selfcustody worker: relay and API traffic never cached, offline fallback is the shell", () => {
   const sw = read("selfcustody/sw.js");
   assert.match(sw, /CACHE_NAME = "wavelength-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  const swSelf = read("selfcustody/sw.js");
+  assert.ok(swSelf.includes('url.pathname.indexOf("/self-custody/assets/") === 0 && url.pathname.endsWith(".js")'), "wallet adapter JS is network-first in the worker, never stranded by cache (a.pin / registerLightningAddress)");
   assert.ok(sw.includes('url.pathname.indexOf("/relay/") === 0'), "selfcustody/sw.js: relay polls bypass the worker (a cached poll reply would freeze the hosted wallet)");
   assert.ok(sw.includes('url.pathname.indexOf("/api/") === 0'), "selfcustody/sw.js: live API data is never cached");
   assert.ok(sw.includes('caches.match("/self-custody/")'), "selfcustody/sw.js: failed loads fall back to the precached shell");

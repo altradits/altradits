@@ -37,6 +37,26 @@ self.addEventListener("fetch", function (event) {
     return;
   }
 
+  if (url.pathname.indexOf("/self-custody/assets/") === 0 && url.pathname.endsWith(".js")) {
+    // Wallet logic must land immediately: a stale adapter missing new
+    // exports breaks PIN and address-claim flows for installed wallets.
+    // Network first, cache only as the offline fallback.
+    event.respondWith(
+      fetch(event.request).then(function (response) {
+        if (response.ok) {
+          var copy = response.clone();
+          caches.open(CACHE_NAME).then(function (cache) {
+            cache.put(event.request, copy);
+          });
+        }
+        return response;
+      }).catch(function () {
+        return caches.match(event.request);
+      })
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then(function (cached) {
       if (cached) return cached;
