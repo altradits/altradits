@@ -333,6 +333,22 @@ and reconciliation owner before first live payout. Selling
 cash-out to third parties as an API is a separate, later licence
 decision. V1 own cash-out serves our own shops and wallets only.
 
+Splice for domestic cash-out, evaluated 22 Dec 2026: no. Splice
+settles institution to institution in dollar stablecoins, so a
+Kenya-to-Kenya payout still needs a receiving institution to
+disburse shillings to M-Pesa, which Splice has never confirmed in
+writing (its four outstanding confirmations, issue #954, include
+exactly this). Cost also fails before paperwork: Daraja direct is
+about KSh 9 flat on a KSh 5,000 ticket (0.18%), while Splice only
+works at a 1% retail price if its fee plus FX spread stays under
+about 1.5% all in, up to KSh 75 on the same ticket. Its prefund
+replaces shilling float with dollar float plus FX timing risk,
+and KYB plus poll-confirmed settlement still apply. Splice keeps
+its one strong job: cross-border reach (Kenya to Uganda) where
+Daraja cannot go. Domestic cash-out stays Daraja direct. The
+answer flips only if Splice quotes Kenya M-Pesa disbursement in
+writing at under the Daraja flat fee, all in.
+
 ## Who pays (fee sheet v0, for agreement after pilot)
 
 - QR till: free. Stanley's decision, 22 Dec 2026.
