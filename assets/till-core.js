@@ -271,6 +271,25 @@ function startReceiptPoll(o) {
   return { stop };
 }
 
+// A soft ding and a buzz when money lands, so the shopkeeper need not watch
+// the screen. Sound may need one earlier tap before browsers allow it; the
+// buzz and the history update carry the moment either way.
+function ding() {
+  try { navigator.vibrate?.(180); } catch {}
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = ding.ctx || (ding.ctx = new Ctx());
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.4);
+  } catch {}
+}
+
 // Pending payments on the merchant app. A customer who scans the printed QR
 // straight from a wallet never opens the pay page, so nothing else asks
 // whether that payment landed. While the app is open and on screen, it asks
@@ -278,7 +297,7 @@ function startReceiptPoll(o) {
 // most 5) and History updates in place. o: { historyKey, sessionKey,
 // merchantKey, getMerchant, takeMerchant, check, onEntries, renderAll,
 // onAuthDead }. Returns { checkPending } for refreshes after a load.
-const CHECK_EVERY = 20e3;
+const CHECK_EVERY = 5e3; // while a payment is pending, ask again in seconds; idle ticks no-op below
 const RECENT_MS = 3 * 864e5; // the server only asks about the last three days
 function startPendingWatch(o) {
   function hasPending() {
@@ -293,9 +312,13 @@ function startPendingWatch(o) {
     if (document.visibilityState !== "visible" || !navigator.onLine || !hasPending()) return;
     checking = true;
     try {
+      const before = new Map();
+      try { for (const e of JSON.parse(localStorage.getItem(o.historyKey) || "[]")) if (e?.id) before.set(e.id, e.status); } catch {}
       const d = await o.check();
+      const landed = (d.entries || []).some((e) => e?.id && e.status === "completed" && before.get(e.id) === "pending");
       localStorage.setItem(o.historyKey, JSON.stringify(d.entries));
       o.onEntries(d.entries);
+      if (landed) ding();
       const m = o.getMerchant();
       if (d.merchant && (d.merchant.verified !== m.verified || d.merchant.claimed !== m.claimed)) {
         o.takeMerchant(d.merchant);
