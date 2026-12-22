@@ -285,7 +285,7 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(head, /theme-color" content="#141117"/, "app theme color matches its surface");
   assert.match(head, /apple-touch-icon" href="\/yebente\/icons\/icon-192\.png"/, "app has an iOS icon");
   const man = JSON.parse(read("yebente/app/manifest.webmanifest"));
-  assert.equal(man.start_url, "/yebente/");
+  assert.equal(man.start_url, "/yebente/app/");
   for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "yebente/app", icon.src)), `manifest icon ships: ${icon.src}`);
   assert.ok(fs.existsSync(path.join(root, "yebente/app/manifest.webmanifest")), "rebuilt app ships the manifest (rebuild: cd yebente && npm run build)");
   const srv = read("server.mjs"), ht = read(".htaccess");
@@ -704,7 +704,7 @@ test("link audit: the guide target, favicons and offline terms stay fixed", () =
 
 test("Ye₿ente worker: versioned shell, served on both stacks, never cached long, API never cached", () => {
   const yb = read("yebente/app/sw.js");
-  assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
+  assert.match(yb, /const CACHE = "yebente-custodial-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
   const disk = { "/yebente/": "yebente/choose.html", "/yebente/app/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
     "/yebente/fonts/BananaYeti-Extrabold.woff2": "yebente/app/fonts/BananaYeti-Extrabold.woff2" };
@@ -712,7 +712,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
     assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/app/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
   assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/app/sw.js: same-site reads only");
   assert.match(yb, /startsWith\("\/api\/"/, "yebente/app/sw.js: live API data is never cached");
-  assert.match(yb, /caches\.match\("\/yebente\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
+  assert.match(yb, /caches\.match\("\/yebente\/app\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
   assert.ok(read("server.mjs").includes("manifest\\.webmanifest|sw\\.js|"), "server.mjs: /yebente/sw.js reaches the built worker");
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
@@ -999,7 +999,7 @@ test("clicking the Altradits logo on any page or application returns home", () =
 
 test("selfcustody worker: relay and API traffic never cached, offline fallback is the shell", () => {
   const sw = read("selfcustody/sw.js");
-  assert.match(sw, /CACHE_NAME = "yebente-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  assert.match(sw, /CACHE_NAME = "wavelength-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
   assert.ok(sw.includes('url.pathname.indexOf("/relay/") === 0'), "selfcustody/sw.js: relay polls bypass the worker (a cached poll reply would freeze the hosted wallet)");
   assert.ok(sw.includes('url.pathname.indexOf("/api/") === 0'), "selfcustody/sw.js: live API data is never cached");
   assert.ok(sw.includes('caches.match("/self-custody/")'), "selfcustody/sw.js: failed loads fall back to the precached shell");
