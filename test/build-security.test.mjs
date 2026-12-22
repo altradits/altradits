@@ -274,6 +274,19 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(read("yebente/app/.htaccess"), /AddType application\/manifest\+json \.webmanifest/, "Apache serves the manifest MIME type");
 });
 
+test("Wavelength restore: localhost endpoint, relay-excluded, output never echoed", () => {
+  const bridge = read("lib/yebente-bridge.mjs");
+  assert.ok(bridge.includes("/^\\/bridge\\/[a-z0-9_-]+\\/restore$/"), "relay guard drops restore paths before forwarding");
+  assert.ok(bridge.includes('if (req.yeSealed) return json(res, 403'), "sealed relay envelopes can never restore");
+  const seg = bridge.slice(bridge.indexOf('action === "restore"'), bridge.indexOf('action === "balance"'));
+  assert.ok(seg.includes('"--mnemonic-file"') && seg.includes('"--recover"') && seg.includes('"--password-stdin"'), "restore runs wavecli create from a mnemonic file with the password on stdin");
+  assert.ok(!seg.includes("waveJson("), "restore never returns raw wavecli output (it can carry the mnemonic)");
+  assert.ok(seg.includes("WALLET_STATE_READY"), "restore refuses when the wallet already exists");
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('id="restoreBtn"') && page.includes('id="restoreBlock"'), "local page carries restore controls");
+  assert.ok(page.includes("rb2.hidden = false"), "restore controls appear only after a local bridge session");
+});
+
 test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served, bridge stays loopback-only", () => {
   const head = read("selfcustody/index.html");
   assert.match(head, /rel="manifest" href="\/self-custody\/manifest\.webmanifest"/, "Self-Custody links its manifest");
