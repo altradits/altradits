@@ -5,6 +5,12 @@ report, recorded below), repo inspection, and web checks listed at
 the end. Decision recorded: the QR stays free. This note shapes the
 paid product around it. It changes no code by itself.
 
+Update, later the same day: further calls accepted KSh 1,500 a
+month, conditional on hardware that integrates with the shop's
+system, a product catalog registered once and kept, customer
+ordering from the phone, and rider delivery on the same wallet
+system with a rider face. Sections below record that shape.
+
 ## What the calls proved
 
 1. Nobody pays for a Bitcoin QR code. Shops already run M-Pesa
@@ -78,13 +84,74 @@ Card acceptance is not in this shape. Altradits will not become a
 card processor alone. If shops demand cards, that is a licensed
 PSP partner conversation, priced separately.
 
+## Ecosystem: one catalog, three faces, one wallet system
+
+- Product catalog, registered once. A product entered at the till
+  (name, price, stock) stays there and is the same record the
+  customer orders from and the rider delivers against. No
+  re-typing between faces.
+- Shop face: till, stock book, deni, lay-by book, order inbox.
+- Customer face: the same wallet system. Browse the shop catalog,
+  order, pay the shop directly, track lay-by progress, confirm
+  delivery on arrival.
+- Rider face: same wallet system, different interface and
+  permissions. Jobs assigned or accepted, route and handoff codes,
+  per-job or plan payment direct from customer to rider.
+- Supplier side stays email and chat based at first: the order
+  draft leaves the shop phone; delivery is recorded back into
+  stock. No supplier account in v1.
+
+## Hardware: shops own it, Altradits never funds terminals blind
+
+Shops asked for hardware that integrates with their systems.
+Kenya retail prices found 22 Dec 2026: Sunmi V2s handheld about
+KSh 35,500, V2 Pro about KSh 43,000, thermal printer KSh 6,000 to
+15,000 (sources below). At KSh 1,500 a month, one KSh 35,500
+terminal needs about 24 months of fees to repay, before breakage
+and support. Fifty-four shops (the KSh 80,000 a month count) would
+need about KSh 1.9M in terminals. Altradits will not fund that on
+verbal acceptance.
+
+Pilot hardware form: the shop's own Android phone runs the till,
+with an optional Bluetooth barcode scanner the shop buys from a
+local retailer. Software only from Altradits. Custom or white-label
+Chinese terminals (Sunmi ISV route: SDK access, evaluation unit
+first, volume tiers) only after at least 10 paying shops and a
+written term sheet answering minimum order, Kenya spares and
+warranty, import duty, and repair turnaround. No term sheet, no
+hardware promise to shops.
+
+## Rider plans, and the escrow line
+
+Riders serve companies, individuals and families: letters, errands,
+goods delivery, and later school drop-off and pick-up. Plans are
+daily, weekly, biweekly or monthly, or a deposit the customer tops
+up. The word escrow needs a hard line:
+
+- Altradits holds no rider or customer deposits. Ever. Plan money
+  moves directly between customer and rider wallets; the rider is
+  the principal holding their own float. The app records the plan,
+  the schedule, job completion codes, and payment prompts.
+- A customer confirms delivery in the app; the payment prompt then
+  settles directly to the rider. Disputes are settled from records,
+  not by withholding held funds, because no funds are held.
+- True third-party escrow (Altradits holding money until delivery)
+  is a licensed custody business. It is refused at solo scale and
+  revisited only through a licensed partner, separately priced.
+- School runs are phase two. They need guardian handoff codes
+  (pickup code from the guardian, rider presents, guardian
+  confirms), recorded rider identity, and an insurance answer.
+  V1 rider work is goods, letters and errands only.
+
 ## Who pays (fee sheet v0, for agreement after pilot)
 
 - QR till: free. Stanley's decision, 22 Dec 2026.
-- Book subscription: unresolved until the concierge pilot asks.
-  Candidates: flat KSh 1,500 a month (the agreed standing price),
-  or a merchant-side commission per completed lay-by (FlexPay
-  earns a reported 5%). The pilot must ask both prices in words.
+- Book subscription: KSh 1,500 a month accepted verbally on
+  22 Dec calls, conditional on integrated hardware (see Hardware).
+  Verbal is not paid. Still to settle in the pilot: flat fee
+  versus a merchant-side commission per completed lay-by (FlexPay
+  earns a reported 5%). Ask both prices in words, with the
+  hardware form named.
 - Lender leg: per approved advance, price set with a named lender.
 - Customer: pays nothing extra. Ever. No interest on lay-by.
 
@@ -127,9 +194,14 @@ build. Zero yeses pauses the book and returns hours to services.
 - S1: Instant confirmation (ding and pop on new completion,
   poll tightened while the screen is open). Independent of the
   pilot, small, named by shops directly.
-- S2: Scan-to-sell stock decrement with a low-stock list.
-- S3: Lay-by record, statement link, completion flag.
-- S4: Supplier order draft and payment-date reminders.
+- S2: Catalog registered once, scan-to-sell stock decrement with a
+  low-stock list (the catalog is the shared record for S3 and S4).
+- S3: Lay-by record, statement link, completion flag; customer
+  order from the same catalog.
+- S4: Supplier order draft and payment-date reminders; rider job
+  records with plan schedules and handoff codes (no held funds).
+- S5: Hardware evaluation unit only, gated on 10 paying shops and
+  a written ODM term sheet (see Hardware).
 
 Each slice gets its own fee sheet line and test before build,
 per the sustainability rules.
@@ -145,6 +217,16 @@ per the sustainability rules.
 - Whether shops prefer flat subscription or per-lay-by commission
   (pilot question 4).
 - Card acceptance partner terms, if demanded after S1.
+- KSh 1,500 acceptance is verbal and conditional on hardware. It
+  counts only when a shop actually pays (Rule 3). Pilot question 4
+  must re-ask with the hardware form named (own phone plus scanner).
+- ODM route: Kenya distributor or direct, minimum order per tier,
+  import duty and spares, repair turnaround. Unverified; the
+  Rosper ISV pages found are North-America focused.
+- Rider vetting, insurance, and the school-run protocol (guardian
+  codes, identity, liability) before any child-carrying work.
+- Bluetooth scanner prices and models available in Kenyan shops,
+  to price during pilot diligence. Not quoted here.
 
 ## Sources
 
@@ -154,6 +236,13 @@ per the sustainability rules.
   pace, collect at completion) and TechCrunch on the merchant
   commission model: https://techcrunch.com/2023/09/19/flexpay-disrupt-2023/
 - Wallet of Satoshi POS (receive-only): https://www.walletofsatoshi.com/pos
+- Kenya POS hardware retail (22 Dec 2026 listings):
+  https://orderly.co.ke/pos-machine-price-kenya and
+  https://ke.microless.com (Sunmi V2s about KSh 35,500, V2 Pro
+  about KSh 43,000, printers KSh 6,000 to 15,000).
+- Sunmi ISV partner route (SDK, evaluation unit, volume tiers):
+  https://blog.rospertech.com/become-sunmi-reseller-isv-partner-north-america/
+  (North-America distributor page; Kenya route unverified).
 - Repo: lib/ndalashi.js (manual till), lib/ktown.js,
   assets/till-core.js (20-second confirm poll), docs/flagship.md,
   docs/lender-spec.md, docs/discovery-sustainability.md.
