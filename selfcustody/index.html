@@ -1895,6 +1895,7 @@
     S.hidden = !S.hidden;
     try { localStorage.setItem("yebente-hidden", S.hidden ? "1" : "0"); } catch (e) { /* Restricted storage: the choice lasts this visit. */ }
     applyBalance();
+    if (window.yeFillEquivSpans) window.yeFillEquivSpans();
     eye.setAttribute("aria-label", S.hidden ? t("showDigits") : t("hideDigits"));
     eye.setAttribute("aria-expanded", S.hidden ? "false" : "true");
     eye.title = S.hidden ? t("showDigits") : t("hideDigits");
@@ -2185,21 +2186,12 @@ function renderActivity() {
       amt.textContent = amtVal === 0 ? "" : (amtVal > 0 ? "+ " : amtVal < 0 ? "- " : "") + fmtAmt(Math.abs(amtVal));
       top.appendChild(kind); top.appendChild(amt);
       btn.appendChild(top);
-      var bits = [];
       var st = e.status ? txStatusLabel(e.status) : "";
-      if (st) bits.push(st);
-      if (e.note) bits.push(String(e.note));
-      bits.push(t("feeLabel") + " " + fmtAmt(fee));
-      if (tsMs) bits.push(new Date(tsMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }));
       var sub = document.createElement("span");
       sub.className = "tx-sub";
-sub.textContent = bits.join(" \u00b7 ");
-      if (amtVal !== 0) {
-        var eqSpan = document.createElement("span");
-        eqSpan.className = "tx-equiv";
-        eqSpan.setAttribute("data-equiv-sat", String(Math.abs(amtVal)));
-        sub.appendChild(document.createTextNode(" \u00b7 "));
-        sub.appendChild(eqSpan);
+      if (tsMs) {
+        var timeStr = new Date(tsMs).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+        sub.textContent = day ? day + " \u00b7 " + timeStr : timeStr;
       }
       btn.appendChild(sub);
       li.appendChild(btn);
@@ -2915,6 +2907,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       if (!spans.length) return;
       var cur = S.currency || "KES";
       spans.forEach(function (sp) {
+        if (S.hidden) { sp.textContent = "\u2022\u2022\u2022\u2022"; return; }
         var sats = Number(sp.getAttribute("data-equiv-sat"));
         if (!(sats > 0)) { sp.textContent = ""; return; }
         fmtInCurrency(sats, cur).then(function (v) {

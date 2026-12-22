@@ -1256,3 +1256,15 @@ test("settings are grouped controls: display group, wallet actions, danger last,
   assert.ok(page.indexOf('data-i18n="fees"', feesAt) > feesAt && page.indexOf('data-i18n="fees"', feesAt) < page.indexOf('id="collectAtSelect"', feesAt), "fees heading hides with its block in Spark mode");
   assert.ok(page.includes('btn.querySelector("span")'), "PIN button label updates without wiping its icon");
 });
+
+test("collapsed activity rows show only sats and date/time; details keep fee and currency", () => {
+  const page = read("selfcustody/index.html");
+  const renderAt = page.indexOf("function renderActivity()");
+  const renderBlock = page.slice(renderAt, page.indexOf("function renderRecent()", renderAt));
+  assert.ok(!renderBlock.includes('eqSpan.className = "tx-equiv"'), "collapsed row carries no currency equivalent span");
+  assert.match(renderBlock, /day \+ /, "collapsed sub-line shows the day label with the time");
+  assert.equal((renderBlock.match(/data-equiv-sat/g) || []).length, 1, "exactly one equivalent span remains, in the expanded detail");
+  const fillAt = page.indexOf("function fillEquivSpans()");
+  const fillBlock = page.slice(fillAt, page.indexOf("window.yeFillEquivSpans", fillAt));
+  assert.match(fillBlock, /if \(S\.hidden\)/, "hidden digits mask activity equivalents too");
+});
