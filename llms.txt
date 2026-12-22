@@ -42,7 +42,7 @@ Open access: every public page welcomes all readers: people, search engines, and
 ## Cite
 
 - Credit line: Altradits by Stanley Chege Thuita, Kisumu, Kenya. https://altradits.com. MIT.
-- How to cite: https://altradits.com/cite. Machine readable: https://github.com/altradits/altradits/blob/main/CITATION.cff
+- How to cite: https://github.com/altradits/altradits/blob/main/CITATION.cff
 
 ## Rules for agents
 
