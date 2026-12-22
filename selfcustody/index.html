@@ -1198,6 +1198,7 @@
       sparkPinWrong: "Wrong PIN. Try again.",
       sparkPinMismatch: "PINs do not match.",
       sparkPinInvalid: "PIN must be 4 to 8 digits.",
+      sparkStale: "This wallet page is out of date. Reload the page, then try again.",
       lockWallet: "Log out",
       pinSetBtn: "Set PIN",
       pinChangeBtn: "Change PIN",
@@ -2560,11 +2561,40 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (av) av.hidden = true;
     if (panel) panel.hidden = false;
   }
+  function lnurlForName(name) {
+    try {
+      var url = "https://altradits.com/.well-known/lnurlp/" + encodeURIComponent(String(name || ""));
+      var bytes = new TextEncoder().encode(url), words = [], acc = 0, bits = 0, i, j;
+      for (i = 0; i < bytes.length; i++) { acc = (acc << 8) | bytes[i]; bits += 8; while (bits >= 5) { bits -= 5; words.push((acc >> bits) & 31); } }
+      if (bits > 0) words.push((acc << (5 - bits)) & 31);
+      var hrp = "lnurl", CS = "qpzry9x8gf2tvdw0s3jn54khce6mua7l", values = [];
+      for (i = 0; i < hrp.length; i++) values.push(hrp.charCodeAt(i) >> 5);
+      values.push(0);
+      for (i = 0; i < hrp.length; i++) values.push(hrp.charCodeAt(i) & 31);
+      for (i = 0; i < words.length; i++) values.push(words[i]);
+      for (i = 0; i < 6; i++) values.push(0);
+      var GEN = [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3], chk = 1;
+      for (i = 0; i < values.length; i++) {
+        var top = chk >> 25;
+        chk = ((chk & 0x1ffffff) << 5) ^ values[i];
+        for (j = 0; j < 5; j++) if ((top >> j) & 1) chk ^= GEN[j];
+      }
+      chk ^= 1;
+      var out = hrp + "1";
+      for (i = 0; i < words.length; i++) out += CS[words[i]];
+      for (i = 0; i < 6; i++) out += CS[(chk >> (5 * (5 - i))) & 31];
+      return out;
+    } catch (e) { return ""; }
+  }
   function setRecvOut(text, qrText, boardText) {
     if (S.backend === "spark" && S.sparkAddr) {
-      if (!boardText) boardText = text;
-      text = S.sparkAddr;
+      var claimedLn = "";
+      try { claimedLn = sparkAdapter ? sparkAdapter.claimedLnName() : ""; } catch (e) {}
+      if (claimedLn && recvKind !== "onchain") boardText = lnurlForName(claimedLn) || boardText || text;
+      else if (!boardText) boardText = text;
+      text = claimedLn ? claimedLn + "@altradits.com" : S.sparkAddr;
     }
+    S.recvBoardText = boardText || text;
     var out = document.getElementById("recvOut");
     var addrTextEl = document.getElementById("recvAddrText");
     if (addrTextEl) addrTextEl.textContent = text; else out.textContent = text;
@@ -3170,7 +3200,12 @@ recvSetAmtSats(Number(c.getAttribute("data-amt")));
       var addrCheckEl = document.querySelector("#recvOut .addr-check");
       if (addrCheckEl) { addrCheckEl.removeAttribute("hidden"); setTimeout(function () { addrCheckEl.setAttribute("hidden", ""); }, 2000); }
       var copySrc = (S.backend === "spark" && S.boardAddr) ? S.boardAddr : addrText;
-      var copied = await copyTextAggressive((wantSpark && S.backend === "spark" && S.sparkAddr) ? S.sparkAddr : recvQrTextFor(copySrc));
+      var sparkCopyText = "";
+      if (wantSpark && S.backend === "spark" && S.sparkAddr) {
+        sparkCopyText = S.sparkAddr;
+        try { var cn = sparkAdapter ? sparkAdapter.claimedLnName() : ""; if (cn) sparkCopyText = cn + "@altradits.com"; } catch (e) {}
+      }
+      var copied = await copyTextAggressive(sparkCopyText || ((!wantSpark && S.recvBoardText && /^lnurl1/i.test(S.recvBoardText)) ? S.recvBoardText : recvQrTextFor(copySrc)));
       if (!copied) {
         try { var rng = document.createRange(); rng.selectNodeContents(addrTextEl); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(rng); } catch (e2) { /* selection best effort */ }
         out.focus();
@@ -4187,7 +4222,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=10").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -4526,11 +4561,13 @@ var relayPairBtn = document.getElementById("relayPairBtn");
         await a.openStoredWallet();
         await finishSparkEnter();
       } else if (sparkPinMode === "set") {
+        if (typeof a.pinValid !== "function") { showErr(err, t("sparkStale")); return; }
         if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
         if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
         await a.setPin(nw.value);
         await afterSparkPin();
       } else if (sparkPinMode === "change") {
+        if (typeof a.pinValid !== "function") { showErr(err, t("sparkStale")); return; }
         if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
         if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
         await a.changePin(cur ? cur.value : "", nw.value);
@@ -4650,9 +4687,12 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     sparkLnClaim.disabled = true;
     try {
       var a = await loadSparkAdapter();
-      await a.registerLightningAddress(input ? input.value : "");
-      refreshSparkLnUi();
-      refreshSparkSetup();
+      if (typeof a.registerLightningAddress !== "function") { showErr(errEl, t("sparkStale")); }
+      else {
+        await a.registerLightningAddress(input ? input.value : "");
+        refreshSparkLnUi();
+        refreshSparkSetup();
+      }
     } catch (e) {
       showErr(errEl, sparkErrText(e));
     }
