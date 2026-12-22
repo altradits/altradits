@@ -1145,6 +1145,11 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   const custPage = read("yebente/app/index.html");
   assert.ok(custPage.includes('id="holdChoice"') && custPage.includes("You are here") && custPage.includes("Two balances. They never merge."), "custodial hold-choice card badges the current pocket and states balances never merge");
   assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
+  const ywSrc = read("lib/ywallet.js");
+  const capOf = (name) => Number((ywSrc.match(new RegExp(`${name}: num\\("[A-Z_]+",\\s*([\\d_]+)\\)`)) || [])[1]?.replace(/_/g, ""));
+  assert.ok(!custPage.includes("Needs your bridge today"), "stale bridge wording is gone from the hold-choice card (browser Spark runs in-page)");
+  assert.ok(custPage.includes(`${capOf("maxPayment").toLocaleString("en-US")} sats per payment`) && custPage.includes(`${capOf("dailySend").toLocaleString("en-US")} sats per day`), "card caps match the enforced limits() defaults (UNI-05 guidance drift check)");
+  assert.ok(custPage.includes("We charge nothing for the move"), "card states the zero Altradits fee on the first move");
   assert.ok(read("selfcustody/README.md").includes("are never summed"), "the never-blended invariant is written where wallet builders read it");
   const walletSrc = [read("lib/ywallet.js"), read("api/yebente.js"), read("selfcustody/assets/spark-wallet.js")].join("\n");
   assert.ok(!/totalBalance|combinedBalance|total_balance/i.test(walletSrc), "no combined-balance field: the two pockets are never summed (UNI-08)");
