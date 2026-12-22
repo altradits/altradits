@@ -110,6 +110,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <option value="en">English</option><option value="sw">Kiswahili</option>
         </select>
       </div>
+      <div class="card">
+        <h2 data-i18n="tillTitle">Till subscription</h2>
+        <p class="hint" id="till-status"></p>
+        <div id="till-qr" hidden></div>
+        <p class="err" id="till-err" role="alert" hidden></p>
+        <p class="ok-line" id="till-ok" role="status" hidden></p>
+        <button type="button" class="btn" id="btn-till" data-i18n="tillPay">Pay for a month</button>
+      </div>
       <form id="f-pin" class="card" novalidate>
         <h2 data-i18n="newPin">New PIN</h2>
         <label for="p-new" data-i18n="pin">6-digit PIN</label>

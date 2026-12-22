@@ -12,15 +12,16 @@ build) and docs/discovery-prompt.md (how new ideas get ranked).
 | Corridor | What works today | How money moves | Lesson |
 |---|---|---|---|
 | Kenya | Tando, with kTown on top | Lightning to M-Pesa, one fee | One good rail plus a simple screen wins |
-| Malawi | BitMsika | Bitcoin to MWK | Corridor focus beats feature breadth |
+| Malawi | BitMsika (Fedi mini-app, now inside Machankura USSD wallet) | Bitcoin to MWK on Airtel Money and TNM Mpamba | Corridor focus beats feature breadth |
 | Tanzania | Manual instructions only | Nothing moves; words on a card | Information without settlement strands travelers |
 | Ethiopia | Manual Telebirr card only | Nothing moves; words on a card | Partner approval plus central bank stance gate everything |
 | Somalia | Nothing yet | Unknown | Research the rails before promising anything |
 
 Rules for this table: every "works" cell needs a live check behind it
-(a real payment or a verified partner doc, dated). Malawi's row must be
-re-verified from the live BitMsika site or its makers before any fee or
-rail claim is cited. Assumptions are marked as assumptions.
+(a real payment or a verified partner doc, dated). Malawi re-verified
+22 Dec 2026 (docs/discovery-ramps.md): Fedi launch plus Machankura
+integration reporting. Fees still need a dated live check before any
+fee claim is cited. Assumptions are marked as assumptions.
 
 ## The lineage: whitepaper to corridor
 

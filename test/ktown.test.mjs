@@ -933,11 +933,11 @@ test("phone samples are the undialable 07XX XXX XXX", async () => {
 test("the app and pay page: direct payments confirmed, forgotten PIN help, honest load errors, Kiswahili errors", () => {
   const read = (f) => fs.readFileSync(path.join(import.meta.dirname, "..", f), "utf8");
   const app = read("ktown/app.js"), pay = read("ktown/pay.js"), html = read("ktown/index.html"), core = read("assets/till-core.js");
-  // 1. The app asks the server to check pending payments, only while visible, about every 20 s.
+  // 1. The app asks the server to check pending payments, only while visible, about every 5 s.
   assert.match(app, /api\("check", \{ method: "POST", auth: true \}\)/);
   assert.match(app, /onEntries: renderHistory/, "the face wires its history into the core's watch");
   assert.match(core, /document\.visibilityState !== "visible"/);
-  assert.match(core, /CHECK_EVERY = 20e3/);
+  assert.match(core, /CHECK_EVERY = 5e3/);
   assert.match(core, /onEntries\(d\.entries\)/, "the core's watch refreshes history in place");
   // 3. Forgotten PIN line, both languages, plus the help contact.
   assert.match(app, /"Forgot your PIN\? Ask kTown help to reset it\."/);
