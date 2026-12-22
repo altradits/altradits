@@ -180,6 +180,39 @@
   #screen-home.prelogin .activity-toggle-wrap,
   #screen-home.prelogin .unlock-row { display: none; }
   #joinPaths[hidden] { display: none; }
+  #screen-send.confirming > *:not(#sendConfirm) { display: none !important; }
+  #screen-settings .settings-row { margin-top: 1rem; }
+  #screen-settings .settings-h { margin-top: 1.05rem; }
+  #screen-settings .panel, #screen-settings .listing { margin-top: 1.15rem; padding-top: 1rem; }
+  #screen-settings .field { margin-bottom: 0.7rem; }
+  #screen-settings .panel-title, #screen-settings .listing h2 { margin-bottom: 0.6rem; }
+  #screen-settings .row-btns { margin-top: 0.7rem; }
+  #screen-settings .panel-text { margin-bottom: 0.6rem; }
+  #screen-settings .field { margin-bottom: 0.55rem; }
+  @media (max-height: 760px) {
+    .balance-block { padding: 1.2rem 0 1.7rem; }
+    .balance { font-size: clamp(2.5rem, 12vw, 3.4rem); }
+    .actions .btn { min-height: 56px; }
+    .mode-segments { margin-bottom: 0.6rem; }
+    #sparkSetup { margin-top: 1rem; padding-top: 1rem; }
+    #screen-receive .panel { margin-top: 0.6rem; padding-top: 0.7rem; }
+    #screen-receive .row-btns { margin-top: 0.6rem; }
+    #screen-send .field { margin-bottom: 0.55rem; }
+    #screen-send .row-btns { margin-top: 0.6rem; }
+    #screen-send .mini-status { margin-top: 0.4rem; }
+    #screen-receive .panel-title { margin-bottom: 0.5rem; }
+    #screen-receive .row-btns { margin-top: 0.4rem; }
+    #screen-send textarea { padding: 0.55rem 0.7rem; }
+    #screen-send .field { margin-bottom: 0.4rem; }
+  }
+  #addrBookRow { display: grid; grid-template-columns: 1fr auto; column-gap: 0.6rem; align-items: end; }
+  #addrBookRow label, #addrBookRow .quick-row, #addrBookRow .mini-status { grid-column: 1 / -1; }
+  #screen-send #addrBookRow .row-btns { margin-top: 0; }
+  @media (max-height: 640px) {
+    #recvQrBox { width: min(100%, 40vh); margin-left: auto; margin-right: auto; }
+    #recvQrView { gap: 12px; }
+    #addrBookRow .mini-status { display: none; }
+  }
   .onboard-path { margin-top: 1.3rem; }
   .onboard-path .panel-text { margin-bottom: 0.7rem; }
   .bridge-tools { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 0.4rem; }
@@ -410,6 +443,50 @@
   .recv-error-actions { display: flex; gap: 8px; width: 100%; margin: 0; }
   #recvRetryBtn { flex: 1; height: 44px; min-height: 44px; border-radius: 999px; font-size: 12px; font-weight: 700; }
   #recvErrorBackBtn { flex: 1; height: 44px; min-height: 44px; border-radius: 16px; font-size: 12px; font-weight: 700; }
+  @media (max-height: 640px) {
+    .screen-bar { padding-top: 4px; padding-bottom: 4px; }
+    #recvQrView { gap: 10px; }
+    #screen-send .mode-segments { margin-top: 6px; margin-bottom: 6px; }
+    #screen-send .mode-segments .mini-btn { padding-top: 11px; padding-bottom: 11px; }
+    #screen-send .row-btns.flush .mini-btn { padding-top: 10px; padding-bottom: 10px; }
+    #screen-send textarea { min-height: 58px; }
+    #sendInvInfo { margin-top: 2px; line-height: 1.3; }
+    #sendAmtRow label { margin-bottom: 3px; }
+    #sendAvail { margin-top: 2px; }
+    #sendQuick { margin-top: 4px; }
+    #screen-send .field { margin-bottom: 8px; }
+    #screen-send .row-btns.sticky-bar { padding-top: 4px; padding-bottom: 4px; margin-top: 6px; }
+    #sendPanel { padding-top: 12px; }
+  }
+  @media (max-height: 640px) {
+    #screen-send .row-btns.flush .mini-btn { padding-top: 11px; padding-bottom: 11px; }
+    #screen-send .mode-segments .mini-btn { padding-top: 9px; padding-bottom: 9px; }
+    #screen-send #sendInvInfo { margin-top: 2px; }
+    #sendPanel #sendAvail { margin-top: 2px; }
+    #sendPanel #sendQuick { margin-top: 4px; }
+    #screen-send .panel { margin-top: 4px; }
+    #screen-send .row-btns.sticky-bar { padding-top: 2px; padding-bottom: 2px; }
+  }
+  @media (max-height: 600px) {
+    .screen-bar { padding-top: 0; padding-bottom: 0; }
+    #screen-send .panel { padding-top: 8px; margin-top: 2px; }
+    #screen-send .row-btns.flush { margin-top: 4px; }
+    #screen-send .mode-segments { margin-top: 2px; margin-bottom: 2px; }
+    #screen-send .mode-segments .mini-btn { padding-top: 8px; padding-bottom: 8px; }
+    #sendInv { height: 56px; }
+    #sendAvail { display: none; }
+    #sendInvInfo { font-size: 0.8rem; line-height: 1.25; }
+  }
+  @media (max-height: 640px) {
+    #screen-send .row-btns.flush .mini-btn, #screen-send .mode-segments .mini-btn { min-height: 48px; }
+    #screen-send .field { margin-bottom: 6px; }
+  }
+  @media (max-height: 600px) {
+    #screen-send .row-btns.flush .mini-btn { min-height: 44px; padding-top: 9px; padding-bottom: 9px; }
+    #screen-send .mode-segments .mini-btn { min-height: 44px; }
+    #screen-send .row-btns.sticky-bar .mini-btn { min-height: 48px; }
+    #sendInv { height: 52px; }
+  }
 </style>
 <link rel="icon" type="image/png" href="/self-custody/icons/icon-192.png">
 <link rel="apple-touch-icon" href="/self-custody/icons/icon-192.png">
@@ -3504,7 +3581,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         el.hidden = false;
       }).catch(function () { el.hidden = true; });
     }
-    function hideConfirm() { pendingSend = null; pendingBulkFeeSat = null; lastCfAmtSats = 0; var cfConvEl = document.getElementById("cfConv"); if (cfConvEl) { cfConvEl.hidden = true; cfConvEl.textContent = ""; } sendConfirmEl.hidden = true; var payRowBtn2 = document.getElementById("sendPay"); if (payRowBtn2) payRowBtn2.hidden = false; }
+    function hideConfirm() { pendingSend = null; pendingBulkFeeSat = null; lastCfAmtSats = 0; var cfConvEl = document.getElementById("cfConv"); if (cfConvEl) { cfConvEl.hidden = true; cfConvEl.textContent = ""; } sendConfirmEl.hidden = true; var sendScrH = document.getElementById("screen-send"); if (sendScrH) sendScrH.classList.remove("confirming"); var payRowBtn2 = document.getElementById("sendPay"); if (payRowBtn2) payRowBtn2.hidden = false; }
     function renderConfirm(p, amtVal) {
       lastConfirm = { p: p, amtVal: amtVal };
       var payRowBtn = document.getElementById("sendPay"); if (payRowBtn) payRowBtn.hidden = true;
@@ -3708,6 +3785,8 @@ setAmtInput(sendAmtEl, S.confirmed);
         }
         renderConfirm(p, amtVal);
         sendConfirmEl.hidden = false;
+        var sendScrS = document.getElementById("screen-send");
+        if (sendScrS) sendScrS.classList.add("confirming");
         document.getElementById("sendConfirmBtn").focus();
       } catch (e) { showErr(sendErr, plainDaemonError(e.message)); }
       finally { busy(btn, false, payLabel()); }
