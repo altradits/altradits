@@ -606,6 +606,14 @@
           <div class="row-btns">
             <button type="button" class="mini-btn" id="autoPairBtn" data-i18n="autoPairBtn">Open hosted wallet, paired automatically</button>
           </div>
+          <div id="restoreBlock" hidden>
+            <p class="panel-text" data-i18n="restoreText">No wallet on this machine yet? Restore your Wavelength wallet from its 24 words. The words stay on this machine.</p>
+            <div class="field"><label><span data-i18n="restoreFile">Words file (24 words)</span> <input type="file" id="restoreFile" accept=".txt,text/plain"></label></div>
+            <div class="field"><label><span data-i18n="restorePass">New wallet password (8+ characters)</span> <input type="password" id="restorePass" autocomplete="new-password"></label></div>
+            <div class="field"><label><span data-i18n="restorePass2">Repeat password</span> <input type="password" id="restorePass2" autocomplete="new-password"></label></div>
+            <div class="row-btns"><button type="button" class="mini-btn" id="restoreBtn" data-i18n="restoreBtn">Restore wallet</button></div>
+            <p class="mini-status" id="restoreStatus" aria-live="polite" hidden></p>
+          </div>
           <p class="panel-text" id="savedLoginText" data-i18n="savedLoginText" hidden>Wallet saved on this device. Opening this page connects you right away.</p>
           <div class="row-btns" id="unpairRow" hidden>
             <button type="button" class="mini-btn ghost" id="relayUnpairBtn" data-i18n="unpairBtn">Unpair this device</button>
@@ -1239,6 +1247,16 @@
       networkSignet: "Signet test wallet. Test coins only.",
       relayPairText: "Or pair through the relay with the string from your bridge. Anyone who has it can spend from the paired wallet. Keep it secret; pair again to revoke.",
       relayPairBtn: "Pair relay",
+      restoreText: "No wallet on this machine yet? Restore your Wavelength wallet from its 24 words. The words stay on this machine.",
+      restoreFile: "Words file (24 words)",
+      restorePass: "New wallet password (8+ characters)",
+      restorePass2: "Repeat password",
+      restoreBtn: "Restore wallet",
+      restoreWorking: "Restoring. This can take a minute. Keep this tab open.",
+      restoreDone: "Wallet restored. Connecting...",
+      restoreDoneNoFile: "Wallet restored. Connecting... Your password file was not updated, so unlock may ask for the new password after a restart.",
+      restoreBadFile: "Pick a text file with your 24 words.",
+      restoreMismatch: "Passwords do not match.",
       relayPaired: "Relay paired. Refreshing your wallet.",
       relayBadPair: "That pairing string does not look right. It starts with ye-relay1:",
       newWalletText: "New wallet on your machine? Open this local page once and tap the button below. The hosted wallet opens already paired, and this device stays paired for later visits. Anyone with that link can spend from the paired wallet. Keep the link secret.",
@@ -2673,6 +2691,8 @@ async function recvAmtToSats() {
       var sess = await sessRes.json().catch(function () { return {}; });
       if (!sess.token) return false;
       S.token = sess.token;
+      var rb2 = document.getElementById("restoreBlock");
+      if (rb2) rb2.hidden = false;
     }
     var st = await api("/bridge/status");
     if (!st.bridge) return false;
@@ -4108,7 +4128,32 @@ setAmtInput(sendAmtEl, S.confirmed);
     refreshSavedLoginUi();
     location.reload();
   });
-  var relayPairBtn = document.getElementById("relayPairBtn");
+    var restoreBtn = document.getElementById("restoreBtn");
+  if (restoreBtn) restoreBtn.addEventListener("click", async function () {
+    var st2 = document.getElementById("restoreStatus");
+    var fileEl = document.getElementById("restoreFile");
+    var p1 = document.getElementById("restorePass").value;
+    var p2 = document.getElementById("restorePass2").value;
+    function showMsg(m) { if (st2) { st2.hidden = false; st2.textContent = m; } }
+    if (!fileEl || !fileEl.files || !fileEl.files[0]) { showMsg(t("restoreBadFile")); return; }
+    if (p1.length < 8) { showMsg(t("restorePass")); return; }
+    if (p1 !== p2) { showMsg(t("restoreMismatch")); return; }
+    var text = "";
+    try { text = await fileEl.files[0].text(); } catch (e) { showMsg(t("restoreBadFile")); return; }
+    var words = text.trim().split(/\s+/).filter(Boolean);
+    if (words.length !== 24 || !words.every(function (w) { return /^[a-z]+$/.test(w); })) { showMsg(t("restoreBadFile")); return; }
+    restoreBtn.disabled = true;
+    showMsg(t("restoreWorking"));
+    try {
+      var r = await api("/bridge/" + S.wallet + "/restore", { mnemonic: words.join(" "), password: p1 });
+      document.getElementById("restorePass").value = "";
+      document.getElementById("restorePass2").value = "";
+      showMsg(r.passwordFileUpdated === false ? t("restoreDoneNoFile") : t("restoreDone"));
+      setTimeout(function () { location.reload(); }, 600);
+    } catch (e) { showMsg(e.message || "Restore failed"); }
+    restoreBtn.disabled = false;
+  });
+var relayPairBtn = document.getElementById("relayPairBtn");
   if (relayPairBtn) relayPairBtn.addEventListener("click", function () {
     var v = (document.getElementById("relayPairInput").value || "").trim() || stagedPair || "";
     document.getElementById("relayPairInput").value = "";
