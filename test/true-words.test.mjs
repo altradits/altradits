@@ -24,7 +24,7 @@ test("boot fatals keep tryLater so it re-renders on switch", () => {
 
 test("the wallet cache is bumped with the rebuilt shell", () => {
   const versions = ["yebente/app/sw.js"].map((f) => {
-    const m = read(f).match(/const CACHE = "yebente-v(\d+)";/);
+    const m = read(f).match(/const CACHE = "yebente-custodial-v(\d+)";/);
     assert.ok(m, `${f}: carries a versioned cache`);
     return Number(m[1]);
   });
