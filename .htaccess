@@ -90,11 +90,25 @@ AddType audio/mpeg .mp3
   </IfModule>
 </FilesMatch>
 
+# Editor backups and OS junk are never web content either.
+<FilesMatch "(~|\.(bak|swp|swo|orig|save|tmp))$|^\.DS_Store$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 # Git metadata and local runtime state are never web content.
 RedirectMatch 404 ^/\.git(?:/|$)
 RedirectMatch 404 ^/\.data(?:/|$)
 RedirectMatch 404 ^/\.github(?:/|$)
 RedirectMatch 404 ^/\.claude(?:/|$)
+RedirectMatch 404 ^/\.agents(?:/|$)
+RedirectMatch 404 ^/\.githooks(?:/|$)
+RedirectMatch 404 ^/tmp(?:/|$)
 
 # Browser security for the pages Apache serves directly (Node adds the same to
 # its own responses): HTTPS only once visited, no MIME sniffing, no framing.
@@ -103,4 +117,14 @@ RedirectMatch 404 ^/\.claude(?:/|$)
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
+
+# The admin page carries no inline script, so Apache serves the same policy
+# the Node stack sends it (frame-ancestors included).
+<Files admin.html>
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  </IfModule>
+</Files>

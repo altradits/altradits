@@ -24,6 +24,25 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
   assert.match(fs.readdirSync(path.join(root, "yebente/app/assets")).filter((f) => f.endsWith(".js")).map((f) => read(`yebente/app/assets/${f}`)).join("\n"), /window\.top\s*!==\s*window\.self/, "Ye₿ente refuses to load inside a frame (built bundle)");
 });
 
+test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored pins", () => {
+  const htaccess = read(".htaccess");
+  const adminCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  assert.ok(htaccess.includes(`Header always set Content-Security-Policy "${adminCsp}"`), "admin.html gets the Node policy on Apache too (frame-ancestors included)");
+  const stripFrame = (x) => x.replace(/frame-ancestors 'none';?/, "").replace(/;\s*$/, "").trim();
+  const srv = read("server.mjs").match(/const YEBENTE_CSP = "([^"]+)"/)[1];
+  const ht = read("yebente/app/.htaccess").match(/Content-Security-Policy "([^"]+)"/)[1];
+  const meta = read("yebente/app/index.html").match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(stripFrame(ht), stripFrame(srv), "Ye₿ente CSP: yebente/app/.htaccess copy drifted from server.mjs");
+  assert.equal(stripFrame(meta), stripFrame(srv), "Ye₿ente CSP: built page meta copy drifted from server.mjs");
+  assert.ok(read("server.mjs").includes("if (adminAuthed(req.headers.authorization)) dueJobs();"), "healthz runs due jobs only for the authenticated cron ping");
+  assert.ok(read("deploy/cron.sh").includes("Authorization: Bearer $ADMIN_TOKEN"), "cron ping carries the admin token so due jobs still run");
+  const sha256 = (f) => createHash("sha256").update(fs.readFileSync(path.join(root, f))).digest("hex");
+  assert.equal(sha256("selfcustody/assets/spark-sdk.js"), "6def8bbbeff5cd656a604c448be83acd10c879604e9d03cba124717553a354d0", "vendored spark-sdk.js changed: update this pin in the same PR as the bundle (docs/spark-browser-wallet.md)");
+  assert.equal(sha256("selfcustody/assets/qr-encoder.js"), "48f1b5041f46a814e3d0d7410c7ee2c67ddf72387a31cf199aa2453e59528525", "vendored qr-encoder.js changed: update this pin in the same PR as the bundle");
+  assert.equal((read("selfcustody/index.html").match(/Anyone with that link can spend from the paired wallet\. Keep the link secret\./g) || []).length, 2, "auto-pair copy warns that anyone with the link can spend");
+  assert.ok(htaccess.includes('Header always set Cross-Origin-Opener-Policy "same-origin"') && htaccess.includes('Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"'), "root Apache headers mirror the Node stack (wallet subfolders keep their camera override)");
+});
+
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
   for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
@@ -167,9 +186,12 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
   const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
-  const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
+  const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
+  const htaccess = read(".htaccess");
+  for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
+  assert.ok(htaccess.includes("RedirectMatch 404 ^/tmp(?:/|$)"), "tmp/: cron runtime folder must 404 on Apache");
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
-    if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
+    if (PUBLIC.has(d) || DOTDENIED.includes(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
     const ht = path.join(root, d, ".htaccess");
     assert.ok(fs.existsSync(ht) && /Require all denied/.test(fs.readFileSync(ht, "utf8")), `${d}/: add an .htaccess that denies the web server (copy deploy/deny.htaccess), or list it as public here`);
   }
