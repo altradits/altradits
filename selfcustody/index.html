@@ -64,6 +64,12 @@
   .balance-tools { display: flex; justify-content: center; gap: 0.3rem; margin-top: 0.9rem; }
   .balance-equiv { margin: 0.4rem 0 0; text-align: center; color: var(--lilac); font-size: 0.9rem; font-variant-numeric: tabular-nums; }
   .settings-h { margin-top: 1.6rem; }
+  #screen-settings .set-actions { display: grid; gap: .45rem; margin-top: .8rem; }
+  #screen-settings .set-action { display: flex; align-items: center; gap: .7rem; width: 100%; min-height: 52px; padding: .7rem .85rem; border-radius: .75rem; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+  #screen-settings .set-action svg { width: 20px; height: 20px; flex: 0 0 auto; color: var(--lilac); }
+  #screen-settings .set-action.danger { color: var(--danger); border-color: var(--danger); }
+  #screen-settings .set-action.danger svg { color: var(--danger); }
+  #screen-settings .set-action:active { opacity: .75; }
   #screen-settings .settings-row { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.6rem; }
   #screen-settings .settings-row > svg, #screen-settings .settings-h-row > svg { width: 22px; height: 22px; color: var(--lilac); flex: 0 0 auto; }
   #screen-settings .settings-row .currency-select { flex: 1; margin-top: 0; min-height: 48px; }
@@ -904,6 +910,7 @@
   <section class="screen" id="screen-settings" hidden>
     <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
+    <h3 class="panel-title settings-h" data-i18n="settingsDisplay">Display</h3>
     <div class="settings-row"><svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M6.2 9.7h.01M17.8 14.3h.01"/></svg><select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select></div>
     <div class="settings-h-row" id="walletHeadingRow" hidden><svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v2.5"/><rect x="3" y="7" width="18" height="12" rx="2.5"/><circle cx="16.5" cy="13" r="1.15" fill="currentColor" stroke="none"/></svg><h3 class="panel-title settings-h" id="walletHeading" data-i18n="menuWallet">Wallet</h3></div>
     <div class="switcher" id="walletSwitcher" role="group" aria-label="Choose wallet" data-i18n-aria="chooseWallet" hidden></div>
@@ -923,14 +930,12 @@
         </button></div>
     <div id="sparkSettings" hidden>
       <h3 class="panel-title settings-h" data-i18n="sparkWallet">Browser wallet</h3>
-      <div class="row-btns">
-        <button type="button" class="mini-btn ghost" id="sparkWordsBtn" data-i18n="sparkWordsAgain">Show recovery words</button>
-        <button type="button" class="mini-btn ghost" id="sparkForgetBtn" data-i18n="sparkForget">Forget wallet on this device</button>
-      </div>
-      <div class="row-btns">
-        <button type="button" class="mini-btn ghost" id="sparkPinBtn">Set PIN</button>
-        <button type="button" class="mini-btn ghost" id="sparkPinRemoveBtn" hidden>Remove PIN</button>
-        <button type="button" class="mini-btn ghost" id="sparkLockBtn" data-i18n="lockWallet">Log out</button>
+      <div class="set-actions">
+        <button type="button" class="set-action" id="sparkPinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Set PIN</span></button>
+        <button type="button" class="set-action" id="sparkPinRemoveBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Remove PIN</span></button>
+        <button type="button" class="set-action" id="sparkWordsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2.5 2.5"/></svg><span data-i18n="sparkWordsAgain">Show recovery words</span></button>
+        <button type="button" class="set-action" id="sparkLockBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span data-i18n="lockWallet">Log out</span></button>
+        <button type="button" class="set-action danger" id="sparkForgetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg><span data-i18n="sparkForget">Forget wallet on this device</span></button>
       </div>
       <h3 class="panel-title settings-h" data-i18n="sparkLnAddrTitle">Lightning address</h3>
       <p class="mini-status" id="sparkLnCurrent" hidden></p>
@@ -940,7 +945,7 @@
       </div>
       <p class="err" id="sparkLnErr" role="alert" hidden></p>
       <h3 class="panel-title settings-h" data-i18n="sparkEmailTitle">Email backup</h3>
-      <p class="panel-text" data-i18n="sparkEmailText">Save an encrypted copy of your recovery words under your email and a backup password. It works only after you confirm by email. Lose both your words and this password and recovery is impossible.</p>
+      <p class="panel-text"><span data-i18n="sparkEmailShort">Encrypted copy of your words under your email and a backup password.</span> <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#email-backup" data-i18n="howItWorks">How it works</a></p>
       <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkEmailInput" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkEmailPass" type="password" autocomplete="new-password"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass2">Repeat backup password</span> <input id="sparkEmailPass2" type="password" autocomplete="new-password"></label></div>
@@ -950,8 +955,8 @@
       <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
       <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
     </div>
-    <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
     <div class="fees" id="feesBlock">
+      <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
       <div class="row"><span class="k"><span class="icon-glyph" aria-hidden="true">₿</span> <label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
     </div>
   </section>
@@ -1200,6 +1205,9 @@
       sparkPinMismatch: "PINs do not match.",
       sparkPinInvalid: "PIN must be 4 to 8 digits.",
       sparkStale: "This wallet page is out of date. Reload the page, then try again.",
+      settingsDisplay: "Display",
+      sparkEmailShort: "Encrypted copy of your words under your email and a backup password.",
+      howItWorks: "How it works",
       youReceive: "You receive",
       lockWallet: "Log out",
       pinSetBtn: "Set PIN",
@@ -1522,6 +1530,9 @@
       amountFormat: "Muundo wa kiasi",
       createInvoice: "Tengeneza ankara",
       youReceive: "Unapokea",
+      settingsDisplay: "Mwonekano",
+      sparkEmailShort: "Nakala iliyosimbwa ya maneno yako chini ya barua pepe na nenosiri la kuhifadhi.",
+      howItWorks: "Inavyofanya kazi",
       createAnotherInvoice: "Tengeneza ankara nyingine",
       doneWord: "Imekamilika",
       receiveType: "Aina ya kupokea",
@@ -2710,12 +2721,12 @@ async function recvAmtToSats() {
     return addr;
   }
   async function initBridge() {
-    var CUR_NAMES = { KES: "Kenya", UGX: "Uganda", TZS: "Tanzania", ETB: "Ethiopia", RWF: "Rwanda", BIF: "Burundi", SSP: "South Sudan", SOS: "Somalia", CDF: "DR Congo", USD: "US dollar" };
     (function buildCurrencySelects() {
       ["currencySelect"].forEach(function (id) {
         var host = document.getElementById(id);
         if (!host) return;
         host.innerHTML = "";
+        var CUR_NAMES = { KES: "Kenya", UGX: "Uganda", TZS: "Tanzania", ETB: "Ethiopia", RWF: "Rwanda", BIF: "Burundi", SSP: "South Sudan", SOS: "Somalia", CDF: "DR Congo", USD: "US dollar" };
         Object.keys(CUR_SYMBOLS).forEach(function (code) {
           var sym = CUR_SYMBOLS[code];
           var o = document.createElement("option");
@@ -4555,9 +4566,9 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var hasPin = false;
     try { hasPin = sparkAdapter.hasPinWallet(); } catch (e) {}
     var btn = document.getElementById("sparkPinBtn");
-    if (btn) btn.textContent = hasPin ? t("pinChangeBtn") : t("pinSetBtn");
+    if (btn) { var bl = btn.querySelector("span"); (bl || btn).textContent = hasPin ? t("pinChangeBtn") : t("pinSetBtn"); }
     var rm = document.getElementById("sparkPinRemoveBtn");
-    if (rm) { rm.hidden = !hasPin; rm.textContent = t("pinRemoveBtn"); }
+    if (rm) { rm.hidden = !hasPin; var rl = rm.querySelector("span"); (rl || rm).textContent = t("pinRemoveBtn"); }
   }
   var sparkPinGo = document.getElementById("sparkPinGo");
   if (sparkPinGo) sparkPinGo.addEventListener("click", async function () {
