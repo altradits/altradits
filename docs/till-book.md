@@ -282,6 +282,57 @@ the exit drill for our own wallet is still open (issue #253).
 Self-custodial here means no Altradits custody. Operator trust is
 named wherever Spark is used, and the exit path must stay tested.
 
+## Cash-out: our own M-Pesa leg (Daraja B2C, already built)
+
+Stanley's ask, 22 Dec 2026: can we develop our own M-Pesa cash-out
+to cut operation cost, solve the pain, and keep the reward? Mostly
+already done. The direct rail (mpesa-direct, lib/mpesa-b2c.js,
+lib/ywallet.js sendMobile) pays shillings from Altradits' own B2C
+shortcode and float, records before paying, and reconciles by
+status. It is gated off until settings, a signed float policy, and
+VASP advice exist. No new protocol work is needed. What remains is
+hardening, credentials, float, and paperwork (below).
+
+Per-payout cost by route (sender fee 1% for scale; flat fees are
+published tariffs found 22 Dec 2026, Daraja bands secondary-checked
+against Safaricom pages, verify on own shortcode at enablement):
+
+- Tando today: partner keeps 1%. KSh 500 on a KSh 50,000 payout.
+  Altradits keeps 0. Zero float, zero ops.
+- Paystack payout to M-Pesa wallet: flat KSh 20 to 60 by band.
+  At 1% sender fee the flat fee eats the margin under about
+  KSh 5,000 tickets. No float, partner runs disbursement.
+- Own Daraja B2C: API and sandbox free; flat about KSh 5 to 13 a
+  payout by band. At a KSh 5,000 ticket: 1% gross (KSh 50) nets
+  about KSh 41 after the KSh 9 flat fee. At 1.5% gross, about
+  KSh 66. KSh 80,000 a month kept at that ticket needs about
+  1,950 payouts a month at 1%, or about 1,210 at 1.5%. Small
+  tickets under KSh 1,000 net near zero at 1%, so the pilot price
+  needs a minimum ticket or a minimum fee (sustainability pilot
+  rule: tickets at or above KSh 2,500 first).
+
+Reward order is clear: own Daraja first, PSP payout as paid
+failover, Tando last as free fallback. Direct also removes the
+1% partner outflow on every payout, which is the operation-cost
+cut Stanley asked for.
+
+Hardening before live (from the sustainability security vote, all
+required): settlement confirmed by server-initiated status poll,
+callback only triggers the poll, amount and receipt must match;
+per-payout fee accrual recorded at paid-finish in the fee ledger,
+separate from user pockets; float ceiling hard-set in settings
+from the signed policy, defaulting to refuse above it; written
+VASP advice filed. Current code caps (KSh 5,000 a payout, KSh
+10,000 a day per wallet) must be raised by that signed policy or
+volume math fails mechanically.
+
+Float is locked working capital, not spend. At the 1% pace above,
+about KSh 325,000 a day flows through payouts, so the signed
+policy must name float amount, refill trigger, shortcode owner,
+and reconciliation owner before first live payout. Selling
+cash-out to third parties as an API is a separate, later licence
+decision. V1 own cash-out serves our own shops and wallets only.
+
 ## Who pays (fee sheet v0, for agreement after pilot)
 
 - QR till: free. Stanley's decision, 22 Dec 2026.
@@ -390,6 +441,13 @@ per the sustainability rules.
   Jack Dorsey and the permissionlesstech contributors. Whitepaper
   sections 4 to 6 (packet, flood control, fragmentation, couriers)
   and Services/BLE in that repo.
+- Daraja B2C tariff bands (secondary, checked against Safaricom
+  pages Nov 2026): https://businessradar.co.ke/m-pesa-bulk-payments-guide/
+  and https://paybillke.com/guides/mpesa-b2c-for-supplier-payments-and-refunds-2026
+  (negotiated-schedule variant noted; verify on own shortcode).
+- Paystack Kenya payout flats (official pricing page):
+  https://paystack.com/ke/pricing (M-Pesa wallet transfers
+  KSh 20 to 60 by band).
 - Repo: lib/ndalashi.js (manual till), lib/ktown.js,
   assets/till-core.js (20-second confirm poll), docs/flagship.md,
   docs/lender-spec.md, docs/discovery-sustainability.md.
