@@ -332,6 +332,8 @@ setInterval(() => {
   if (process.env.LND_REST_URL) import("./lib/ywallet.js").then((y) => Promise.all([y.settleOpen(), y.reconcilePayments()])).catch((e) => console.error("yebente settle", e.message));
   // Direct M-Pesa payouts with no answer yet: ask Safaricom for their status (#510). Needs no node.
   import("./lib/mpesa-b2c.js").then((b) => b.b2cConfigured() && import("./lib/ywallet.js").then((y) => y.reconcileMobile())).catch((e) => console.error("yebente b2c", e.message));
+  // Open M-Pesa buys the callback never answered: ask Daraja, or expire them.
+  import("./api/yebente.js").then((a) => a.reconcileBuys()).catch((e) => console.error("yebente buys", e.message));
 }, 2 * 60 * 1000).unref();
 // Every 5 minutes (and on every /healthz ping from deploy/cron.sh): Deadman's
 // Switch file/.htaccess integrity check and node total balance check.
