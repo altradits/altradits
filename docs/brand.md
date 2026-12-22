@@ -23,6 +23,7 @@ never their own domains or accounts.
 - kTown (/ktown): the shop face. Free QR till, sats in, M-Pesa out.
 - Yebente (/yebente): the wallet face. Starter Lightning wallet, M-Pesa out.
 - Roam (/roam): the travel face. Rails checked before you pay, abroad.
+- BlueChat (/bluechat): Bluetooth chat for the shop cluster. Nearby phones talk without internet; the internet is the fallback.
 - Ndalashi (/ndalashi): the till face. Phone-number till, sats in, M-Pesa out. Its standalone name is checked (ndalashi.com free); it spins out on Stanley's word.
 - Developer (/developer): the builder face. Lightning API, webhooks.
 - Learning (/library, /bitcoin-core, /bitcoin, guides): how money works.
