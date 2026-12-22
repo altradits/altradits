@@ -28,6 +28,8 @@
 //                                          (rail payments add maxSats: the invoice must fit the quote)
 //   POST wallet/mobile/quote {kes}        sats for a direct M-Pesa payout (YEBENTE_B2C=on, #510)
 //   POST wallet/mobile {phone, kes, pin}  Ye₿ente pays the phone from its own M-Pesa shortcode
+//   POST wallet/roam/off-quote {currency, phone, amountLocal}  every off-ramp rail for that currency, ranked (lib/roam.js)
+//   POST wallet/roam/on-quote {currency, amountLocal}          every buy rail for that currency, most sats first
 //   GET  wallet/mobile/<id>               pending, completed (with the M-Pesa code) or failed (sats back)
 //   POST b2c/(result|status|timeout)/<secret>  Safaricom's B2C answers (secret: YEBENTE_B2C_CALLBACK_SECRET)
 //   POST wallet/invoice {sats}            an invoice on the node for this wallet
@@ -513,6 +515,16 @@ async function walletPost(request, action) {
     const pin = body.passkey ? await yw.passkeyPass(w, body.passkey) : body.pin;
     return json({ success: true, ...(await yw.sendMobile({ from: w, phone: body.phone, kes: body.kes, pin })) });
   }
+  if (action === "roam/off-quote" || action === "roam/on-quote") {
+    const w = await me(request);
+    if ((await hit(`rl:yb:ro:${w.id}`, 600)) > 60) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
+    const roam = await import("../lib/roam.js");
+    const amountLocal = body.amountLocal ?? body.kes;
+    const r = action === "roam/off-quote"
+      ? await roam.offQuotes({ wallet: w, currency: body.currency, phone: body.phone, amountLocal })
+      : await roam.onQuotes({ currency: body.currency, amountLocal });
+    return json({ success: true, ...r });
+  }
   // ---- staying signed in, safely (lib/ywallet.js "staying signed in on your own phone")
   if (action === "unlock/options") {
     if ((await hit(`rl:yb:unl:${ipKey(request)}`, 3600)) > 120) return json({ success: false, error: "Too many attempts. Try again later." }, 429);
@@ -760,7 +772,7 @@ export async function POST(request) {
     if (path === "address/invoice") return await addressInvoice(request);
     if (path === "wallet/email-change-cancel") return await emailChangeCancelPost(request);
     if (path === "wallet/freeze") return await freezePost(request);
-    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|recovery-case|recovery-case\/finish|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
+    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|roam\/off-quote|roam\/on-quote|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|recovery-case|recovery-case\/finish|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
     if (wp) return await walletPost(request, wp[1]);
     const cb = path.match(/^mpesa\/callback\/([\w-]{16,128})$/);
     if (cb) return await callback(request, cb[1]);
