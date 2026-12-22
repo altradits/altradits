@@ -24,6 +24,25 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
   assert.match(fs.readdirSync(path.join(root, "yebente/app/assets")).filter((f) => f.endsWith(".js")).map((f) => read(`yebente/app/assets/${f}`)).join("\n"), /window\.top\s*!==\s*window\.self/, "Ye₿ente refuses to load inside a frame (built bundle)");
 });
 
+test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored pins", () => {
+  const htaccess = read(".htaccess");
+  const adminCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  assert.ok(htaccess.includes(`Header always set Content-Security-Policy "${adminCsp}"`), "admin.html gets the Node policy on Apache too (frame-ancestors included)");
+  const stripFrame = (x) => x.replace(/frame-ancestors 'none';?/, "").replace(/;\s*$/, "").trim();
+  const srv = read("server.mjs").match(/const YEBENTE_CSP = "([^"]+)"/)[1];
+  const ht = read("yebente/app/.htaccess").match(/Content-Security-Policy "([^"]+)"/)[1];
+  const meta = read("yebente/app/index.html").match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(stripFrame(ht), stripFrame(srv), "Ye₿ente CSP: yebente/app/.htaccess copy drifted from server.mjs");
+  assert.equal(stripFrame(meta), stripFrame(srv), "Ye₿ente CSP: built page meta copy drifted from server.mjs");
+  assert.ok(read("server.mjs").includes("if (adminAuthed(req.headers.authorization)) dueJobs();"), "healthz runs due jobs only for the authenticated cron ping");
+  assert.ok(read("deploy/cron.sh").includes("Authorization: Bearer $ADMIN_TOKEN"), "cron ping carries the admin token so due jobs still run");
+  const sha256 = (f) => createHash("sha256").update(fs.readFileSync(path.join(root, f))).digest("hex");
+  assert.equal(sha256("selfcustody/assets/spark-sdk.js"), "6def8bbbeff5cd656a604c448be83acd10c879604e9d03cba124717553a354d0", "vendored spark-sdk.js changed: update this pin in the same PR as the bundle (docs/spark-browser-wallet.md)");
+  assert.equal(sha256("selfcustody/assets/qr-encoder.js"), "48f1b5041f46a814e3d0d7410c7ee2c67ddf72387a31cf199aa2453e59528525", "vendored qr-encoder.js changed: update this pin in the same PR as the bundle");
+  assert.equal((read("selfcustody/index.html").match(/Anyone with that link can spend from the paired wallet\. Keep the link secret\./g) || []).length, 2, "auto-pair copy warns that anyone with the link can spend");
+  assert.ok(htaccess.includes('Header always set Cross-Origin-Opener-Policy "same-origin"') && htaccess.includes('Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"'), "root Apache headers mirror the Node stack (wallet subfolders keep their camera override)");
+});
+
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
   for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
@@ -167,9 +186,12 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
   const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
-  const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
+  const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
+  const htaccess = read(".htaccess");
+  for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
+  assert.ok(htaccess.includes("RedirectMatch 404 ^/tmp(?:/|$)"), "tmp/: cron runtime folder must 404 on Apache");
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
-    if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
+    if (PUBLIC.has(d) || DOTDENIED.includes(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
     const ht = path.join(root, d, ".htaccess");
     assert.ok(fs.existsSync(ht) && /Require all denied/.test(fs.readFileSync(ht, "utf8")), `${d}/: add an .htaccess that denies the web server (copy deploy/deny.htaccess), or list it as public here`);
   }
@@ -249,7 +271,7 @@ test("publicity: money keywords in the homepage title, large-image cards with th
   const app = JSON.parse(home.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"SoftwareApplication".*?\})<\/script>/)[1]);
   assert.ok(app.screenshot && app.featureList && app.sameAs.includes("https://github.com/altradits/yebente"), "app schema carries screenshot, featureList and the repo");
   const sm = read("sitemap.xml");
-  assert.match(sm, /<loc>https:\/\/altradits\.com\/yebente<\/loc>/, "sitemap lists the wallet");
+  assert.match(sm, /<loc>https:\/\/altradits\.com\/yebente\/<\/loc>/, "sitemap lists the wallet (slashed canonical)");
   for (const loc of [...sm.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])) {
     assert.match(sm, new RegExp(`<loc>${loc}<\\/loc><lastmod>20\\d\\d-\\d\\d-\\d\\d<\\/lastmod>`), `sitemap dates ${loc}`);
   }
@@ -263,7 +285,7 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(head, /theme-color" content="#141117"/, "app theme color matches its surface");
   assert.match(head, /apple-touch-icon" href="\/yebente\/icons\/icon-192\.png"/, "app has an iOS icon");
   const man = JSON.parse(read("yebente/app/manifest.webmanifest"));
-  assert.equal(man.start_url, "/yebente/");
+  assert.equal(man.start_url, "/yebente/app/");
   for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "yebente/app", icon.src)), `manifest icon ships: ${icon.src}`);
   assert.ok(fs.existsSync(path.join(root, "yebente/app/manifest.webmanifest")), "rebuilt app ships the manifest (rebuild: cd yebente && npm run build)");
   const srv = read("server.mjs"), ht = read(".htaccess");
@@ -682,7 +704,7 @@ test("link audit: the guide target, favicons and offline terms stay fixed", () =
 
 test("Ye₿ente worker: versioned shell, served on both stacks, never cached long, API never cached", () => {
   const yb = read("yebente/app/sw.js");
-  assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
+  assert.match(yb, /const CACHE = "yebente-custodial-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
   const disk = { "/yebente/": "yebente/choose.html", "/yebente/app/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
     "/yebente/fonts/BananaYeti-Extrabold.woff2": "yebente/app/fonts/BananaYeti-Extrabold.woff2" };
@@ -690,7 +712,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
     assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/app/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
   assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/app/sw.js: same-site reads only");
   assert.match(yb, /startsWith\("\/api\/"/, "yebente/app/sw.js: live API data is never cached");
-  assert.match(yb, /caches\.match\("\/yebente\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
+  assert.match(yb, /caches\.match\("\/yebente\/app\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
   assert.ok(read("server.mjs").includes("manifest\\.webmanifest|sw\\.js|"), "server.mjs: /yebente/sw.js reaches the built worker");
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
@@ -977,7 +999,7 @@ test("clicking the Altradits logo on any page or application returns home", () =
 
 test("selfcustody worker: relay and API traffic never cached, offline fallback is the shell", () => {
   const sw = read("selfcustody/sw.js");
-  assert.match(sw, /CACHE_NAME = "yebente-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  assert.match(sw, /CACHE_NAME = "wavelength-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
   assert.ok(sw.includes('url.pathname.indexOf("/relay/") === 0'), "selfcustody/sw.js: relay polls bypass the worker (a cached poll reply would freeze the hosted wallet)");
   assert.ok(sw.includes('url.pathname.indexOf("/api/") === 0'), "selfcustody/sw.js: live API data is never cached");
   assert.ok(sw.includes('caches.match("/self-custody/")'), "selfcustody/sw.js: failed loads fall back to the precached shell");
