@@ -76,4 +76,8 @@ else marker "done" "$STARTED" "$(date -u +%FT%TZ)" "$OLD" "$OLD" "false"; fi
 
 # Keep the app warm. Each ping also runs any daily or hourly job that is due
 # (backup, follow-ups, held payments), even if the app was just restarted.
-curl -fsS -o /dev/null --max-time 20 "${SITE_URL:-https://altradits.com}/healthz" || true
+if [ -n "${ADMIN_TOKEN:-}" ]; then
+  curl -fsS -o /dev/null --max-time 20 -H "Authorization: Bearer $ADMIN_TOKEN" "${SITE_URL:-https://altradits.com}/healthz" || true
+else
+  curl -fsS -o /dev/null --max-time 20 "${SITE_URL:-https://altradits.com}/healthz" || true
+fi
