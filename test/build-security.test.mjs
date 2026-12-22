@@ -338,7 +338,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(read(".htaccess").includes('Header set Cache-Control "public, max-age=31536000, immutable"') && read(".htaccess").includes("max-age=2592000"), "Apache stack mirrors the font/image cache tiers");
   assert.ok(head.includes("/self-custody/fonts/BananaYeti-Extrabold.woff2") && custodialShell.includes("/yebente/fonts/BananaYeti-Extrabold.woff2"), "both wallets preload the subset WOFF2 brand font");
   assert.ok(bridge.includes("s-maxage=30"), "rates feed is edge-cacheable for 30s (success only; errors stay no-store)");
-  assert.ok(head.includes('logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes("/self-custody/assets/altradits-wordmark.png"), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph");
+  assert.ok(head.includes('logoEl.setAttribute("href", "/assets/logo.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes('"/assets/logo.png"'), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph (shared logo file, CODE-05)");
   const sparkOriginRes = [/connect-src[^;]*0\.spark\.lightspark\.com/, /connect-src[^;]*2\.spark\.flashnet\.xyz/, /connect-src[^;]*api\.lightspark\.com/, /connect-src[^;]*spark-operator\.breez\.technology/, /connect-src[^;]*mempool\.space/];
   assert.ok(sparkOriginRes.every((re) => re.test(srv)) && srv.includes("'wasm-unsafe-eval'") && srv.includes("script-src 'self'"), "self-custody CSP admits only the pinned Spark origins plus same-origin scripts and WASM (Node stack)");
   assert.ok(sparkOriginRes.slice(0, 2).every((re) => re.test(read("selfcustody/.htaccess"))) && read("selfcustody/.htaccess").includes("'wasm-unsafe-eval'"), "Apache stack mirrors the Spark CSP origins and WASM allowance");
@@ -1108,6 +1108,9 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   const custPage = read("yebente/app/index.html");
   assert.ok(custPage.includes('id="holdChoice"') && custPage.includes("You are here") && custPage.includes("Two balances. They never merge."), "custodial hold-choice card badges the current pocket and states balances never merge");
   assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
+  assert.ok(read("selfcustody/README.md").includes("are never summed"), "the never-blended invariant is written where wallet builders read it");
+  const walletSrc = [read("lib/ywallet.js"), read("api/yebente.js"), read("selfcustody/assets/spark-wallet.js")].join("\n");
+  assert.ok(!/totalBalance|combinedBalance|total_balance/i.test(walletSrc), "no combined-balance field: the two pockets are never summed (UNI-08)");
 });
 
 test("Receive shows the balance above the QR; amount entry lives on its own Create invoice page", () => {

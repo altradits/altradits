@@ -61,7 +61,7 @@ test("every stage anchor and read link survives", () => {
   for (const id of ["money", "whitepaper", "how", "keys", "node", "privacy", "lightning", "contribute"]) {
     assert.ok(page.includes(`<section id="${id}"`), `stage #${id} stays`);
   }
-  assert.equal(page.match(/<li><a href/g).length, 21, "all 21 reads stay");
+  assert.equal(page.match(/<li><a href/g).length, 22, "all 22 reads stay (COPY-03 adds the Your keys wallet read)");
 });
 
 test("head and social tags stay put", () => {

@@ -10,8 +10,8 @@ The code behind [altradits.com](https://altradits.com): money without middlemen.
 - `server.mjs`, `api/`: the website and its API (Node.js, no framework).
 - `ktown/`, `lib/ktown.js`: the kTown till engine: shops, QR, receipts. Same honesty rules as the rest of the site.
 - `lib/`: shared code: wallets, Lightning, receipts, mail, security.
-- `yebente/`: the custodial Ye₿ente wallet app. Only the shipped build lives here (`yebente/app`, committed built files served at /yebente); its source is developed outside this repo.
-- `selfcustody/`, `lib/yebente-bridge.mjs`: the Self-Custody (Wavelength) wallet at /self-custody. Users own their keys; the wallet daemon runs on the user's device through the opt-in localhost bridge. A Wallet type switcher on both wallet apps moves people between custodial and self-custody.
+- `yebente/`: the custodial Ye₿ente wallet app. Only the shipped build lives here (`yebente/app`, committed built files served at /yebente/app); /yebente serves the wallet choice; its source is developed outside this repo.
+- `selfcustody/`, `lib/yebente-bridge.mjs`: the Self-Custody (Wavelength) wallet at /self-custody. Users own their keys; the wallet daemon runs on the user's device through the opt-in localhost bridge. The custodial app carries a Wallet type switcher to the your keys wallet. The self-custody app carries no switcher. The choice lives at /yebente/.
 - `assets/admin.js`, `admin.html`: the node operator dashboard.
 - `test/`: the test suite, including the build-stage security guard.
 - `docs/`: manuals and guides (setup, Lightning, review process).
@@ -58,7 +58,7 @@ sessions, analytics over the log.
 
 The Ye₿ente app:
 
-The custodial app in `yebente/app` is a committed build with no source in this repo. It is served as files at `/yebente`; rebuilds land here as new committed builds produced outside this repo. The Self-Custody wallet in `selfcustody/` is plain files edited here directly (see `selfcustody/README.md`).
+The custodial app in `yebente/app` is a committed build with no source in this repo. It is served as files at `/yebente/app`; /yebente serves the wallet choice. Rebuilds land here as new committed builds produced outside this repo. The Self-Custody wallet in `selfcustody/` is plain files edited here directly (see `selfcustody/README.md`).
 
 ## How it is built
 
