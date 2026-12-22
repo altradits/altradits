@@ -13,6 +13,8 @@
 //   POST settings {shop?, mpesaName?, currency?, lang?}  (signed in)
 //   POST pin {pin}                   a new PIN (signed in: the session proves ownership)
 //   POST lock                        sign out on this phone (signed in)
+//   POST subscribe                   (signed in) nodeOnly invoice for one month of the till fee
+//   POST subscribe/check {hash}        (signed in) activates only when the node invoice reports paid
 //   POST check                       asks Tando about this merchant's own newest pending
 //                                    payments (at most 5, picked by the server) -> {merchant, entries}
 //   GET  lnurlp/<id> (= /.well-known/lnurlp/k-<id>)  the merchant as LNURL-pay
@@ -187,6 +189,21 @@ export async function POST(request) {
       const { getJSON } = await import("../lib/store.js");
       const fresh = (await getJSON(`kt:${m.id}`)) || m;
       return json({ success: true, checked: r.checked, merchant: kt.publicMerchant(fresh, site()), entries: await kt.history(m.id) });
+    }
+    if (path === "subscribe" || path === "subscribe/check") {
+      if (!kt.ktownOn()) return json({ success: false, error: "kTown isn't open yet." }, 501);
+      const m = await me(request);
+      if ((await hit(`rl:kt:sub:${m.id}`, 600)) > (path === "subscribe" ? 30 : 120))
+        return json({ success: false, error: "Too many requests. Try again later." }, 429);
+      if (path === "subscribe") {
+        const r = await kt.startTillSubscription(m);
+        return json({ success: true, ...r });
+      }
+      const body = await readBody(request);
+      const r = await kt.confirmTillSubscription(m.id, body.hash);
+      const { getJSON } = await import("../lib/store.js");
+      const fresh = (await getJSON(`kt:${m.id}`)) || m;
+      return json({ success: true, paid: r.paid, already: r.already, till: r.till, merchant: kt.publicMerchant(fresh, site()) });
     }
     if (path === "lock") {
       if (!kt.ktownOn()) return json({ success: false, error: "kTown isn't open yet." }, 501);

@@ -14,11 +14,23 @@ const fmtDate = (iso) => Till.fmtDate(iso, lang);
 const FACE_STR = {
   en: {
     honest: "kTown holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.",
+    tillTitle: "Till subscription",
+    tillNone: "Not active. One month costs",
+    tillActive: "Active until",
+    tillPay: "Pay for a month",
+    tillWaiting: "Waiting for payment. Pay the invoice, then this updates by itself.",
+    tillPaid: "Paid. The till is active for a month.",
     shop: "Shop name",
     forgotPin: "Forgot your PIN? Ask kTown help to reset it.",
   },
   sw: {
     honest: "kTown haishiki pesa. Mshirika wetu wa malipo hubadilisha sats kuwa M-Pesa kwa asilimia 1.",
+    tillTitle: "Usajili wa duka",
+    tillNone: "Hujasajiliwa. Mwezi mmoja ni",
+    tillActive: "Inaendelea hadi",
+    tillPay: "Lipa mwezi mmoja",
+    tillWaiting: "Inasubiri malipo. Lipa ankara, kisha hii itajisasisha.",
+    tillPaid: "Imelipwa. Duka linaendelea kwa mwezi mmoja.",
     shop: "Jina la duka",
     forgotPin: "Umesahau PIN? Omba msaada wa kTown uiweke upya.",
   },
@@ -100,6 +112,10 @@ function renderSettings() {
   $("s-currency").value = merchant.currency;
   $("s-lang").value = merchant.lang;
   $("verify-hint").textContent = merchant.verified ? "✓ " + t("confirmed") : t("verifyHint");
+  const till = merchant.till || {};
+  $("till-status").textContent = till.active
+    ? `${t("tillActive")} ${fmtDate(till.until)}.`
+    : `${t("tillNone")} KSh ${Number(till.feeKes || 1500).toLocaleString("en-US")}.`;
 }
 
 function renderHistory(entries) {
@@ -312,6 +328,40 @@ async function boot() {
     }
     setBusy($("btn-pin"), false);
   });
+
+let tillPoll = null;
+async function pollTill(hash, expiresAt) {
+  clearTimeout(tillPoll);
+  const until = expiresAt ? Date.parse(expiresAt) : Date.now() + 50 * 60e3;
+  const step = async () => {
+    if (Date.now() > until) { $("till-qr").hidden = true; return; }
+    try {
+      const d = await api("subscribe/check", { method: "POST", auth: true, body: { hash } });
+      if (d.merchant) merchant = d.merchant;
+      if (d.paid) {
+        $("till-qr").hidden = true;
+        const ok = $("till-ok"); ok.hidden = false; ok.textContent = t("tillPaid");
+        renderSettings();
+        return;
+      }
+    } catch { /* keep waiting while the screen is open */ }
+    tillPoll = setTimeout(step, 4000);
+  };
+  step();
+}
+
+$("btn-till").addEventListener("click", async () => {
+  hideErr("till-err");
+  $("till-ok").hidden = true;
+  try {
+    const d = await api("subscribe", { method: "POST", auth: true });
+    const box = $("till-qr");
+    box.hidden = false;
+    box.innerHTML = Till.framedQr(d.bolt11);
+    $("till-status").textContent = t("tillWaiting");
+    pollTill(d.hash, d.expiresAt);
+  } catch (e) { showErr("till-err", e); }
+});
 
   $("btn-signout").addEventListener("click", async () => {
     try {
