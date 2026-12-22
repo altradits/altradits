@@ -1198,6 +1198,7 @@
       sparkPinWrong: "Wrong PIN. Try again.",
       sparkPinMismatch: "PINs do not match.",
       sparkPinInvalid: "PIN must be 4 to 8 digits.",
+      sparkStale: "This wallet page is out of date. Reload the page, then try again.",
       lockWallet: "Log out",
       pinSetBtn: "Set PIN",
       pinChangeBtn: "Change PIN",
@@ -4187,7 +4188,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=10").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -4526,11 +4527,13 @@ var relayPairBtn = document.getElementById("relayPairBtn");
         await a.openStoredWallet();
         await finishSparkEnter();
       } else if (sparkPinMode === "set") {
+        if (typeof a.pinValid !== "function") { showErr(err, t("sparkStale")); return; }
         if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
         if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
         await a.setPin(nw.value);
         await afterSparkPin();
       } else if (sparkPinMode === "change") {
+        if (typeof a.pinValid !== "function") { showErr(err, t("sparkStale")); return; }
         if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
         if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
         await a.changePin(cur ? cur.value : "", nw.value);
@@ -4650,9 +4653,12 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     sparkLnClaim.disabled = true;
     try {
       var a = await loadSparkAdapter();
-      await a.registerLightningAddress(input ? input.value : "");
-      refreshSparkLnUi();
-      refreshSparkSetup();
+      if (typeof a.registerLightningAddress !== "function") { showErr(errEl, t("sparkStale")); }
+      else {
+        await a.registerLightningAddress(input ? input.value : "");
+        refreshSparkLnUi();
+        refreshSparkSetup();
+      }
     } catch (e) {
       showErr(errEl, sparkErrText(e));
     }

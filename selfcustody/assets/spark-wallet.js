@@ -21,7 +21,7 @@ function store() {
 
 let sdkPromise = null;
 function loadSdk() {
-  if (!sdkPromise) sdkPromise = import("./spark-sdk.js");
+  if (!sdkPromise) sdkPromise = import("./spark-sdk.js?v=10");
   return sdkPromise;
 }
 

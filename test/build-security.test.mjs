@@ -1217,3 +1217,18 @@ test("home conversion stays visible at zero balance, Receive balances are sats-o
   assert.ok(!page.includes('yeFmtInCurrency'), "invoice echo formatter removed with invoice receive");
   assert.ok(page.indexOf("var CUR_SYMBOLS = ") < page.indexOf("async function initBridge()"), "currency list lives in outer scope so the invoice echo can convert before boot completes");
 });
+
+test("a stale cached Spark adapter can never break PIN set or Lightning-address claim (#948)", () => {
+  // A pre-fix service worker once served an old spark-wallet.js from cache, so
+  // a.pinValid and a.registerLightningAddress were missing and setting a PIN
+  // or claiming a name failed with "is not a function". The versioned import
+  // bypasses any stale copy, the v10 cache drops the old one, and the page
+  // now says "reload" instead of surfacing the raw error.
+  const page = read("selfcustody/index.html");
+  assert.match(page, /spark-wallet\.js\?v=10/, "adapter import carries the cache-busting version");
+  assert.match(page, /typeof a\.pinValid !== "function"/, "PIN set/change guard the stale-adapter case");
+  assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
+  assert.match(page, /sparkStale:/, "stale-page message exists");
+  assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v10"/, "service worker cache bumped past the stale copy");
+});
