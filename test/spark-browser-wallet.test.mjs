@@ -346,3 +346,20 @@ test("collapsed activity sign comes from the kind, so unsigned sends never read 
   assert.match(seg, /\/SEND\|SENT\|EXIT\|WITHDRAW\|OUTGOING\/\.test\(kindRaw\) \? -Math\.abs\(amtVal\) : Math\.abs\(amtVal\)/, "sends and exits carry -, receives and deposits carry +");
   assert.doesNotMatch(seg, /signedAmt = amtVal !== 0/, "the stored sign no longer decides alone");
 });
+
+test("settings controls share one shape and PIN expands in place", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /#screen-settings \.field input, #screen-settings \.field select \{ width: 100%; min-height: 52px;/, "settings inputs take the same 52px shape as the buttons");
+  assert.match(page, /#screen-settings \.set-action \{ min-height: 52px;/, "settings buttons are 52px");
+  assert.match(page, /#screen-settings \.row-btns \.mini-btn \{ flex: 1; min-height: 52px;/, "settings action buttons fill the row at 52px");
+  assert.match(page, /id="sparkPinInline"/, "PIN form lives inside settings");
+  assert.match(page, /openSparkPinInline\(a\.hasPinWallet\(\) \? "change" : "set"\)/, "Set PIN expands inline in settings");
+  assert.doesNotMatch(page, /sparkPinNext = "settings"/, "settings PIN no longer jumps to the spark-pin screen");
+  const wordsAt = page.indexOf('id="sparkWordsBtn"');
+  const listAt = page.indexOf('id="sparkWordsAgainList"');
+  const lockAt = page.indexOf('id="sparkLockBtn"');
+  assert.ok(wordsAt > 0 && listAt > wordsAt && lockAt > listAt, "recovery words expand right under their button");
+  const statusAt = page.indexOf('id="sparkSettingsStatus"');
+  const lnAt = page.indexOf('data-i18n="sparkLnAddrTitle"');
+  assert.ok(statusAt > wordsAt && statusAt < lnAt, "shared settings status sits with the Browser wallet group, before Lightning address");
+});

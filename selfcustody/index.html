@@ -77,7 +77,7 @@
   #screen-settings .set-action:active { opacity: .75; }
   #screen-settings .settings-row { display: flex; align-items: center; gap: 0.9rem; margin-top: 1.6rem; }
   #screen-settings .settings-row > svg, #screen-settings .settings-h-row > svg { width: 22px; height: 22px; color: var(--lilac); flex: 0 0 auto; }
-  #screen-settings .settings-row .currency-select { flex: 1; margin-top: 0; min-height: 48px; }
+  #screen-settings .settings-row .currency-select { flex: 1; margin-top: 0; min-height: 52px; }
   #screen-settings .settings-row .mode-segments { flex: 1; margin-bottom: 0; }
   #screen-settings .settings-h-row { display: flex; align-items: center; gap: 0.6rem; margin-top: 1.6rem; }
   #screen-settings .settings-h-row[hidden] { display: none; }
@@ -206,6 +206,30 @@
   #screen-settings .row-btns { margin-top: 0.7rem; }
   #screen-settings .panel-text { margin-bottom: 0.6rem; }
   #screen-settings .field { margin-bottom: 0.55rem; }
+  /* Settings: every control shares one height, corner radius and field surface, so buttons, inputs and selects read as one set. */
+  #screen-settings .set-action { min-height: 52px; padding: 0 0.9rem; border: 1px solid transparent; border-radius: 12px; background: var(--field); font-size: 0.95rem; }
+  #screen-settings .set-action.danger { border-color: var(--danger); }
+  #screen-settings .field label { display: block; font-size: 0.85rem; font-weight: 600; color: var(--blush); margin: 0 0 0.4rem; }
+  #screen-settings .field input, #screen-settings .field select { width: 100%; min-height: 52px; padding: 0 0.9rem; background: var(--field); color: var(--ivory); border: 1px solid transparent; border-radius: 12px; font: inherit; font-size: 16px; box-sizing: border-box; }
+  #screen-settings .field input:focus, #screen-settings .field select:focus, #screen-settings .currency-select:focus, #screen-settings .fees select:focus { outline: none; box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  #screen-settings .row-btns .mini-btn { flex: 1; min-height: 52px; border-radius: 12px; font-size: 0.95rem; }
+  #screen-settings .currency-select { min-height: 52px; border-radius: 12px; border: 1px solid transparent; font-size: 0.95rem; box-sizing: border-box; }
+  #screen-settings .fees select { min-height: 52px; border-radius: 12px; background: var(--field); color: var(--ivory); border: 1px solid transparent; padding: 0 0.9rem; font: inherit; font-size: 0.95rem; box-sizing: border-box; }
+  #screen-settings .lang-switcher { flex: 1; gap: 0.45rem; }
+  #screen-settings .lang-switcher button { flex: 1; min-height: 52px; padding: 0; border-radius: 12px; background: var(--field); font-size: 0.92rem; }
+  #screen-settings .lang-switcher button.active { background: var(--field); box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  #screen-settings .mode-segments .mini-btn { min-height: 52px; padding: 0 0.75rem; border-radius: 12px; font-size: 0.95rem; }
+  #screen-settings .switcher { display: flex; width: 100%; gap: 0.45rem; margin: 0 0 0.9rem; }
+  #screen-settings .switcher button { flex: 1; min-height: 52px; padding: 0 0.5rem; border-radius: 12px; background: var(--field); font-size: 0.92rem; }
+  #screen-settings .switcher button.active { background: var(--field); box-shadow: inset 0 0 0 2px var(--purple-hover); }
+  #screen-settings .settings-row .eye-btn { flex: 1; width: auto; height: 52px; border: 1px solid transparent; border-radius: 12px; background: var(--field); }
+  #screen-settings #textToggle { font-size: 1.05rem; }
+  #screen-settings .set-expand { display: grid; gap: 0.55rem; padding: 0.55rem 0 0.1rem; }
+  #screen-settings .set-expand .field { margin-bottom: 0; }
+  #screen-settings .set-expand .row-btns { margin-top: 0; display: grid; }
+  #screen-settings .set-expand .err { margin: 0; }
+  #screen-settings #sparkWordsAgainList { margin: 0; }
+  #screen-settings #sparkSettingsStatus { margin-top: 0.55rem; }
   @media (max-height: 760px) {
     .balance-block { padding: 1.2rem 0 1.7rem; }
     .balance { font-size: clamp(2.5rem, 12vw, 3.4rem); }
@@ -341,7 +365,7 @@
   .icon-btn { width: 44px; height: 44px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 999px; background: transparent; color: var(--ivory); font: inherit; font-size: 1.1rem; cursor: pointer; }
   .icon-btn:hover { background: rgba(248, 240, 231, 0.06); }
   .icon-btn svg { width: 22px; height: 22px; }
-  #screen-settings .lang-switcher button { min-height: 48px; padding: 0.5rem 1.1rem; font-size: 1rem; }
+  #screen-settings .lang-switcher button { min-height: 52px; padding: 0 0.5rem; font-size: 0.95rem; }
   .menu-scrim { position: fixed; inset: 0; z-index: 70; border: 0; background: rgba(0, 0, 0, 0.55); }
   .menu-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(80vw, 300px); z-index: 80; background: var(--surface); transform: translateX(-103%); visibility: hidden; transition: transform 0.25s ease, visibility 0.25s; display: flex; flex-direction: column; padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem); }
   .menu-drawer.open { transform: none; visibility: visible; }
@@ -953,12 +977,22 @@
     <div id="sparkSettings" hidden>
       <h3 class="panel-title settings-h" data-i18n="sparkWallet">Browser wallet</h3>
       <div class="set-actions">
-        <button type="button" class="set-action" id="sparkPinBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Set PIN</span></button>
-        <button type="button" class="set-action" id="sparkPinRemoveBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Remove PIN</span></button>
-        <button type="button" class="set-action" id="sparkWordsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2.5 2.5"/></svg><span data-i18n="sparkWordsAgain">Show recovery words</span></button>
+        <button type="button" class="set-action" id="sparkPinBtn" aria-expanded="false" aria-controls="sparkPinInline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Set PIN</span></button>
+        <button type="button" class="set-action" id="sparkPinRemoveBtn" aria-expanded="false" aria-controls="sparkPinInline" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Remove PIN</span></button>
+        <div class="set-expand" id="sparkPinInline" hidden>
+          <div class="field" id="sparkPinSetCurrentRow" hidden><label><span id="sparkPinSetCurrentLabel">Current PIN</span> <input id="sparkPinSetCurrent" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label></div>
+          <div class="field" id="sparkPinSetNewRow"><label><span id="sparkPinSetNewLabel">PIN</span> <input id="sparkPinSetNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label></div>
+          <div class="field" id="sparkPinSetConfirmRow"><label><span id="sparkPinSetConfirmLabel">Repeat PIN</span> <input id="sparkPinSetConfirm" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label></div>
+          <p class="err" id="sparkPinSetErr" role="alert" hidden></p>
+          <div class="row-btns"><button type="button" class="mini-btn" id="sparkPinSetGo">Set PIN</button></div>
+          <div class="row-btns"><button type="button" class="mini-btn ghost" id="sparkPinSetCancel" data-i18n="cancel">Cancel</button></div>
+        </div>
+        <button type="button" class="set-action" id="sparkWordsBtn" aria-expanded="false" aria-controls="sparkWordsAgainList"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2.5 2.5"/></svg><span data-i18n="sparkWordsAgain">Show recovery words</span></button>
+        <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
         <button type="button" class="set-action" id="sparkLockBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg><span data-i18n="lockWallet">Log out</span></button>
         <button type="button" class="set-action danger" id="sparkForgetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg><span data-i18n="sparkForget">Forget wallet on this device</span></button>
       </div>
+      <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
       <h3 class="panel-title settings-h" data-i18n="sparkLnAddrTitle">Lightning address</h3>
       <p class="mini-status" id="sparkLnCurrent" hidden></p>
       <div id="sparkLnClaimRow">
@@ -974,8 +1008,6 @@
       <div class="row-btns"><button type="button" class="mini-btn" id="sparkEmailSave" data-i18n="sparkEmailSaveBtn">Save encrypted backup</button></div>
       <p class="mini-status" id="sparkEmailStatus" hidden></p>
       <p class="err" id="sparkEmailErr" role="alert" hidden></p>
-      <ol class="spark-words" id="sparkWordsAgainList" hidden></ol>
-      <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
     </div>
     <div class="fees" id="feesBlock">
       <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
@@ -4546,11 +4578,12 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   var sparkWordsBtn = document.getElementById("sparkWordsBtn");
   if (sparkWordsBtn) sparkWordsBtn.addEventListener("click", async function () {
     var list = document.getElementById("sparkWordsAgainList");
-    if (!list.hidden) { list.hidden = true; list.innerHTML = ""; return; }
+    if (!list.hidden) { list.hidden = true; list.innerHTML = ""; sparkWordsBtn.setAttribute("aria-expanded", "false"); return; }
     try {
       var a3 = await loadSparkAdapter();
       sparkWordsList(list, await a3.recoveryWords());
       list.hidden = false;
+      sparkWordsBtn.setAttribute("aria-expanded", "true");
       try { localStorage.setItem("ye-spark-words-saved", "1"); } catch (e) {}
       refreshSparkSetup();
     } catch (e) {
@@ -4760,16 +4793,74 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var recPw = document.getElementById("sparkRecoverPass");
     if (recPw) recPw.focus();
   });
+  var sparkPinInlineMode = "set";
+  function closeSparkPinInline() {
+    var box = document.getElementById("sparkPinInline");
+    if (box) box.hidden = true;
+    ["sparkPinBtn", "sparkPinRemoveBtn"].forEach(function (id) { var b = document.getElementById(id); if (b) b.setAttribute("aria-expanded", "false"); });
+  }
+  function openSparkPinInline(mode) {
+    sparkPinInlineMode = mode;
+    var box = document.getElementById("sparkPinInline");
+    if (!box) return;
+    var err = document.getElementById("sparkPinSetErr");
+    if (err) showErr(err, "");
+    ["sparkPinSetCurrent", "sparkPinSetNew", "sparkPinSetConfirm"].forEach(function (id) { var el = document.getElementById(id); if (el) el.value = ""; });
+    var curRow = document.getElementById("sparkPinSetCurrentRow");
+    var newRow = document.getElementById("sparkPinSetNewRow");
+    var confRow = document.getElementById("sparkPinSetConfirmRow");
+    if (curRow) curRow.hidden = !(mode === "change" || mode === "remove");
+    if (newRow) newRow.hidden = mode === "remove";
+    if (confRow) confRow.hidden = mode === "remove";
+    var l1 = document.getElementById("sparkPinSetCurrentLabel"); if (l1) l1.textContent = t("sparkPinCurrent");
+    var l2 = document.getElementById("sparkPinSetNewLabel"); if (l2) l2.textContent = t("sparkPinNew");
+    var l3 = document.getElementById("sparkPinSetConfirmLabel"); if (l3) l3.textContent = t("sparkPinConfirm");
+    var go = document.getElementById("sparkPinSetGo");
+    if (go) go.textContent = t(mode === "change" ? "sparkPinGoChange" : (mode === "remove" ? "sparkPinGoRemove" : "sparkPinGoSet"));
+    box.hidden = false;
+    var pb = document.getElementById("sparkPinBtn"); if (pb) pb.setAttribute("aria-expanded", mode === "remove" ? "false" : "true");
+    var rb2 = document.getElementById("sparkPinRemoveBtn"); if (rb2) rb2.setAttribute("aria-expanded", mode === "remove" ? "true" : "false");
+    var focusEl = document.getElementById(mode === "set" ? "sparkPinSetNew" : "sparkPinSetCurrent");
+    if (focusEl) focusEl.focus();
+  }
   var sparkPinBtn = document.getElementById("sparkPinBtn");
   if (sparkPinBtn) sparkPinBtn.addEventListener("click", async function () {
+    var box0 = document.getElementById("sparkPinInline");
+    if (box0 && !box0.hidden && sparkPinInlineMode !== "remove") { closeSparkPinInline(); return; }
     var a = await loadSparkAdapter();
-    sparkPinNext = "settings";
-    showSparkPin(a.hasPinWallet() ? "change" : "set");
+    openSparkPinInline(a.hasPinWallet() ? "change" : "set");
   });
   var sparkPinRemoveBtn = document.getElementById("sparkPinRemoveBtn");
   if (sparkPinRemoveBtn) sparkPinRemoveBtn.addEventListener("click", function () {
-    sparkPinNext = "settings";
-    showSparkPin("remove");
+    var box1 = document.getElementById("sparkPinInline");
+    if (box1 && !box1.hidden && sparkPinInlineMode === "remove") { closeSparkPinInline(); return; }
+    openSparkPinInline("remove");
+  });
+  var sparkPinSetCancel = document.getElementById("sparkPinSetCancel");
+  if (sparkPinSetCancel) sparkPinSetCancel.addEventListener("click", function () { closeSparkPinInline(); });
+  var sparkPinSetGo = document.getElementById("sparkPinSetGo");
+  if (sparkPinSetGo) sparkPinSetGo.addEventListener("click", async function () {
+    var err = document.getElementById("sparkPinSetErr");
+    showErr(err, "");
+    var cur = document.getElementById("sparkPinSetCurrent");
+    var nw = document.getElementById("sparkPinSetNew");
+    var conf = document.getElementById("sparkPinSetConfirm");
+    try {
+      var a = await loadSparkAdapter();
+      if (sparkPinInlineMode === "change" || sparkPinInlineMode === "set") {
+        if (typeof a.pinValid !== "function") { showErr(err, t("sparkStale")); return; }
+        if (!a.pinValid(nw ? nw.value : "")) { showErr(err, t("sparkPinInvalid")); return; }
+        if (nw.value !== conf.value) { showErr(err, t("sparkPinMismatch")); return; }
+      }
+      if (sparkPinInlineMode === "set") await a.setPin(nw.value);
+      else if (sparkPinInlineMode === "change") await a.changePin(cur ? cur.value : "", nw.value);
+      else if (sparkPinInlineMode === "remove") await a.removePin(cur ? cur.value : "");
+      else return;
+      closeSparkPinInline();
+      refreshSparkPinUi();
+    } catch (e) {
+      showErr(err, (e && e.name === "OperationError") ? t("sparkPinWrong") : sparkErrText(e));
+    }
   });
   var sparkLockBtn = document.getElementById("sparkLockBtn");
   if (sparkLockBtn) sparkLockBtn.addEventListener("click", async function () {
