@@ -180,6 +180,15 @@ window.BlueChat = (() => {
       return env;
     }
 
+    // A receipt hops home like any envelope: kind "receipt", body
+    // "<delivered|expired>:<envelope id>", addressed to the original
+    // sender. It is the only way the sender learns an outcome while off
+    // the internet; without one, the envelope is honestly just "held".
+    async function sendReceipt(env, state) {
+      try { await send(env.from, "receipt", `${state}:${env.id}`, { ttl: 7, copies: 2 }); } catch {}
+    }
+    async function receipts() { return (await load("bc:receipts", {})) || {}; }
+
     // One receiving step, whatever the transport: check the seal, drop
     // duplicates, deliver here if addressed to us, else queue one hop
     // closer (ttl spent, trail appended; the signature still verifies).
@@ -190,13 +199,27 @@ window.BlueChat = (() => {
       if (!(await verify(env))) return { action: "invalid" };
       await markSeen(env.id);
       await noteEncounter(env.from);
+      if (env.kind === "receipt") {
+        const [stateRaw, forId] = String(env.body || "").split(":");
+        const state = stateRaw === "expired" ? "expired" : "delivered";
+        const rec = await receipts();
+        if (forId) rec[forId] = { state, at: iso(now()), from: env.from };
+        await save("bc:receipts", rec);
+        const kept = (await outbox()).filter((e) => e.id !== forId);
+        await save("bc:outbox", kept);
+        return { action: "receipt", forId, state };
+      }
       if (env.to === self.deviceId) {
         const box = await inbox();
         box.push(env);
         await save("bc:inbox", box);
+        await sendReceipt(env, "delivered");
         return { action: "delivered", envelope: env };
       }
-      if (!(Number(env.ttl) > 0)) return { action: "expired" };
+      if (!(Number(env.ttl) > 0)) {
+        await sendReceipt(env, "expired");
+        return { action: "expired" };
+      }
       const fwd = { ...env, ttl: env.ttl - 1, hops: [...(env.hops || []), { by: self.deviceId, at: iso(now()) }] };
       const box = await outbox();
       box.push(fwd);
@@ -225,13 +248,48 @@ window.BlueChat = (() => {
       return { ...env, copies: 1 };
     }
 
+    // The sender's delivery tracker for one envelope: where its held copy
+    // stands (hop life and copies left, age, carriers met since sending),
+    // the settled outcome once a receipt hops home, and a plain next step.
+    // When nobody nearby has come close, the suggestion says so and points
+    // at connecting to the internet to hand the envelope (or settle its
+    // payment promise) over now, instead of waiting on hops that may
+    // never come.
+    async function track(envId, { staleMs = 3600000 } = {}) {
+      const rec = (await receipts())[envId];
+      if (rec) return {
+        id: envId, state: rec.state, at: rec.at,
+        suggestion: rec.state === "delivered"
+          ? "Delivered. Nothing left to do."
+          : "This copy ran out of hops. Send again, or connect to the internet to hand it over now.",
+      };
+      const env = (await outbox()).find((e) => e.id === envId);
+      if (!env) return { id: envId, state: "unknown", suggestion: "No copy of this envelope is held here." };
+      const createdMs = Date.parse(env.createdAt);
+      const ageMs = Math.max(0, now() - createdMs);
+      const all = await peers();
+      const encountersSinceSend = Object.values(all).filter((p) => Date.parse(p.lastSeen) > createdMs).length;
+      let suggestion;
+      if (Number(env.copies) <= 1) suggestion = "On its last copy. If nobody close receives it soon, connect to the internet to send it now.";
+      else if (ageMs > staleMs && encountersSinceSend === 0) suggestion = "No carrier has come close yet. Connect to the internet to send this now, or leave it hopping.";
+      else suggestion = "Hopping. It keeps moving as nearby phones meet.";
+      return {
+        id: envId, state: "held", kind: env.kind, to: env.to, label: all[env.to]?.label || null,
+        createdAt: env.createdAt, ageMs, ttlLeft: env.ttl, hopsUsed: (env.hops || []).length,
+        copiesLeft: env.copies, encountersSinceSend, suggestion,
+      };
+    }
+    async function tracked() {
+      return Promise.all((await outbox()).map((e) => track(e.id)));
+    }
+
     // Sync handshake data: destination device ids we currently hold
     // envelopes for (ids only; contents stay sealed with the destination).
     async function heldFor() {
       return [...new Set((await outbox()).map((e) => e.to))];
     }
 
-    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor };
+    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor, track, tracked, receipts };
   }
 
   return { create, pickCarriers, fingerprint, verifyIdentityCard };

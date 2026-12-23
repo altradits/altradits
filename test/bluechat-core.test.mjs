@@ -181,3 +181,59 @@ test("email envelopes are built for long hauls: more hops and copies by default"
   assert.equal(custom.ttl, 3);
   assert.equal(custom.copies, 2);
 });
+
+test("a delivered receipt hops home and the tracker settles the sender's copy", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const env = await a.send(await b.deviceId(), "chat", "track me");
+  assert.equal((await b.receive(env)).action, "delivered");
+  const [receipt] = (await b.outbox()).filter((e) => e.kind === "receipt");
+  assert.ok(receipt, "destination queued a receipt envelope home");
+  assert.equal(receipt.to, await a.deviceId());
+  const held = await a.track(env.id);
+  assert.equal(held.state, "held");
+  assert.equal(held.ttlLeft, 7);
+  assert.equal(held.copiesLeft, 4);
+  const back = await a.receive(receipt);
+  assert.equal(back.action, "receipt");
+  assert.equal(back.state, "delivered");
+  assert.equal(back.forId, env.id);
+  assert.deepEqual(await a.heldFor(), []);
+  const settled = await a.track(env.id);
+  assert.equal(settled.state, "delivered");
+  assert.match(settled.suggestion, /Delivered/);
+});
+
+test("an expired receipt tells the sender to resend or use the internet", async () => {
+  const a = phone(), b = phone(), c = phone(), d = phone();
+  await pair(a, b); await pair(a, d);
+  const env = await a.send(await d.deviceId(), "chat", "dying hops", { ttl: 1 });
+  const relayed = await b.receive(env);
+  assert.equal((await c.receive(relayed.envelope)).action, "expired");
+  const [receipt] = (await c.outbox()).filter((e) => e.kind === "receipt");
+  assert.ok(receipt, "the relay queued an expired receipt home");
+  const back = await a.receive(receipt);
+  assert.equal(back.state, "expired");
+  const t = await a.track(env.id);
+  assert.equal(t.state, "expired");
+  assert.match(t.suggestion, /connect to the internet/i);
+});
+
+test("tracker urges internet when no carrier came close, and on the last copy", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const bid = await b.deviceId();
+  const env = await a.send(bid, "chat", "anybody there?");
+  const fresh = await a.track(env.id);
+  assert.match(fresh.suggestion, /Hopping/);
+  const stale = await a.track(env.id, { staleMs: -1 });
+  assert.equal(stale.encountersSinceSend, 0);
+  assert.match(stale.suggestion, /Connect to the internet/);
+  await a.handOff(env.id, "carrier-1");
+  await a.handOff(env.id, "carrier-2");
+  await a.handOff(env.id, "carrier-3");
+  const last = await a.track(env.id);
+  assert.equal(last.copiesLeft, 1);
+  assert.match(last.suggestion, /last copy/);
+  assert.equal((await a.tracked()).length, 1);
+});
