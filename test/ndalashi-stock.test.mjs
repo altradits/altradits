@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v21/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v23/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -173,6 +173,8 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
   assert.match(page, /\.face-list\{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px/, "the Manage list alone scrolls, with breathing room at its end");
   assert.match(page, /\.face-form\{flex:none/, "the Manage form stays fixed above the list");
+  assert.doesNotMatch(page, /face-action" id="btn-add-item"/, "Add item submits from inside the form, not pinned over the list");
+  assert.match(page, /#items-list>p\{font-size:\.95rem/, "the empty state is compact muted body text");
   assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
   assert.match(page, /class="face-fixed"/, "the Sell top stack is one fixed block");
   assert.match(page, /class="back-row"/, "Back to till sits in its own row directly above the footer");
@@ -186,6 +188,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /data-pos-foot/, "footer clicks switch panes like the old tabs");
   assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
   assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
+  assert.match(app, /shelf-value"\)\.textContent = `\$\{t\("shelfValue"\)\}/, "Shelf value always shows, even on an empty shelf");
   assert.match(app, /nd-till/, "the till entry screen joins the same shell styling");
   assert.match(app, /function mpesaLocal/, "Open till normalises every accepted number spelling to one local form");
   assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");

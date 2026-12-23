@@ -411,7 +411,7 @@ function showPosPane(name) {
 }
 
 function renderItems() {
-  $("shelf-value").textContent = items.length ? `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}` : "";
+  $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
   const list = $("items-list");
   list.replaceChildren();
   if (!items.length) {

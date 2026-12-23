@@ -75,7 +75,9 @@ body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
 .back-row{flex:none;margin:0}
 #btn-new-item{width:100%;min-height:48px}
 .face-body .item-btns .btn{width:auto;padding:.4rem .65rem}
-.face-form{flex:none;display:flex;flex-direction:column;gap:12px}
+.face-form{flex:none;display:flex;flex-direction:column;gap:16px}
+#btn-add-item{width:100%;min-height:48px;margin-top:0}
+#items-list>p{font-size:.95rem;margin:0;text-align:left}
 .face-form label{margin:0}
 .list-head{flex:none;border-top:1px solid var(--nd-line);padding-top:10px}
 #shelf-value{font-size:.95rem;text-align:left;margin:0}
@@ -203,10 +205,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <label for="item-code" data-i18n="code">Barcode (optional)</label>
       <input id="item-code" autocomplete="off" maxlength="64">
       <p class="err" id="items-err" role="alert" hidden></p>
+      <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
       </div>
       <div class="list-head"><p class="receive" id="shelf-value"></p></div>
       <div id="items-list" class="face-list"></div>
-      <button type="button" class="btn face-action" id="btn-add-item" data-i18n="addItem">Add item</button>
     </section>
     <section data-pos-pane="deni" hidden aria-label="Deni">
       <h3 class="shop face-title" data-i18n="deni">Deni</h3>
