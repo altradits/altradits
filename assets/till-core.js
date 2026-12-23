@@ -63,6 +63,7 @@ const PAY_STR = {
     waitingPay: "Waiting for payment…", stillWaiting: "Still waiting.",
     checkAgain: "Check again",
     paid: "Paid",
+    sent: "Sent", settle: "Settlement", settleMpesa: "M-Pesa", settleSats: "Sats to my wallet", lnaddr: "Lightning address",
     tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
     youPaid: "You paid", satsUnit: "sats",
     unknownQr: "This QR code is unknown.",
@@ -78,6 +79,7 @@ const PAY_STR = {
     waitingPay: "Inasubiri malipo…", stillWaiting: "Bado inasubiri.",
     checkAgain: "Angalia tena",
     paid: "Imelipwa",
+    sent: "Imetumwa", settle: "Malipo", settleMpesa: "M-Pesa", settleSats: "Sats kwenye pochi yangu", lnaddr: "Anwani ya Lightning",
     tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
     youPaid: "Umelipa", satsUnit: "sats",
     unknownQr: "Msimbo huu haujulikani.",
@@ -194,6 +196,50 @@ function framedQr(text) {
 // onSent }. els: { pay, inv, qr, open, wait, copied, err, copy, waitWrap }.
 // onSent is for sellers who settle outside us; without it there is no sent
 // state. Returns { hash, stop }.
+// The payment hash inside a BOLT11 invoice (tag "p"), read locally so the
+// shop's ding and receipt poll work when the invoice response carried no
+// hash field. Bech32 checksum verified; anything malformed returns null.
+function bolt11Hash(pr) {
+  try {
+    const str = String(pr || "").toLowerCase();
+    const sep = str.lastIndexOf("1");
+    if (sep < 1) return null;
+    const hrp = str.slice(0, sep);
+    if (!/^ln(bc|tb|bcrt)/.test(hrp)) return null;
+    const charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    const data = [];
+    for (const ch of str.slice(sep + 1)) { const v = charset.indexOf(ch); if (v < 0) return null; data.push(v); }
+    const hrpExpand = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+    let polymod = 1;
+    for (const v of hrpExpand.concat(data)) {
+      const top = polymod >> 25;
+      polymod = ((polymod & 0x1ffffff) << 5) ^ v;
+      for (let i = 0; i < 5; i++) if ((top >> i) & 1) polymod ^= [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3][i];
+    }
+    if (polymod !== 1) return null;
+    const words = data.slice(0, -6);
+    if (words.length < 7 + 3) return null;
+    let i = 7; // skip the 35-bit timestamp
+    while (i + 2 < words.length) {
+      const tag = words[i];
+      const len = (words[i + 1] << 5) | words[i + 2];
+      i += 3;
+      if (i + len > words.length) return null;
+      if (tag === 1) {
+        if (len !== 52) return null;
+        let acc = 0, bits = 0; const out = [];
+        for (const v of words.slice(i, i + len)) {
+          acc = (acc << 5) | v; bits += 5;
+          while (bits >= 8) { bits -= 8; out.push(((acc >> bits) & 255).toString(16).padStart(2, "0")); }
+        }
+        return out.length === 32 ? out.join("") : null;
+      }
+      i += len;
+    }
+    return null;
+  } catch { return null; }
+}
+
 function showInvoice(o) {
   o.els.pay.hidden = true;
   o.els.inv.hidden = false;
@@ -203,7 +249,9 @@ function showInvoice(o) {
   o.els.copied.hidden = true;
   o.els.err.hidden = true;
   scrollTop();
-  const h = (String(o.url || "").split("/").pop() || "").toLowerCase();
+  const seg = (String(o.url || "").split("/").pop() || "").toLowerCase();
+  const h = (/^[0-9a-fA-F]{64}$/.test(o.paymentHash || "") ? String(o.paymentHash)
+    : /^[0-9a-f]{64}$/.test(seg) ? seg : bolt11Hash(o.pr) || "").toLowerCase();
   const ok = /^[0-9a-f]{64}$/.test(h);
   let stop = () => {};
   if (ok) {
@@ -468,5 +516,5 @@ async function savePng(o) {
 return { $, hideErr, setBusy, scrollTop, keepFocusedVisible, copyText,
   kesFmt, kesApprox, money, fmtDate, slugShop,
   PAY_STR, APP_STR, SW_ERR_SHARED, mergeStr, makeT, applyBase, paintPressed, wireLangButtons, makeSwErr,
-  framedQr, showInvoice, ding, startPendingWatch, buildCard, wirePrint, savePng };
+  framedQr, bolt11Hash, showInvoice, ding, startPendingWatch, buildCard, wirePrint, savePng };
 })();
