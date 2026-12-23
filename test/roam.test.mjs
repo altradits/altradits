@@ -57,6 +57,7 @@ test("off-ramp KES: both rails quote exact sats, cheapest working rail is best",
   assert.equal(partner.feeSats, 0, "Tando fee sits inside its rate, multiplier already net");
   assert.equal(partner.deliverLocal, 5000);
   assert.equal(partner.phone, "254707172370");
+  assert.equal(partner.invoice, "lnbc-fake", "partner quote carries the payable invoice itself");
   const direct = r.quotes.find((q) => q.railId === "mpesa-direct");
   assert.equal(direct.ok, true);
   assert.equal(direct.sats, 8400);
