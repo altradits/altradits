@@ -816,7 +816,7 @@ async function boot() {
   if (checkoutBack) checkoutBack.addEventListener("click", () => showPosPane("sell"));
   $("btn-pay-basket").addEventListener("click", () => { const st = $("pos-pay-status"); if (st) st.textContent = t("waitingPay"); });
   if (!$("d-date").value) $("d-date").value = todayStr();
-  if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("btn-scan").hidden = false;
+  if (typeof window.BarcodeDetector === "function" && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("btn-scan").hidden = false;
   $("loading").hidden = true;
 
   // Health only refuses the till payments; it never hides the book, and

@@ -71,6 +71,9 @@ body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
 .face-body .receive{font-size:.95rem;text-align:left}
 .face-body>p{margin:0}
 .face-action{flex:none;width:100%;min-height:48px}
+.face-fixed{flex:none;display:flex;flex-direction:column;gap:12px}
+.back-row{flex:none;margin:0}
+#btn-new-item{width:100%;min-height:48px}
 .face-body .item-btns .btn{width:auto;padding:.4rem .65rem}
 .face-form{flex:none;display:flex;flex-direction:column;gap:12px}
 .face-form label{margin:0}
@@ -89,7 +92,7 @@ body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
 #saleTotalBar:disabled{background:var(--nd-field);color:var(--nd-lilac);cursor:default}
 #saleCountText{font-size:.85rem;font-weight:600}
 #pos-basket-lines{flex:none;overflow-y:auto;min-height:0;max-height:20dvh;scrollbar-gutter:stable}
-#basket-line{flex:none;font-size:.95rem;margin:0}
+#basket-line{flex:none;font-size:.95rem;margin:0;text-align:left}
 [data-pos-pane="sell"] .item-btns{flex-direction:column;flex:none}
 #btn-new-item,#btn-scan{width:100%}
 #scan-video{flex:none}
@@ -160,7 +163,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <section id="view-items" hidden aria-label="Items">
     <section data-pos-pane="sell" aria-label="Sell">
       <h3 class="shop face-title" data-i18n="items">Items</h3>
-      <div class="face-body">
+      <div class="face-fixed">
       <button type="button" id="saleTotalBar" disabled>
         <span id="saleTotalText">KES 0</span>
         <span id="saleCountText"></span>
@@ -168,15 +171,15 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <div id="pos-basket-lines"></div>
       <p class="receive" id="basket-line"></p>
       <div class="item-btns">
+        <button type="button" class="btn" id="btn-new-item" data-i18n="newItem">New item</button>
         <button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button>
       </div>
       <video id="scan-video" playsinline muted hidden style="width:100%"></video>
       <label for="pos-search" data-i18n="searchItems">Search items</label>
       <input id="pos-search" type="search" inputmode="search" autocomplete="off" data-i18n-aria="searchItems" aria-label="Search items">
-      <div id="pos-list" class="pos-list"></div>
-      <p style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
       </div>
-      <button type="button" class="btn face-action" id="btn-new-item" data-i18n="newItem">New item</button>
+      <div id="pos-list" class="pos-list"></div>
+      <p class="back-row" style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
     </section>
     <section data-pos-pane="checkout" hidden aria-label="Checkout">
       <h3 class="shop face-title" data-i18n="checkout">Checkout</h3>

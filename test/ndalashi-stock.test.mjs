@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v19/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v21/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -173,6 +173,9 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
   assert.match(page, /\.face-list\{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px/, "the Manage list alone scrolls, with breathing room at its end");
   assert.match(page, /\.face-form\{flex:none/, "the Manage form stays fixed above the list");
+  assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
+  assert.match(page, /class="face-fixed"/, "the Sell top stack is one fixed block");
+  assert.match(page, /class="back-row"/, "Back to till sits in its own row directly above the footer");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
   assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
@@ -187,6 +190,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /function mpesaLocal/, "Open till normalises every accepted number spelling to one local form");
   assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");
   assert.match(app, /e\.status === 501 \? t\("notOpen"\)/, "a closed till answers in the shopkeeper's language, inline");
+  assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan tag only appears where barcode reading actually exists");
   assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
   assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
   assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");
