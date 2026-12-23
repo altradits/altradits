@@ -4243,7 +4243,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=10").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=11").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -4429,7 +4429,8 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       var a4 = await loadSparkAdapter();
       a4.forgetWallet();
     } catch (e) { /* storage clear below still runs */ }
-    try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); } catch (e) {}
+    try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); localStorage.removeItem("ye-relay-pair"); localStorage.removeItem("ye-spark-lnname"); localStorage.removeItem("ye-spark-words-saved"); localStorage.removeItem("ye-spark-setup-dismissed"); localStorage.removeItem("ye-spark-email"); } catch (e) {}
+    try { sessionStorage.removeItem("ye-spark-locked"); } catch (e) {}
     location.reload();
   });
   function sparkSetupFlag(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }

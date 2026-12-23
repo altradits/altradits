@@ -116,3 +116,13 @@ test("PIN payload roundtrips and wrong PIN fails", async () => {
   assert.ok(!_test.backupPasswordValid("123456789"));
   assert.ok(_test.backupPasswordValid("1234567890"));
 });
+
+test("forgetting clears the Wavelength relay pairing so boot cannot reconnect it", async () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  const at = html.indexOf("sparkForgetBtn.addEventListener");
+  const handler = html.slice(at, at + 1500);
+  assert.match(handler, /removeItem\("ye-relay-pair"\)/, "page forget handler clears the saved relay pairing before reload");
+  assert.match(handler, /sessionStorage\.removeItem\("ye-spark-locked"\)/, "page forget handler clears the session lock");
+  const wal = readFileSync(new URL("../selfcustody/assets/spark-wallet.js", import.meta.url), "utf8");
+  assert.match(wal, /removeItem\("ye-relay-pair"\)/, "adapter forgetWallet also clears the relay pairing");
+});
