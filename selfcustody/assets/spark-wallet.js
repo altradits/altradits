@@ -400,14 +400,18 @@ export async function activityItems() {
     else if (/OUTGOING|SEND|PAY/.test(dir) || /OUTGOING|SEND|PAY/.test(typeStr)) kind = "SEND";
     else if (/DEPOSIT/.test(typeStr)) kind = "DEPOSIT";
     const ts = t.createdAt ? Math.floor(Date.parse(t.createdAt) / 1000) : 0;
+    const rawStatus = String(t.status || t.state || t.transferStatus || "").toUpperCase();
+    let status = "COMPLETE";
+    if (/PEND|PROCESS|IN_FLIGHT|INFLIGHT|QUEUED|INITIATED/.test(rawStatus)) status = "PENDING";
+    else if (/FAIL|ERROR|REJECT|CANCEL/.test(rawStatus)) status = "FAILED";
     return {
       id: String(t.id || ""),
       kind,
-      status: "COMPLETE",
+      status,
       amount_sat: satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats),
       fee_sat: satsNumber(t.fee ?? t.fees),
       created_at_unix: Number.isFinite(ts) ? ts : 0,
-      note: "",
+      note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
     };
   });
@@ -428,6 +432,108 @@ export async function registerLightningAddress(name) {
   if (!res.ok) throw new Error(data.error || "Could not claim that address.");
   try { store().setItem("ye-spark-lnname", data.name); } catch (e) { /* claim still stands server-side */ }
   return data.address;
+}
+
+const BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+// LNURL resolve for the browser wallet, mirroring the bridge's guarded
+// fetch (lib/yebente-bridge.mjs): https only (loopback http allowed for
+// local dev), no credentials, no private address literals, capped
+// answers, redirects re-guarded at every hop. Browser fetch cannot do
+// the connection-time DNS check the bridge does, so hostnames are
+// guarded by shape and every hop is re-checked.
+function bech32DecodePayloadText(str) {
+  const s = String(str || "").trim().toLowerCase();
+  const sep = s.lastIndexOf("1");
+  if (sep < 1 || s.length < sep + 8) return null;
+  const hrp = s.slice(0, sep);
+  if (!/^[a-z0-9]+$/.test(hrp)) return null;
+  const data = [];
+  for (const c of s.slice(sep + 1)) {
+    const v = BECH32_CHARSET.indexOf(c);
+    if (v < 0) return null;
+    data.push(v);
+  }
+  const hrpExpand = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+  let chk = 1;
+  for (const v of hrpExpand.concat(data)) {
+    const top = chk >> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (let i = 0; i < 5; i++) if ((top >> i) & 1) chk ^= [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3][i];
+  }
+  if (chk !== 1) return null;
+  let acc = 0, bits = 0;
+  const bytes = [];
+  for (const v of data.slice(0, -6)) {
+    acc = ((acc << 5) | v) >>> 0;
+    bits += 5;
+    while (bits >= 8) { bits -= 8; bytes.push((acc >> bits) & 0xff); }
+  }
+  if (bits >= 5 || ((acc << (8 - bits)) & 0xff)) return null;
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+function guardedClientUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.username || u.password) return null;
+  const host = String(u.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  const loopback = host === "127.0.0.1" || host === "localhost" || host.endsWith(".localhost") || host === "::1";
+  if (u.protocol === "http:") return loopback ? u : null;
+  if (u.protocol !== "https:") return null;
+  if (loopback || host.includes(":")) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const [a, b] = host.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224) return null;
+  }
+  return u;
+}
+
+async function fetchJsonGuardedClient(start) {
+  let url = start;
+  for (let hop = 0; hop <= 3; hop++) {
+    const res = await fetch(url.toString(), { redirect: "manual", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      const next = loc ? guardedClientUrl(new URL(loc, url).toString()) : null;
+      if (!next) throw new Error("That address redirected somewhere unsafe.");
+      url = next;
+      continue;
+    }
+    if (!res.ok) throw new Error("That address could not be reached.");
+    const text = await res.text();
+    if (text.length > 65536) throw new Error("That address answered with too much data.");
+    try { return JSON.parse(text); } catch { throw new Error("That address answered something that is not JSON."); }
+  }
+  throw new Error("That address redirected too many times.");
+}
+
+export async function resolveLnurl(input, amountSats) {
+  const s = String(input || "").trim();
+  let metaUrl = null;
+  if (/^https?:\/\//i.test(s)) metaUrl = guardedClientUrl(s);
+  else if (/^lnurl1[0-9a-z]+$/i.test(s)) {
+    const decoded = bech32DecodePayloadText(s);
+    metaUrl = decoded ? guardedClientUrl(decoded) : null;
+  } else {
+    const at = s.match(/^([\w.+-]+)@([\w-]+(?:\.[\w-]+)+)$/);
+    if (at) metaUrl = guardedClientUrl(`https://${at[2]}/.well-known/lnurlp/${encodeURIComponent(at[1])}`);
+  }
+  if (!metaUrl) throw new Error("Enter an LNURL, a Lightning address like name@domain, or an https LNURL URL.");
+  const meta = await fetchJsonGuardedClient(metaUrl);
+  if (!meta || meta.tag !== "payRequest" || typeof meta.callback !== "string") throw new Error("That endpoint does not offer LNURL-pay.");
+  const cbUrl = guardedClientUrl(meta.callback);
+  if (!cbUrl) throw new Error("That endpoint gave an unsafe callback address.");
+  const sats = Math.floor(Number(amountSats) || 0);
+  if (!(sats > 0)) throw new Error("Enter the amount to send first.");
+  const msat = sats * 1000;
+  if (Number.isInteger(meta.minSendable) && msat < meta.minSendable) throw new Error("Amount is below this endpoint's minimum.");
+  if (Number.isInteger(meta.maxSendable) && msat > meta.maxSendable) throw new Error("Amount is above this endpoint's maximum.");
+  cbUrl.searchParams.set("amount", String(msat));
+  const invData = await fetchJsonGuardedClient(cbUrl);
+  const pr = typeof invData?.pr === "string" ? invData.pr : typeof invData?.invoice === "string" ? invData.invoice : "";
+  if (!/^ln[A-Za-z0-9]{20,2000}$/.test(pr)) throw new Error("That endpoint answered without a valid invoice.");
+  return pr;
 }
 
 export function isLightningAddress(input) {
