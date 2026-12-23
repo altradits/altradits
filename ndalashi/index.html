@@ -28,7 +28,7 @@
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
 <style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}
-#view-items{--nd-bg:#120e16;--nd-surface:#1b1424;--nd-field:#1e1729;--nd-purple:#763698;--nd-purple-hover:#8a41b0;--nd-ivory:#f8f0e7;--nd-blush:#d1b9b3;--nd-lilac:#a49fb0;--nd-line:rgba(248,240,231,.09);--nd-glass:rgba(27,20,36,.72);--nd-glass-line:rgba(255,255,255,.16);background:var(--nd-bg);color:var(--nd-ivory);width:100%;min-height:100%;display:flex;flex-direction:column;border-radius:0;padding:1rem calc(.9rem + env(safe-area-inset-right)) calc(5.4rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left))}
+#view-items{--nd-bg:#120e16;--nd-surface:#1b1424;--nd-field:#1e1729;--nd-purple:#763698;--nd-purple-hover:#8a41b0;--nd-ivory:#f8f0e7;--nd-blush:#d1b9b3;--nd-lilac:#a49fb0;--nd-line:rgba(248,240,231,.09);--nd-glass:rgba(27,20,36,.72);--nd-glass-line:rgba(255,255,255,.16);background:var(--nd-bg);color:var(--nd-ivory);width:100%;height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-radius:0;padding:1rem calc(.9rem + env(safe-area-inset-right)) calc(5.4rem + env(safe-area-inset-bottom)) calc(.9rem + env(safe-area-inset-left))}
 @media (prefers-color-scheme: light){#view-items{--nd-bg:#f7f2ea;--nd-surface:#fffaf2;--nd-field:#eee4d4;--nd-ivory:#2a2035;--nd-blush:#96506f;--nd-lilac:#595064;--nd-line:rgba(42,32,53,.14);--nd-glass:rgba(255,250,242,.78);--nd-glass-line:rgba(42,32,53,.18)}}
 #view-items .shop{color:var(--nd-ivory)}
 #view-items label{color:var(--nd-blush)}
@@ -43,9 +43,11 @@
 body.nd-pos{background:#120e16}
 @media (prefers-color-scheme: light){body.nd-pos{background:#f7f2ea}}
 body.nd-pos .top{max-width:none;width:100%;margin:0;background:var(--cream);padding-left:calc(1rem + env(safe-area-inset-left));padding-right:calc(1rem + env(safe-area-inset-right))}
-body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none}
+body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none;overflow:hidden}
+body.nd-pos #fatal{display:none!important}
 #view-items[hidden]{display:none!important}
-#view-items>[data-pos-pane]:not([hidden]){flex:1 0 auto}
+#view-items>[data-pos-pane]:not([hidden]){flex:1 1 auto;min-height:0}
+#view-items>[data-pos-pane]:not([hidden]):not([data-pos-pane="sell"]){overflow-y:auto}
 [data-pos-pane="sell"]{display:flex;flex-direction:column}
 #view-items [data-pos-pane][hidden]{display:none!important}
 .pos-side{display:contents}
@@ -54,11 +56,11 @@ body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none}
 #saleTotalBar:active{background:var(--nd-purple-hover)}
 #saleTotalBar:disabled{background:var(--nd-field);color:var(--nd-lilac);cursor:default}
 #saleCountText{font-size:.85rem;font-weight:600}
-#pos-basket-lines{order:2}
+#pos-basket-lines{order:2;overflow-y:auto;min-height:0;max-height:20dvh;scrollbar-gutter:stable}
 #basket-line{order:3}
 .pos-side .item-btns{order:4}
 #scan-video{order:5}
-.pos-list{display:grid;flex:1 0 auto;align-content:start;gap:.4rem;margin-top:.5rem}
+.pos-list{display:grid;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable;align-content:start;gap:.4rem;margin-top:.5rem}
 .pos-row{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:var(--nd-field);border:1px solid var(--nd-line);border-radius:12px;padding:.55rem .7rem;color:var(--nd-ivory);font:inherit;cursor:pointer}
 .pos-row:active{background:var(--nd-surface)}
 .pos-row.has-qty{border-color:var(--nd-purple-hover)}
@@ -76,7 +78,7 @@ body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none}
 @media (min-width:760px){
 [data-pos-pane="sell"]{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:1rem;align-items:stretch}
 .pos-main{grid-column:1}
-.pos-side{display:flex;flex-direction:column;gap:.55rem;grid-column:2;align-self:start;position:sticky;top:.5rem}
+.pos-side{display:flex;flex-direction:column;gap:.55rem;grid-column:2;align-self:start;position:sticky;top:.5rem;max-height:100%;overflow-y:auto;min-height:0;scrollbar-gutter:stable}
 #saleTotalBar{order:0;margin-bottom:0}
 #pos-basket-lines,#basket-line,.pos-side .item-btns,#scan-video{order:0}
 .pos-list{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
