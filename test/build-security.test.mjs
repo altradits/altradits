@@ -1230,7 +1230,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   // A pre-fix service worker once served an old spark-wallet.js from cache, so
   // a.pinValid and a.registerLightningAddress were missing and setting a PIN
   // or claiming a name failed with "is not a function". The versioned import
-  // bypasses any stale copy, the v13 cache drops the old one, and the page
+  // bypasses any stale copy, the v14 cache drops the old one, and the page
   // now says "reload" instead of surfacing the raw error.
   const page = read("selfcustody/index.html");
   assert.match(page, /spark-wallet\.js\?v=11/, "adapter import carries the cache-busting version");
@@ -1238,7 +1238,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v13"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v14"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");

@@ -605,6 +605,7 @@
         <p class="panel-text onboard-hint" data-i18n="keysRestoreHint">Already have your words? Restore here, or recover with an email backup.</p>
         <div class="row-btns">
           <button type="button" class="mini-btn ghost wide" id="sparkRestoreBtn" data-i18n="sparkRestoreBtn">I have 12 words</button>
+          <button type="button" class="mini-btn ghost wide" id="sparkRecoverBtn" data-i18n="sparkRecoverBtn">Recover with email backup</button>
         </div>
       </section>
       <details class="bridge-tools" id="bridgeTools">
@@ -665,7 +666,13 @@
       <p class="mini-status" id="sparkRestoreStatus" aria-live="polite" hidden></p>
       <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRestoreGo" data-i18n="sparkRestoreGo">Restore wallet</button></div>
       <p class="err" id="sparkRestoreErr" role="alert" hidden></p>
-      <h3 class="panel-title settings-h" data-i18n="sparkRecoverTitle">Recover with email backup</h3>
+      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkRestoreToEmail" data-i18n="sparkRestoreToEmail">Lost your words? Recover with email backup</button></div>
+    </section>
+  </section>
+  <section class="screen" id="screen-spark-recover" hidden>
+    <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
+    <section class="panel">
+      <h2 class="panel-title" data-i18n="sparkRecoverTitle">Recover with email backup</h2>
       <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkRecoverEmail" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
       <p class="mini-status" id="sparkRecoverState" aria-live="polite" hidden></p>
       <div class="row-btns"><button type="button" class="mini-btn" id="sparkRecoverResend" data-i18n="sparkRecoverResendBtn" hidden>Resend confirmation email</button><button type="button" class="mini-btn" id="sparkRecoverRecheck" data-i18n="sparkRecoverRecheck" hidden>I confirmed it, check again</button></div>
@@ -863,7 +870,7 @@
     <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     <section class="listing join-paths" id="joinPaths">
       <h3>No node? Start here</h3>
-      <p>Create a wallet in your browser with 12 recovery words. Nothing to install, and your keys never leave this device. <button type="button" class="mini-btn ghost" id="questionsSparkCreate" data-i18n="sparkCreateBtn">Create wallet here</button> <button type="button" class="mini-btn ghost" id="questionsSparkRestore" data-i18n="sparkRestoreBtn">I have 12 words</button></p>
+      <p>Create a wallet in your browser with 12 recovery words. Nothing to install, and your keys never leave this device. <button type="button" class="mini-btn ghost" id="questionsSparkCreate" data-i18n="sparkCreateBtn">Create wallet here</button> <button type="button" class="mini-btn ghost" id="questionsSparkRestore" data-i18n="sparkRestoreBtn">I have 12 words</button> <button type="button" class="mini-btn ghost" id="questionsSparkRecover" data-i18n="sparkRecoverBtn">Recover with email backup</button></p>
       <h3>New to self-custody</h3>
       <p>Create the wallet with your daemon, write down the 24 words, and back them up before funding it. Then unlock it here. The <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#back-up-before-you-fund">recovery guide</a> walks through backup and restore.</p>
       <h3>I have the custodial Ye₿ente</h3>
@@ -1254,6 +1261,7 @@
       sparkEmailNoMail: "The confirmation email could not be sent. Tap Save again in a moment.",
       sparkRecoverTitle: "Recover with email backup",
       sparkRecoverBtn: "Recover with email backup",
+      sparkRestoreToEmail: "Lost your words? Recover with email backup",
       sparkRecovering: "Recovering your wallet...",
       sparkLnClaim: "Claim @altradits.com",
       lnAddrHint: "Lightning address. Enter the amount.",
@@ -1401,6 +1409,8 @@
       sparkRecoverPending: "Bado haijathibitishwa. Fungua barua pepe ya uthibitisho tuliyotuma (angalia spam), kisha jaribu tena.",
       sparkRecoverExpired: "Kiungo cha uthibitisho kilishaisha muda. Kitume tena hapo chini, kisha fungua barua pepe mpya.",
       sparkRecoverNone: "Hakuna hati nakala ya akiba iliyopatikana kwa barua pepe hii bado. Angalia tahajia, au rejesha kwa maneno yako 12 hapo juu.",
+      sparkRecoverBtn: "Rejesha kwa hati nakala ya barua pepe",
+      sparkRestoreToEmail: "Umepoteza maneno yako? Rejesha kwa hati nakala ya barua pepe",
       sparkRecoverResendBtn: "Tuma tena barua pepe ya uthibitisho",
       sparkRecoverRecheck: "Nimethibitisha, angalia tena",
       sparkRecoverResent: "Barua pepe mpya ya uthibitisho imetumwa. Angalia spam pia. Kiungo kinafanya kazi kwa masaa 48.",
@@ -1655,6 +1665,8 @@
       sparkRecoverPending: "እስካሁ አልተረጋገጠም። የላክነውን የማረጋገጫ ኢሜይል ይክፈቱ (ስፓምንም ይመልከቱ)፤ ከዚያ እንደገና ይሞክሩ።",
       sparkRecoverExpired: "የማረጋገጫው አገናኝ ጊዜ ያለፈዋል። ከታች እንደገና ይላኩት፤ ከዚያ አዲሱን ኢሜይል ይክፈቱ።",
       sparkRecoverNone: "ለዚህ ኢሜይል የተጠባባቂ ቅጂ አልተገኘም። አጻጻፍዎን ይመልከቱ፤ ወይም በላይ ካሉት 12 ቃሎችዎ ይመልሱ።",
+      sparkRecoverBtn: "በተጠባባቂ የኢሜይል ቅጂ መልሱ",
+      sparkRestoreToEmail: "ቃሎቻችሁን አጥተዋል? በተጠባባቂ የኢሜይል ቅጂ መልሱ",
       sparkRecoverResendBtn: "የማረጋገጫ ኢሜይል እንደገና ይላኩ",
       sparkRecoverRecheck: "አረጋግጫለሁ፣ እንደገና ይመልከቱ",
       sparkRecoverResent: "አዲስ የማረጋገጫ ኢሜይል ተልኳል። ስፓምንም ይመልከቱ። አገናኙ ለ48 ሰዓታት ይሰራል።",
@@ -4476,6 +4488,21 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     window.showScreen("spark-restore");
     var ta = document.getElementById("sparkWordsIn");
     if (ta) ta.focus();
+  });
+  var sparkRecoverBtn = document.getElementById("sparkRecoverBtn");
+  if (sparkRecoverBtn) sparkRecoverBtn.addEventListener("click", function () {
+    window.showScreen("spark-recover");
+    refreshRecoverState();
+  });
+  var sparkRestoreToEmail = document.getElementById("sparkRestoreToEmail");
+  if (sparkRestoreToEmail) sparkRestoreToEmail.addEventListener("click", function () {
+    window.showScreen("spark-recover");
+    refreshRecoverState();
+  });
+  var questionsSparkRecover = document.getElementById("questionsSparkRecover");
+  if (questionsSparkRecover) questionsSparkRecover.addEventListener("click", function () {
+    var b = document.getElementById("sparkRecoverBtn");
+    if (b) b.click(); else { window.showScreen("spark-recover"); refreshRecoverState(); }
   });
   var sparkRestoreGo = document.getElementById("sparkRestoreGo");
   if (sparkRestoreGo) sparkRestoreGo.addEventListener("click", async function () {

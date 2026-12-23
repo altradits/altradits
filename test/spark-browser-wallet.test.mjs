@@ -163,3 +163,15 @@ test("recover form locks password and Recover until the backup is confirmed", as
   const passAt = html.indexOf('id="sparkRecoverPass"');
   assert.ok(stateAt > 0 && resendAt > stateAt && passAt > resendAt, "resend actions sit with the state line, above the password field");
 });
+
+test("email recovery has its own screen, equal entry and cross-link", async () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  const restoreAt = html.indexOf('id="screen-spark-restore"');
+  const crossAt = html.indexOf('id="sparkRestoreToEmail"');
+  const recoverAt = html.indexOf('id="screen-spark-recover"');
+  const emailAt = html.indexOf('id="sparkRecoverEmail"');
+  assert.ok(restoreAt > 0 && crossAt > restoreAt && recoverAt > crossAt && emailAt > recoverAt, "words screen cross-links to the separate recover screen holding the email form");
+  assert.ok(html.includes('id="sparkRecoverBtn"'), "welcome panel has an equal recover entry beside Create and 12 words");
+  assert.ok(html.includes('id="questionsSparkRecover"'), "questions entry mirrors the welcome entries");
+  assert.match(html, /showScreen\("spark-recover"\)/, "entries open the recover screen");
+});
