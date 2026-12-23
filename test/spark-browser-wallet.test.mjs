@@ -116,3 +116,24 @@ test("PIN payload roundtrips and wrong PIN fails", async () => {
   assert.ok(!_test.backupPasswordValid("123456789"));
   assert.ok(_test.backupPasswordValid("1234567890"));
 });
+
+test("each wallet forgets only itself; badges, pages and one switch separate them", async () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  const sparkAt = html.indexOf("sparkForgetBtn.addEventListener");
+  const sparkHandler = html.slice(sparkAt, sparkAt + 1500);
+  assert.doesNotMatch(sparkHandler, /ye-relay-pair/, "Spark forget never touches the Wavelength pairing");
+  assert.match(sparkHandler, /removeItem\("ye-spark-wallet"\)/, "Spark forget clears the Spark wallet");
+  const waveAt = html.indexOf("waveForgetBtn.addEventListener");
+  assert.ok(waveAt > 0, "Wavelength forget handler exists on its own page settings");
+  const waveHandler = html.slice(waveAt, waveAt + 1200);
+  assert.match(waveHandler, /removeItem\("ye-relay-pair"\)/, "Wavelength forget clears only its pairing");
+  assert.doesNotMatch(waveHandler, /ye-spark-wallet/, "Wavelength forget never touches the Spark wallet");
+  const wal = readFileSync(new URL("../selfcustody/assets/spark-wallet.js", import.meta.url), "utf8");
+  const forgetFn = wal.slice(wal.indexOf("export function forgetWallet"), wal.indexOf("export function forgetWallet") + 700);
+  assert.doesNotMatch(forgetFn, /ye-relay-pair/, "adapter forgetWallet stays Spark-only");
+  assert.ok(html.includes('id="walletBadge"'), "logo carries a wallet badge at its end");
+  assert.ok(html.includes('id="walletSwitchLink"'), "one header switch is the single interchange point");
+  assert.ok(html.includes('href="/self-custody/spark/"'), "switch links to the Spark page");
+  assert.match(html, /SPARK_PAGE \|\| !relayState/, "main page holds Wavelength first when both are set up");
+  assert.match(html, /if \(SPARK_PAGE\) \{ var cp0/, "Spark page never falls through to the bridge");
+});

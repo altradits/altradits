@@ -48,6 +48,11 @@
   .brand { display: flex; align-items: center; gap: 0.55rem; }
   .wordmark { font-family: "Banana Yeti", "Arial Black", Impact, sans-serif; font-weight: 900; font-size: 26px; line-height: 1; letter-spacing: 0.02em; }
   .wordmark .btc { color: var(--blush); font-family: "Plus Jakarta Sans", system-ui, sans-serif; font-weight: 800; font-size: 24px; padding: 0 1px; }
+  .wallet-badge { display: inline-flex; align-items: center; gap: 0.3rem; font: 700 0.72rem/1 "Plus Jakarta Sans", system-ui, sans-serif; letter-spacing: 0.04em; color: #17110d; background: var(--blush); border-radius: 999px; padding: 0.34rem 0.62rem; }
+  .wallet-badge svg { width: 16px; height: 16px; }
+  .wallet-switch-link { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 44px; padding: 0.4rem 0.7rem; border-radius: 999px; color: var(--ivory); text-decoration: none; font: 700 0.85rem/1 "Plus Jakarta Sans", system-ui, sans-serif; }
+  .wallet-switch-link svg { width: 18px; height: 18px; }
+  .wallet-switch-link:hover { background: rgba(248, 240, 231, 0.06); }
   .pill { font-size: 0.72rem; font-weight: 600; color: var(--blush); border: 1px solid rgba(118, 54, 152, 0.5); border-radius: 999px; padding: 0.28rem 0.65rem; white-space: nowrap; }
   .header-tools { display: flex; align-items: center; gap: 0.5rem; }
   .lang-switcher { display: flex; gap: 0.15rem; }
@@ -504,8 +509,10 @@
   <header class="site-header">
     <div class="brand">
       <span class="wordmark">Ye<span class="btc">₿</span>ente</span>
+      <span class="wallet-badge" id="walletBadge" role="img" aria-label="Wavelength wallet"><svg data-wb-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-wb-spark hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-wb-text>Wavelength</span></span>
     </div>
     <div class="header-tools">
+      <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
       <button type="button" class="icon-btn" id="menuBtn" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     </div>
   </header>
@@ -958,6 +965,8 @@
     <div class="fees" id="feesBlock">
       <h3 class="panel-title settings-h" data-i18n="fees">Fees</h3>
       <div class="row"><span class="k"><span class="icon-glyph" aria-hidden="true">₿</span> <label for="collectAtSelect" data-i18n="collectAt">Collect at</label></span><span class="v plain"><select id="collectAtSelect" aria-label="Service fee collection threshold" data-i18n-aria="svcThresholdAria"><option value="500">500 ₿</option><option value="1000" selected>1,000 ₿</option><option value="5000">5,000 ₿</option></select></span></div>
+      <div class="set-actions"><button type="button" class="set-action danger" id="waveForgetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg><span data-i18n="waveForget">Forget Wavelength wallet on this device</span></button></div>
+      <p class="mini-status" id="waveForgetStatus" hidden></p>
     </div>
   </section>
 </main>
@@ -1167,8 +1176,10 @@
       sparkChecking: "Opening your wallet...",
       sparkWallet: "Browser wallet",
       sparkWordsAgain: "Show recovery words",
-      sparkForget: "Forget wallet on this device",
-      sparkForgetTap: "Tap again to forget the wallet saved on this device. Your words still restore it anywhere.",
+      sparkForget: "Forget Spark wallet on this device",
+      sparkForgetTap: "Tap again to forget the Spark wallet saved on this device. Your words still restore it anywhere.",
+      waveForget: "Forget Wavelength wallet on this device",
+      waveForgetTap: "Tap again to forget the paired Wavelength wallet on this device. Your Spark wallet stays untouched.",
       sparkNotReady: "Browser wallet is not ready yet. Try again.",
       sparkResolveUnsupported: "Browser wallet sends to Lightning invoices and Spark addresses. Paste one of those.",
       sparkRecvUnsupported: "Browser wallet cannot create that invoice.",
@@ -1368,6 +1379,10 @@
       q4: "Kutoa sarafu nje kunagharimu kiasi gani?",
       q5: "Hii ni pesa halisi?",
       q5a: "Inategemea mtandao wa pochi yako, unaoonyeshwa na beji kwenye ukurasa huu. Pochi ya Signet ina sarafu za majaribio tu. Pochi ya mainnet ina sarafu halisi, kwa hivyo angalia beji kabla ya kutuma.",
+      sparkForget: "Sahau pochi ya Spark kwenye kifaa hiki",
+      sparkForgetTap: "Gusa tena kusafisha pochi ya Spark iliyohifadhiwa kwenye kifaa hiki. Maneno yako bado yanaweza kuirejesha popote.",
+      waveForget: "Sahau pochi ya Wavelength kwenye kifaa hiki",
+      waveForgetTap: "Gusa tena kuondoa pochi ya Wavelength iliyounganishwa kwenye kifaa hiki. Pochi yako ya Spark itabaki.",
       q6: "Nitapata msaada wapi?",
       feesTotalClientCost: "Gharama ya jumla ya mteja",
       cappedAt1: "imewekewa kikomo cha 1%",
@@ -1607,6 +1622,10 @@
       q4: "ሳንቲሞችን ማውጣት ስንት ይጠይቃል?",
       q5: "ይህ እውነተኛ ገንዘብ ነው?",
       q5a: "በዚህ ገጽ ላይ በሚታየው ባጅ ይወሰናል። የ Signet ቦርሳ የሙከራ ሳንቲሞችን ብቻ ይይዛል። የዋና አውታረ መረብ ቦርሳ እውነተኛ ሳንቲሞችን ይይዛል፤ ስለዚህ ከመላክዎ በፊት ባጁን ይመልከቱ።",
+      sparkForget: "የ Spark ቦርሳን በዚህ መሳሪያ ላይ ረሱ",
+      sparkForgetTap: "በዚህ መሳሪያ ላይ የተቀመጠውን የ Spark ቦርሳ ለማስወገድ እንደገና ይንኩ። ቃሎቻችሁ ያንን ቦርሳ በየትኛውም ቦታ መልሰው ማውጣት ይችላሉ።",
+      waveForget: "የ Wavelength ቦርሳን በዚህ መሳሪያ ላይ ረሱ",
+      waveForgetTap: "የተገናኘውን የ Wavelength ቦርሳ በዚህ መሳሪያ ላይ ለማስወገድ እንደገና ይንኩ። የ Spark ቦርሳዎ አይነካም።",
       q6: "እርዳታ ከየት አገኛለሁ?",
       feesTotalClientCost: "ጠቅላላ የደንበኛ ወጪ",
       cappedAt1: "በ1% የተገደበ",
@@ -4116,9 +4135,10 @@ setAmtInput(sendAmtEl, S.confirmed);
   }
   var bootRetried = false;
   function boot() {
+    applyPageMode();
     var homeBoot = document.getElementById("screen-home");
     if (homeBoot) homeBoot.classList.add("prelogin");
-    if (sparkStored() && !sparkBootFailed) {
+    if (sparkStored() && !sparkBootFailed && (SPARK_PAGE || !relayState)) {
       return loadSparkAdapter().then(function (a) {
         if (a.hasPinWallet()) { showSparkPin("login"); return null; }
         var locked1 = false;
@@ -4134,6 +4154,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         return boot();
       });
     }
+    if (SPARK_PAGE) { var cp0 = document.getElementById("connectPanel"); if (cp0) cp0.hidden = true; return null; }
     var cp = document.getElementById("connectPanel");
     if (cp) cp.hidden = false;
     var cst = document.getElementById("relayPairStatus");
@@ -4183,6 +4204,19 @@ setAmtInput(sendAmtEl, S.confirmed);
     try { localStorage.removeItem("ye-relay-pair"); } catch (e) {}
     relayState = null;
     refreshSavedLoginUi();
+    location.reload();
+  });
+  var waveForgetBtn = document.getElementById("waveForgetBtn");
+  if (waveForgetBtn) waveForgetBtn.addEventListener("click", function () {
+    var wst = document.getElementById("waveForgetStatus");
+    if (!waveForgetBtn.dataset.armed) {
+      waveForgetBtn.dataset.armed = "1";
+      if (wst) { wst.hidden = false; wst.textContent = t("waveForgetTap"); }
+      return;
+    }
+    try { localStorage.removeItem("ye-relay-pair"); } catch (e) {}
+    relayState = null;
+    S.token = null;
     location.reload();
   });
     var restoreBtn = document.getElementById("restoreBtn");
@@ -4237,19 +4271,39 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (off || /failed to fetch|networkerror|network error|load failed|fetch failed|timed out|timeout|unreachable|econn(refused|reset)|enotfound/i.test(m)) return t("sparkOffline");
     return m;
   }
+  var SPARK_PAGE = /\/self-custody\/spark\/?$/.test(location.pathname);
+  function applyPageMode() {
+    var badge = document.getElementById("walletBadge");
+    if (badge) {
+      badge.setAttribute("aria-label", SPARK_PAGE ? "Spark wallet" : "Wavelength wallet");
+      var bt = badge.querySelector("[data-wb-text]"); if (bt) bt.textContent = SPARK_PAGE ? "Spark" : "Wavelength";
+      var bw = badge.querySelector("[data-wb-wave]"); if (bw) bw.hidden = SPARK_PAGE;
+      var bs = badge.querySelector("[data-wb-spark]"); if (bs) bs.hidden = !SPARK_PAGE;
+    }
+    var link = document.getElementById("walletSwitchLink");
+    if (link) {
+      link.href = SPARK_PAGE ? "/self-custody/" : "/self-custody/spark/";
+      var lt = link.querySelector("[data-ws-text]"); if (lt) lt.textContent = SPARK_PAGE ? "Wavelength" : "Spark";
+      var lw = link.querySelector("[data-ws-wave]"); if (lw) lw.hidden = SPARK_PAGE;
+      var ls = link.querySelector("[data-ws-spark]"); if (ls) ls.hidden = !SPARK_PAGE;
+    }
+    var fb0 = document.getElementById("feesBlock"); if (fb0 && SPARK_PAGE) fb0.hidden = true;
+    var ss0 = document.getElementById("sparkSettings"); if (ss0 && !SPARK_PAGE && S.backend !== "spark") ss0.hidden = true;
+  }
   var sparkAdapter = null;
   var sparkBootFailed = false;
   function sparkStored() {
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=10").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=11").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
     if (S.backend !== "spark") return;
+    applyPageMode();
     var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
-    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
+    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = !SPARK_PAGE;
     refreshSparkLnUi();
     refreshSparkSetup();
     refreshSparkPinUi();
@@ -4429,7 +4483,8 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       var a4 = await loadSparkAdapter();
       a4.forgetWallet();
     } catch (e) { /* storage clear below still runs */ }
-    try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); } catch (e) {}
+    try { localStorage.removeItem("ye-spark-wallet"); localStorage.removeItem("ye-spark-device-key"); localStorage.removeItem("ye-spark-lnname"); localStorage.removeItem("ye-spark-words-saved"); localStorage.removeItem("ye-spark-setup-dismissed"); localStorage.removeItem("ye-spark-email"); } catch (e) {}
+    try { sessionStorage.removeItem("ye-spark-locked"); } catch (e) {}
     location.reload();
   });
   function sparkSetupFlag(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
