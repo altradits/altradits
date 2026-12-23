@@ -72,3 +72,9 @@ recovery time:
   `unconfirmed_expired`) so the form can show the resend action
   instead of a bare error. The password field gains a show/hide
   toggle and an inline 10-character check before any round trip.
+The restore form keeps the password field and the Recover button
+disabled until the status check reports the backup confirmed, shows
+the state with a coloured accent (confirmed, pending, none), and
+offers both Resend and an "I confirmed it, check again" action
+directly under the email field. Returning to the tab re-checks the
+state, so confirming in the inbox unlocks the form without retyping.

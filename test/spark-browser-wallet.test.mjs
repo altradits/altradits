@@ -150,3 +150,16 @@ test("restore form shows live backup state, resend and password visibility", asy
   const wal = readFileSync(new URL("../selfcustody/assets/spark-wallet.js", import.meta.url), "utf8");
   assert.ok(wal.includes("email-backup/status") && wal.includes("email-backup/resend"), "adapter calls status and resend endpoints");
 });
+
+test("recover form locks password and Recover until the backup is confirmed", async () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="sparkRecoverRecheck"'), "check again action sits with the state actions");
+  assert.match(html, /function setRecoverLocked\(locked\)/, "one helper locks the password and Recover together");
+  assert.match(html, /setRecoverLocked\(true\)/, "pending and missing backups lock the form");
+  assert.match(html, /dataset\.state/, "state line carries its state for styling");
+  assert.match(html, /sparkRecoverState\[data-state="pending"\]/, "pending state is visually distinct");
+  const stateAt = html.indexOf('id="sparkRecoverState"');
+  const resendAt = html.indexOf('id="sparkRecoverResend"');
+  const passAt = html.indexOf('id="sparkRecoverPass"');
+  assert.ok(stateAt > 0 && resendAt > stateAt && passAt > resendAt, "resend actions sit with the state line, above the password field");
+});
