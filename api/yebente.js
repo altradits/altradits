@@ -558,10 +558,18 @@ async function walletPost(request, action) {
     return json({ success: true, ...(await yw.sendMobile({ from: w, phone: body.phone, kes: body.kes, pin })) });
   }
   if (action === "roam/off-quote" || action === "roam/on-quote") {
-    const w = await me(request);
-    if ((await hit(`rl:yb:ro:${w.id}`, 600)) > 60) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
     const roam = await import("../lib/roam.js");
     const amountLocal = body.amountLocal ?? body.kes;
+    if (action === "roam/off-quote" && !bearer(request)) {
+      // Public partner quotes: no wallet needed, partner rails only.
+      // Direct rails answer with their own sign-in line per rail, and
+      // the partner invoice can be paid from any wallet (Your keys too).
+      if ((await hit(`rl:yb:roip:${ipKey(request)}`, 600)) > 20) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
+      const r = await roam.offQuotes({ wallet: null, currency: body.currency, phone: body.phone, amountLocal });
+      return json({ success: true, ...r });
+    }
+    const w = await me(request);
+    if ((await hit(`rl:yb:ro:${w.id}`, 600)) > 60) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
     const r = action === "roam/off-quote"
       ? await roam.offQuotes({ wallet: w, currency: body.currency, phone: body.phone, amountLocal })
       : await roam.onQuotes({ currency: body.currency, amountLocal });
