@@ -2543,7 +2543,12 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
       return;
     }
     setWalletUi("ready");
-    var bal = await api("/bridge/" + S.wallet + "/balance", {});
+    var bal = null;
+    try { bal = await api("/bridge/" + S.wallet + "/balance", {}); } catch (e) {
+      var cachedBal = (S.backend === "spark" && sparkAdapter && sparkAdapter.cachedBalanceSats) ? sparkAdapter.cachedBalanceSats() : null;
+      if (cachedBal === null || cachedBal === undefined) throw e;
+      bal = { confirmed_sat: String(cachedBal) };
+    }
     S.confirmed = Number(bal.confirmed_sat || 0);
     applyBalance();
     try { await loadActivity(); } catch (e) { /* Balance stays current; activity retries on the next refresh. */ }
@@ -4350,7 +4355,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=11").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=12").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -4382,6 +4387,10 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     S.token = "spark";
     var cp3 = document.getElementById("connectPanel"); if (cp3) cp3.hidden = true;
     applySparkUi();
+    if (sparkAdapter && sparkAdapter.cachedBalanceSats) {
+      var cachedBal0 = sparkAdapter.cachedBalanceSats();
+      if (cachedBal0 !== null && cachedBal0 !== undefined) { S.confirmed = cachedBal0; applyBalance(); }
+    }
     try { sessionStorage.removeItem("ye-spark-locked"); } catch (e) {}
     setActivityOpen(false);
   }
