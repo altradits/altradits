@@ -207,7 +207,7 @@ test("activity amounts parse every SDK shape instead of reading zero", async () 
     }),
   });
   const items = await adapter.activityItems();
-  assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, 250]);
+  assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, -250]);
   const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
   assert.doesNotMatch(html, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot binds through initBridge on the Spark page");
   assert.doesNotMatch(html, /if \(SPARK_PAGE\) await refreshWallet\(\)/, "post-PIN entry binds through initBridge on the Spark page");

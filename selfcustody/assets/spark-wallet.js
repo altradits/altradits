@@ -393,13 +393,17 @@ export async function activityItems() {
   const res = await raceTimeout(wallet.getTransfers(50, 0), 15000, { transfers: [] });
   const list = (res && res.transfers) || [];
   return list.map((t) => {
-    const dir = String(t.direction || t.type || "").toUpperCase();
-    const typeStr = String(t.type || "").toUpperCase();
+    // The SDK returns bare transfers; direction lives in the linked
+    // request type (LightningSendRequest, CoopExitRequest, ...).
+    const typeStr = String(t.type || t.userRequest?.__typename || "").toUpperCase();
+    const dir = String(t.direction || "").toUpperCase();
     let kind = "RECV";
-    if (/EXIT|WITHDRAW|COOP/.test(typeStr)) kind = "EXIT";
+    if (/EXIT|WITHDRAW|COOP|LEAVESSWAP/.test(typeStr)) kind = "EXIT";
     else if (/OUTGOING|SEND|PAY/.test(dir) || /OUTGOING|SEND|PAY/.test(typeStr)) kind = "SEND";
     else if (/DEPOSIT/.test(typeStr)) kind = "DEPOSIT";
-    const ts = t.createdAt ? Math.floor(Date.parse(t.createdAt) / 1000) : 0;
+    const rawAmt = Math.abs(satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats));
+    const tsRaw = t.createdAt || t.userRequest?.createdAt || "";
+    const ts = tsRaw ? Math.floor(Date.parse(tsRaw) / 1000) : 0;
     const rawStatus = String(t.status || t.state || t.transferStatus || "").toUpperCase();
     let status = "COMPLETE";
     if (/PEND|PROCESS|IN_FLIGHT|INFLIGHT|QUEUED|INITIATED/.test(rawStatus)) status = "PENDING";
@@ -408,8 +412,8 @@ export async function activityItems() {
       id: String(t.id || ""),
       kind,
       status,
-      amount_sat: satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats),
-      fee_sat: satsNumber(t.fee ?? t.fees),
+      amount_sat: kind === "SEND" || kind === "EXIT" ? -rawAmt : rawAmt,
+      fee_sat: satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee),
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
