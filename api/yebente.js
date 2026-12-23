@@ -86,6 +86,9 @@ const site = () => (env("SITE_URL") || "https://altradits.com").replace(/\/$/, "
 const NOT_CONFIGURED = "M-Pesa credentials not configured. Set MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET.";
 const NO_NODE = "Lightning disbursement node is not configured.";
 const off = (error) => json({ success: false, settled: false, configured: false, error }, 501);
+// Legacy guest invoice paths stay off, but answer sign-in-required (401)
+// instead of a server-shaped 501 the app reads as a dead end.
+const off401 = (error) => json({ success: false, settled: false, configured: false, error }, 401);
 
 function formatKenyanPhone(phone) {
   const clean = String(phone).replace(/[^0-9]/g, "");
@@ -765,7 +768,7 @@ export async function GET(request) {
     };
     return json({ status: "ok", service: "yebente", wallets, environment: env("MPESA_ENVIRONMENT") === "production" ? "production" : "sandbox", configured: darajaReady(), buy: buyOn(), buyProvider: provider, bitikaSandbox: provider === "bitika" ? bk.bitikaSandbox() : false, deposits: false, node, features, paused, proxy: proxyShape(request), timestamp: Date.now() });
   }
-  if (path.startsWith("lightning/invoice-status/")) return off("Create a Ye₿ente wallet first.");
+  if (path.startsWith("lightning/invoice-status/")) return off401("Create a Ye₿ente wallet first.");
   if (path === "wallet/email-confirm") {
     // Opening the link only shows a button: mail scanners open every link, and must not confirm for the owner.
     const t = String(new URL(request.url).searchParams.get("t") || "").replace(/[^\w-]/g, "").slice(0, 64);
@@ -819,7 +822,7 @@ export async function POST(request) {
     if (path === "mpesa/stkpush") return off("Create a Ye₿ente wallet first.");
     if (path === "mpesa/query") return off("Check a purchase from your wallet.");
     if (path === "mpesa/hakikisha/c2b") return await hakikisha(request);
-    if (path === "lightning/create-invoice") return off("Create a Ye₿ente wallet first.");
+    if (path === "lightning/create-invoice") return off401("Create a Ye₿ente wallet first.");
     if (path === "wallet/email-confirm") return await confirmEmailPost(request);
     if (path === "address/resolve") return await addressResolve(request);
     if (path === "address/invoice") return await addressInvoice(request);
