@@ -109,3 +109,39 @@ test("store route emails the confirmation link; GET shows a button, POST confirm
   assert.equal(postRes.status, 200);
   assert.equal(emb.fetchBackup("route@example.com").cipher, "Y2lwaGVy");
 });
+
+test("status and resend revive an expired confirmation (locked-out recovery)", () => {
+  assert.deepEqual(emb.backupStatus("ghost@example.com"), { state: "none" });
+  const r = emb.storeBackup("stale@example.com", blob("Y2lwaGVy"), VER);
+  assert.equal(r.pending, true);
+  assert.throws(() => emb.fetchBackup("stale@example.com"), (e) => e.code === "unconfirmed");
+  // Expire the pending link on disk, as the 48 hours passing would.
+  const file = JSON.parse(fs.readFileSync(process.env.EMAIL_BACKUP_FILE, "utf8"));
+  file.backups["stale@example.com"].pendingExpiresAt = new Date(Date.now() - 1000).toISOString();
+  fs.writeFileSync(process.env.EMAIL_BACKUP_FILE, JSON.stringify(file));
+  const st = emb.backupStatus("stale@example.com");
+  assert.equal(st.state, "pending");
+  assert.equal(st.expired, true);
+  assert.throws(() => emb.fetchBackup("stale@example.com"), (e) => e.code === "unconfirmed_expired");
+  const again = emb.resendConfirmation("stale@example.com");
+  assert.equal(again.state, "pending");
+  assert.ok(again.token);
+  assert.equal(emb.confirmBackupToken(r.token), false); // rotated out
+  assert.equal(emb.confirmBackupToken(again.token), true);
+  assert.equal(emb.backupStatus("stale@example.com").state, "confirmed");
+  assert.deepEqual(emb.resendConfirmation("stale@example.com"), { state: "confirmed" });
+  assert.deepEqual(emb.resendConfirmation("ghost@example.com"), { state: "none" });
+});
+
+test("status and resend routes answer and mail a fresh link", async () => {
+  let res = await call("POST", "/api/email-backup/status", { email: "stale@example.com" });
+  assert.equal(res.status, 200);
+  assert.equal(JSON.parse(res.body).state, "confirmed");
+  const stored = emb.storeBackup("resend-route@example.com", blob("Y2lwaGVy"), VER);
+  assert.equal(stored.pending, true);
+  const sentAfterStore = mailed.length;
+  res = await call("POST", "/api/email-backup/resend", { email: "resend-route@example.com" });
+  assert.equal(res.status, 200);
+  assert.deepEqual(JSON.parse(res.body), { state: "pending", emailed: true });
+  assert.equal(mailed.length, sentAfterStore + 1);
+});

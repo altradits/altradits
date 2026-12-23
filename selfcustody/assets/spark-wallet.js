@@ -463,13 +463,39 @@ export async function recoverEmailBackup(email, password) {
     body: JSON.stringify({ email: em }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "No backup found for that email.");
+  if (!res.ok) { const err = new Error(data.error || "No backup found for that email."); if (data.code) err.code = data.code; throw err; }
   const words = await decryptWordsPin({ salt: data.salt, iv: data.iv, cipher: data.cipher }, String(password || ""));
   wordsCache = words;
   await initWallet(words);
   await persistWords(words);
   try { store().setItem("ye-spark-email", em); } catch (e) {}
   return words;
+}
+
+export async function emailBackupStatus(email) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  const res = await fetch("/api/email-backup/status", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || "Could not check the backup."); if (data.code) err.code = data.code; throw err; }
+  return data;
+}
+
+export async function resendEmailBackup(email) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  const res = await fetch("/api/email-backup/resend", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || "Could not resend the confirmation email."); if (data.code) err.code = data.code; throw err; }
+  return data;
 }
 
 export async function qrSvg(text) {

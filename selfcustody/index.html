@@ -662,8 +662,10 @@
       <p class="err" id="sparkRestoreErr" role="alert" hidden></p>
       <h3 class="panel-title settings-h" data-i18n="sparkRecoverTitle">Recover with email backup</h3>
       <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkRecoverEmail" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
-      <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkRecoverPass" type="password" autocomplete="current-password"></label></div>
+      <p class="mini-status" id="sparkRecoverState" aria-live="polite" hidden></p>
+      <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkRecoverPass" type="password" autocomplete="current-password"></label> <button type="button" class="mini-btn" id="sparkRecoverShow" data-i18n="showPass">Show</button></div>
       <p class="mini-status" id="sparkRecoverStatus" hidden></p>
+      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRecoverResend" data-i18n="sparkRecoverResendBtn" hidden>Resend confirmation email</button></div>
       <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkRecoverGo" data-i18n="sparkRecoverBtn">Recover with email backup</button></div>
       <p class="err" id="sparkRecoverErr" role="alert" hidden></p>
     </section>
@@ -1055,6 +1057,16 @@
       q4: "What does getting coins out cost?",
       q5: "Is this real money?",
       q5a: "It depends on your wallet network, shown by the badge on this page. A Signet wallet holds test coins only. A mainnet wallet holds real coins, so check the badge before you send.",
+      sparkRecoverConfirmed: "Backup confirmed for this email. Enter your backup password to continue.",
+      sparkRecoverPending: "Not confirmed yet. Open the confirmation email we sent (check spam), then try again.",
+      sparkRecoverExpired: "The confirmation link expired. Resend it below, then open the new email.",
+      sparkRecoverNone: "No backup found for this email yet. Check the spelling, or restore with your 12 words above.",
+      sparkRecoverResendBtn: "Resend confirmation email",
+      sparkRecoverResent: "New confirmation email sent. Check spam too. The link works for 48 hours.",
+      sparkRecoverResendFail: "We could not send that email just now. Check your connection and try again.",
+      sparkBackupShort: "Backup password must be at least 10 characters.",
+      showPass: "Show",
+      hidePass: "Hide",
       q6: "Where do I get help?",
       feesTotalClientCost: "Total client cost",
       cappedAt1: "capped at 1%",
@@ -1379,6 +1391,16 @@
       q4: "Kutoa sarafu nje kunagharimu kiasi gani?",
       q5: "Hii ni pesa halisi?",
       q5a: "Inategemea mtandao wa pochi yako, unaoonyeshwa na beji kwenye ukurasa huu. Pochi ya Signet ina sarafu za majaribio tu. Pochi ya mainnet ina sarafu halisi, kwa hivyo angalia beji kabla ya kutuma.",
+      sparkRecoverConfirmed: "Hati nakala ya akiba imethibitishwa kwa barua pepe hii. Weka nenosiri lako la akiba ili kuendelea.",
+      sparkRecoverPending: "Bado haijathibitishwa. Fungua barua pepe ya uthibitisho tuliyotuma (angalia spam), kisha jaribu tena.",
+      sparkRecoverExpired: "Kiungo cha uthibitisho kilishaisha muda. Kitume tena hapo chini, kisha fungua barua pepe mpya.",
+      sparkRecoverNone: "Hakuna hati nakala ya akiba iliyopatikana kwa barua pepe hii bado. Angalia tahajia, au rejesha kwa maneno yako 12 hapo juu.",
+      sparkRecoverResendBtn: "Tuma tena barua pepe ya uthibitisho",
+      sparkRecoverResent: "Barua pepe mpya ya uthibitisho imetumwa. Angalia spam pia. Kiungo kinafanya kazi kwa masaa 48.",
+      sparkRecoverResendFail: "Hatukuweza kutuma barua pepe hiyo sasa hivi. Angalia muunganisho wako na ujaribu tena.",
+      sparkBackupShort: "Nenosiri la akiba lazima liwe na herufi angalau 10.",
+      showPass: "Onyesha",
+      hidePass: "Ficha",
       sparkForget: "Sahau pochi ya Spark kwenye kifaa hiki",
       sparkForgetTap: "Gusa tena kusafisha pochi ya Spark iliyohifadhiwa kwenye kifaa hiki. Maneno yako bado yanaweza kuirejesha popote.",
       waveForget: "Sahau pochi ya Wavelength kwenye kifaa hiki",
@@ -1622,6 +1644,16 @@
       q4: "ሳንቲሞችን ማውጣት ስንት ይጠይቃል?",
       q5: "ይህ እውነተኛ ገንዘብ ነው?",
       q5a: "በዚህ ገጽ ላይ በሚታየው ባጅ ይወሰናል። የ Signet ቦርሳ የሙከራ ሳንቲሞችን ብቻ ይይዛል። የዋና አውታረ መረብ ቦርሳ እውነተኛ ሳንቲሞችን ይይዛል፤ ስለዚህ ከመላክዎ በፊት ባጁን ይመልከቱ።",
+      sparkRecoverConfirmed: "ለዚህ ኢሜይል የተጠባባቂ ቅጂ ተረጋግጧል። ለመቀጠል የተጠባባቂ የይለፍ ቃሎን ያስገቡ።",
+      sparkRecoverPending: "እስካሁ አልተረጋገጠም። የላክነውን የማረጋገጫ ኢሜይል ይክፈቱ (ስፓምንም ይመልከቱ)፤ ከዚያ እንደገና ይሞክሩ።",
+      sparkRecoverExpired: "የማረጋገጫው አገናኝ ጊዜ ያለፈዋል። ከታች እንደገና ይላኩት፤ ከዚያ አዲሱን ኢሜይል ይክፈቱ።",
+      sparkRecoverNone: "ለዚህ ኢሜይል የተጠባባቂ ቅጂ አልተገኘም። አጻጻፍዎን ይመልከቱ፤ ወይም በላይ ካሉት 12 ቃሎችዎ ይመልሱ።",
+      sparkRecoverResendBtn: "የማረጋገጫ ኢሜይል እንደገና ይላኩ",
+      sparkRecoverResent: "አዲስ የማረጋገጫ ኢሜይል ተልኳል። ስፓምንም ይመልከቱ። አገናኙ ለ48 ሰዓታት ይሰራል።",
+      sparkRecoverResendFail: "በአሁኑ ጊዜ ያንን ኢሜይል መላክ አልቻልንም። ግንኙነትዎን ይመልከቱ እና እንደገና ይሞክሩ።",
+      sparkBackupShort: "የተጠባባቂ የይለፍ ቃል ቢያንስ 10 ቁምፊዎች መሆን አለበት።",
+      showPass: "አሳይ",
+      hidePass: "ደብቅ",
       sparkForget: "የ Spark ቦርሳን በዚህ መሳሪያ ላይ ረሱ",
       sparkForgetTap: "በዚህ መሳሪያ ላይ የተቀመጠውን የ Spark ቦርሳ ለማስወገድ እንደገና ይንኩ። ቃሎቻችሁ ያንን ቦርሳ በየትኛውም ቦታ መልሰው ማውጣት ይችላሉ።",
       waveForget: "የ Wavelength ቦርሳን በዚህ መሳሪያ ላይ ረሱ",
@@ -4719,12 +4751,63 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     }
     sparkEmailSave.disabled = false;
   });
+  var sparkRecoverState = document.getElementById("sparkRecoverState");
+  var sparkRecoverResend = document.getElementById("sparkRecoverResend");
+  var recoverDebounce = null;
+  async function refreshRecoverState() {
+    var emEl = document.getElementById("sparkRecoverEmail");
+    var em = emEl ? emEl.value.trim() : "";
+    if (!sparkRecoverState) return;
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) { sparkRecoverState.hidden = true; if (sparkRecoverResend) sparkRecoverResend.hidden = true; return; }
+    try {
+      var a = await loadSparkAdapter();
+      if (!a || typeof a.emailBackupStatus !== "function") return;
+      var st = await a.emailBackupStatus(em);
+      sparkRecoverState.hidden = false;
+      if (st.state === "confirmed") {
+        sparkRecoverState.textContent = t("sparkRecoverConfirmed");
+        if (sparkRecoverResend) sparkRecoverResend.hidden = true;
+      } else if (st.state === "pending") {
+        sparkRecoverState.textContent = t(st.expired ? "sparkRecoverExpired" : "sparkRecoverPending");
+        if (sparkRecoverResend) sparkRecoverResend.hidden = false;
+      } else {
+        sparkRecoverState.textContent = t("sparkRecoverNone");
+        if (sparkRecoverResend) sparkRecoverResend.hidden = true;
+      }
+    } catch (e) { sparkRecoverState.hidden = true; }
+  }
+  var sparkRecoverEmailEl = document.getElementById("sparkRecoverEmail");
+  if (sparkRecoverEmailEl) {
+    sparkRecoverEmailEl.addEventListener("change", refreshRecoverState);
+    sparkRecoverEmailEl.addEventListener("input", function () { clearTimeout(recoverDebounce); recoverDebounce = setTimeout(refreshRecoverState, 600); });
+  }
+  if (sparkRecoverResend) sparkRecoverResend.addEventListener("click", async function () {
+    var errElR = document.getElementById("sparkRecoverErr");
+    showErr(errElR, "");
+    sparkRecoverResend.disabled = true;
+    try {
+      var a = await loadSparkAdapter();
+      var r = await a.resendEmailBackup(document.getElementById("sparkRecoverEmail").value);
+      if (sparkRecoverState) { sparkRecoverState.hidden = false; sparkRecoverState.textContent = t(r.emailed ? "sparkRecoverResent" : "sparkRecoverResendFail"); }
+    } catch (e) { showErr(errElR, sparkErrText(e)); }
+    sparkRecoverResend.disabled = false;
+  });
+  var sparkRecoverShow = document.getElementById("sparkRecoverShow");
+  if (sparkRecoverShow) sparkRecoverShow.addEventListener("click", function () {
+    var inp = document.getElementById("sparkRecoverPass");
+    if (!inp) return;
+    var show = inp.type === "password";
+    inp.type = show ? "text" : "password";
+    sparkRecoverShow.textContent = t(show ? "hidePass" : "showPass");
+  });
   var sparkRecoverGo = document.getElementById("sparkRecoverGo");
   if (sparkRecoverGo) sparkRecoverGo.addEventListener("click", async function () {
     var errEl = document.getElementById("sparkRecoverErr");
     var statusEl = document.getElementById("sparkRecoverStatus");
     showErr(errEl, "");
     if (statusEl) { statusEl.hidden = false; statusEl.textContent = t("sparkRecovering"); }
+    var rp = document.getElementById("sparkRecoverPass");
+    if (rp && rp.value.length < 10) { if (statusEl) statusEl.hidden = true; showErr(errEl, t("sparkBackupShort")); return; }
     try {
       var a = await loadSparkAdapter();
       await a.recoverEmailBackup(document.getElementById("sparkRecoverEmail").value, document.getElementById("sparkRecoverPass").value);
@@ -4734,7 +4817,11 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       showSparkPin("set");
     } catch (e) {
       if (statusEl) statusEl.hidden = true;
-      showErr(errEl, (e && e.name === "OperationError") ? t("sparkPinWrong") : sparkErrText(e));
+      if (e && (e.code === "unconfirmed" || e.code === "unconfirmed_expired")) {
+        showErr(errEl, "");
+        if (sparkRecoverState) { sparkRecoverState.hidden = false; sparkRecoverState.textContent = t(e.code === "unconfirmed_expired" ? "sparkRecoverExpired" : "sparkRecoverPending"); }
+        if (sparkRecoverResend) sparkRecoverResend.hidden = false;
+      } else showErr(errEl, (e && e.name === "OperationError") ? t("sparkPinWrong") : sparkErrText(e));
     }
   });
   function refreshSparkLnUi() {
