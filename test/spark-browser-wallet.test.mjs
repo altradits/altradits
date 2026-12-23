@@ -400,3 +400,16 @@ test("both sheets share one glass recipe in each theme; controls stay solid on i
   assert.match(page, /\.menu-scrim \{[^}]*background: rgba\(0, 0, 0, 0\.42\)/, "scrim softened so the dashboard reads through the glass");
   assert.match(page, /\.spark-words li \{[^}]*background: var\(--field\)/, "word chips stay solid on glass in both themes");
 });
+
+test("settings sheet drags closed, traps focus, and glass falls back solid", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /id="settingsHandle"/, "grab pill is the drag handle");
+  assert.match(page, /yeSheet\.style\.transform = "translate\(-50%, "/, "drag moves the sheet with its centering kept");
+  assert.match(page, /if \(dy > 90\) window\.yeCloseMenu\(\);/, "past the activity threshold the sheet closes, under it snaps back");
+  assert.match(page, /--glass-solid: rgba\(27, 20, 36, 0\.94\)/, "solid dark glass fallback token");
+  assert.match(page, /@supports not \(\(backdrop-filter: blur\(1px\)\)/, "no backdrop-filter means solid glass");
+  assert.match(page, /@media \(prefers-reduced-transparency: reduce\)/, "reduced transparency means solid glass");
+  assert.match(page, /e\.key !== "Tab" \|\| !yeSheet/, "Tab is trapped while the sheet is open");
+  assert.match(page, /yeReturnFocus\.focus\(\{ preventScroll: true \}\)/, "closing returns focus to the opener");
+  assert.match(page, /ArrowDown/, "arrow keys move between rail icons");
+});
