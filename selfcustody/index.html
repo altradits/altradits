@@ -241,6 +241,7 @@
   @keyframes sheet-in { from { transform: translateY(26px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .home-activity { animation: none; } }
   .home-activity.dragging { animation: none; }
+  .home-activity > * { width: min(calc(100% - 0.5rem), 26.5rem); margin-inline: auto; }
   .sheet-handle { display: flex; justify-content: center; padding: 0.55rem 0 0.2rem; cursor: grab; touch-action: none; }
   .sheet-pill { width: 44px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0.15rem 0 0.4rem; }
