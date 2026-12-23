@@ -79,6 +79,19 @@ function refreshReceive() {
   hideErr("pay-err");
   const kes = kesOfInput();
   const btn = $("btn-pay");
+  if (terms && terms.satsMode) {
+    const raw = Number(String($("amount").value).replace(/[^0-9]/g, ""));
+    if (!Number.isInteger(raw) || raw <= 0) { $("receive").textContent = ""; btn.disabled = true; return; }
+    $("receive").textContent = `${t("receive")} ${raw.toLocaleString("en-US")} ${t("satsUnit")}`;
+    const ok = raw >= terms.satsMin && raw <= terms.satsMax;
+    btn.disabled = !ok;
+    if (!ok) {
+      const el = $("pay-err");
+      el.textContent = `${t("between")} ${terms.satsMin} ${t("and")} ${terms.satsMax} ${t("satsUnit")}.`;
+      el.hidden = false;
+    }
+    return;
+  }
   // Before paying, the payer sees only what the merchant will receive: no
   // sats figure, no fee line. The breakdown shows after the payment lands.
   if (kes == null || !terms) {
@@ -121,6 +134,17 @@ function showPaid(d) {
   toTop();
 }
 
+function showSent(d) {
+  $("view-invoice").hidden = true;
+  $("view-paid").hidden = false;
+  $("paid-title").textContent = `✓ ${t("sent")}`;
+  $("paid-code").textContent = "";
+  setLine("paid-sub", d.sats != null ? `${t("youPaid")} ${Number(d.sats).toLocaleString("en-US")} ${t("satsUnit")}` : "");
+  setLine("paid-fee", "");
+  setLine("paid-sats", d.address ? String(d.address) : "");
+  toTop();
+}
+
 async function boot() {
   const applyLang = () => {
     Till.applyBase(lang, t);
@@ -131,7 +155,7 @@ async function boot() {
       const mark = $("pay-mark");
       mark.textContent = terms.verified ? "✓ " + t("confirmed") : t("notConfirmed");
       mark.className = "mark " + (terms.verified ? "ok" : "no");
-      $("limits").textContent = `${t("between")} ${kesFmt(terms.kesMin)} ${t("and")} ${kesFmt(terms.kesMax)}.`;
+      $("limits").textContent = terms.satsMode ? `${t("between")} ${terms.satsMin} ${t("and")} ${terms.satsMax} ${t("satsUnit")}.` : `${t("between")} ${kesFmt(terms.kesMin)} ${t("and")} ${kesFmt(terms.kesMax)}.`;
       refreshReceive();
     }
   };
@@ -166,11 +190,23 @@ async function boot() {
     const cut = plain.indexOf("\n"); // names never hold a newline (oneLine), so this split is exact
     const mpesa = cut < 0 ? "" : plain.slice(0, cut);
     const shop = cut < 0 ? "" : plain.slice(cut + 1);
-    terms = {
-      shop: shop || "", mpesa: mpesa || "", verified: pay.verified === true,
-      kesMin: pay.currency.minSendable, kesMax: pay.currency.maxSendable, mult: pay.currency.multiplier,
-    };
-    if (!terms.shop || !(terms.kesMax >= terms.kesMin) || !(terms.mult > 0)) throw new Error("bad terms");
+    if (pay.currency) {
+      terms = {
+        shop: shop || "", mpesa: mpesa || "", verified: pay.verified === true,
+        kesMin: pay.currency.minSendable, kesMax: pay.currency.maxSendable, mult: pay.currency.multiplier,
+      };
+      if (!terms.shop || !(terms.kesMax >= terms.kesMin) || !(terms.mult > 0)) throw new Error("bad terms");
+    } else {
+      // A sats-settling shop: the amount is sats, straight to its Lightning
+      // address. No M-Pesa name, no currency choice, no KES limits.
+      terms = {
+        shop: shop || "", mpesa: "", verified: pay.verified === true, satsMode: true,
+        satsMin: Math.ceil((pay.minSendable || 0) / 1000), satsMax: Math.floor((pay.maxSendable || 0) / 1000),
+      };
+      if (!terms.shop || !(terms.satsMax >= terms.satsMin) || !(terms.satsMax >= 1)) throw new Error("bad terms");
+      const cf = $("pay-currency").closest(".field");
+      if (cf) cf.hidden = true;
+    }
   } catch {
     fatal(t("tryLater"), "tryLater"); // a garbled answer is not an unknown QR
     return;
@@ -178,6 +214,7 @@ async function boot() {
   document.title = `${terms.shop} · Pay`;
   $("pay-shop").textContent = terms.shop;
   $("pay-mpesa").textContent = terms.mpesa;
+  if (terms.satsMode) $("pay-mpesa").parentElement.hidden = true;
   applyLang();
   try {
     rates = (await get("rates")).rates;
@@ -194,16 +231,18 @@ async function boot() {
   refreshReceive();
 
   $("btn-pay").addEventListener("click", async () => {
-    const kes = kesOfInput();
-    if (kes == null || kes < terms.kesMin || kes > terms.kesMax) return;
+    const satsMode = terms.satsMode === true;
+    const kes = satsMode ? null : kesOfInput();
+    const sats = satsMode ? Number(String($("amount").value).replace(/[^0-9]/g, "")) : null;
+    if (satsMode ? (!Number.isInteger(sats) || sats < terms.satsMin || sats > terms.satsMax) : (kes == null || kes < terms.kesMin || kes > terms.kesMax)) return;
     $("btn-pay").disabled = true;
     hideErr("pay-err");
     try {
-      const inv = await get(`lnurlp/${encodeURIComponent(id)}/cb?amount=${kes}&currency=KES`);
+      const inv = await get(satsMode ? `lnurlp/${encodeURIComponent(id)}/cb?amount=${sats * 1000}` : `lnurlp/${encodeURIComponent(id)}/cb?amount=${kes}&currency=KES`);
       const pr = String(inv.pr || "").toUpperCase();
       if (!pr) throw new Error(t("tryAgain"));
       stopPoll();
-      payCtl = Till.showInvoice({ pr, url: String((inv.successAction && inv.successAction.url) || ""),
+      payCtl = Till.showInvoice({ pr, paymentHash: String(inv.paymentHash || inv.hash || ""), onSent: showSent, url: String((inv.successAction && inv.successAction.url) || ""),
         t, get, onPaid: showPaid,
         els: { pay: $("view-pay"), inv: $("view-invoice"), qr: $("inv-qr"), open: $("btn-open"),
           wait: $("wait-text"), copied: $("copied"), err: $("inv-err"), copy: $("btn-copy"), waitWrap: $("inv-wait") } });
