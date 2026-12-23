@@ -438,19 +438,20 @@ test("real normalized Spark transfers show their sats, direction and time", asyn
   }
 });
 
-test("sheet X sits on the pill row and the pill clears the centered wallet address", () => {
+test("sheet X sits on the pill row, pill centered, sheet lowered below the address", () => {
   const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
   const grabAt = page.indexOf('id="settingsHandle"');
   const closeAt = page.indexOf('id="menuClose"');
   const nameAt = page.indexOf('id="sheetItemName"');
   assert.ok(grabAt > 0 && closeAt > grabAt && nameAt > closeAt, "settings X shares the grab row at the sheet top");
   const pillAt = page.indexOf('class="grab-pill"');
-  assert.ok(pillAt > grabAt && pillAt < closeAt, "settings pill renders left of its X, never centered over the address");
-  assert.match(page, /#screen-settings \.sheet-grab \{ display: flex; align-items: center; justify-content: space-between;/, "grab row spreads pill and X to opposite ends");
+  assert.ok(pillAt > grabAt && pillAt < closeAt, "settings pill renders beside its X on the grab row");
+  assert.match(page, /#screen-settings \.sheet-grab \{ position: relative; display: flex; align-items: center; justify-content: center;/, "grab pill centered with X pinned right");
+  assert.match(page, /max-height: 55dvh;/, "settings sheet sits lower so balance and address stay visible above it");
   const actHandleAt = page.indexOf('id="activityHandle"');
   const actCloseAt = page.indexOf('id="activityClose"');
   const actHeadAt = page.indexOf('data-i18n="activity"', actHandleAt);
   assert.ok(actHandleAt > 0 && actCloseAt > actHandleAt && actCloseAt < actHeadAt, "activity X shares its handle row at the sheet top");
-  assert.match(page, /\.sheet-handle \{ display: flex; align-items: center; justify-content: space-between;/, "activity pill left, X right");
+  assert.match(page, /\.sheet-handle \{ position: relative; display: flex; align-items: center; justify-content: center;/, "activity pill centered with X pinned right");
   assert.match(page, /e\.target\.closest\("button"\)/, "drag never starts from the X button, so its click always lands");
 });
