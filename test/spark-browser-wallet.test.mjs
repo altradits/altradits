@@ -360,6 +360,20 @@ test("settings controls share one shape and PIN expands in place", () => {
   const lockAt = page.indexOf('id="sparkLockBtn"');
   assert.ok(wordsAt > 0 && listAt > wordsAt && lockAt > listAt, "recovery words expand right under their button");
   const statusAt = page.indexOf('id="sparkSettingsStatus"');
-  const lnAt = page.indexOf('data-i18n="sparkLnAddrTitle"');
+  const lnAt = page.indexOf('id="sparkLnName"');
   assert.ok(statusAt > wordsAt && statusAt < lnAt, "shared settings status sits with the Browser wallet group, before Lightning address");
+});
+
+test("hamburger opens the settings sheet in one click; Activity leaves the menu", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /id="menuBtn" data-go="settings"/, "hamburger goes straight to settings");
+  assert.match(page, /if \(name === "settings"\) \{ yeOpenMenu\(\); return; \}/, "navigating to settings opens the sheet over the current screen");
+  assert.doesNotMatch(page, /id="menuDrawer"/, "no separate drawer houses the settings");
+  assert.doesNotMatch(page, /<button[^>]*data-open-activity/, "no Activity button sits in the menu");
+  const start = page.indexOf('id="screen-settings"');
+  const sheet = page.slice(start, page.indexOf("</main>", start));
+  assert.ok(sheet.indexOf('id="currencySelect"') > -1 && sheet.indexOf('id="currencySelect"') < sheet.indexOf('id="sparkPinBtn"'), "display controls come first in the one column");
+  assert.ok(sheet.indexOf('data-go="questions"') > sheet.indexOf('id="sparkEmailSave"'), "Questions sits below the settings in the same column");
+  assert.ok(sheet.includes('id="installBtn"') && sheet.includes('href="https://altradits.com/contact"'), "Install and Support stay at the foot of the sheet");
+  assert.match(page, /#screen-settings\.open \{ transform: translate\(-50%, 0\)/, "sheet opens over the dashboard");
 });

@@ -230,6 +230,16 @@
   #screen-settings .set-expand .err { margin: 0; }
   #screen-settings #sparkWordsAgainList { margin: 0; }
   #screen-settings #sparkSettingsStatus { margin-top: 0.55rem; }
+  /* Settings is a bottom sheet over the dashboard: the hamburger opens it in one click, and changes apply live behind it. */
+  #screen-settings { position: fixed; left: 50%; bottom: 0; z-index: 80; width: min(100vw, 460px); max-height: 66dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 0.55rem 1.25rem calc(env(safe-area-inset-bottom) + 1.1rem); transform: translate(-50%, 103%); visibility: hidden; transition: transform 0.28s ease, visibility 0s 0.28s; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); }
+  #screen-settings.open { transform: translate(-50%, 0); visibility: visible; transition: transform 0.28s ease; }
+  #screen-settings .sheet-grab { width: 44px; height: 5px; border-radius: 999px; background: var(--line); margin: 0.15rem auto 0.7rem; }
+  #screen-settings .sheet-head { display: flex; align-items: center; justify-content: space-between; }
+  #screen-settings .sheet-head .panel-title { margin: 0; }
+  #screen-settings .sheet-links { display: grid; gap: 0.45rem; margin-top: 1.4rem; }
+  #screen-settings .sheet-links .menu-item { min-height: 52px; padding: 0 0.9rem; border: 1px solid transparent; border-bottom: 0; border-radius: 12px; background: var(--field); font-size: 0.95rem; font-weight: 600; }
+  #screen-settings .menu-foot { margin-top: 1rem; }
+  @media (prefers-reduced-motion: reduce) { #screen-settings { transition: none; } }
   @media (max-height: 760px) {
     .balance-block { padding: 1.2rem 0 1.7rem; }
     .balance { font-size: clamp(2.5rem, 12vw, 3.4rem); }
@@ -543,7 +553,7 @@
     </div>
     <div class="header-tools">
       <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
-      <button type="button" class="icon-btn" id="menuBtn" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
+      <button type="button" class="icon-btn" id="menuBtn" data-go="settings" aria-expanded="false" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     </div>
   </header>
 
@@ -953,9 +963,9 @@
       </div>
     </section>
   </section>
-  <section class="screen" id="screen-settings" hidden>
-    <button type="button" class="back-btn" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-    <h2 class="panel-title" data-i18n="menuLanguage">Settings</h2>
+  <section class="screen" id="screen-settings" role="dialog" aria-label="Settings" data-i18n-aria="menuLanguage">
+    <div class="sheet-grab" aria-hidden="true"></div>
+    <div class="sheet-head"><h2 class="panel-title" data-i18n="menuLanguage">Settings</h2><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
     <h3 class="panel-title settings-h" data-i18n="settingsDisplay">Display</h3>
     <div class="settings-row"><svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="3.2"/><path d="M6.2 9.7h.01M17.8 14.3h.01"/></svg><select class="currency-select" id="currencySelect" aria-label="Currency" data-i18n-aria="currency"></select></div>
     <div class="settings-h-row" id="walletHeadingRow" hidden><svg class="row-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 5.5A1.5 1.5 0 0 1 6.5 4H19v2.5"/><rect x="3" y="7" width="18" height="12" rx="2.5"/><circle cx="16.5" cy="13" r="1.15" fill="currentColor" stroke="none"/></svg><h3 class="panel-title settings-h" id="walletHeading" data-i18n="menuWallet">Wallet</h3></div>
@@ -975,7 +985,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16" style="display:none"/></svg>
         </button></div>
     <div id="sparkSettings" hidden>
-      <h3 class="panel-title settings-h" data-i18n="sparkWallet">Browser wallet</h3>
       <div class="set-actions">
         <button type="button" class="set-action" id="sparkPinBtn" aria-expanded="false" aria-controls="sparkPinInline"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Set PIN</span></button>
         <button type="button" class="set-action" id="sparkPinRemoveBtn" aria-expanded="false" aria-controls="sparkPinInline" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 7.7-1.5"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg><span>Remove PIN</span></button>
@@ -993,15 +1002,13 @@
         <button type="button" class="set-action danger" id="sparkForgetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg><span data-i18n="sparkForget">Forget wallet on this device</span></button>
       </div>
       <p class="mini-status" id="sparkSettingsStatus" aria-live="polite" hidden></p>
-      <h3 class="panel-title settings-h" data-i18n="sparkLnAddrTitle">Lightning address</h3>
       <p class="mini-status" id="sparkLnCurrent" hidden></p>
       <div id="sparkLnClaimRow">
         <div class="field"><input id="sparkLnName" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="name" aria-label="Lightning address name"></div>
         <div class="row-btns"><button type="button" class="mini-btn" id="sparkLnClaim" data-i18n="sparkLnClaim">Claim @altradits.com</button></div>
       </div>
       <p class="err" id="sparkLnErr" role="alert" hidden></p>
-      <h3 class="panel-title settings-h" data-i18n="sparkEmailTitle">Email backup</h3>
-      <p class="panel-text"><span data-i18n="sparkEmailShort">Encrypted copy of your words under your email and a backup password.</span> <a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#email-backup" data-i18n="howItWorks">How it works</a></p>
+      <p class="mini-status"><a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md#email-backup" data-i18n="howItWorks">How it works</a></p>
       <div class="field"><label><span data-i18n="sparkEmail">Email</span> <input id="sparkEmailInput" type="email" spellcheck="false" autocomplete="email" autocapitalize="off" autocorrect="off"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass">Backup password (10+ characters)</span> <input id="sparkEmailPass" type="password" autocomplete="new-password"></label></div>
       <div class="field"><label><span data-i18n="sparkBackupPass2">Repeat backup password</span> <input id="sparkEmailPass2" type="password" autocomplete="new-password"></label></div>
@@ -1015,23 +1022,18 @@
       <div class="set-actions"><button type="button" class="set-action danger" id="waveForgetBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg><span data-i18n="waveForget">Forget Wavelength wallet on this device</span></button></div>
       <p class="mini-status" id="waveForgetStatus" hidden></p>
     </div>
+    <nav class="sheet-links" aria-label="Menu">
+      <button type="button" class="menu-item" data-go="questions" data-i18n="questions">Questions</button>
+      <button type="button" class="menu-item" id="installBtn" data-i18n="install" hidden>Install</button>
+      <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
+    </nav>
+    <div class="menu-foot">
+      <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
+      <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
+    </div>
   </section>
 </main>
 
-  <aside class="menu-drawer" id="menuDrawer">
-  <div class="menu-head"><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
-  <nav class="menu-items" aria-label="Menu">
-    <button type="button" class="menu-item" data-go="settings" data-i18n="menuLanguage">Settings</button>
-    <button type="button" class="menu-item" data-go="home" data-open-activity="1" data-i18n="activity">Activity</button>
-    <button type="button" class="menu-item" data-go="questions" data-i18n="questions">Questions</button>
-    <button type="button" class="menu-item" id="installBtn" data-i18n="install" hidden>Install</button>
-    <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
-  </nav>
-  <div class="menu-foot">
-    <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
-    <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
-  </div>
-</aside>
 <button type="button" class="menu-scrim" id="menuScrim" aria-label="Close menu" data-i18n-aria="menu" hidden></button>
 </div>
 
@@ -4729,7 +4731,8 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   async function afterSparkPin() {
     refreshSparkPinUi();
     if (sparkPinNext === "settings") {
-      window.showScreen("settings");
+      window.showScreen("home");
+      yeOpenMenu();
       return;
     }
     await finishSparkEnter();
@@ -5032,17 +5035,19 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   // App screens: one full-screen step at a time; the menu holds everything else.
   var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-recover", "spark-pin"];
   window.showScreen = function (name) {
-    YE_SCREENS.forEach(function (s) { var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
+    if (name === "settings") { yeOpenMenu(); return; }
+    YE_SCREENS.forEach(function (s) { if (s === "settings") return; var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");
     window.yeCloseMenu();
     var scr = document.getElementById("screen-" + name); if (scr) scr.scrollTop = 0;
   };
-  var yeDrawer = document.getElementById("menuDrawer"), yeScrim = document.getElementById("menuScrim");
-  function yeOpenMenu() { if (yeDrawer) yeDrawer.classList.add("open"); if (yeScrim) yeScrim.hidden = false; }
-  window.yeCloseMenu = function () { if (yeDrawer) yeDrawer.classList.remove("open"); if (yeScrim) yeScrim.hidden = true; };
-  var yeMenuBtn = document.getElementById("menuBtn"); if (yeMenuBtn) yeMenuBtn.addEventListener("click", yeOpenMenu);
+  var yeSheet = document.getElementById("screen-settings"), yeScrim = document.getElementById("menuScrim");
+  var yeMenuBtn = document.getElementById("menuBtn");
+  function yeOpenMenu() { if (yeSheet) { yeSheet.classList.add("open"); yeSheet.scrollTop = 0; } if (yeScrim) yeScrim.hidden = false; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "true"); var mc = document.getElementById("menuClose"); if (mc) mc.focus({ preventScroll: true }); }
+  window.yeCloseMenu = function () { if (yeSheet) yeSheet.classList.remove("open"); if (yeScrim) yeScrim.hidden = true; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "false"); };
   var yeMenuClose = document.getElementById("menuClose"); if (yeMenuClose) yeMenuClose.addEventListener("click", window.yeCloseMenu);
   if (yeScrim) yeScrim.addEventListener("click", window.yeCloseMenu);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.yeCloseMenu(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") window.yeCloseMenu(); });
   function yeStopCam() {
     try { if (typeof stopScan === "function") stopScan(); } catch (err) {}
