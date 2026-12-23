@@ -463,10 +463,24 @@ test("home footer groups pop the sheets; Enter drops the keyboard and acts", () 
   assert.ok(page.indexOf('id="footActivity"') < page.indexOf('class="foot-dot" id="activityCount"') && page.indexOf('id="activityCount"') < page.indexOf('id="footDisplay"'), "activity count badge rides the footer icon");
   assert.match(page, /class="activity-toggle-wrap" hidden/, "in-flow Activity toggle retired into the footer");
   assert.match(page, /#menuBtn \{ display: none; \}/, "hamburger retired; footer groups replace its job");
-  assert.match(page, /footOpenSettings\("currency", null\)/, "Display group reveals Currency");
-  assert.match(page, /footOpenSettings\("pin", "forgetwave"\)/, "Security group reveals PIN, falling back to Wavelength forget");
-  assert.match(page, /footOpenSettings\("ln", null\)/, "Address group reveals Lightning address");
+  assert.match(page, /footOpenSettings\("display", "currency", null\)/, "Display group reveals Currency");
+  assert.match(page, /footOpenSettings\("security", "pin", "forgetwave"\)/, "Security group reveals PIN, falling back to Wavelength forget");
+  assert.match(page, /footOpenSettings\("address", "ln", null\)/, "Address group reveals Lightning address");
   assert.match(page, /sparkLnName: "sparkLnClaim"/, "Enter in the name field claims");
   assert.match(page, /sparkEmailPass2: "sparkEmailSave"/, "Enter in the repeat password saves the backup");
   assert.match(page, /e\.target\.blur\(\)/, "Enter dismisses the keyboard immediately");
+});
+
+test("footer sticks active, groups partition settings, activity badge clears on open", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /function setFootActive\(key\)/, "one helper owns the sticky footer state");
+  assert.match(page, /\.home-footer \{[^}]*z-index: 85;/, "footer stays visible and tappable above open sheets");
+  assert.match(page, /\.foot-btn\.active \{/, "active footer group keeps its highlight");
+  assert.match(page, /currency: "display", language: "display", units: "display", text: "display", theme: "display", eye: "display"/, "Display owns only display settings");
+  assert.match(page, /wallet: "security", pin: "security", words: "security", email: "security", lock: "security", forget: "security", collect: "security", forgetwave: "security"/, "Security owns only wallet-access settings");
+  assert.match(page, /ln: "address"/, "Address owns only the Lightning address setting");
+  assert.match(page, /item\.group !== sheetGroup/, "rail hides settings outside the tapped group");
+  assert.match(page, /activitySeenIds/, "seen activity entries are remembered this session");
+  assert.match(page, /actOpen0/, "rendering while Activity is open marks entries seen");
+  assert.match(page, /unseen0 \? /, "badge counts only unseen entries");
 });
