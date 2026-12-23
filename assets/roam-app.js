@@ -102,8 +102,9 @@ window.RoamApp = (() => {
       renderQuotes(data);
     } catch (e) {
       els.state.textContent = String(e?.message || e);
+    } finally {
+      els.check.disabled = false;
     }
-    els.check.disabled = false;
   });
 
   (async () => {

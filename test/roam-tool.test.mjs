@@ -37,7 +37,7 @@ test("page opens the tool: checker first, live rails, signed-in quotes, no money
   const page = read("roam.html");
   assert.match(page, /<section id="rm-tool"/, "Roam tool section is on the page");
   assert.ok(page.indexOf('id="rm-tool"') < page.indexOf('id="how-h"'), "tool comes before the story");
-  assert.match(page, /src="\/assets\/roam-app\.js\?v=1"/, "page loads the tool wiring");
+  assert.match(page, /src="\/assets\/roam-app\.js\?v=2"/, "page loads the tool wiring");
   assert.match(page, /href="#rm-tool"/, "hero button lands on the tool");
   assert.match(page, /Quotes move no money\./, "the no-money promise is on the tool");
   for (const id of ["rmDirOff", "rmDirOn", "rmCurrency", "rmAmount", "rmPhone", "rmCheck", "rmSignin", "rmState", "rmQuotes", "rmCorridors"]) {
@@ -48,5 +48,6 @@ test("page opens the tool: checker first, live rails, signed-in quotes, no money
   assert.match(src, /wallet\/roam\/\$\{mode\}-quote/, "quotes use the signed-in roam endpoints");
   assert.match(src, /credentials: "include"/, "the Ye₿ente session carries into the quote call");
   assert.match(src, /status === 401/, "signed-out visitors get the sign-in path, not a dead form");
+  assert.match(src, /finally \{\s*els\.check\.disabled = false;/, "Check quotes re-enables even on the sign-in reply");
   assert.doesNotMatch(src, /\.innerHTML\s*=/, "quotes render as text, never HTML");
 });
