@@ -4,13 +4,14 @@
 // falls back to its saved number and history. Scope is /ndalashi, so the
 // kTown app keeps its own worker untouched. Bump CACHE when a cached file
 // changes.
-const CACHE = "ndalashi-v1";
+const CACHE = "ndalashi-v2";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",
   "/ktown/style.css",
   "/ktown/qrcode-generator-1.4.4.js",
   "/assets/till-core.js",
+  "/assets/stock-core.js",
   "/ndalashi/app.js",
   "/ndalashi/manifest.webmanifest",
   "/ndalashi/icons/icon-192.png",

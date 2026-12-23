@@ -25,6 +25,11 @@ const FACE_STR = {
     newAmount: "New amount",
     paidRecv: "Received", failedPay: "Payment failed. Try a new amount.",
     afterPayNote: "After paying, the M-Pesa message confirms it.",
+    items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
+    addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
+    lowStock: "Low stock", outStock: "Out of stock",
+    noItems: "No items yet. Add the first one above.", backTill: "Back to till",
+    itemErr: "Enter a name, and a price and stock of 0 or more.",
   },
   sw: {
     tagline: "Nambari yako ndiyo till.",
@@ -38,6 +43,11 @@ const FACE_STR = {
     newAmount: "Kiasi kipya",
     paidRecv: "Imepokelewa", failedPay: "Malipo yameshindikana. Jaribu kiasi kipya.",
     afterPayNote: "Baada ya kulipa, ujumbe wa M-Pesa ndio uthibitisho.",
+    items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
+    addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
+    lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till",
+    itemErr: "Weka jina, na bei na stoki kuanzia 0.",
   },
 };
 const STR = Till.mergeStr(Till.PAY_STR, FACE_STR);
@@ -51,7 +61,7 @@ let terms = null; // { kesMin, kesMax }
 let payCtl = null; // the core's invoice handle ({ hash, stop }), while showing one
 let lastPaid = null;
 
-const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid"];
+const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid", "view-items"];
 function show(id) {
   for (const v of VIEWS) $(v).hidden = v !== id;
   toTop();
@@ -154,6 +164,80 @@ async function openTill(number) {
   $("btn-open").disabled = false;
 }
 
+
+// The item register: shop stock kept on this phone. Adding an item
+// registers it once; a sale takes one off the shelf count and puts its
+// price in the till amount; restock puts one back. Low counts flag
+// themselves. No account, no server copy: the book is the shop's own.
+let items = [];
+try { items = StockBook.sanitize(JSON.parse(localStorage.getItem("nd.items") || "[]")); } catch { items = []; }
+function saveItems() { try { localStorage.setItem("nd.items", JSON.stringify(items)); } catch {} }
+function renderItems() {
+  const list = $("items-list");
+  list.replaceChildren();
+  if (!items.length) {
+    const p = document.createElement("p");
+    p.className = "receive";
+    p.textContent = t("noItems");
+    list.append(p);
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    const state = StockBook.lowState(it);
+    head.textContent = `${it.name} · ${kesFmt(it.price)} · ${t("stock")} ${it.stock}`
+      + (state === "out" ? ` · ${t("outStock")}` : state === "low" ? ` · ${t("lowStock")}` : "");
+    const btns = document.createElement("div");
+    btns.className = "item-btns";
+    const mkBtn = (label, fn) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "btn small ghost";
+      b.textContent = label;
+      b.addEventListener("click", fn);
+      return b;
+    };
+    btns.append(
+      mkBtn(t("sold"), () => {
+        if (it.price > 0) $("amount").value = String(it.price);
+        items = StockBook.adjustStock(items, it.id, -1);
+        saveItems();
+        if (it.price > 0 && terms) toAmount(); else renderItems();
+      }),
+      mkBtn(t("restock"), () => { items = StockBook.adjustStock(items, it.id, 1); saveItems(); renderItems(); }),
+      mkBtn(t("removeItem"), () => { items = StockBook.removeItem(items, it.id); saveItems(); renderItems(); }),
+    );
+    row.append(head, btns);
+    list.append(row);
+  }
+}
+function addItemFromForm() {
+  const err = $("items-err");
+  const name = $("item-name").value.trim();
+  const price = Number($("item-price").value.replace(/[^0-9.]/g, ""));
+  const stock = Number($("item-stock").value.replace(/[^0-9]/g, ""));
+  if (!name || !Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0) {
+    err.textContent = t("itemErr");
+    err.hidden = false;
+    return;
+  }
+  err.hidden = true;
+  items = StockBook.addItem(items, { name, price, stock });
+  saveItems();
+  $("item-name").value = "";
+  $("item-price").value = "";
+  $("item-stock").value = "";
+  renderItems();
+  $("item-name").focus();
+}
+function toItems() {
+  stopPoll();
+  renderItems();
+  show("view-items");
+}
+
 function toNumber() {
   stopPoll();
   terms = null;
@@ -190,6 +274,7 @@ async function boot() {
       refreshReceive();
     }
     if (!$("view-paid").hidden && lastPaid) showPaid(lastPaid);
+    renderItems();
   };
   Till.wireLangButtons($("lang-en"), $("lang-sw"), "nd.lang", (l) => { lang = l; applyLang(); });
   Till.keepFocusedVisible();
@@ -224,6 +309,11 @@ async function boot() {
   $("btn-open").addEventListener("click", () => openTill($("phone").value.trim()));
   $("phone").addEventListener("keydown", (e) => { if (e.key === "Enter") openTill($("phone").value.trim()); });
   $("link-change").addEventListener("click", toNumber);
+  $("link-items").addEventListener("click", toItems);
+  $("link-items-2").addEventListener("click", toItems);
+  $("link-back-items").addEventListener("click", () => { if (terms) toAmount(); else toNumber(); });
+  $("btn-add-item").addEventListener("click", addItemFromForm);
+  renderItems();
   $("amount").addEventListener("input", refreshReceive);
   $("amount").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("btn-pay").disabled) $("btn-pay").click(); });
 

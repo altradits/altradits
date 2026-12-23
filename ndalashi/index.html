@@ -27,6 +27,7 @@
 <link rel="manifest" href="/ndalashi/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
+<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.3rem}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
 </head>
 <body class="pay">
@@ -52,6 +53,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="err" id="num-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
+    <p style="text-align:center"><button type="button" class="link" id="link-items-2" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
     <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
   </section>
@@ -69,7 +71,21 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p style="text-align:center"><button type="button" class="link" id="link-items" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+  </section>
+  <section id="view-items" hidden aria-labelledby="items-title">
+    <h2 class="shop" id="items-title" data-i18n="items">Items</h2>
+    <label for="item-name" data-i18n="itemName">Item name</label>
+    <input id="item-name" autocomplete="off" maxlength="60">
+    <label for="item-price" data-i18n="price">Price (KSh)</label>
+    <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
+    <label for="item-stock" data-i18n="stock">Stock</label>
+    <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
+    <p class="err" id="items-err" role="alert" hidden></p>
+    <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
+    <div id="items-list"></div>
+    <p style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
   </section>
   <section id="view-invoice" hidden aria-labelledby="inv-title">
     <h2 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h2>
@@ -97,6 +113,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <noscript><p style="text-align:center">The till needs JavaScript.</p></noscript>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
+<script src="/assets/stock-core.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>
