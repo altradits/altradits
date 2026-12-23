@@ -174,4 +174,5 @@ test("email recovery has its own screen, equal entry and cross-link", async () =
   assert.ok(html.includes('id="sparkRecoverBtn"'), "welcome panel has an equal recover entry beside Create and 12 words");
   assert.ok(html.includes('id="questionsSparkRecover"'), "questions entry mirrors the welcome entries");
   assert.match(html, /showScreen\("spark-recover"\)/, "entries open the recover screen");
+  assert.match(html, /YE_SCREENS = \[[^\]]*"spark-recover"/, "screen switcher knows the recover screen");
 });
