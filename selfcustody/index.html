@@ -2468,7 +2468,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var errEl = document.getElementById("activityErr");
     showErr(errEl, "");
     busy(btn, true, t("busyRefreshing"));
-    try { await loadActivity(); }
+    try { await refreshWallet(); }
     catch (e) { showErr(errEl, e.message); }
     finally { busy(btn, false, t("refresh")); }
   });
@@ -2816,7 +2816,8 @@ async function recvAmtToSats() {
   }
   async function initBridge() {
     buildCurrencySelects();
-    if (SPARK_PAGE) return false;
+    // The Spark page runs these same panels and bindings; api()
+    // routes to the browser wallet while S.backend is "spark".
     if (!relayState && S.backend !== "spark") {
       var sessRes = await fetch("/bridge/session").catch(function () { return null; });
       if (!sessRes || !sessRes.ok) return false;
@@ -2884,7 +2885,7 @@ async function recvAmtToSats() {
     });
     try {
       var rememberedWallet = localStorage.getItem("yebente-wallet");
-      if (rememberedWallet && rememberedWallet !== S.wallet) {
+      if (!SPARK_PAGE && S.backend !== "spark" && rememberedWallet && rememberedWallet !== S.wallet) {
         document.querySelectorAll("#walletSwitcher button").forEach(function (b) {
           if (b.getAttribute("data-wallet") === rememberedWallet) b.click();
         });
@@ -4211,7 +4212,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       }).then(function (r) {
         if (!r) return null;
         enterSparkMode();
-        return SPARK_PAGE ? refreshWallet() : initBridge();
+        return initBridge();
       }).catch(function () {
         sparkBootFailed = true;
         return boot();
@@ -4360,14 +4361,14 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=14").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=15").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
     if (S.backend !== "spark") return;
     applyPageMode();
     var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
-    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = !SPARK_PAGE;
+    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
     refreshSparkLnUi();
     refreshSparkSetup();
     refreshSparkPinUi();
@@ -4427,6 +4428,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       var input = String((body && body.input) || "").trim();
       if (a.isLightningAddress(input)) return { invoice: await a.resolveLightningAddress(input, body.amt) };
       if (a.isSparkAddress(input)) { a.rememberSparkAmount(input, body.amt); return { invoice: input }; }
+      if (a.resolveLnurl) return { invoice: await a.resolveLnurl(input, body.amt) };
       throw new Error(t("sparkResolveUnsupported"));
     }
     if (path === "/bridge/spark/send") {
@@ -4685,7 +4687,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   async function finishSparkEnter() {
     enterSparkMode();
     window.showScreen("home");
-    try { if (SPARK_PAGE) { buildCurrencySelects(); await refreshWallet(); } else await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
   }
   async function afterSparkPin() {
     refreshSparkPinUi();

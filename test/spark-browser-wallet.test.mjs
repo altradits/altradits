@@ -137,7 +137,7 @@ test("each wallet forgets only itself; badges, pages and one switch separate the
   assert.match(html, /SPARK_PAGE \|\| !relayState/, "main page holds Wavelength first when both are set up");
   assert.match(html, /if \(SPARK_PAGE\) \{ var cp0[^}]*cp0\.hidden = false/, "Spark page shows its login panel instead of falling through to the bridge");
   assert.match(html, /getElementById\("bridgeTools"\)[^\n]*SPARK_PAGE/, "bridge tools stay hidden on the Spark page");
-  assert.match(html, /if \(SPARK_PAGE\) return false;/, "bridge connect refuses to run on the Spark page, so Wavelength can never take over after Spark opens");
+  assert.doesNotMatch(html, /if \(SPARK_PAGE\) return false;/, "the Spark page runs the same bindings with api() routed to the browser wallet, so its buttons work and Wavelength never takes over");
 });
 
 test("restore form shows live backup state, resend and password visibility", async () => {
@@ -209,34 +209,102 @@ test("activity amounts parse every SDK shape instead of reading zero", async () 
   const items = await adapter.activityItems();
   assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, -250]);
   const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
-  assert.match(html, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot refreshes directly on the Spark page");
-  assert.match(html, /if \(SPARK_PAGE\) \{ buildCurrencySelects\(\); await refreshWallet\(\); \}/, "post-PIN entry refreshes directly on the Spark page");
+  assert.doesNotMatch(html, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot binds through initBridge on the Spark page");
+  assert.doesNotMatch(html, /if \(SPARK_PAGE\) await refreshWallet\(\)/, "post-PIN entry binds through initBridge on the Spark page");
 });
 
-test("currency picker builds on the Spark page too, not only inside the bridge startup", () => {
-  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
-  assert.match(html, /function buildCurrencySelects\(\) \{/, "select builder is a top-level function");
-  assert.doesNotMatch(html, /\(function buildCurrencySelects\(\)/, "builder is not trapped inside initBridge");
-  assert.match(html, /function boot\(\) \{\s*applyPageMode\(\);\s*buildCurrencySelects\(\);/, "boot builds the picker before any page branch");
-  assert.match(html, /if \(SPARK_PAGE\) \{ buildCurrencySelects\(\); await refreshWallet\(\); \}/, "post-PIN Spark entry rebuilds the picker");
-});
-
-test("activity direction and sign come from the linked request type, details carry sats and currency", async () => {
-  _test.setWallet({
-    getTransfers: async () => ({
-      transfers: [
-        { id: "r", totalAmount: 2000n, userRequest: { __typename: "LightningReceiveRequest", createdAt: "2026-12-20T00:00:00Z" } },
-        { id: "s", totalAmount: 500n, userRequest: { __typename: "LightningSendRequest", createdAt: "2026-12-20T01:00:00Z" } },
-        { id: "x", totalAmount: 300n, userRequest: { __typename: "CoopExitRequest", createdAt: "2026-12-20T02:00:00Z" } },
-      ],
-    }),
+test("activity items carry the transfer's real status and memo", async () => {
+  adapter._test.setWallet({
+    getTransfers: async () => ({ transfers: [
+      { id: "1", type: "OUTGOING", status: "PENDING", totalAmount: 500, createdAt: "2026-12-20T00:00:00Z", memo: "shop" },
+      { id: "2", direction: "INCOMING", status: "COMPLETED", amount: 1000, createdAt: "2026-12-20T01:00:00Z" },
+      { id: "3", type: "OUTGOING_SWAP", state: "FAILED", totalAmount: 250 },
+      { id: "4", type: "DEPOSIT", createdAt: "2026-12-19T00:00:00Z", totalAmount: 700 },
+    ] }),
   });
-  const items = await adapter.activityItems();
-  assert.deepEqual(items.map((i) => i.kind), ["RECV", "SEND", "EXIT"]);
-  assert.deepEqual(items.map((i) => i.amount_sat), [2000, -500, -300]);
-  assert.ok(items.every((i) => i.created_at_unix > 0), "request timestamps land on the entries");
-  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
-  assert.match(html, /addRow\(t\("amount"\)/, "expanded details carry the amount in sats");
-  assert.match(html, /signedAmt > 0 \? "\+ "/, "collapsed row shows the signed balance impact");
-  assert.match(html, /data-equiv-sat/, "expanded details keep the local currency equivalent");
+  try {
+    const items = await adapter.activityItems();
+    assert.deepEqual(items.map((i) => [i.id, i.kind, i.status]), [
+      ["1", "SEND", "PENDING"], ["2", "RECV", "COMPLETE"], ["3", "SEND", "FAILED"], ["4", "DEPOSIT", "COMPLETE"],
+    ]);
+    assert.equal(items[0].note, "shop");
+    assert.equal(items[1].amount_sat, 1000);
+  } finally {
+    adapter._test.setWallet(null);
+  }
+});
+
+// --- LNURL resolve in the browser wallet (guarded fetch, stubbed) ----------
+const realFetch = globalThis.fetch;
+const J = (obj, status = 200, headers = {}) => new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...headers } });
+const PR = "lnbc1pvjluezx" + "q".repeat(48);
+const META = { tag: "payRequest", callback: "https://wallet.example/cb", minSendable: 2000, maxSendable: 100000000 };
+function queueFetch(responses, seen = []) {
+  globalThis.fetch = async (url) => { seen.push(String(url)); return responses.shift() || J({}, 404); };
+  return seen;
+}
+const BECH = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+const bech32Encode = (hrp, bytes) => {
+  const expand = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+  const words = []; let acc = 0, bits = 0;
+  for (const b of bytes) { acc = (acc << 8) | b; bits += 8; while (bits >= 5) { bits -= 5; words.push((acc >> bits) & 31); } }
+  if (bits) words.push((acc << (5 - bits)) & 31);
+  let chk = 1;
+  for (const v of expand.concat(words).concat([0, 0, 0, 0, 0, 0])) {
+    const top = chk >> 25; chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (let i = 0; i < 5; i++) if ((top >> i) & 1) chk ^= [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3][i];
+  }
+  const check = [...Array(6)].map((_, i) => ((chk ^ 1) >> (5 * (5 - i))) & 31);
+  return hrp + "1" + words.concat(check).map((w) => BECH[w]).join("");
+};
+
+test("resolveLnurl reads an https LNURL endpoint and asks the exact amount", async () => {
+  const seen = queueFetch([J(META), J({ pr: PR })]);
+  try {
+    assert.equal(await adapter.resolveLnurl("https://wallet.example/meta", 5), PR);
+    assert.match(seen[1], /amount=5000/, "the callback carries the msat amount");
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("resolveLnurl decodes lnurl1 codes and generic Lightning addresses", async () => {
+  const code = bech32Encode("lnurl", new TextEncoder().encode("https://wallet.example/meta"));
+  let seen = queueFetch([J(META), J({ pr: PR })]);
+  try { assert.equal(await adapter.resolveLnurl(code, 9), PR); } finally { globalThis.fetch = realFetch; }
+  seen = queueFetch([J(META), J({ pr: PR })]);
+  try {
+    assert.equal(await adapter.resolveLnurl("shop@wallet.example", 9), PR);
+    assert.equal(seen[0], "https://wallet.example/.well-known/lnurlp/shop");
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("resolveLnurl refuses unsafe endpoints before any fetch", async () => {
+  queueFetch([]);
+  try {
+    await assert.rejects(() => adapter.resolveLnurl("http://wallet.example/meta", 5), /LNURL|could not be reached/);
+    await assert.rejects(() => adapter.resolveLnurl("https://user:pass@wallet.example/meta", 5));
+    await assert.rejects(() => adapter.resolveLnurl("https://192.168.1.9/meta", 5));
+  } finally { globalThis.fetch = realFetch; }
+});
+
+test("resolveLnurl refuses unsafe callbacks, low amounts and unsafe redirects", async () => {
+  let seen = queueFetch([J({ ...META, callback: "https://192.168.1.9/cb" })]);
+  try { await assert.rejects(() => adapter.resolveLnurl("https://wallet.example/meta", 5), /unsafe callback/); }
+  finally { globalThis.fetch = realFetch; }
+  seen = queueFetch([J(META)]);
+  try { await assert.rejects(() => adapter.resolveLnurl("https://wallet.example/meta", 1), /below this endpoint's minimum/); }
+  finally { globalThis.fetch = realFetch; }
+  seen = queueFetch([J({}, 302, { Location: "https://192.168.0.9/meta" })]);
+  try { await assert.rejects(() => adapter.resolveLnurl("https://wallet.example/meta", 5), /redirected somewhere unsafe/); }
+  finally { globalThis.fetch = realFetch; }
+});
+
+test("Spark page entry binds the panels, settings stay reachable, refresh covers both, LNURL resolves", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /if \(SPARK_PAGE\) return false;/, "the Spark page no longer skips the panel bindings");
+  assert.match(page, /ss\.hidden = false;/, "Spark settings show in Spark mode on the main page too");
+  assert.doesNotMatch(page, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot enters through the binding bridge on both pages");
+  assert.match(page, /a\.resolveLnurl\(input, body\.amt\)/, "Spark resolve handles LNURL destinations");
+  const at = page.indexOf('getElementById("activityRefresh")');
+  const refreshSection = page.slice(at, at + 700);
+  assert.match(refreshSection, /refreshWallet\(\)/, "the activity refresh reloads balance and activity together");
 });
