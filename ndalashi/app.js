@@ -19,7 +19,7 @@ const FACE_STR = {
   en: {
     tagline: "Your number is the till.",
     phone: "M-Pesa number",
-    openTill: "Open till",
+    openTill: "Open till", badNumber: "Enter an M-Pesa number, like 07XX XXX XXX.",
     notOpen: "Ndalashi isn't open yet.",
     amount: "Amount",
     changeNumber: "New number",
@@ -57,7 +57,7 @@ const FACE_STR = {
   sw: {
     tagline: "Nambari yako ndiyo till.",
     phone: "Nambari ya M-Pesa",
-    openTill: "Fungua till",
+    openTill: "Fungua till", badNumber: "Weka namba ya M-Pesa, kama 07XX XXX XXX.",
     notOpen: "Ndalashi haijafunguliwa bado.",
     amount: "Kiasi",
     changeNumber: "Nambari mpya",
@@ -191,21 +191,39 @@ function toAmount() {
   refreshReceive();
 }
 
+// One canonical local form for every accepted spelling (07XX, +2547XX,
+// 2547XX), mirroring the server's normalizePhone: 9 digits starting
+// 7, 11, or 14 after the country code and leading zeros come off.
+function mpesaLocal(raw) {
+  let d = String(raw || "").replace(/\D/g, "");
+  if (d.startsWith("254")) d = d.slice(3);
+  d = d.replace(/^0+/, "");
+  if (d.length !== 9 || !(d.startsWith("7") || d.startsWith("11") || d.startsWith("14"))) return null;
+  return "0" + d;
+}
+function numError(msg) {
+  const el = $("num-err");
+  el.textContent = msg;
+  el.hidden = false;
+  $("phone").focus();
+}
 async function openTill(number) {
+  if ($("btn-open").disabled) return;
   hideErr("num-err");
+  const local = mpesaLocal(number);
+  if (!local) { numError(t("badNumber")); return; }
   $("btn-open").disabled = true;
   try {
-    const q = await get(`quote?phone=${encodeURIComponent(number)}`);
+    const q = await get(`quote?phone=${encodeURIComponent(local)}`);
     if (!(q.kesMax >= q.kesMin) || !(q.kesMin > 0)) throw new Error(t("tryLater"));
-    phone = number;
+    phone = local;
     terms = { kesMin: q.kesMin, kesMax: q.kesMax };
     localStorage.setItem("nd.number", phone);
+    $("phone").value = local;
     $("amount").value = "";
     toAmount();
   } catch (e) {
-    const el = $("num-err");
-    el.textContent = swErr(e.message || t("tryAgain"));
-    el.hidden = false;
+    numError(e.status === 501 ? t("notOpen") : e.status === 429 ? t("tryLater") : swErr(e.message || t("tryAgain")));
   }
   $("btn-open").disabled = false;
 }
@@ -809,6 +827,7 @@ async function boot() {
   } catch { /* offline: the book opens, till actions say no connection */ }
 
   if (phone) {
+    phone = mpesaLocal(phone) || phone;
     try {
       const q = await get(`quote?phone=${encodeURIComponent(phone)}`);
       if (!(q.kesMax >= q.kesMin) || !(q.kesMin > 0)) throw new Error("bad terms");

@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v18/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v19/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -184,6 +184,9 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
   assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
   assert.match(app, /nd-till/, "the till entry screen joins the same shell styling");
+  assert.match(app, /function mpesaLocal/, "Open till normalises every accepted number spelling to one local form");
+  assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");
+  assert.match(app, /e\.status === 501 \? t\("notOpen"\)/, "a closed till answers in the shopkeeper's language, inline");
   assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
   assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
   assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");
