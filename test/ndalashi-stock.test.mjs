@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v6/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v7/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -151,7 +151,11 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.doesNotMatch(page, /#0f1622|#e8c268|#d9a521/, "navy and gold reference colors are out");
   assert.match(page, /prefers-color-scheme: light/, "light Ye₿ente theme rides along");
   assert.match(page, /\.pos-footer\{position:fixed/, "sticky icon footer grounds the POS");
-  assert.match(page, /body\.nd-pos \.wrap\{max-width:none\}/, "Items open full width on any screen");
+  assert.match(page, /body\.nd-pos \.top\{max-width:none;width:100%/ , "Items header spans the whole screen width");
+  assert.match(page, /body\.nd-pos \.wrap\{max-width:none;width:100%;padding:0;background:none\}/, "Items open edge to edge on any screen");
+  assert.match(page, /#view-items\{[^}]*min-height:100%/ , "Items fill the viewport height");
+  assert.match(page, /\.pos-footer\{position:fixed;left:0;right:0/, "footer spans the whole screen width");
+  assert.doesNotMatch(page, /width:min\(100vw,760px\)/, "footer is no longer capped at a centred column");
   assert.match(page, /min-width:760px/, "tablet breakpoint spreads the POS into columns");
   assert.match(page, /min-width:1100px/, "desktop breakpoint widens the product grid");
   const app = read("ndalashi/app.js");
