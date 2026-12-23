@@ -56,6 +56,14 @@ body.nd-pos #fatal{display:none!important}
 .face-body>p{margin:0}
 .face-action{flex:none;width:100%;min-height:48px}
 .face-body .item-btns .btn{width:auto;padding:.4rem .65rem}
+.face-form{flex:none;display:flex;flex-direction:column;gap:12px}
+.face-form label{margin:0}
+.list-head{flex:none;border-top:1px solid var(--nd-line);padding-top:10px}
+#shelf-value{font-size:.95rem;text-align:left;margin:0}
+.face-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px;scrollbar-gutter:stable}
+#items-list .item-btns{gap:.25rem}
+#items-list .item-btns .btn{width:auto;padding:.35rem .5rem;font-size:.85rem}
+#items-list .item-btns input{width:3.2rem;min-width:0;font-size:.9rem;padding:.45rem .35rem}
 .face-body .item-btns input{width:5rem;min-width:0}
 #view-items>[data-pos-pane]{width:100%;max-width:640px;margin-inline:auto}
 [data-pos-pane="sell"]{display:flex;flex-direction:column;gap:12px}
@@ -166,7 +174,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </section>
     <section data-pos-pane="manage" hidden aria-label="Manage items">
       <h3 class="shop face-title" data-i18n="manage">Manage</h3>
-      <div class="face-body">
+      <div class="face-form">
       <label for="item-name" data-i18n="itemName">Item name</label>
       <input id="item-name" autocomplete="off" maxlength="60">
       <label for="item-price" data-i18n="price">Price (KSh)</label>
@@ -176,9 +184,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <label for="item-code" data-i18n="code">Barcode (optional)</label>
       <input id="item-code" autocomplete="off" maxlength="64">
       <p class="err" id="items-err" role="alert" hidden></p>
-      <p class="receive" id="shelf-value"></p>
-      <div id="items-list"></div>
       </div>
+      <div class="list-head"><p class="receive" id="shelf-value"></p></div>
+      <div id="items-list" class="face-list"></div>
       <button type="button" class="btn face-action" id="btn-add-item" data-i18n="addItem">Add item</button>
     </section>
     <section data-pos-pane="deni" hidden aria-label="Deni">

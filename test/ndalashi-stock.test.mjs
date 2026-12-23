@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v14/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v15/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -170,6 +170,9 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
   assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
   assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
+  assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
+  assert.match(page, /\.face-list\{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px/, "the Manage list alone scrolls, with breathing room at its end");
+  assert.match(page, /\.face-form\{flex:none/, "the Manage form stays fixed above the list");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
   assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
