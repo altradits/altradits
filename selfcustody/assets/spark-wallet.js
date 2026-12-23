@@ -241,9 +241,37 @@ function satsNumber(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+let balanceTimeoutMs = 12000;
+async function raceTimeout(promise, ms, fallback) {
+  let timer = null;
+  const slow = new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); });
+  try { return await Promise.race([promise, slow]); } finally { clearTimeout(timer); }
+}
+export function cachedBalanceSats() {
+  try {
+    const v = store().getItem("ye-spark-balance");
+    if (v === null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch { return null; }
+}
+// Balance must never spin forever: the SDK sync can crawl on a slow
+// connection, especially right after a recovery. Race it, cache every
+// success, and on timeout fall back to the last known balance (coded
+// BALANCE_TIMEOUT when there is none, so the page can say so honestly).
 export async function balanceSats() {
-  const bal = await wallet.getBalance();
-  return satsNumber(bal.satsBalance && bal.satsBalance.available !== undefined ? bal.satsBalance.available : bal.balance);
+  const fallback = {};
+  const bal = await raceTimeout(wallet.getBalance(), balanceTimeoutMs, fallback);
+  if (bal === fallback) {
+    const cached = cachedBalanceSats();
+    if (cached !== null) return cached;
+    const e = new Error("Balance is still loading from the network. Try refresh in a moment.");
+    e.code = "BALANCE_TIMEOUT";
+    throw e;
+  }
+  const n = satsNumber(bal.satsBalance && bal.satsBalance.available !== undefined ? bal.satsBalance.available : bal.balance);
+  try { store().setItem("ye-spark-balance", String(n)); } catch {}
+  return n;
 }
 
 export async function depositAddress() {
@@ -357,7 +385,7 @@ export async function withdraw(address, amountSats) {
 }
 
 export async function activityItems() {
-  const res = await wallet.getTransfers(50, 0);
+  const res = await raceTimeout(wallet.getTransfers(50, 0), 15000, { transfers: [] });
   const list = (res && res.transfers) || [];
   return list.map((t) => {
     const dir = String(t.direction || t.type || "").toUpperCase();
@@ -507,5 +535,7 @@ export async function qrSvg(text) {
 export const _test = {
   encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid,
   setWallet(w) { wallet = w; },
+  setBalanceTimeoutMs(ms) { balanceTimeoutMs = ms; },
+  clearBalanceCache() { try { store().removeItem("ye-spark-balance"); } catch {} },
   clearPending() { sparkAmounts.clear(); lnPreviews.clear(); withdrawQuotes.clear(); },
 };

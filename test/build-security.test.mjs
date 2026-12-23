@@ -1109,7 +1109,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
-  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-pin"];'), "screen list matches the unified layout plus browser wallet creation and login screens");
+  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-recover", "spark-pin"];'), "screen list matches the unified layout plus browser wallet creation, recovery and login screens");
   assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
   assert.ok(!settings.includes('data-i18n="settingsLanguage"') && !settings.includes('data-i18n="currency">Currency</h3>') && !settings.includes('data-i18n="amountFormat">Amount format</h3>') && !settings.includes('data-i18n="textSizeTitle">Text size</h3>') && !settings.includes('data-i18n="hideDigits">Hide balance</h3>'), "self-evident controls carry no repeated title heading (Language over EN/SW/AM, Amount format over sats/BTC, Currency over its select, Text size over A, Hide digits over the eye)");
   assert.ok(settings.includes('data-i18n="fees">Fees</h3>') && settings.includes('id="walletHeading"'), "Fees and Wallet headings stay: their controls do not say what they mean on their own");
@@ -1230,15 +1230,15 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   // A pre-fix service worker once served an old spark-wallet.js from cache, so
   // a.pinValid and a.registerLightningAddress were missing and setting a PIN
   // or claiming a name failed with "is not a function". The versioned import
-  // bypasses any stale copy, the v14 cache drops the old one, and the page
+  // bypasses any stale copy, the v16 cache drops the old one, and the page
   // now says "reload" instead of surfacing the raw error.
   const page = read("selfcustody/index.html");
-  assert.match(page, /spark-wallet\.js\?v=11/, "adapter import carries the cache-busting version");
+  assert.match(page, /spark-wallet\.js\?v=12/, "adapter import carries the cache-busting version");
   assert.match(page, /typeof a\.pinValid !== "function"/, "PIN set/change guard the stale-adapter case");
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v14"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v16"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");

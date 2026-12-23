@@ -174,4 +174,24 @@ test("email recovery has its own screen, equal entry and cross-link", async () =
   assert.ok(html.includes('id="sparkRecoverBtn"'), "welcome panel has an equal recover entry beside Create and 12 words");
   assert.ok(html.includes('id="questionsSparkRecover"'), "questions entry mirrors the welcome entries");
   assert.match(html, /showScreen\("spark-recover"\)/, "entries open the recover screen");
+  assert.match(html, /YE_SCREENS = \[[^\]]*"spark-recover"/, "screen switcher knows the recover screen");
+});
+
+test("balance caches, times out to cache, and throws coded timeout with no cache", async () => {
+  _test.setBalanceTimeoutMs(60);
+  try {
+    _test.setWallet({ getBalance: async () => ({ satsBalance: { available: 8969n } }) });
+    assert.equal(await adapter.balanceSats(), 8969);
+    assert.equal(adapter.cachedBalanceSats(), 8969);
+    _test.setWallet({ getBalance: () => new Promise(() => {}) });
+    assert.equal(await adapter.balanceSats(), 8969, "slow SDK falls back to the cached balance instead of spinning");
+    _test.clearBalanceCache();
+    assert.equal(adapter.cachedBalanceSats(), null);
+    await assert.rejects(() => adapter.balanceSats(), (e) => e.code === "BALANCE_TIMEOUT");
+  } finally {
+    _test.setBalanceTimeoutMs(12000);
+    _test.clearBalanceCache();
+  }
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(html, /cachedBalanceSats/, "page renders and falls back to the cached balance");
 });
