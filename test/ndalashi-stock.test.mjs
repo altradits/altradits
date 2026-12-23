@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v5/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v6/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -134,7 +134,7 @@ test("supplier draft lists only the low shelf, in sendable text", () => {
   assert.deepEqual(SB.supplierDraft([{ id: "c", name: "Soda", price: 100, stock: 9 }]).lines, []);
 });
 
-test("the Items screen is a tap-to-add POS: sale bar, search, tabs, checkout, history", () => {
+test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, history", () => {
   const page = read("ndalashi/index.html");
   for (const id of ["saleTotalBar", "saleTotalText", "saleCountText", "pos-search", "pos-list",
     "pos-basket-lines", "pos-checkout-lines", "pos-checkout-total", "pos-pay-status",
@@ -143,10 +143,17 @@ test("the Items screen is a tap-to-add POS: sale bar, search, tabs, checkout, hi
   }
   for (const pane of ["sell", "checkout", "manage", "deni", "layby", "supplier", "history"])
     assert.match(page, new RegExp(`data-pos-pane="${pane}"`), `POS pane ${pane} exists`);
-  for (const tab of ["sell", "manage", "deni", "layby", "supplier", "history"])
-    assert.match(page, new RegExp(`data-pos-tab="${tab}"`), `POS tab ${tab} exists`);
-  assert.match(page, /#view-items\{background:#0f1622/, "POS screen keeps the dark reference look");
-  assert.match(page, /#saleTotalBar\{[^}]*background:#d9a521/, "sale amount bar carries the gold accent");
+  for (const foot of ["till", "sell", "manage", "deni", "layby", "supplier", "history"])
+    assert.match(page, new RegExp(`data-pos-foot="${foot}"`), `POS footer button ${foot} exists`);
+  assert.doesNotMatch(page, /pos-tabs|data-pos-tab/, "the old POS tab row is gone");
+  assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple from Your Keys");
+  assert.match(page, /--nd-bg:#120e16/, "POS screen uses the Ye₿ente plum-black");
+  assert.doesNotMatch(page, /#0f1622|#e8c268|#d9a521/, "navy and gold reference colors are out");
+  assert.match(page, /prefers-color-scheme: light/, "light Ye₿ente theme rides along");
+  assert.match(page, /\.pos-footer\{position:fixed/, "sticky icon footer grounds the POS");
+  assert.match(page, /body\.nd-pos \.wrap\{max-width:none\}/, "Items open full width on any screen");
+  assert.match(page, /min-width:760px/, "tablet breakpoint spreads the POS into columns");
+  assert.match(page, /min-width:1100px/, "desktop breakpoint widens the product grid");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
   assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
@@ -154,5 +161,8 @@ test("the Items screen is a tap-to-add POS: sale bar, search, tabs, checkout, hi
   assert.match(app, /recordSale\(StockBook\.basketTotal\(items, pendingBasket\), d\)/, "a paid basket sale is recorded before stock moves");
   assert.match(app, /"nd\.sales"/, "sale history persists on the shop phone");
   assert.match(app, /showPosPane\("manage"\)/, "new-item and unknown-scan paths land in Manage, off the selling surface");
+  assert.match(app, /data-pos-foot/, "footer clicks switch panes like the old tabs");
+  assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
+  assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
   assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
 });

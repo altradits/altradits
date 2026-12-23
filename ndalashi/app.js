@@ -107,6 +107,7 @@ let lastPaid = null;
 const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid", "view-items"];
 function show(id) {
   if (id !== "view-items") stopScan();
+  document.body.classList.toggle("nd-pos", id === "view-items");
   for (const v of VIEWS) $(v).hidden = v !== id;
   toTop();
 }
@@ -380,9 +381,10 @@ function renderPos() {
 }
 function showPosPane(name) {
   document.querySelectorAll("[data-pos-pane]").forEach((el) => { el.hidden = el.getAttribute("data-pos-pane") !== name; });
-  document.querySelectorAll("[data-pos-tab]").forEach((el) => {
-    const tab = el.getAttribute("data-pos-tab");
-    el.setAttribute("aria-selected", (name === "checkout" ? tab === "sell" : tab === name) ? "true" : "false");
+  document.querySelectorAll("[data-pos-foot]").forEach((el) => {
+    const on = el.getAttribute("data-pos-foot") === (name === "checkout" ? "sell" : name);
+    el.classList.toggle("active", on);
+    if (on) el.setAttribute("aria-current", "true"); else el.removeAttribute("aria-current");
   });
   if (name !== "sell") stopScan();
   if (name === "history") renderSales();
@@ -776,7 +778,11 @@ async function boot() {
   $("lb-start").addEventListener("click", startLayby);
   $("btn-order").addEventListener("click", draftOrder);
   $("btn-order-send").addEventListener("click", sendOrder);
-  document.querySelectorAll("[data-pos-tab]").forEach((el) => el.addEventListener("click", () => showPosPane(el.getAttribute("data-pos-tab"))));
+  document.querySelectorAll("[data-pos-foot]").forEach((el) => el.addEventListener("click", () => {
+    const foot = el.getAttribute("data-pos-foot");
+    if (foot === "till") backToTill();
+    else showPosPane(foot);
+  }));
   $("pos-search").addEventListener("input", renderPosList);
   $("pos-list").addEventListener("click", (e) => {
     const row = e.target.closest("[data-pos-add]");
@@ -853,5 +859,19 @@ async function boot() {
   });
   $("link-paid-number").addEventListener("click", toNumber);
 }
+
+function ndScreenMode() {
+  const w = window.innerWidth || document.documentElement.clientWidth || 0;
+  const mode = w >= 1100 ? "desktop" : w >= 760 ? "tablet" : "phone";
+  document.documentElement.dataset.ndScreen = mode;
+  const vi = $("view-items");
+  if (vi) vi.dataset.screen = mode;
+}
+["(min-width: 760px)", "(min-width: 1100px)"].forEach((q) => {
+  const mq = window.matchMedia(q);
+  if (mq.addEventListener) mq.addEventListener("change", ndScreenMode);
+});
+window.addEventListener("resize", ndScreenMode);
+ndScreenMode();
 
 boot();
