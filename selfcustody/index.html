@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Ye₿ente Wavelength: self-custodial Bitcoin wallet</title>
-<meta name="description" content="Ye₿ente Wavelength wallet, stage v0.2 on Signet. Self-custodial: your keys stay on your device and no funds are held here.">
+<meta name="description" content="Ye₿ente Wavelength wallet on Signet or mainnet, set by your connected wallet. Self-custodial: your keys stay on your device and no funds are held here.">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="/self-custody/manifest.webmanifest">
 <link rel="theme-color" content="#120e16">
@@ -879,7 +879,7 @@
       </details>
       <details>
         <summary data-i18n="q3">How do coins become shillings?</summary>
-        <p>This wallet sends and receives Bitcoin only. Turning Bitcoin into shillings is a separate step that does not exist in this build yet. The setup guide shows the testnet exit drill.</p>
+        <p>This wallet sends and receives Bitcoin only. Turning Bitcoin into shillings is a separate step that does not exist in this build yet. The setup guide shows the exit drill to practice first.</p>
       </details>
       <details>
         <summary data-i18n="q4">What does getting coins out cost?</summary>
@@ -887,7 +887,7 @@
       </details>
       <details>
         <summary data-i18n="q5">Is this real money?</summary>
-        <p>No. This runs on test networks with test coins. Real coins arrive only when the pilot opens, and the page will say so.</p>
+        <p data-i18n="q5a">It depends on your wallet network, shown by the badge on this page. A Signet wallet holds test coins only. A mainnet wallet holds real coins, so check the badge before you send.</p>
       </details>
       <details>
         <summary data-i18n="q6">Where do I get help?</summary>
@@ -1045,6 +1045,7 @@
       q3: "How do coins become shillings?",
       q4: "What does getting coins out cost?",
       q5: "Is this real money?",
+      q5a: "It depends on your wallet network, shown by the badge on this page. A Signet wallet holds test coins only. A mainnet wallet holds real coins, so check the badge before you send.",
       q6: "Where do I get help?",
       feesTotalClientCost: "Total client cost",
       cappedAt1: "capped at 1%",
@@ -1366,6 +1367,7 @@
       q3: "Sarafu hubadilishwaje kuwa shilingi?",
       q4: "Kutoa sarafu nje kunagharimu kiasi gani?",
       q5: "Hii ni pesa halisi?",
+      q5a: "Inategemea mtandao wa pochi yako, unaoonyeshwa na beji kwenye ukurasa huu. Pochi ya Signet ina sarafu za majaribio tu. Pochi ya mainnet ina sarafu halisi, kwa hivyo angalia beji kabla ya kutuma.",
       q6: "Nitapata msaada wapi?",
       feesTotalClientCost: "Gharama ya jumla ya mteja",
       cappedAt1: "imewekewa kikomo cha 1%",
@@ -1604,6 +1606,7 @@
       q3: "ሳንቲሞች እንዴት ወደ ሽሊንግ ይለወጣሉ?",
       q4: "ሳንቲሞችን ማውጣት ስንት ይጠይቃል?",
       q5: "ይህ እውነተኛ ገንዘብ ነው?",
+      q5a: "በዚህ ገጽ ላይ በሚታየው ባጅ ይወሰናል። የ Signet ቦርሳ የሙከራ ሳንቲሞችን ብቻ ይይዛል። የዋና አውታረ መረብ ቦርሳ እውነተኛ ሳንቲሞችን ይይዛል፤ ስለዚህ ከመላክዎ በፊት ባጁን ይመልከቱ።",
       q6: "እርዳታ ከየት አገኛለሁ?",
       feesTotalClientCost: "ጠቅላላ የደንበኛ ወጪ",
       cappedAt1: "በ1% የተገደበ",
