@@ -1046,7 +1046,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam", "/bluechat"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam", "/bluechat", "/self-custody/spark/"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));

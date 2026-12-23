@@ -177,10 +177,6 @@ export function forgetWallet() {
   store().removeItem("ye-spark-words-saved");
   store().removeItem("ye-spark-setup-dismissed");
   store().removeItem("ye-spark-email");
-  // The Wavelength relay pairing too: leaving it behind made boot()
-  // reconnect the paired wallet right after a forget, so the user was
-  // still "logged in" to a real wallet they had just forgotten.
-  store().removeItem("ye-relay-pair");
 }
 
 async function initWallet(mnemonicOrSeed) {
