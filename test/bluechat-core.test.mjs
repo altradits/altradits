@@ -123,3 +123,46 @@ test("handOff sprays copies within budget and finishes on direct delivery", asyn
   assert.deepEqual(await a.heldFor(), []);
   assert.ok((await a.peers())[bid].delivered);
 });
+
+test("contact labels are local-only: each side saves its own name for a connection", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const aid = await a.deviceId(), bid = await b.deviceId();
+  await a.setLabel(bid, "Mama mboga");
+  await b.setLabel(aid, "Stan");
+  assert.equal((await a.peers())[bid].label, "Mama mboga");
+  assert.equal((await b.peers())[aid].label, "Stan");
+  // Labels never travel: summaries carry recency only, and the other
+  // phone's address book is untouched by what we saved.
+  assert.ok(!JSON.stringify(await a.encounterSummary()).includes("Mama mboga"));
+  assert.equal((await b.peers())[aid].label, "Stan");
+  // Clearing a label forgets the name but keeps the connection.
+  await a.setLabel(bid, "");
+  assert.equal((await a.peers())[bid].label, undefined);
+  assert.equal((await a.peers())[bid].meets >= 1, true);
+});
+
+test("a signed identity card proves its claim, but the receiver's saved label wins", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const aid = await a.deviceId();
+  const card = await a.identityCard("Stan");
+  assert.equal(await BC.verifyIdentityCard(card), true);
+  assert.equal(await BC.verifyIdentityCard({ ...card, name: "Not Stan" }), false);
+  const other = await phone();
+  assert.equal(await BC.verifyIdentityCard({ ...card, pubHex: (await other.identity()).pubHex }), false);
+  // Receiver decides. Even a valid card claiming "Stan" is saved
+  // under whatever label the receiver chooses for this device id.
+  await b.setLabel(aid, "My customer");
+  assert.equal((await b.peers())[aid].label, "My customer");
+});
+
+test("an email-kind envelope reaches a paired phone sealed (external mail is a transport, later)", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const env = await a.send(await b.deviceId(), "email", "Subject: karibu\nYour order is ready.");
+  const got = await b.receive(env);
+  assert.equal(got.action, "delivered");
+  assert.equal(got.envelope.kind, "email");
+  assert.match(got.envelope.body, /order is ready/);
+});

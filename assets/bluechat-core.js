@@ -56,6 +56,20 @@ window.BlueChat = (() => {
     }).slice(0, limit).map((c) => c.id);
   }
 
+  // A signed identity card: the presenting phone claims a display name and
+  // handle under its own key. Verification proves the claim matches the
+  // key, but the receiving phone still decides its own saved label for
+  // this device (see setLabel): a claimed name never overwrites the
+  // receiver's address book, so a stranger cannot spoof a friend's name.
+  async function verifyIdentityCard(card) {
+    try {
+      const fields = { v: card.v, deviceId: card.deviceId, pubHex: card.pubHex, name: card.name, issuedAt: card.issuedAt };
+      if (!card || card.v !== 1 || (await fingerprint(card.pubHex)) !== card.deviceId) return false;
+      const pub = await crypto.subtle.importKey("raw", unhex(card.pubHex), { name: "Ed25519" }, false, ["verify"]);
+      return await crypto.subtle.verify("Ed25519", pub, unhex(card.sig), new TextEncoder().encode(canon(fields)));
+    } catch { return false; }
+  }
+
   function create(opts = {}) {
     const store = opts.storage || memStorage();
     const now = opts.now || (() => Date.now());
@@ -93,6 +107,27 @@ window.BlueChat = (() => {
       all[peerId] = p;
       await save("bc:peers", all);
     }
+    // The local address book: each phone saves its own label for a peer
+    // (trimmed, capped, empty clears). Labels are never transmitted and
+    // never advertised; they live only in this phone's encounter memory,
+    // so both sides can remember the same connection under different
+    // names and recognize it again by device id on the next meeting.
+    async function setLabel(peerId, label) {
+      const name = String(label || "").trim().slice(0, 40);
+      const all = await peers();
+      if (!all[peerId]) all[peerId] = { meets: 0, lastSeen: iso(now()) };
+      if (name) all[peerId].label = name; else delete all[peerId].label;
+      await save("bc:peers", all);
+      return all[peerId];
+    }
+    // Present this phone's signed identity card under a chosen display name.
+    async function identityCard(name) {
+      const self = await identity();
+      const card = { v: 1, deviceId: self.deviceId, pubHex: self.pubHex, name: String(name || "").slice(0, 60), issuedAt: iso(now()) };
+      card.sig = hex(await crypto.subtle.sign("Ed25519", me.priv, new TextEncoder().encode(canon(card))));
+      return card;
+    }
+
     // What this phone advertises on meeting someone: its encounter recency,
     // so the other side can judge it as a carrier for its destinations.
     async function encounterSummary() {
@@ -192,8 +227,8 @@ window.BlueChat = (() => {
       return [...new Set((await outbox()).map((e) => e.to))];
     }
 
-    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, outbox, inbox, heldFor };
+    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor };
   }
 
-  return { create, pickCarriers, fingerprint };
+  return { create, pickCarriers, fingerprint, verifyIdentityCard };
 })();
