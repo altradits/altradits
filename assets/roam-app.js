@@ -33,6 +33,7 @@ window.RoamApp = (() => {
     amount: $("rmAmount"), phoneWrap: $("rmPhoneWrap"), phone: $("rmPhone"),
     check: $("rmCheck"), quotes: $("rmQuotes"), state: $("rmState"),
     signin: $("rmSignin"), corridors: $("rmCorridors"),
+    help: $("rmHelp"), helpCard: $("rmHelpCard"), helpCountry: $("rmHelpCountry"), helpBody: $("rmHelpBody"),
   };
   let mode = "off"; // off: sats out to a phone · on: local money in to sats
 
@@ -49,6 +50,10 @@ window.RoamApp = (() => {
   // or leaves the page to finish a journey.
   const walletToken = () => {
     try { return sessionStorage.getItem("yw_session") || localStorage.getItem("altradits_yw_token") || ""; } catch { return ""; }
+  };
+  const walletGet = (path) => {
+    const token = walletToken();
+    return fetch(path, { headers: { ...(token ? { Authorization: `Bearer ${token}` } : {}) }, credentials: "include" });
   };
   const walletFetch = (path, body) => {
     const token = walletToken();
@@ -86,7 +91,23 @@ window.RoamApp = (() => {
       if (q.railId && q.railId === data.bestRailId) head.append(mk("span", "rm-chip", "Best"));
       if (q.down) head.append(mk("span", "rm-chip", "Not answering"));
       art.append(head, mk("p", "rm-detail", detail));
-      if (q.ok && !q.down) {
+      if (q.ok && !q.down && mode === "off" && q.invoice && !walletToken()) {
+        const act = mk("div", "rm-act");
+        const copyBtn = mk("button", "rm-btn", "Copy invoice");
+        copyBtn.type = "button";
+        const actState = mk("p", "rm-muted");
+        actState.setAttribute("aria-live", "polite");
+        copyBtn.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(q.invoice);
+            actState.textContent = "Invoice copied. Pay it from Your keys or any wallet.";
+          } catch {
+            actState.textContent = `Copy this invoice: ${q.invoice}`;
+          }
+        });
+        act.append(copyBtn, actState);
+        art.append(act);
+      } else if (q.ok && !q.down) {
         const act = mk("div", "rm-act");
         const goBtn = mk("button", "rm-btn primary", mode === "off" ? "Pay here" : "Buy here");
         goBtn.type = "button";
@@ -107,31 +128,91 @@ window.RoamApp = (() => {
         actState.setAttribute("aria-live", "polite");
         pinRow.append(pin, confirmBtn, cancelBtn);
         act.append(goBtn, pinRow, actState);
+        const attemptPay = async (qq) => {
+          if (qq.invoice) {
+            const r = await walletFetch("/api/yebente/wallet/send", { to: qq.invoice, pin: pin.value, maxSats: qq.sats });
+            const data = await r.json().catch(() => ({}));
+            if (!r.ok || data.success === false) throw Object.assign(new Error(data.error || "That did not go through. Try again."), { refused: true });
+            return { kind: "partner", hash: qq.hash || "" };
+          }
+          const r = await walletFetch("/api/yebente/wallet/mobile", { phone: qq.phone, kes: qq.deliverLocal, pin: pin.value });
+          const data = await r.json().catch(() => ({}));
+          if (!r.ok || data.success === false) throw Object.assign(new Error(data.error || "That did not go through. Try again."), { refused: true });
+          return { kind: "mobile", id: data.id || "" };
+        };
+        const sleepMs = (ms) => new Promise((res) => setTimeout(res, ms));
+        const pollPay = async (started) => {
+          const path = started.kind === "mobile" && started.id ? `/api/yebente/wallet/mobile/${started.id}`
+            : started.kind === "partner" && started.hash ? `/api/yebente/wallet/payment/${started.hash}` : null;
+          if (!path) { actState.textContent = `Paid. Watch for the M-Pesa message to ${q.phone}.`; return; }
+          for (let i = 0; i < 20; i++) {
+            await sleepMs(3000);
+            try {
+              const rr = await walletGet(path);
+              const d = await rr.json().catch(() => ({}));
+              const receipt = d.mpesaReceiptNumber || d.receipt || null;
+              const state = String(d.status || d.state || "").toLowerCase();
+              if (receipt) { actState.textContent = `Paid. M-Pesa receipt ${receipt}.`; return; }
+              if (state === "completed" || state === "paid") {
+                actState.textContent = started.kind === "partner"
+                  ? `Paid. Watch for the M-Pesa message to ${q.phone}.`
+                  : "Paid. The M-Pesa message confirms it.";
+                return;
+              }
+              if (state === "failed") { actState.textContent = "That payment failed. No money was taken for it."; return; }
+            } catch { /* keep watching */ }
+          }
+          actState.textContent = "Paid. Watch for the M-Pesa message; it will also appear in your wallet activity.";
+        };
+        const pollBuy = async (code) => {
+          for (let i = 0; i < 20; i++) {
+            await sleepMs(3000);
+            try {
+              const rr = await walletGet(`/api/yebente/wallet/buy/bitika/${encodeURIComponent(code)}`);
+              const d = await rr.json().catch(() => ({}));
+              if (d.state === "processing_payment") actState.textContent = "Payment confirmed. Your sats are on their way.";
+              if (d.message && (d.state === "fulfilled" || d.state === "failed" || d.state === "payment_failed" || !d.inProgress)) {
+                actState.textContent = d.message;
+                return;
+              }
+            } catch { /* keep watching */ }
+          }
+        };
         const runPay = async () => {
           confirmBtn.disabled = true;
           cancelBtn.disabled = true;
           goBtn.disabled = true;
           try {
-            let r;
-            if (mode === "off" && q.invoice) {
-              r = await walletFetch("/api/yebente/wallet/send", { to: q.invoice, pin: pin.value, maxSats: q.sats });
-            } else if (mode === "off") {
-              r = await walletFetch("/api/yebente/wallet/mobile", { phone: q.phone, kes: q.deliverLocal, pin: pin.value });
-            } else {
-              r = await walletFetch("/api/yebente/wallet/buy/bitika", { kes: q.spendLocal, phone: els.phone.value.trim() });
+            if (mode === "on") {
+              const r = await walletFetch("/api/yebente/wallet/buy/bitika", { kes: q.spendLocal, phone: els.phone.value.trim() });
+              const data = await r.json().catch(() => ({}));
+              if (!r.ok || data.success === false) throw new Error(data.error || "That did not go through. Try again.");
+              pinRow.hidden = true;
+              actState.textContent = "Confirm the M-Pesa prompt on your phone. Sats land in your wallet after you pay.";
+              if (data.code) void pollBuy(data.code);
+              return;
             }
-            const data = await r.json().catch(() => ({}));
-            if (!r.ok || data.success === false) throw new Error(data.error || "That did not go through. Try again.");
+            // Rescue before money moves only: a refusal from the server
+            // (or a wrong PIN, which stops at once) may fall through to
+            // the next working rail with the same amount, phone and PIN.
+            // A network failure is ambiguous and never retries.
+            const candidates = [q, ...quotes.filter((x) => x !== q && x.ok && !x.down)];
+            let started = null;
+            let lastMsg = "";
+            for (const qq of candidates.slice(0, 3)) {
+              try { started = await attemptPay(qq); break; } catch (e) {
+                lastMsg = String(e?.message || e);
+                if (!e?.refused || /pin/i.test(lastMsg)) throw e;
+              }
+            }
+            if (!started) throw new Error(lastMsg || "That did not go through. Try again.");
             pin.value = "";
             pinRow.hidden = true;
-            actState.textContent = mode === "on"
-              ? "Confirm the M-Pesa prompt on your phone. Sats land in your wallet after you pay."
-              : q.invoice
-                ? `Paid. Watch for the M-Pesa message to ${q.phone}.`
-                : `Paid. ${fmt(q.deliverLocal)} ${q.currency} to ${q.phone}.`;
+            actState.textContent = "Paid. Checking the receipt...";
+            void pollPay(started);
           } catch (e) {
             pin.value = "";
-            actState.textContent = String(e?.message || e);
+            actState.textContent = String(e?.message || e) + (e && !e.refused && mode === "off" ? " Check your wallet activity before trying again." : "");
             confirmBtn.disabled = false;
             cancelBtn.disabled = false;
             goBtn.disabled = false;
@@ -158,12 +239,54 @@ window.RoamApp = (() => {
     }
   }
 
+  // Offline Help card: pay-by-hand steps and USSD lines from the manual
+  // rails registry, fetched once and kept for when data runs out.
+  let manualRails = null;
+  function renderHelp() {
+    els.helpBody.replaceChildren();
+    if (!manualRails) return;
+    for (const r of manualRails.filter((x) => x.country === els.helpCountry.value)) {
+      const art = mk("article", "rm-item");
+      art.append(mk("p", "rm-itemhead", `${r.network} \u00b7 ${r.currency}`));
+      const steps = mk("ol");
+      for (const line of [...(r.payer || []), ...(r.payee || [])]) steps.append(mk("li", null, line));
+      art.append(steps);
+      if (r.ussd) art.append(mk("p", "rm-detail", `USSD: ${r.ussd}`));
+      if (r.example) art.append(mk("p", "rm-detail", `Example number: ${r.example}`));
+      els.helpBody.append(art);
+    }
+  }
+  async function loadManual() {
+    if (manualRails) return manualRails;
+    const r = await fetch("/api/yebente/manual-rails", { credentials: "include" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !Array.isArray(d.rails) || !d.rails.length) throw new Error("not loaded");
+    manualRails = d.rails;
+    const countries = [...new Set(manualRails.map((x) => x.country))];
+    els.helpCountry.replaceChildren(...countries.map((c) => {
+      const o = mk("option", null, c);
+      o.value = c;
+      return o;
+    }));
+    if (countries.includes("Tanzania")) els.helpCountry.value = "Tanzania";
+    renderHelp();
+    return manualRails;
+  }
+  els.help.addEventListener("click", async () => {
+    els.helpCard.hidden = !els.helpCard.hidden;
+    if (els.helpCard.hidden) return;
+    try { await loadManual(); } catch {
+      if (!manualRails) els.helpBody.replaceChildren(mk("p", "rm-muted", "Help is not loaded. Reconnect and tap Help again."));
+    }
+  });
+  els.helpCountry.addEventListener("change", renderHelp);
+
   els.check.addEventListener("click", async () => {
     els.check.disabled = true;
     els.state.textContent = "";
     els.signin.hidden = true;
     try {
-      const amountLocal = Number(els.amount.value);
+      const amountLocal = Math.round(Number(els.amount.value));
       if (!Number.isFinite(amountLocal) || amountLocal <= 0) throw new Error("Enter an amount.");
       const body = { currency: els.currency.value, amountLocal };
       if (mode === "off") {

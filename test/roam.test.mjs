@@ -24,6 +24,8 @@ const roam = await import("../lib/roam.js");
 const api = await import("../api/yebente.js");
 
 let partnerDown = false;
+let lastPartnerAmount = null;
+let lastPartnerCurrency = null;
 roam.setRoamHooks({
   fetch: async (u) => {
     const url = new URL(u);
@@ -34,7 +36,8 @@ roam.setRoamHooks({
         minSendable: 15000, maxSendable: 255000000 } };
     }
     if (url.hostname === "bitcoin.co.ke" && url.pathname === "/callback") {
-      assert.equal(url.searchParams.get("amount"), "5000", "whole shillings go to the partner callback");
+      lastPartnerAmount = url.searchParams.get("amount");
+      lastPartnerCurrency = url.searchParams.get("currency");
       return { status: 200, ok: true, body: { pr: "lnbc-fake" } };
     }
     throw new Error(`unexpected fetch ${u}`);
@@ -102,13 +105,30 @@ test("on-ramp for a currency with no buy rail is empty, never invented", async (
   assert.equal(r.bestRailId, null);
 });
 
-test("roam quote endpoints need a signed-in wallet", async () => {
+test("roam off-quote is public for partner rails; on-quote needs a signed-in wallet", async () => {
   const req = (action) => new Request(`https://altradits.test/api/yebente/wallet/${action}`, {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ currency: "KES", amountLocal: 5000, phone: "254707172370" }),
   });
-  for (const action of ["roam/off-quote", "roam/on-quote"]) {
-    const r = await api.POST(req(action));
-    assert.equal(r.status, 401, action);
-  }
+  const off = await api.POST(req("roam/off-quote"));
+  assert.equal(off.status, 200, "partner quotes need no wallet");
+  const offBody = await off.json();
+  const partnerQ = offBody.quotes.find((q) => q.railId === "mpesa");
+  assert.equal(partnerQ.ok, true);
+  assert.equal(partnerQ.invoice, "lnbc-fake", "the public quote carries the payable partner invoice");
+  const directQ = offBody.quotes.find((q) => q.railId === "mpesa-direct");
+  assert.equal(directQ.ok, false, "the direct rail stays wallet-only");
+  assert.match(directQ.error, /Sign in/);
+  const on = await api.POST(req("roam/on-quote"));
+  assert.equal(on.status, 401, "buy quotes still need a signed-in wallet");
+});
+
+test("amounts quote in whole local units: quote, callback and delivery agree", async () => {
+  const r = await roam.offQuotes({ wallet, currency: "KES", phone: "0707172370", amountLocal: 5000.5 });
+  assert.equal(r.amountLocal, 5001, "the quoted amount is rounded to whole units once, up front");
+  assert.equal(lastPartnerAmount, "5001", "the partner callback got exactly the quoted whole amount");
+  assert.equal(lastPartnerCurrency, "KES", "the callback asks for the local currency, not millisats");
+  const partner = r.quotes.find((q) => q.railId === "mpesa");
+  assert.equal(partner.ok, true);
+  assert.equal(partner.deliverLocal, 5001, "delivery names the same whole amount");
 });
