@@ -2,7 +2,10 @@
 till, the amount makes the invoice, the paid screen confirms the M-Pesa
 landing. Then a new invoice, same number, as often as needed. The face
 pack: its words and its flow on the shared till core
-(/assets/till-core.js). Talks only to this site's own API. */
+(/assets/till-core.js). Talks only to this site's own API.
+Then the book, on this phone only: items, basket, deni, lay-by and
+supplier orders. The book opens with no connection; only the till
+payments need the network. */
 "use strict";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ndalashi/sw.js").catch(() => {});
 const $ = Till.$;
@@ -25,6 +28,27 @@ const FACE_STR = {
     newAmount: "New amount",
     paidRecv: "Received", failedPay: "Payment failed. Try a new amount.",
     afterPayNote: "After paying, the M-Pesa message confirms it.",
+    items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
+    addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
+    lowStock: "Low stock", outStock: "Out of stock",
+    noItems: "No items yet. Add the first one above.", backTill: "Back to till",
+    itemErr: "Enter a name, and a price and stock of 0 or more.",
+    shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
+    payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
+    scan: "Scan tag", scanFail: "Camera scan is not available here.",
+    scanUnknown: "New code. Give it a name and price below.",
+    deni: "Deni", deniName: "Name", deniPhone: "Phone", deniItem: "Item",
+    deniAmount: "Amount (KSh)", deniDate: "Promised date", deniAdd: "Add to deni",
+    deniErr: "Enter a name and an amount.", owedToday: "Owed today",
+    deniPaidBtn: "Paid", deniPaid: "Paid",
+    layby: "Lay-by", laybyStart: "Start lay-by", recordPay: "Record payment",
+    collect: "Collect", collected: "Collected", complete: "Complete",
+    remaining: "Remaining", paidOf: "Paid",
+    supplier: "Supplier", orderLow: "Order low stock", orderNone: "Nothing is low right now.",
+    orderSend: "Send order", recordDelivery: "Record delivery",
+    payBy: "Pay by", paymentDue: "Payment due", ordersSaved: "Saved orders",
+    printCard: "Print card", printSheet: "Print sheet", savePng: "Save PNG",
+    pngFail: "Could not save the PNG. Try Print card.",
   },
   sw: {
     tagline: "Nambari yako ndiyo till.",
@@ -38,6 +62,27 @@ const FACE_STR = {
     newAmount: "Kiasi kipya",
     paidRecv: "Imepokelewa", failedPay: "Malipo yameshindikana. Jaribu kiasi kipya.",
     afterPayNote: "Baada ya kulipa, ujumbe wa M-Pesa ndio uthibitisho.",
+    items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
+    addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
+    lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till",
+    itemErr: "Weka jina, na bei na stoki kuanzia 0.",
+    shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
+    payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
+    scan: "Changanua lebo", scanFail: "Kuchanganua na kamera hakupatikani hapa.",
+    scanUnknown: "Kodi mpya. Ipe jina na bei hapo chini.",
+    deni: "Deni", deniName: "Jina", deniPhone: "Simu", deniItem: "Bidhaa",
+    deniAmount: "Kiasi (KSh)", deniDate: "Tarehe ya ahadi", deniAdd: "Ongeza deni",
+    deniErr: "Weka jina na kiasi.", owedToday: "Deninai za leo",
+    deniPaidBtn: "Imelipiwa", deniPaid: "Imelipiwa",
+    layby: "Hifadhi kwa awamu", laybyStart: "Anza awamu", recordPay: "Rekodi malipo",
+    collect: "Toa bidhaa", collected: "Imetolewa", complete: "Imekamilika",
+    remaining: "Imesalia", paidOf: "Imelipwa",
+    supplier: "Msambazaji", orderLow: "Agiza stoki kidogo", orderNone: "Hakuna kilicho pungua sasa.",
+    orderSend: "Tuma agizo", recordDelivery: "Rekodi uwasilishaji",
+    payBy: "Lipa kabla ya", paymentDue: "Malipo yanadaiwa", ordersSaved: "Maagizo yaliyohifadhiwa",
+    printCard: "Chapisha kadi", printSheet: "Chapisha karatasi", savePng: "Hifadhi PNG",
+    pngFail: "Imeshindwa kuhifadhi PNG. Jaribu Print card.",
   },
 };
 const STR = Till.mergeStr(Till.PAY_STR, FACE_STR);
@@ -51,8 +96,9 @@ let terms = null; // { kesMin, kesMax }
 let payCtl = null; // the core's invoice handle ({ hash, stop }), while showing one
 let lastPaid = null;
 
-const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid"];
+const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid", "view-items"];
 function show(id) {
+  if (id !== "view-items") stopScan();
   for (const v of VIEWS) $(v).hidden = v !== id;
   toTop();
 }
@@ -154,8 +200,353 @@ async function openTill(number) {
   $("btn-open").disabled = false;
 }
 
+
+
+// The book, kept on this phone: items and basket, deni, lay-by, supplier
+// orders. Records only, never money. Stock moves only when a payment
+// lands (the basket settles in showPaid) or a delivery is recorded.
+function loadBook(key, sanitize) {
+  try { return sanitize(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return []; }
+}
+function saveBook(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} }
+
+let items = loadBook("nd.items", StockBook.sanitize);
+let basket = {};
+try { basket = JSON.parse(localStorage.getItem("nd.basket") || "{}") || {}; } catch { basket = {}; }
+let pendingBasket = null; // the basket an open invoice was made for
+let deni = loadBook("nd.deni", StockBook.sanitizeDeni);
+let layby = loadBook("nd.layby", StockBook.sanitizeLayby);
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem("nd.orders") || "[]"); } catch { orders = []; }
+if (!Array.isArray(orders)) orders = [];
+let pendingOrderLines = [];
+
+const saveItems = () => saveBook("nd.items", items);
+const saveBasket = () => saveBook("nd.basket", basket);
+const saveDeni = () => saveBook("nd.deni", deni);
+const saveLayby = () => saveBook("nd.layby", layby);
+const saveOrders = () => saveBook("nd.orders", orders);
+const todayStr = () => new Date().toISOString().slice(0, 10);
+
+function mkBtn(label, fn, disabled) {
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "btn small ghost";
+  b.textContent = label;
+  if (disabled) b.disabled = true;
+  b.addEventListener("click", fn);
+  return b;
+}
+function mkInput(value, placeholder, aria) {
+  const i = document.createElement("input");
+  i.value = value == null ? "" : String(value);
+  if (placeholder) i.placeholder = placeholder;
+  if (aria) i.setAttribute("aria-label", aria);
+  i.setAttribute("inputmode", "numeric");
+  i.setAttribute("autocomplete", "off");
+  return i;
+}
+
+function renderBasket() {
+  const { lines, total } = StockBook.basketTotal(items, basket);
+  $("basket-line").textContent = lines.length
+    ? `${t("basket")}: ${lines.map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(total)}`
+    : t("basketEmpty");
+  $("btn-pay-basket").disabled = total <= 0;
+}
+
+function renderItems() {
+  $("shelf-value").textContent = items.length ? `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}` : "";
+  const list = $("items-list");
+  list.replaceChildren();
+  if (!items.length) {
+    const p = document.createElement("p");
+    p.className = "receive";
+    p.textContent = t("noItems");
+    list.append(p);
+    renderBasket();
+    return;
+  }
+  for (const it of items) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    const state = StockBook.lowState(it);
+    head.textContent = `${it.name} - ${kesFmt(it.price)} - ${t("stock")} ${it.stock}`
+      + (state === "out" ? ` - ${t("outStock")}` : state === "low" ? ` - ${t("lowStock")}` : "");
+    const btns = document.createElement("div");
+    btns.className = "item-btns";
+    const priceIn = mkInput(it.price, "", t("price"));
+    const qtyIn = mkInput("", t("qty"), t("qty"));
+    btns.append(
+      mkBtn(t("addBasket"), () => { basket[it.id] = (basket[it.id] || 0) + 1; saveBasket(); renderBasket(); }),
+      priceIn,
+      mkBtn(t("setPrice"), () => { items = StockBook.setPrice(items, it.id, priceIn.value); saveItems(); renderItems(); renderBasket(); renderLayby(); }),
+      qtyIn,
+      mkBtn(t("restock"), () => {
+        const n = Math.max(1, Math.floor(Number(String(qtyIn.value).replace(/[^0-9]/g, "")) || 1));
+        items = StockBook.adjustStock(items, it.id, n); saveItems(); renderItems();
+      }),
+      mkBtn(t("removeItem"), () => { items = StockBook.removeItem(items, it.id); delete basket[it.id]; saveItems(); saveBasket(); renderItems(); renderBasket(); renderLayby(); }),
+    );
+    row.append(head, btns);
+    list.append(row);
+  }
+  renderBasket();
+}
+
+function addItemFromForm() {
+  const err = $("items-err");
+  const name = $("item-name").value.trim();
+  const price = Number($("item-price").value.replace(/[^0-9.]/g, ""));
+  const stock = Number($("item-stock").value.replace(/[^0-9]/g, ""));
+  if (!name || !Number.isFinite(price) || price < 0 || !Number.isFinite(stock) || stock < 0) {
+    err.textContent = t("itemErr");
+    err.hidden = false;
+    return;
+  }
+  err.hidden = true;
+  items = StockBook.addItem(items, { name, price, stock, code: $("item-code").value });
+  saveItems();
+  $("item-name").value = "";
+  $("item-price").value = "";
+  $("item-stock").value = "";
+  $("item-code").value = "";
+  renderItems();
+  renderLayby();
+  $("item-name").focus();
+}
+
+function renderDeni() {
+  const owed = StockBook.owedToday(deni, todayStr());
+  const paidList = deni.filter((r) => r.paid);
+  $("deni-owed-line").textContent = owed.length ? `${t("owedToday")}: ${owed.length} - ${kesFmt(owed.reduce((s, r) => s + r.amount, 0))}` : "";
+  $("deni-paid-line").textContent = paidList.length ? `${t("deniPaid")}: ${paidList.map((r) => r.name).join(" - ")}` : "";
+  const list = $("deni-list");
+  list.replaceChildren();
+  for (const r of owed) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    head.textContent = `${r.name}${r.item ? ` - ${r.item}` : ""} - ${kesFmt(r.amount)}${r.date ? ` - ${r.date}` : ""}`;
+    const btns = document.createElement("div");
+    btns.className = "item-btns";
+    btns.append(mkBtn(t("deniPaidBtn"), () => { deni = StockBook.markDeniPaid(deni, r.id); saveDeni(); renderDeni(); }));
+    row.append(head, btns);
+    list.append(row);
+  }
+}
+
+function addDeniFromForm() {
+  const err = $("d-err");
+  const rec = StockBook.cleanDeni({
+    name: $("d-name").value, phone: $("d-phone").value, item: $("d-item").value,
+    amount: Number($("d-amount").value.replace(/[^0-9.]/g, "")), date: $("d-date").value,
+    createdAt: new Date().toISOString(),
+  });
+  if (!rec || rec.amount <= 0) {
+    err.textContent = t("deniErr");
+    err.hidden = false;
+    return;
+  }
+  err.hidden = true;
+  deni = [...StockBook.sanitizeDeni(deni), rec];
+  saveDeni();
+  $("d-name").value = ""; $("d-phone").value = ""; $("d-item").value = ""; $("d-amount").value = "";
+  renderDeni();
+  $("d-name").focus();
+}
+
+function renderLayby() {
+  const sel = $("lb-item");
+  const keep = sel.value;
+  sel.replaceChildren();
+  for (const it of items) {
+    const o = document.createElement("option");
+    o.value = it.id;
+    o.textContent = `${it.name} - ${kesFmt(it.price)}`;
+    sel.append(o);
+  }
+  if (keep) sel.value = keep;
+  const list = $("layby-list");
+  list.replaceChildren();
+  for (const r of layby) {
+    const paid = StockBook.laybyPaid(r);
+    const rem = StockBook.laybyRemaining(r);
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    head.textContent = `${r.name} - ${t("paidOf")} ${kesFmt(paid)} / ${kesFmt(r.total)} - ${t("remaining")} ${kesFmt(rem)}`
+      + (r.collected ? ` - ${t("collected")}` : rem === 0 ? ` - ${t("complete")}` : "");
+    const btns = document.createElement("div");
+    btns.className = "item-btns";
+    const amtIn = mkInput("", "KSh", t("recordPay"));
+    btns.append(
+      amtIn,
+      mkBtn(t("recordPay"), () => {
+        const amt = Math.max(0, Math.round(Number(String(amtIn.value).replace(/[^0-9.]/g, "")) || 0));
+        if (!amt) return;
+        layby = StockBook.sanitizeLayby(layby).map((x) => (x.id === r.id
+          ? { ...x, payments: [...x.payments, { amount: amt, at: new Date().toISOString() }] } : x));
+        saveLayby();
+        renderLayby();
+      }, r.collected),
+      mkBtn(t("collect"), () => {
+        layby = StockBook.sanitizeLayby(layby).map((x) => (x.id === r.id ? { ...x, collected: true } : x));
+        saveLayby();
+        renderLayby();
+      }, r.collected || rem > 0),
+    );
+    row.append(head, btns);
+    list.append(row);
+  }
+}
+
+function startLayby() {
+  const it = items.find((x) => x.id === $("lb-item").value);
+  if (!it || it.price <= 0) return;
+  const rec = StockBook.cleanLayby({ itemId: it.id, name: it.name, total: it.price });
+  if (!rec) return;
+  layby = [...StockBook.sanitizeLayby(layby), rec];
+  saveLayby();
+  renderLayby();
+}
+
+function renderOrders() {
+  $("orders-line").textContent = orders.length ? `${t("ordersSaved")}: ${orders.length}` : "";
+  const list = $("orders-list");
+  list.replaceChildren();
+  for (const rec of orders) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    const due = rec.payDate ? (rec.payDate >= todayStr() ? `${t("payBy")} ${rec.payDate}` : t("paymentDue")) : "";
+    head.textContent = String(rec.text || "").split("\n").join(" - ") + (due ? ` - ${due}` : "");
+    const btns = document.createElement("div");
+    btns.className = "item-btns";
+    const dateIn = document.createElement("input");
+    dateIn.type = "date";
+    dateIn.value = rec.payDate || "";
+    dateIn.setAttribute("aria-label", t("payBy"));
+    const qtyIns = new Map();
+    for (const line of rec.lines || []) {
+      const qi = mkInput("", t("qty"), line.name);
+      qtyIns.set(line.id, qi);
+      btns.append(qi);
+    }
+    btns.append(
+      dateIn,
+      mkBtn(t("recordDelivery"), () => {
+        for (const [id, qi] of qtyIns) {
+          const n = Math.max(0, Math.floor(Number(String(qi.value).replace(/[^0-9]/g, "")) || 0));
+          if (n > 0) items = StockBook.adjustStock(items, id, n);
+        }
+        rec.status = "delivered";
+        if (dateIn.value) rec.payDate = dateIn.value;
+        saveItems();
+        saveOrders();
+        renderItems();
+        renderOrders();
+      }),
+    );
+    row.append(head, btns);
+    list.append(row);
+  }
+}
+
+function draftOrder() {
+  const d = StockBook.supplierDraft(items);
+  const ta = $("order-text");
+  if (!d.lines.length) {
+    ta.value = t("orderNone");
+    ta.hidden = false;
+    $("btn-order-send").hidden = true;
+    pendingOrderLines = [];
+    return;
+  }
+  pendingOrderLines = d.lines;
+  ta.value = d.text;
+  ta.hidden = false;
+  $("btn-order-send").hidden = false;
+}
+
+async function sendOrder() {
+  const text = $("order-text").value;
+  if (!pendingOrderLines.length || !text.trim()) return;
+  orders = [...orders, { id: `o${Date.now().toString(36)}`, at: new Date().toISOString(), text,
+    lines: pendingOrderLines.map((l) => ({ id: l.id, name: l.name })), status: "sent", payDate: "", received: [] }];
+  saveOrders();
+  renderOrders();
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else if (Till.copyText) await Till.copyText(text);
+  } catch { /* the draft stays saved and on screen either way */ }
+}
+
+// Scan a price tag: the camera reads the barcode, the registered item
+// joins the basket. An unknown code waits in the add-item form.
+let scanTimer = null;
+let scanStream = null;
+function stopScan() {
+  if (scanTimer) clearInterval(scanTimer);
+  scanTimer = null;
+  if (scanStream) { for (const tr of scanStream.getTracks()) tr.stop(); scanStream = null; }
+  const v = $("scan-video");
+  if (v) v.hidden = true;
+}
+async function startScan() {
+  try {
+    const det = new window.BarcodeDetector();
+    scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+    const v = $("scan-video");
+    v.srcObject = scanStream;
+    v.hidden = false;
+    await v.play().catch(() => {});
+    scanTimer = setInterval(async () => {
+      try {
+        const codes = await det.detect(v);
+        const code = codes && codes[0] ? String(codes[0].rawValue || "").trim() : "";
+        if (!code) return;
+        stopScan();
+        const hit = StockBook.findByCode(items, code);
+        if (hit) {
+          basket[hit.id] = (basket[hit.id] || 0) + 1;
+          saveBasket();
+          renderBasket();
+        } else {
+          $("item-code").value = code;
+          const err = $("items-err");
+          err.textContent = t("scanUnknown");
+          err.hidden = false;
+          $("item-name").focus();
+        }
+      } catch { /* keep scanning through blips */ }
+    }, 450);
+  } catch {
+    const err = $("items-err");
+    err.textContent = t("scanFail");
+    err.hidden = false;
+  }
+}
+
+function toItems() {
+  stopPoll();
+  renderItems();
+  renderDeni();
+  renderLayby();
+  renderOrders();
+  show("view-items");
+}
+
+function backToTill() {
+  stopPoll();
+  if (terms) toAmount();
+  else { $("phone").value = phone; show("view-number"); }
+}
+
 function toNumber() {
   stopPoll();
+  pendingBasket = null;
   terms = null;
   localStorage.removeItem("nd.number");
   phone = "";
@@ -167,6 +558,17 @@ function toNumber() {
 
 function showPaid(d) {
   lastPaid = d;
+  if (Till.ding) Till.ding();
+  // Money landed: only now does the basket leave the shelf.
+  if (pendingBasket) {
+    items = StockBook.applySale(items, pendingBasket);
+    saveItems();
+    pendingBasket = null;
+    basket = {};
+    saveBasket();
+    renderItems();
+    renderBasket();
+  }
   $("view-invoice").hidden = true;
   $("view-paid").hidden = false;
   $("paid-title").textContent = `✓ ${t("paid")}`;
@@ -177,6 +579,12 @@ function showPaid(d) {
   setLine("paid-sats", d.kes != null && d.feeKes != null && d.sats != null
     ? `${t("youPaid")} ${Number(d.sats).toLocaleString("en-US")} ${t("satsUnit")} (${t("about")} ${kesApprox(d.kes + d.feeKes)})` : "");
   toTop();
+}
+
+async function savePng() {
+  const svg = $("inv-qr").querySelector(".tq > svg");
+  if (!svg) return;
+  Till.savePng({ svg, slug: "ndalashi-qr", errEl: $("inv-err"), btn: $("btn-png"), failText: t("pngFail") });
 }
 
 async function boot() {
@@ -190,24 +598,56 @@ async function boot() {
       refreshReceive();
     }
     if (!$("view-paid").hidden && lastPaid) showPaid(lastPaid);
+    renderItems();
+    renderDeni();
+    renderLayby();
+    renderOrders();
+    renderBasket();
   };
   Till.wireLangButtons($("lang-en"), $("lang-sw"), "nd.lang", (l) => { lang = l; applyLang(); });
   Till.keepFocusedVisible();
   applyLang();
 
-  try {
-    const h = await get("health");
-    if (!h.on) {
-      fatal(t("notOpen"), "notOpen");
-      return;
-    }
-  } catch (e) {
-    fatal(e.message || t("tryLater"), null);
-    return;
-  }
+  // Controls wire before any network call: the book opens offline, the
+  // till keeps working once the connection answers.
+  Till.wirePrint({
+    toQr: () => show("view-invoice"),
+    sheet: $("print-sheet"), cardBtn: $("btn-print-card"), sheetBtn: $("btn-print-sheet"),
+    getMerchant: () => ({ shop: phone || "Ndalashi" }),
+    makeCard: (m) => Till.buildCard({ shop: m.shop, fine: phone || "", qrEl: $("inv-qr") }),
+  });
+  $("btn-png").addEventListener("click", savePng);
+  $("btn-open").addEventListener("click", () => openTill($("phone").value.trim()));
+  $("phone").addEventListener("keydown", (e) => { if (e.key === "Enter") openTill($("phone").value.trim()); });
+  $("link-change").addEventListener("click", toNumber);
+  $("link-items").addEventListener("click", toItems);
+  $("link-items-2").addEventListener("click", toItems);
+  $("link-back-items").addEventListener("click", backToTill);
+  $("btn-add-item").addEventListener("click", addItemFromForm);
+  $("btn-pay-basket").addEventListener("click", () => {
+    const { total } = StockBook.basketTotal(items, basket);
+    if (total <= 0) return;
+    pendingBasket = { ...basket };
+    $("amount").value = String(total);
+    if (terms) toAmount();
+    else { $("phone").value = phone; show("view-number"); $("phone").focus(); }
+  });
+  $("btn-scan").addEventListener("click", startScan);
+  $("d-add").addEventListener("click", addDeniFromForm);
+  $("lb-start").addEventListener("click", startLayby);
+  $("btn-order").addEventListener("click", draftOrder);
+  $("btn-order-send").addEventListener("click", sendOrder);
+  if (!$("d-date").value) $("d-date").value = todayStr();
+  if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("btn-scan").hidden = false;
   $("loading").hidden = true;
 
-  // A remembered number reopens its till; anything else starts at the number.
+  // Health only refuses the till payments; it never hides the book, and
+  // a failed check (offline) keeps the saved number for the next try.
+  try {
+    const h = await get("health");
+    if (!h.on) fatal(t("notOpen"), "notOpen");
+  } catch { /* offline: the book opens, till actions say no connection */ }
+
   if (phone) {
     try {
       const q = await get(`quote?phone=${encodeURIComponent(phone)}`);
@@ -215,15 +655,14 @@ async function boot() {
       terms = { kesMin: q.kesMin, kesMax: q.kesMax };
       toAmount();
     } catch {
-      toNumber();
+      $("phone").value = phone;
+      show("view-number");
     }
   } else {
     show("view-number");
+    $("phone").focus();
   }
 
-  $("btn-open").addEventListener("click", () => openTill($("phone").value.trim()));
-  $("phone").addEventListener("keydown", (e) => { if (e.key === "Enter") openTill($("phone").value.trim()); });
-  $("link-change").addEventListener("click", toNumber);
   $("amount").addEventListener("input", refreshReceive);
   $("amount").addEventListener("keydown", (e) => { if (e.key === "Enter" && !$("btn-pay").disabled) $("btn-pay").click(); });
 
@@ -237,11 +676,12 @@ async function boot() {
       const pr = String(inv.pr || "").toUpperCase();
       if (!pr) throw new Error(t("tryAgain"));
       stopPoll();
-      payCtl = Till.showInvoice({ pr, url: String((inv.successAction && inv.successAction.url) || inv.hash || ""),
+      payCtl = Till.showInvoice({ pr, paymentHash: String(inv.hash || ""), url: String((inv.successAction && inv.successAction.url) || inv.hash || ""),
         t, get, onPaid: showPaid,
         els: { pay: $("view-amount"), inv: $("view-invoice"), qr: $("inv-qr"), open: $("btn-open-wallet"),
           wait: $("wait-text"), copied: $("copied"), err: $("inv-err"), copy: $("btn-copy"), waitWrap: $("inv-wait") } });
     } catch (e) {
+      pendingBasket = null;
       const el = $("pay-err");
       el.textContent = swErr(e.message || t("tryAgain"));
       el.hidden = false;
@@ -249,9 +689,10 @@ async function boot() {
     }
   });
 
-  $("link-amount").addEventListener("click", toAmount);
+  $("link-amount").addEventListener("click", () => { pendingBasket = null; toAmount(); });
   $("link-paid-new").addEventListener("click", () => {
     stopPoll();
+    pendingBasket = null;
     $("amount").value = "";
     hideErr("pay-err");
     toAmount();

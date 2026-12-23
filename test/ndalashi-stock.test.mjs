@@ -1,0 +1,135 @@
+// Ndalashi stock book (assets/stock-core.js in ndalashi/app.js): where a
+// shop owner registers items. Pure register operations on the shop
+// phone's own list: add once, a sale decrements, restock adds back,
+// low counts flag themselves. No server copy, no money moves.
+// Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+globalThis.window = globalThis;
+const read = (p) => fs.readFileSync(path.join(import.meta.dirname, "..", p), "utf8");
+vm.runInThisContext(read("assets/stock-core.js"));
+const SB = window.StockBook;
+
+test("registering an item keeps name, whole-shilling price and stock count", () => {
+  const list = SB.addItem([], { name: "  Unga 2kg ", price: "120.6", stock: "7.9" }, "i1");
+  assert.deepEqual(list, [{ id: "i1", name: "Unga 2kg", price: 121, stock: 7, code: "" }]);
+  assert.deepEqual(SB.addItem(list, { name: "   ", price: 10, stock: 1 }, "i2"), list, "a nameless item never registers");
+  assert.deepEqual(SB.addItem(list, { name: "Maziwa", price: -5, stock: -2 }, "i3").at(-1),
+    { id: "i3", name: "Maziwa", price: 0, stock: 0, code: "" }, "negative price and stock clamp to zero");
+});
+
+test("a sale decrements and floors at zero; restock adds back; remove forgets", () => {
+  let list = SB.addItem([], { name: "Mkate", price: 80, stock: 2 }, "i1");
+  list = SB.adjustStock(list, "i1", -1);
+  assert.equal(list[0].stock, 1);
+  list = SB.adjustStock(list, "i1", -5);
+  assert.equal(list[0].stock, 0, "stock never goes below the shelf");
+  list = SB.adjustStock(list, "i1", 3);
+  assert.equal(list[0].stock, 3);
+  assert.deepEqual(SB.removeItem(list, "i1"), []);
+  assert.deepEqual(SB.removeItem(list, "missing"), list);
+});
+
+test("low stock flags itself, out stock says out, and the shelf value totals", () => {
+  assert.equal(SB.lowState({ stock: 0 }), "out");
+  assert.equal(SB.lowState({ stock: 2 }), "low");
+  assert.equal(SB.lowState({ stock: 3 }), "ok");
+  const list = [
+    { id: "a", name: "Unga", price: 120, stock: 3 },
+    { id: "b", name: "Maziwa", price: 60, stock: 2 },
+  ];
+  assert.equal(SB.stockValue(list), 480);
+  assert.equal(SB.sanitize([...list, list[0], null, { name: "" }]).length, 2, "saved lists sanitize and dedupe");
+  assert.deepEqual(SB.sanitize("not a list"), []);
+});
+
+test("the till page opens the book: basket, deni, lay-by, supplier, print", () => {
+  const page = read("ndalashi/index.html");
+  assert.match(page, /id="view-items"/, "items view is on the till page");
+  assert.ok(page.indexOf("/assets/stock-core.js") < page.indexOf("/ndalashi/app.js"), "stock core loads before the app");
+  for (const id of ["item-name", "item-price", "item-stock", "item-code", "btn-add-item", "items-list", "link-items", "link-back-items",
+    "shelf-value", "basket-line", "btn-pay-basket", "btn-scan", "d-name", "d-amount", "d-date", "d-add", "deni-list",
+    "lb-item", "lb-start", "layby-list", "btn-order", "order-text", "orders-list",
+    "btn-print-card", "btn-print-sheet", "btn-png", "print-sheet"]) {
+    assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
+  }
+  const app = read("ndalashi/app.js");
+  assert.match(app, /StockBook\.addItem\(items/, "add goes through the stock core");
+  assert.doesNotMatch(app, /adjustStock\(items, it\.id, -1\)/, "no decrement before payment any more");
+  assert.match(app, /StockBook\.applySale\(items, pendingBasket\)/, "the basket settles only when payment lands");
+  assert.match(app, /Till\.wirePrint\(/, "print card and sheet are wired to the invoice view");
+  assert.match(app, /Till\.ding\(\)/, "a paid till dings");
+  assert.match(app, /"nd\.items"/, "the book persists on the shop phone");
+  assert.match(app, /head\.textContent/, "item rows render as text");
+  assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
+  const sw = read("ndalashi/sw.js");
+  assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
+  assert.match(sw, /ndalashi-v4/, "service worker cache bumped past the stale shell");
+});
+
+test("basket totals name their lines and a settled sale floors at zero", () => {
+  let list = SB.addItem([], { name: "Unga", price: 120, stock: 3 }, "a");
+  list = SB.addItem(list, { name: "Mkate", price: 80, stock: 1 }, "b");
+  const basket = { a: 2, b: 1, missing: 5, a2: 0 };
+  const { lines, total } = SB.basketTotal(list, basket);
+  assert.equal(total, 320);
+  assert.deepEqual(lines.map((l) => l.id), ["a", "b"]);
+  assert.equal(list[0].stock, 3, "totalling never moves stock");
+  const sold = SB.applySale(list, basket);
+  assert.equal(sold[0].stock, 1);
+  assert.equal(sold[1].stock, 0);
+  assert.equal(SB.applySale(sold, { b: 9 })[1].stock, 0, "an oversale floors at zero, never negative");
+  assert.equal(SB.basketTotal(list, {}).total, 0);
+});
+
+test("price edits and barcode lookup use the registered record", () => {
+  let list = SB.addItem([], { name: "Soda", price: 100, stock: 5, code: " 6161100 " }, "s1");
+  assert.equal(list[0].code, "6161100");
+  list = SB.setPrice(list, "s1", "130.7");
+  assert.equal(list[0].price, 131);
+  assert.equal(SB.setPrice(list, "missing", 10)[0].price, 131, "unknown items keep their price");
+  assert.equal(SB.findByCode(list, "6161100").id, "s1");
+  assert.equal(SB.findByCode(list, "0000"), null);
+  assert.equal(SB.findByCode(list, ""), null, "an empty scan matches nothing");
+});
+
+test("deni owed today lists what is due, sorted, and paid leaves the list", () => {
+  let book = SB.sanitizeDeni([
+    { id: "d1", name: "Amina", item: "Unga", amount: 300, date: "2026-12-24", phone: "0700" },
+    { id: "d2", name: "Brian", item: "Mkate", amount: 160, date: "2026-12-20" },
+    { id: "d3", name: "Ciku", item: "Maziwa", amount: 120, date: "2026-12-30" },
+    { id: "d4", name: "", amount: 50 },
+  ]);
+  assert.equal(book.length, 3, "a nameless deni never registers");
+  const owed = SB.owedToday(book, "2026-12-24");
+  assert.deepEqual(owed.map((r) => r.id), ["d2", "d1"], "due and overdue only, earliest first");
+  book = SB.markDeniPaid(book, "d2");
+  assert.deepEqual(SB.owedToday(book, "2026-12-24").map((r) => r.id), ["d1"], "paid deni leaves the owed list");
+});
+
+test("lay-by counts parts paid and keeps the item until completion", () => {
+  assert.equal(SB.cleanLayby({ name: "Radio", total: 0 }), null, "a zero total never starts");
+  let rec = SB.cleanLayby({ itemId: "i9", name: "Radio", total: 2000 }, "l1");
+  rec = { ...rec, payments: [{ amount: 500, at: "2026-12-20" }, { amount: 700, at: "2026-12-22" }, { amount: -50 }] };
+  rec = SB.sanitizeLayby([rec])[0];
+  assert.equal(SB.laybyPaid(rec), 1200);
+  assert.equal(SB.laybyRemaining(rec), 800);
+  const done = SB.sanitizeLayby([{ ...rec, payments: [...rec.payments, { amount: 800, at: "2026-12-24" }] }])[0];
+  assert.equal(SB.laybyRemaining(done), 0, "completion is remaining zero, nothing more");
+});
+
+test("supplier draft lists only the low shelf, in sendable text", () => {
+  const list = [
+    { id: "a", name: "Unga", price: 120, stock: 0 },
+    { id: "b", name: "Mkate", price: 80, stock: 2 },
+    { id: "c", name: "Soda", price: 100, stock: 9 },
+  ];
+  const d = SB.supplierDraft(list);
+  assert.deepEqual(d.lines.map((l) => l.id), ["a", "b"]);
+  assert.equal(d.text, "Unga (stock 0)\nMkate (stock 2)");
+  assert.deepEqual(SB.supplierDraft([{ id: "c", name: "Soda", price: 100, stock: 9 }]).lines, []);
+});

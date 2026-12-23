@@ -312,3 +312,73 @@ test("backoff caps at five minutes; state survives restart; oversized bodies ref
   assert.equal((await a2.outbox()).length, 1);
   assert.equal((await a2.track(env.id)).state, "held");
 });
+
+test("sealed bodies hide plaintext from relays and open only at the destination", async () => {
+  const a = phone(), b = phone(), c = phone();
+  const bid = await b.deviceId();
+  await a.noteEncounter(bid, { pub: (await b.identity()).boxPubHex });
+  await b.noteEncounter(await a.deviceId(), { pub: (await a.identity()).boxPubHex });
+  const env = await a.send(bid, "chat", "secret supper plans");
+  assert.ok(!env.body.includes("secret"), "the wire body carries no plaintext");
+  assert.match(env.body, /"sealed":1/);
+  const relayed = await c.receive(env);
+  assert.equal(relayed.action, "queued");
+  assert.ok(!relayed.envelope.body.includes("secret"), "relays carry ciphertext only");
+  const got = await b.receive(relayed.envelope);
+  assert.equal(got.action, "delivered");
+  assert.equal((await b.inbox())[0].body, "secret supper plans");
+  // A peer met by bare id has no sealing key: the core stays plaintext
+  // there (the app refuses that path; transports may still carry it).
+  const d = phone();
+  await pair(a, d);
+  const plain = await a.send(await d.deviceId(), "chat", "open words");
+  assert.equal(plain.body, "open words");
+});
+
+test("a delivered receipt from anyone but the destination settles nothing", async () => {
+  const a = phone(), b = phone(), c = phone();
+  await pair(a, b); await pair(a, c);
+  const env = await a.send(await b.deviceId(), "chat", "for the rider");
+  const forged = await c.send(await a.deviceId(), "receipt", `delivered:${env.id}`);
+  const r = await a.receive(forged);
+  assert.equal(r.action, "ignored-receipt");
+  assert.equal((await a.track(env.id)).state, "held");
+  assert.ok((await a.outbox()).some((e) => e.id === env.id), "the held copy survives the forgery");
+  const got = await b.receive(env);
+  assert.equal(got.action, "delivered");
+  const [receipt] = (await b.outbox()).filter((e) => e.kind === "receipt");
+  assert.equal((await a.receive(receipt)).action, "receipt");
+  assert.equal((await a.track(env.id)).state, "delivered");
+});
+
+test("sent history keeps the sender's words and settles with the receipt", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const env = await a.send(await b.deviceId(), "chat", "history hello");
+  let h = await a.history();
+  assert.equal(h.length, 1);
+  assert.equal(h[0].state, "held");
+  assert.equal(h[0].body, "history hello");
+  await b.receive(env);
+  const [receipt] = (await b.outbox()).filter((e) => e.kind === "receipt");
+  await a.receive(receipt);
+  h = await a.history();
+  assert.equal(h[0].state, "delivered");
+  assert.ok(h[0].stateAt);
+});
+
+test("identity cards carry the sealing key and tampering with it fails the seal", async () => {
+  const b = phone();
+  const card = await b.identityCard("Rider");
+  assert.equal(card.boxPubHex, (await b.identity()).boxPubHex);
+  assert.equal(await BC.verifyIdentityCard(card), true);
+  assert.equal(await BC.verifyIdentityCard({ ...card, boxPubHex: "00".repeat(32) }), false);
+  assert.equal(await BC.verifyIdentityCard({ ...card, name: "Impostor" }), false);
+});
+
+test("storage failure is loud, never a silent fresh identity", async () => {
+  const quota = BC.create({ storage: { get: () => null, set: () => { throw new Error("QuotaExceeded"); } } });
+  await assert.rejects(() => quota.deviceId(), /QuotaExceeded/);
+  const blocked = BC.create({ storage: { get: () => { throw new Error("SecurityError"); }, set: () => {} } });
+  await assert.rejects(() => blocked.deviceId(), /SecurityError/);
+});

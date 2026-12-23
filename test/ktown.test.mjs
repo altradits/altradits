@@ -45,6 +45,16 @@ const J = (obj, status = 200, type = "application/json") =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": type } });
 const mockTando = async (raw) => {
   const u = new URL(String(raw));
+  // A seller's own Lightning address (sats settlement): any host, plain
+  // msat payRequest, invoices for the asked amount like a real wallet.
+  const addrPay = u.pathname.match(/^\/\.well-known\/lnurlp\/([A-Za-z0-9._-]+)$/);
+  if (addrPay && !/^\d+$/.test(addrPay[1])) {
+    const cb = `https://${u.hostname}/.well-known/lnurlp/${addrPay[1]}`;
+    if (u.searchParams.get("amount") === null) return J({ tag: "payRequest", callback: cb, minSendable: 1000, maxSendable: 100000000,
+      metadata: JSON.stringify([["text/plain", "Pay the shop"], ["text/identifier", `${addrPay[1]}@${u.hostname}`]]) });
+    const { pr, hash } = invoice(Number(u.searchParams.get("amount")));
+    return J({ pr, routes: [] });
+  }
   assert.equal(u.hostname, "bitcoin.co.ke", "kTown only ever calls Tando");
   assert.equal(u.protocol, "https:", "kTown only ever calls over https");
   const pay = u.pathname.match(/^\/\.well-known\/lnurlp\/(\d+)$/);
@@ -1073,4 +1083,37 @@ test("the app sends the page's ?ref and utm tags with register", () => {
   const app = fs.readFileSync(new URL("../ktown/app.js", import.meta.url), "utf8");
   assert.ok(app.includes("new URLSearchParams(location.search)"), "reads the page query");
   for (const k of ["ref", "utm_source", "utm_medium", "utm_campaign"]) assert.ok(app.includes(`q.get("${k}")`), `sends ${k}`);
+});
+
+test("register: a blank M-Pesa name is accepted (a sats seller needs none)", async () => {
+  const r = await post("register", { agree: true, phone: "0755000001", shop: "Blank Name Shop", mpesaName: "", pin: "715293" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.merchant.mpesaName, "");
+  assert.equal(r.body.merchant.settle, "mpesa", "M-Pesa stays the default settlement");
+});
+
+test("register and settings: sats settlement proves and stores the Lightning address", async () => {
+  const bad = await post("register", { agree: true, phone: "0755000002", shop: "Sats Shop", mpesaName: "", pin: "715293", settle: "sats", lnaddr: "not an address" });
+  assert.equal(bad.status, 400, "a sats seller's address must parse before it is stored");
+  const r = await post("register", { agree: true, phone: "0755000002", shop: "Sats Shop", mpesaName: "", pin: "715293", settle: "sats", lnaddr: "shop@example.com" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.merchant.settle, "sats");
+  assert.equal(r.body.merchant.lnaddr, "shop@example.com");
+  const back = await post("settings", { settle: "mpesa" }, { token: r.body.session });
+  assert.equal(back.body.merchant.settle, "mpesa");
+  const again = await post("settings", { settle: "sats", lnaddr: "tanda@example.org" }, { token: r.body.session });
+  assert.equal(again.body.merchant.settle, "sats");
+  assert.equal(again.body.merchant.lnaddr, "tanda@example.org");
+  const badAddr = await post("settings", { settle: "sats", lnaddr: "nope" }, { token: r.body.session });
+  assert.equal(badAddr.status, 400, "switching to sats re-proves the address");
+});
+
+test("history entries carry their id, and invoices carry paymentHash", async () => {
+  const cb = await get(`lnurlp/${adaId}/cb?amount=100&currency=KES`);
+  assert.equal(cb.status, 200, JSON.stringify(cb.body));
+  assert.ok(cb.body.pr, "invoice handed out");
+  assert.match(String(cb.body.paymentHash || ""), /^[0-9a-f]{64}$/, "the pay page's ding keys off paymentHash");
+  const entries = (await get("history", { token: ada.session })).body.entries;
+  assert.ok(entries.length > 0, "Ada has entries by now");
+  for (const e of entries) assert.match(e.id, /^[A-Za-z0-9_-]{8,}$/, "each entry id is named (the ding link)");
 });
