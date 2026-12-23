@@ -26,6 +26,8 @@ test("page opens the tool: app first, core and app scripts loaded, honest transp
   const page = read("bluechat.html");
   assert.match(page, /<section id="bc-app"/, "BlueChat app section is on the page");
   assert.ok(page.indexOf('id="bc-app"') < page.indexOf('id="how-h"'), "tool comes before the story");
+  assert.ok(page.indexOf('id="bc-app"') < page.indexOf('<header class="hero"'), "chat opens before any story on the page");
+  assert.doesNotMatch(page, /Your message travels as a sealed code/, "no explanation inside the chat itself");
   assert.match(page, /src="\/assets\/bluechat-core\.js"/, "page loads the sealed-envelope core");
   assert.match(page, /src="\/assets\/bluechat-app\.js\?v=1"/, "page loads the app wiring");
   assert.match(page, /href="#bc-app"/, "hero button lands on the tool");
