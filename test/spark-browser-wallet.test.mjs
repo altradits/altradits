@@ -139,3 +139,14 @@ test("each wallet forgets only itself; badges, pages and one switch separate the
   assert.match(html, /getElementById\("bridgeTools"\)[^\n]*SPARK_PAGE/, "bridge tools stay hidden on the Spark page");
   assert.match(html, /if \(SPARK_PAGE\) return false;/, "bridge connect refuses to run on the Spark page, so Wavelength can never take over after Spark opens");
 });
+
+test("restore form shows live backup state, resend and password visibility", async () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="sparkRecoverState"'), "live backup state line present");
+  assert.ok(html.includes('id="sparkRecoverResend"'), "resend confirmation button present");
+  assert.ok(html.includes('id="sparkRecoverShow"'), "password visibility toggle present");
+  assert.ok(html.includes("sparkRecoverExpired"), "expired confirmation has its own guidance");
+  assert.ok(html.includes("unconfirmed_expired"), "coded fetch errors drive the resend path");
+  const wal = readFileSync(new URL("../selfcustody/assets/spark-wallet.js", import.meta.url), "utf8");
+  assert.ok(wal.includes("email-backup/status") && wal.includes("email-backup/resend"), "adapter calls status and resend endpoints");
+});
