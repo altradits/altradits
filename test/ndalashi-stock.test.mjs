@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v17/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v18/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -190,6 +190,8 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /#btn-open\{[^}]*min-height:48px/, "Open till matches the primary action height");
   assert.doesNotMatch(page, /margin-top:auto|margin-bottom:auto/, "the entry form stacks from the title instead of floating mid-viewport");
   assert.match(page, /#num-title\{margin-bottom:28px\}/, "the form starts a tight beat below the title band");
-  assert.match(page, /#phone\{width:100%/, "the M-Pesa input spans the full column");
+  assert.match(page, /#phone\{display:block;width:100%/, "the M-Pesa input is block-level full width and cannot shrink to fit");
+  assert.match(page, /#view-number \.row\{display:block;width:100%/, "the input row is a plain full-width block");
+  assert.match(page, /#view-number>p\{margin:16px auto 0;text-align:center\}/, "Items, helper, and fine print centre on the column axis");
   assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
 });
