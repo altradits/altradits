@@ -360,8 +360,7 @@ test("settings controls share one shape and PIN expands in place", () => {
   const lockAt = page.indexOf('id="sparkLockBtn"');
   assert.ok(wordsAt > 0 && listAt > wordsAt && lockAt > listAt, "recovery words expand right under their button");
   const statusAt = page.indexOf('id="sparkSettingsStatus"');
-  const lnAt = page.indexOf('id="sparkLnName"');
-  assert.ok(statusAt > wordsAt && statusAt < lnAt, "shared settings status sits with the Browser wallet group, before Lightning address");
+  assert.ok(statusAt > page.indexOf('id="sheetItemName"') && statusAt < page.indexOf('id="si-currency"'), "shared settings status sits above the rail items, under the item name");
 });
 
 test("hamburger opens the settings sheet in one click; Activity leaves the menu", () => {
@@ -376,4 +375,18 @@ test("hamburger opens the settings sheet in one click; Activity leaves the menu"
   assert.ok(sheet.indexOf('data-go="questions"') > sheet.indexOf('id="sparkEmailSave"'), "Questions sits below the settings in the same column");
   assert.ok(sheet.includes('id="installBtn"') && sheet.includes('href="https://altradits.com/contact"'), "Install and Support stay at the foot of the sheet");
   assert.match(page, /#screen-settings\.open \{ transform: translate\(-50%, 0\)/, "sheet opens over the dashboard");
+});
+
+test("settings rail starts icon-only and reveals one named control at a time", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /id="sheetRail"/, "icon rail sits left of the settings column");
+  assert.match(page, /id="sheetItemName"[^>]*hidden/, "no setting name shows before an icon is tapped");
+  assert.match(page, /id="si-currency" hidden/, "controls start collapsed behind their icons");
+  assert.match(page, /function buildSheetRail\(\)/, "rail builds from the item table");
+  assert.match(page, /function selectSheetItem\(key, force\)/, "tapping an icon selects its one control");
+  assert.match(page, /selectSheetItem\("words", true\)/, "setup words step opens the sheet on its item");
+  assert.match(page, /selectSheetItem\("ln", true\)/, "setup name step opens the sheet on its item");
+  assert.match(page, /language: "Language"/, "language item carries a name for the reveal");
+  for (const id of ["si-wallet", "si-language", "si-units", "si-text", "si-theme", "si-eye", "si-pin", "si-words", "si-lock", "si-forget", "si-ln", "si-email", "si-collect", "si-forgetwave", "si-questions", "si-install", "si-support"])
+    assert.match(page, new RegExp(`id="${id}" hidden`), `rail item #${id} starts collapsed`);
 });

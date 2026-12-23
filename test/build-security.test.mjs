@@ -409,7 +409,7 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(!head.includes("networkMainnet"), "no mainnet badge line (removed at Stanley's direction)");
   assert.ok(head.includes("networkSignet") && head.includes('S.network !== "mainnet"'), "badge warns on Signet test coins only");
   assert.ok(head.includes(".home-activity > * { width: min(calc(100% - 0.5rem), 26.5rem); margin-inline: auto; }"), "activity sheet content uses the same centered column as the app shell");
-  assert.equal((head.match(/scrollbar-gutter: stable/g) || []).length, 2, "both scrolling areas reserve the scrollbar gutter so it never covers text");
+  assert.equal((head.match(/scrollbar-gutter: stable/g) || []).length, 3, "every scrolling area (screens, activity sheet, settings rail) reserves the scrollbar gutter so it never covers text");
   assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
@@ -1241,7 +1241,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v27"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v28"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
