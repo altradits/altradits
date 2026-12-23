@@ -1891,6 +1891,12 @@
     var x = Number(sats);
     return (Number.isInteger(x) ? fmt(x) : String(x)) + " ₿";
   }
+  // Activity always reads in sats: BTC decimals turn small amounts to
+  // nothing ("0 ₿" for a real received payment), whatever the unit toggle says.
+  function fmtActAmt(sats) {
+    var x = Number(sats);
+    return (Number.isInteger(x) ? fmt(x) : String(x)) + " sats";
+  }
   function btcInputText(satVal) {
     var s = (Number(satVal) / 100000000).toFixed(8);
     return s.indexOf(".") !== -1 ? s.replace(/0+$/, "").replace(/\.$/, "") : s;
@@ -2259,7 +2265,7 @@ function renderActivity() {
       amt.className = "tx-amt";
       var kindRaw = String(e.kind || e.type || "").toUpperCase();
       var signedAmt = amtVal !== 0 ? amtVal : (/SEND|EXIT/.test(kindRaw) ? -Math.abs(amtVal) : Math.abs(amtVal));
-      amt.textContent = (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtAmt(Math.abs(signedAmt));
+      amt.textContent = (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtActAmt(Math.abs(signedAmt));
       top.appendChild(kind); top.appendChild(amt);
       btn.appendChild(top);
       var st = e.status ? txStatusLabel(e.status) : "";
@@ -2307,8 +2313,8 @@ function renderActivity() {
         dl.appendChild(dt); dl.appendChild(dd);
       };
       addRow(t("rowStatus"), st);
-      addRow(t("amount"), (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtAmt(Math.abs(signedAmt)));
-addRow(t("feeLabel"), fmtAmt(fee));
+      addRow(t("amount"), (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtActAmt(Math.abs(signedAmt)));
+      addRow(t("feeLabel"), fmtActAmt(fee));
       if (amtVal !== 0) {
         var cdt = document.createElement("dt"); cdt.textContent = S.currency || "KES";
         var cdd = document.createElement("dd");

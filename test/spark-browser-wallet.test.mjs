@@ -308,3 +308,33 @@ test("Spark page entry binds the panels, settings stay reachable, refresh covers
   const refreshSection = page.slice(at, at + 700);
   assert.match(refreshSection, /refreshWallet\(\)/, "the activity refresh reloads balance and activity together");
 });
+
+test("received amounts read from the linked request when the transfer carries none", async () => {
+  adapter._test.setWallet({
+    getTransfers: async () => ({ transfers: [
+      { id: "r1", userRequest: { __typename: "LightningReceiveRequest", amountSat: 17 }, createdAt: "2026-12-22T15:24:46Z" },
+      { id: "r2", userRequest: { __typename: "LightningReceiveRequest", amount: "25" }, createdAt: "2026-12-22T11:27:16Z" },
+      { id: "r3", type: "TRANSFER", paymentAmount: 40, createdAt: "2026-12-22T10:00:00Z" },
+      { id: "s1", type: "OUTGOING", totalAmount: 100, createdAt: "2026-12-22T09:00:00Z" },
+    ] }),
+  });
+  try {
+    const items = await adapter.activityItems();
+    assert.deepEqual(items.map((i) => [i.id, i.kind, i.amount_sat]), [
+      ["r1", "RECV", 17], ["r2", "RECV", 25], ["r3", "RECV", 40], ["s1", "SEND", -100],
+    ]);
+  } finally {
+    adapter._test.setWallet(null);
+  }
+});
+
+test("activity renders in sats with a local equivalent, never BTC decimals", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  const at = page.indexOf("function renderActivity()");
+  const seg = page.slice(at, page.indexOf("function renderRecent()", at));
+  assert.match(seg, /fmtActAmt\(Math\.abs\(signedAmt\)\)/, "collapsed and detail amounts in sats");
+  assert.match(seg, /fmtActAmt\(fee\)/, "fee row in sats");
+  assert.doesNotMatch(seg, /fmtAmt\(Math\.abs\(signedAmt\)\)|fmtAmt\(fee\)/, "activity amounts ignore the BTC unit toggle");
+  const topBlock = seg.slice(seg.indexOf('var amt = document.createElement("span")'), seg.indexOf("top.appendChild(kind)"));
+  assert.doesNotMatch(topBlock, /data-equiv-sat/, "collapsed row stays sats and date/time only; the equivalent lives in the details");
+});

@@ -233,6 +233,27 @@ export async function recoveryWords() {
   return decryptWords(JSON.parse(raw));
 }
 
+// Incoming transfers often carry no amount on the transfer itself:
+// the value lives on the linked request (LightningReceiveRequest and
+// friends). Read there too, then scan one level for amount-like keys,
+// so a received payment never renders as zero.
+function pickTransferSats(t) {
+  const direct = satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats);
+  if (direct) return direct;
+  const req = t.userRequest || t.request || {};
+  const nested = satsNumber(req.amountSat ?? req.amount ?? req.amountPaid ?? req.totalAmount ?? req.value ?? req.sats);
+  if (nested) return nested;
+  for (const src of [t, req]) {
+    for (const [k, v] of Object.entries(src || {})) {
+      if (/amount|sats/i.test(k) && v != null && typeof v !== "object") {
+        const n = satsNumber(v);
+        if (n) return n;
+      }
+    }
+  }
+  return 0;
+}
+
 function satsNumber(v) {
   if (v === undefined || v === null) return 0;
   if (typeof v === "bigint") return Number(v);
@@ -401,7 +422,7 @@ export async function activityItems() {
     if (/EXIT|WITHDRAW|COOP|LEAVESSWAP/.test(typeStr)) kind = "EXIT";
     else if (/OUTGOING|SEND|PAY/.test(dir) || /OUTGOING|SEND|PAY/.test(typeStr)) kind = "SEND";
     else if (/DEPOSIT/.test(typeStr)) kind = "DEPOSIT";
-    const rawAmt = Math.abs(satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats));
+    const rawAmt = Math.abs(pickTransferSats(t));
     const tsRaw = t.createdAt || t.userRequest?.createdAt || "";
     const ts = tsRaw ? Math.floor(Date.parse(tsRaw) / 1000) : 0;
     const rawStatus = String(t.status || t.state || t.transferStatus || "").toUpperCase();
