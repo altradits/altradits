@@ -237,7 +237,7 @@
   .bridge-body { margin-top: 0.5rem; }
   .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
   .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
-  .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
+  .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
   @keyframes sheet-in { from { transform: translateY(26px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .home-activity { animation: none; } }
   .home-activity.dragging { animation: none; }
@@ -312,7 +312,7 @@
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
   /* App screens: one full-screen step at a time, main holds Receive/Send only */
-  .screen { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
+  .screen { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; padding-bottom: calc(env(safe-area-inset-bottom) + 1rem); }
   .screen[hidden] { display: none; }
   #screen-home .balance-block { padding-top: clamp(3rem, 14dvh, 7rem); }
   @media (max-height: 500px) {

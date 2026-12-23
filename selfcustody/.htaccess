@@ -16,7 +16,7 @@
 # blocks run; the page may call only this origin (rates and the loopback
 # bridge), and nothing frames it. No partner price feeds, no node rails.
 <IfModule mod_headers.c>
-  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-npnqxyGAxAec0PfbBWAxvixOcm8T3DIk2v+b0uxoFEw='; worker-src 'self'; style-src 'self'  https://fonts.googleapis.com 'sha256-o5noyjGP435ve86vTfRLPGLWw4pdpPEfohqlRvtmuiI='; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-npnqxyGAxAec0PfbBWAxvixOcm8T3DIk2v+b0uxoFEw='; worker-src 'self'; style-src 'self'  https://fonts.googleapis.com 'sha256-4s3yImua9ocxTu9nQV3zfsFrkRzXX/FzE5//KV/oNyY='; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "DENY"
   Header always set Referrer-Policy "no-referrer"
