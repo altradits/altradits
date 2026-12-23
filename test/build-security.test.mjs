@@ -986,7 +986,9 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/app.js: #${id} is missing from ndalashi/index.html`);
   assert.ok(srv.includes('api[1] !== "ndalashi"'), "server.mjs: /api/ndalashi keeps its sub-paths");
-  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
+  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|manifest\\.webmanifest|sw\\.js|[\\w.-]+\\.js|icons\\/[\\w.-]+\\.png)"), "server.mjs: ndalashi assets whitelisted");
+  assert.ok(fs.existsSync(path.join(root, "ndalashi/manifest.webmanifest")), "ndalashi: installable manifest ships");
+  assert.ok(js.includes('navigator.serviceWorker.register("/ndalashi/sw.js")'), "ndalashi/app.js: registers its offline worker");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
   assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");

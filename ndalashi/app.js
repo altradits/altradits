@@ -4,6 +4,7 @@ landing. Then a new invoice, same number, as often as needed. The face
 pack: its words and its flow on the shared till core
 (/assets/till-core.js). Talks only to this site's own API. */
 "use strict";
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ndalashi/sw.js").catch(() => {});
 const $ = Till.$;
 const hideErr = Till.hideErr;
 const toTop = Till.scrollTop;
