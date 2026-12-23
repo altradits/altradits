@@ -166,3 +166,18 @@ test("an email-kind envelope reaches a paired phone sealed (external mail is a t
   assert.equal(got.envelope.kind, "email");
   assert.match(got.envelope.body, /order is ready/);
 });
+
+test("email envelopes are built for long hauls: more hops and copies by default", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const bid = await b.deviceId();
+  const mail = await a.send(bid, "email", "For when the network returns.");
+  assert.equal(mail.ttl, 14);
+  assert.equal(mail.copies, 8);
+  const chat = await a.send(bid, "chat", "quick one");
+  assert.equal(chat.ttl, 7);
+  assert.equal(chat.copies, 4);
+  const custom = await a.send(bid, "email", "short leash", { ttl: 3, copies: 2 });
+  assert.equal(custom.ttl, 3);
+  assert.equal(custom.copies, 2);
+});

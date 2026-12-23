@@ -160,14 +160,18 @@ window.BlueChat = (() => {
 
     // Addressed to a phone met before: unknown destinations are refused,
     // so envelopes only ever target paired devices.
-    async function send(to, kind, body, { ttl = 7, copies = 4 } = {}) {
+    async function send(to, kind, body, { ttl, copies } = {}) {
       const self = await identity();
       if (!to || to === self.deviceId) throw new Error("BlueChat: no destination for this envelope.");
       if (!((await peers())[to])) throw new Error("BlueChat: connect with that phone first.");
+      const k = String(kind || "chat");
+      // Mail is built for long hauls: through a shutdown it may hop carrier
+      // to carrier for days, so it lives longer and travels in more copies
+      // than chat. Callers can still override either figure.
       const env = {
         v: 1, id: randHex(16), to, from: self.deviceId, fromPub: self.pubHex,
-        kind: String(kind || "chat"), body: String(body ?? ""), nonce: randHex(8),
-        createdAt: iso(now()), ttl, copies, hops: [],
+        kind: k, body: String(body ?? ""), nonce: randHex(8),
+        createdAt: iso(now()), ttl: ttl ?? (k === "email" ? 14 : 7), copies: copies ?? (k === "email" ? 8 : 4), hops: [],
       };
       env.sig = await sign(env);
       const box = await outbox();
