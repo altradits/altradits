@@ -1,4 +1,4 @@
-var CACHE_NAME = "wavelength-v11";
+var CACHE_NAME = "wavelength-v12";
 var SHELL = ["/self-custody/", "/self-custody/icons/icon-512.png", "/assets/logo.png", "/self-custody/icons/icon-192.png", "/self-custody/manifest.webmanifest", "/self-custody/assets/wavelength.svg", "/self-custody/fonts/BananaYeti-Extrabold.woff2"];
 
 self.addEventListener("install", function (event) {

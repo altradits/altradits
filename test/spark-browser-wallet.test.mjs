@@ -135,5 +135,7 @@ test("each wallet forgets only itself; badges, pages and one switch separate the
   assert.ok(html.includes('id="walletSwitchLink"'), "one header switch is the single interchange point");
   assert.ok(html.includes('href="/self-custody/spark/"'), "switch links to the Spark page");
   assert.match(html, /SPARK_PAGE \|\| !relayState/, "main page holds Wavelength first when both are set up");
-  assert.match(html, /if \(SPARK_PAGE\) \{ var cp0/, "Spark page never falls through to the bridge");
+  assert.match(html, /if \(SPARK_PAGE\) \{ var cp0[^}]*cp0\.hidden = false/, "Spark page shows its login panel instead of falling through to the bridge");
+  assert.match(html, /getElementById\("bridgeTools"\)[^\n]*SPARK_PAGE/, "bridge tools stay hidden on the Spark page");
+  assert.match(html, /if \(SPARK_PAGE\) return false;/, "bridge connect refuses to run on the Spark page, so Wavelength can never take over after Spark opens");
 });
