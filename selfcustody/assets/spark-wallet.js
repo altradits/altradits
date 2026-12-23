@@ -233,19 +233,48 @@ export async function recoveryWords() {
   return decryptWords(JSON.parse(raw));
 }
 
-// Incoming transfers often carry no amount on the transfer itself:
-// the value lives on the linked request (LightningReceiveRequest and
-// friends). Read there too, then scan one level for amount-like keys,
-// so a received payment never renders as zero.
+// The SDK's normalized transfer (SparkWallet.getTransfers) carries
+// totalValue in sats plus valueReceivedByWallet/valueSentByWallet and
+// per-receiver amountSats; the amount can also live on the linked
+// request (LightningReceiveRequest.invoice). Read the real fields
+// first, then the older shapes, then scan nested objects for an
+// amount-like key, so a received payment never renders as zero.
+const AMOUNT_KEYS = ["amountSats", "amountSat", "amount_sat", "totalValue", "totalAmount", "amountPaid", "paymentAmount", "amount", "value", "sats"];
+function scanAmount(obj, depth) {
+  if (!obj || typeof obj !== "object" || depth > 3) return 0;
+  for (const k of AMOUNT_KEYS) {
+    if (obj[k] !== undefined && obj[k] !== null) {
+      const n = satsNumber(obj[k]);
+      if (n) return n;
+    }
+  }
+  for (const v of Object.values(obj)) {
+    if (v && typeof v === "object") {
+      const n = scanAmount(v, depth + 1);
+      if (n) return n;
+    }
+  }
+  return 0;
+}
 function pickTransferSats(t) {
-  const direct = satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats);
+  const received = satsNumber(t.valueReceivedByWallet);
+  if (received) return received;
+  const sent = satsNumber(t.valueSentByWallet);
+  if (sent) return sent;
+  const direct = satsNumber(t.totalValue ?? t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats);
   if (direct) return direct;
+  if (Array.isArray(t.receivers) && t.receivers.length) {
+    const sum = t.receivers.reduce((acc, r) => acc + satsNumber(r.amountSats ?? r.amount), 0);
+    if (sum) return sum;
+  }
   const req = t.userRequest || t.request || {};
-  const nested = satsNumber(req.amountSat ?? req.amount ?? req.amountPaid ?? req.totalAmount ?? req.value ?? req.sats);
+  const nested = satsNumber(req.amountSat ?? req.amount ?? req.amountPaid ?? req.totalAmount ?? req.value ?? req.sats ?? req.totalValue);
   if (nested) return nested;
+  const deep = scanAmount(req, 0) || scanAmount(t.sparkInvoice, 0) || scanAmount(t, 0);
+  if (deep) return deep;
   for (const src of [t, req]) {
     for (const [k, v] of Object.entries(src || {})) {
-      if (/amount|sats/i.test(k) && v != null && typeof v !== "object") {
+      if (/amount|sats/i.test(k) && !/msat/i.test(k) && v != null && typeof v !== "object") {
         const n = satsNumber(v);
         if (n) return n;
       }
@@ -417,14 +446,18 @@ export async function activityItems() {
     // The SDK returns bare transfers; direction lives in the linked
     // request type (LightningSendRequest, CoopExitRequest, ...).
     const typeStr = String(t.type || t.userRequest?.__typename || "").toUpperCase();
-    const dir = String(t.direction || "").toUpperCase();
+    const dir = String(t.direction || t.transferDirection || "").toUpperCase();
     let kind = "RECV";
     if (/EXIT|WITHDRAW|COOP|LEAVESSWAP/.test(typeStr)) kind = "EXIT";
     else if (/OUTGOING|SEND|PAY/.test(dir) || /OUTGOING|SEND|PAY/.test(typeStr)) kind = "SEND";
+    else if (satsNumber(t.valueSentByWallet) > 0 && !satsNumber(t.valueReceivedByWallet)) kind = "SEND";
     else if (/DEPOSIT/.test(typeStr)) kind = "DEPOSIT";
     const rawAmt = Math.abs(pickTransferSats(t));
-    const tsRaw = t.createdAt || t.userRequest?.createdAt || "";
-    const ts = tsRaw ? Math.floor(Date.parse(tsRaw) / 1000) : 0;
+    const tsRaw = t.createdAt || t.createdTime || t.userRequest?.createdAt || t.userRequest?.createdTime || "";
+    let ts = 0;
+    if (tsRaw instanceof Date) ts = Math.floor(tsRaw.getTime() / 1000);
+    else if (typeof tsRaw === "number" && tsRaw > 0) ts = Math.floor(tsRaw > 1e11 ? tsRaw / 1000 : tsRaw);
+    else if (tsRaw) { const parsed = Date.parse(tsRaw); ts = Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0; }
     const rawStatus = String(t.status || t.state || t.transferStatus || "").toUpperCase();
     let status = "COMPLETE";
     if (/PEND|PROCESS|IN_FLIGHT|INFLIGHT|QUEUED|INITIATED/.test(rawStatus)) status = "PENDING";
@@ -434,7 +467,7 @@ export async function activityItems() {
       kind,
       status,
       amount_sat: kind === "SEND" || kind === "EXIT" ? -rawAmt : rawAmt,
-      fee_sat: satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee),
+      fee_sat: satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee ?? t.userRequest?.feeSats),
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",

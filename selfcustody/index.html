@@ -235,8 +235,8 @@
   /* Settings is a bottom sheet over the dashboard: the hamburger opens it in one click, and changes apply live behind it. */
   #screen-settings { position: fixed; left: 50%; bottom: 0; z-index: 80; width: min(100vw, 460px); max-height: 66dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid var(--glass-line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 0.55rem 1.25rem calc(env(safe-area-inset-bottom) + 1.1rem); transform: translate(-50%, 103%); visibility: hidden; transition: transform 0.28s ease, visibility 0s 0.28s; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); }
   #screen-settings.open { transform: translate(-50%, 0); visibility: visible; transition: transform 0.28s ease; }
-  #screen-settings .sheet-grab { padding: 10px 0 6px; margin: 0 auto; cursor: grab; touch-action: none; }
-  #screen-settings .sheet-grab::before { content: ""; display: block; width: 44px; height: 5px; border-radius: 999px; background: var(--line); margin: 0 auto; }
+  #screen-settings .sheet-grab { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 2px; cursor: grab; touch-action: none; }
+  #screen-settings .sheet-grab .grab-pill { width: 44px; height: 5px; border-radius: 999px; background: var(--line); flex: 0 0 auto; }
   #screen-settings .sheet-head { touch-action: none; }
   #screen-settings.dragging { transition: none; }
   #screen-settings .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -299,7 +299,7 @@
   }
   .home-activity.dragging { animation: none; }
   .home-activity > * { width: min(calc(100% - 0.5rem), 26.5rem); margin-inline: auto; }
-  .sheet-handle { display: flex; justify-content: center; padding: 0.55rem 0 0.2rem; cursor: grab; touch-action: none; }
+  .sheet-handle { display: flex; align-items: center; justify-content: space-between; padding: 0.2rem 0.25rem 0.2rem; cursor: grab; touch-action: none; }
   .sheet-pill { width: 44px; height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.35); }
   .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 0.15rem 0 0.4rem; }
   .sheet-title { margin: 0; font-size: 1.05rem; }
@@ -619,10 +619,9 @@
       <span data-i18n="activity">Activity</span><span class="activity-count" id="activityCount"></span><span class="activity-caret" aria-hidden="true">▾</span>
     </button></div>
     <div class="home-activity" id="homeActivity" hidden role="dialog" aria-label="Activity">
-      <div class="sheet-handle" id="activityHandle" aria-hidden="true"><span class="sheet-pill"></span></div>
+      <div class="sheet-handle" id="activityHandle"><span class="sheet-pill" aria-hidden="true"></span><button type="button" class="sheet-close" id="activityClose" aria-label="Close" data-i18n-aria="close">×</button></div>
       <div class="sheet-head">
         <h2 class="sheet-title" data-i18n="activity">Activity</h2>
-        <button type="button" class="sheet-close" id="activityClose" aria-label="Close" data-i18n-aria="close">×</button>
       </div>
     <section class="listing" aria-labelledby="activityHeading">
       <h2 class="visually-hidden" id="activityHeading" data-i18n="activity">Activity</h2>
@@ -987,8 +986,8 @@
     </section>
   </section>
   <section class="screen" id="screen-settings" role="dialog" aria-label="Settings" data-i18n-aria="menuLanguage">
-    <div class="sheet-grab" id="settingsHandle" aria-hidden="true"></div>
-    <div class="sheet-head"><h2 class="panel-title" data-i18n="menuLanguage">Settings</h2><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
+    <div class="sheet-grab" id="settingsHandle"><span class="grab-pill" aria-hidden="true"></span><button type="button" class="icon-btn" id="menuClose" aria-label="Close" data-i18n-aria="close">✕</button></div>
+    <div class="sheet-head"><h2 class="panel-title" data-i18n="menuLanguage">Settings</h2></div>
     <div class="sheet-body">
       <nav id="sheetRail" aria-label="Settings" data-i18n-aria="menuLanguage"></nav>
       <div class="sheet-main">
@@ -2506,6 +2505,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
   if (activityHandle && homeActivityPanel) {
     var sheetDragY = null;
     activityHandle.addEventListener("pointerdown", function (e) {
+      if (e.target.closest && e.target.closest("button")) return;
       sheetDragY = e.clientY;
       homeActivityPanel.classList.add("dragging");
       try { activityHandle.setPointerCapture(e.pointerId); } catch (err) { /* plain drag still tracks */ }
@@ -4463,7 +4463,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=15").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=16").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -5190,6 +5190,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (!handleEl || !yeSheet) return;
     var dragY = null;
     handleEl.addEventListener("pointerdown", function (e) {
+      if (e.target.closest && e.target.closest("button")) return;
       dragY = e.clientY;
       yeSheet.classList.add("dragging");
       try { handleEl.setPointerCapture(e.pointerId); } catch (err) { /* plain drag still tracks */ }
