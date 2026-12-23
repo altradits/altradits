@@ -237,3 +237,78 @@ test("tracker urges internet when no carrier came close, and on the last copy", 
   assert.match(last.suggestion, /last copy/);
   assert.equal((await a.tracked()).length, 1);
 });
+
+test("fragmentation reassembles out of order and ignores duplicate frames (Principle 8)", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const env = await a.send(await b.deviceId(), "chat", "x".repeat(1500));
+  const wire = JSON.stringify(env);
+  const frames = BC.fragmentText(wire, 440);
+  assert.ok(frames.length >= 4, "long envelope splits into several frames");
+  const asm = BC.createAssembler();
+  let out = null;
+  for (const frame of [...frames].reverse()) {
+    const done = asm.add(frame);
+    if (done !== null) out = done;
+  }
+  assert.equal(out, wire);
+  assert.equal(asm.pending(), 0);
+  // A duplicate frame after completion starts nothing harmful.
+  assert.equal(asm.add(frames[0]), null);
+});
+
+test("compact BC1 encoding round-trips smaller than verbose JSON and rejects junk", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const env = await a.send(await b.deviceId(), "order", "2kg unga, 1l milk");
+  const compact = BC.compactEncode(env);
+  assert.ok(compact.startsWith("BC1."));
+  assert.ok(compact.length < JSON.stringify(env).length, "short keys beat verbose JSON");
+  const back = BC.compactDecode(compact);
+  assert.equal(back.id, env.id);
+  assert.equal(back.sig, env.sig);
+  assert.equal(back.body, env.body);
+  assert.equal(back.ttl, env.ttl);
+  assert.throws(() => BC.compactDecode("hello"), /not a compact envelope/);
+  assert.throws(() => BC.compactDecode('BC1.{"v":1}'), /incomplete/);
+  // The compact form still verifies through the normal receiving step.
+  assert.equal((await b.receive(back)).action, "delivered");
+});
+
+test("typed payment promises validate shape, amount and expiry (Principle 10)", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const bid = await b.deviceId();
+  await assert.rejects(() => a.sendPromise(bid, { sats: 0 }), /whole sats/);
+  await assert.rejects(() => a.sendPromise(bid, { sats: 12.5 }), /whole sats/);
+  const env = await a.sendPromise(bid, { sats: 1500, kes: 195, invoiceRef: "inv-9", memo: "unga" });
+  assert.equal(env.kind, "promise");
+  const got = await b.receive(env);
+  assert.equal(got.action, "delivered");
+  const p = b.parsePromise(got.envelope);
+  assert.equal(p.sats, 1500);
+  assert.equal(p.kes, 195);
+  assert.equal(p.invoiceRef, "inv-9");
+  assert.equal(b.parsePromise({ kind: "chat", body: "{}" }), null);
+  const stale = await a.sendPromise(bid, { sats: 10, expiresAt: new Date(Date.now() - 1000).toISOString() });
+  assert.equal(a.parsePromise(stale), null);
+});
+
+test("backoff caps at five minutes; state survives restart; oversized bodies refused (Principles 9, 11)", async () => {
+  assert.equal(BC.discoveryBackoffMs(0), 5000);
+  assert.equal(BC.discoveryBackoffMs(1), 10000);
+  assert.equal(BC.discoveryBackoffMs(3), 40000);
+  assert.equal(BC.discoveryBackoffMs(20), 300000);
+  assert.equal(BC.discoveryBackoffMs(-2), 5000);
+  const store = mem();
+  const a1 = BC.create({ storage: store });
+  const b = phone();
+  await pair(a1, b);
+  const env = await a1.send(await b.deviceId(), "chat", "survive restart");
+  const bid2 = await b.deviceId();
+  await assert.rejects(() => a1.send(bid2, "chat", "y".repeat(17000)), /too large/);
+  const a2 = BC.create({ storage: store });
+  assert.equal(await a2.deviceId(), await a1.deviceId());
+  assert.equal((await a2.outbox()).length, 1);
+  assert.equal((await a2.track(env.id)).state, "held");
+});

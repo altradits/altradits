@@ -70,6 +70,87 @@ window.BlueChat = (() => {
     } catch { return false; }
   }
 
+  // --- Fragmentation (Principle 8): split a text payload into transport
+  // frames of at most chunkBytes of raw data each (default fits a BLE link
+  // near the ~469-byte budget bitchat uses) and reassemble per receiving
+  // node with a bounded assembly table. Frames carry no meaning alone;
+  // the transport relays them blind, like the envelopes inside.
+  const b64enc = (bytes) => {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const b64dec = (s) => {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+  function fragmentText(text, chunkBytes = 440) {
+    const size = Math.max(16, Math.min(16000, Math.floor(chunkBytes) || 440));
+    const bytes = new TextEncoder().encode(String(text));
+    const fid = randHex(8);
+    const total = Math.max(1, Math.ceil(bytes.length / size));
+    const frames = [];
+    for (let seq = 0; seq < total; seq++) frames.push({ v: 1, fid, seq, total, data: b64enc(bytes.subarray(seq * size, (seq + 1) * size)) });
+    return frames;
+  }
+  function createAssembler(maxAssemblies = 128) {
+    const cap = Math.max(1, Math.floor(maxAssemblies) || 128);
+    const box = new Map();
+    return {
+      add(frame) {
+        if (!frame || frame.v !== 1 || !frame.fid || !Number.isInteger(frame.seq) || !Number.isInteger(frame.total) || typeof frame.data !== "string") return null;
+        let a = box.get(frame.fid);
+        if (!a) {
+          if (box.size >= cap) box.delete(box.keys().next().value);
+          a = { total: frame.total, parts: new Map() };
+          box.set(frame.fid, a);
+        }
+        if (frame.seq < 0 || frame.seq >= a.total || a.parts.has(frame.seq)) return null;
+        let bytes;
+        try { bytes = b64dec(frame.data); } catch { return null; }
+        a.parts.set(frame.seq, bytes);
+        if (a.parts.size < a.total) return null;
+        box.delete(frame.fid);
+        let len = 0;
+        for (const part of a.parts.values()) len += part.length;
+        const all = new Uint8Array(len);
+        let off = 0;
+        for (let i = 0; i < a.total; i++) { all.set(a.parts.get(i), off); off += a.parts.get(i).length; }
+        return new TextDecoder().decode(all);
+      },
+      pending: () => box.size,
+    };
+  }
+
+  // --- Compact envelope encoding (Principle 8): short-key JSON with a BC1
+  // prefix, sized for QR codes and narrow links. Smaller than the verbose
+  // JSON a store keeps; an SMS gateway would carry a reference, not this.
+  const SHORT = { v: "v", id: "i", to: "t", from: "f", fromPub: "p", kind: "k", body: "b", nonce: "n", createdAt: "c", ttl: "l", copies: "y", hops: "h", sig: "s" };
+  const LONG = Object.fromEntries(Object.entries(SHORT).map(([long, short]) => [short, long]));
+  function compactEncode(env) {
+    const o = {};
+    for (const [long, short] of Object.entries(SHORT)) if (env[long] !== undefined) o[short] = env[long];
+    return "BC1." + JSON.stringify(o);
+  }
+  function compactDecode(text) {
+    if (typeof text !== "string" || !text.startsWith("BC1.")) throw new Error("BlueChat: not a compact envelope.");
+    const o = JSON.parse(text.slice(4));
+    const env = {};
+    for (const [short, long] of Object.entries(LONG)) if (o[short] !== undefined) env[long] = o[short];
+    if (env.v !== 1 || !env.id || !env.to || !env.from || !env.sig) throw new Error("BlueChat: compact envelope incomplete.");
+    return env;
+  }
+
+  // --- Discovery backoff (Principle 11): how long a phone waits between
+  // discovery attempts as failures accumulate. Radio duty-cycling itself
+  // belongs to the transport; this policy state is transport-agnostic.
+  function discoveryBackoffMs(attempt) {
+    const a = Math.max(0, Math.floor(Number(attempt) || 0));
+    return Math.min(300000, 5000 * 2 ** a);
+  }
+
   function create(opts = {}) {
     const store = opts.storage || memStorage();
     const now = opts.now || (() => Date.now());
@@ -164,6 +245,7 @@ window.BlueChat = (() => {
       const self = await identity();
       if (!to || to === self.deviceId) throw new Error("BlueChat: no destination for this envelope.");
       if (!((await peers())[to])) throw new Error("BlueChat: connect with that phone first.");
+      if (String(body ?? "").length > 16384) throw new Error("BlueChat: envelope body too large.");
       const k = String(kind || "chat");
       // Mail is built for long hauls: through a shutdown it may hop carrier
       // to carrier for days, so it lives longer and travels in more copies
@@ -178,6 +260,25 @@ window.BlueChat = (() => {
       box.push(env);
       await save("bc:outbox", box);
       return env;
+    }
+
+    // Typed offline payment promise (Principle 10): a signed obligation
+    // carried like any envelope. Settlement stays online in the wallets;
+    // this only shapes and validates the record both sides carry offline.
+    async function sendPromise(to, { sats, kes = null, invoiceRef = "", memo = "", expiresAt = null } = {}) {
+      const amt = Number(sats);
+      if (!Number.isInteger(amt) || amt <= 0) throw new Error("BlueChat: promise needs whole sats above zero.");
+      const body = JSON.stringify({ type: "promise", sats: amt, kes: kes == null ? null : Number(kes), invoiceRef: String(invoiceRef).slice(0, 80), memo: String(memo).slice(0, 120), expiresAt: expiresAt ? String(expiresAt) : null });
+      return send(to, "promise", body);
+    }
+    function parsePromise(env) {
+      try {
+        if (!env || env.kind !== "promise") return null;
+        const p = JSON.parse(env.body);
+        if (p.type !== "promise" || !Number.isInteger(p.sats) || p.sats <= 0) return null;
+        if (p.expiresAt && Date.parse(p.expiresAt) < now()) return null;
+        return p;
+      } catch { return null; }
     }
 
     // A receipt hops home like any envelope: kind "receipt", body
@@ -289,8 +390,8 @@ window.BlueChat = (() => {
       return [...new Set((await outbox()).map((e) => e.to))];
     }
 
-    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor, track, tracked, receipts };
+    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor, track, tracked, receipts, sendPromise, parsePromise };
   }
 
-  return { create, pickCarriers, fingerprint, verifyIdentityCard };
+  return { create, pickCarriers, fingerprint, verifyIdentityCard, fragmentText, createAssembler, compactEncode, compactDecode, discoveryBackoffMs };
 })();
