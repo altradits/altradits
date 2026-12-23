@@ -236,7 +236,12 @@ export async function recoveryWords() {
 function satsNumber(v) {
   if (v === undefined || v === null) return 0;
   if (typeof v === "bigint") return Number(v);
-  if (typeof v === "object" && "amount" in v) return satsNumber(v.amount);
+  if (typeof v === "object") {
+    for (const k of ["amount", "amount_sat", "amountSat", "sats", "value"]) {
+      if (v[k] !== undefined && v[k] !== null) return satsNumber(v[k]);
+    }
+    return 0;
+  }
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
@@ -399,8 +404,8 @@ export async function activityItems() {
       id: String(t.id || ""),
       kind,
       status: "COMPLETE",
-      amount_sat: satsNumber(t.totalAmount),
-      fee_sat: satsNumber(t.fee),
+      amount_sat: satsNumber(t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats),
+      fee_sat: satsNumber(t.fee ?? t.fees),
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: "",
       counterparty: "",

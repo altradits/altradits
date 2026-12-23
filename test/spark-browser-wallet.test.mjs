@@ -195,3 +195,20 @@ test("balance caches, times out to cache, and throws coded timeout with no cache
   const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
   assert.match(html, /cachedBalanceSats/, "page renders and falls back to the cached balance");
 });
+
+test("activity amounts parse every SDK shape instead of reading zero", async () => {
+  _test.setWallet({
+    getTransfers: async () => ({
+      transfers: [
+        { id: "a", direction: "INCOMING", type: "TRANSFER", totalAmount: { amount_sat: 17 }, createdAt: "2026-12-20T00:00:00Z" },
+        { id: "b", direction: "INCOMING", type: "TRANSFER", amount: 1n, createdAt: "2026-12-20T01:00:00Z" },
+        { id: "c", direction: "OUTGOING", type: "TRANSFER", value: { amount: "250" }, createdAt: "2026-12-20T02:00:00Z" },
+      ],
+    }),
+  });
+  const items = await adapter.activityItems();
+  assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, 250]);
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(html, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot refreshes directly on the Spark page");
+  assert.match(html, /if \(SPARK_PAGE\) await refreshWallet\(\)/, "post-PIN entry refreshes directly on the Spark page");
+});

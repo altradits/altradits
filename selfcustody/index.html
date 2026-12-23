@@ -4206,7 +4206,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       }).then(function (r) {
         if (!r) return null;
         enterSparkMode();
-        return initBridge();
+        return SPARK_PAGE ? refreshWallet() : initBridge();
       }).catch(function () {
         sparkBootFailed = true;
         return boot();
@@ -4355,7 +4355,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=12").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=13").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
@@ -4680,7 +4680,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   async function finishSparkEnter() {
     enterSparkMode();
     window.showScreen("home");
-    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+    try { if (SPARK_PAGE) await refreshWallet(); else await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
   }
   async function afterSparkPin() {
     refreshSparkPinUi();
