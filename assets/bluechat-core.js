@@ -1,0 +1,199 @@
+/* BlueChat proximity core: sealed envelopes that hop phone to phone until
+they reach a phone the sender has met before, plus the encounter memory
+that chooses carriers. Transport-agnostic by design: the same envelopes
+ride Bluetooth LE (fragmented by the transport), QR, NFC or the internet,
+and the transport only ever carries bytes it cannot read.
+Money never settles here: envelopes can carry chat, orders and signed
+payment promises, and a promise settles online through the wallets.
+Classic script, no imports: it sets window.BlueChat. Node tests load the
+same file in a vm context. Keys and state live behind the storage adapter
+the app passes in ({ get(k), set(k, v) } of JSON values); with none given,
+state lives in memory for the session only. */
+"use strict";
+window.BlueChat = (() => {
+  const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const unhex = (s) => Uint8Array.from(s.match(/../g).map((h) => parseInt(h, 16)));
+  const randHex = (n) => hex(crypto.getRandomValues(new Uint8Array(n)));
+  const sha256hex = async (text) => hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+  // A device id is the fingerprint of its public key: derived, never chosen,
+  // so nobody can claim another phone's id.
+  const fingerprint = async (pubHex) => (await sha256hex(pubHex)).slice(0, 32);
+
+  // Canonical signing form: sorted keys over the immutable fields only.
+  // ttl, copies and the hop trail are relay-mutable, so they stay outside
+  // the signature (bitchat excludes its TTL byte for the same reason).
+  function canon(o) {
+    const out = {};
+    for (const k of Object.keys(o).sort()) out[k] = o[k];
+    return JSON.stringify(out);
+  }
+  const SIGNED = ["v", "id", "to", "from", "fromPub", "kind", "body", "nonce", "createdAt"];
+  const signable = (e) => Object.fromEntries(SIGNED.map((k) => [k, e[k]]));
+
+  function memStorage() {
+    const m = new Map();
+    return { get: (k) => m.get(k) ?? null, set: (k, v) => { m.set(k, v); } };
+  }
+
+  // Rank nearby carriers for one envelope. A candidate is
+  // { id, summary?: { [deviceId]: isoLastMet }, lastSeen?: iso } where
+  // summary is the candidate's own encounter memory, shared on meeting.
+  // The destination itself always wins; then whoever met the destination
+  // most recently; then whoever we have seen most recently. The sender
+  // keeps one copy back for direct delivery, hence the copies-1 limit.
+  function pickCarriers(env, candidates, nowMs = Date.now()) {
+    const rank = (c) => {
+      if (c.id === env.to) return [0, 0];
+      const met = c.summary && c.summary[env.to] ? Date.parse(c.summary[env.to]) : NaN;
+      if (Number.isFinite(met)) return [1, nowMs - met];
+      const seen = c.lastSeen ? Date.parse(c.lastSeen) : NaN;
+      return [2, Number.isFinite(seen) ? nowMs - seen : 0];
+    };
+    const limit = Math.max(0, (Number(env.copies) || 1) - 1);
+    return [...candidates].sort((a, b) => {
+      const [ta, va] = rank(a), [tb, vb] = rank(b);
+      return ta - tb || va - vb;
+    }).slice(0, limit).map((c) => c.id);
+  }
+
+  function create(opts = {}) {
+    const store = opts.storage || memStorage();
+    const now = opts.now || (() => Date.now());
+    let me = null; // { deviceId, pubHex, priv }
+    const load = async (k, dflt) => (await store.get(k)) ?? dflt;
+    const save = async (k, v) => { await store.set(k, v); };
+    const iso = (ms) => new Date(ms).toISOString();
+
+    async function identity() {
+      if (me) return me;
+      const saved = await load("bc:id", null);
+      if (saved) {
+        const priv = await crypto.subtle.importKey("jwk", saved.privJwk, { name: "Ed25519" }, true, ["sign"]);
+        me = { deviceId: saved.deviceId, pubHex: saved.pubHex, priv };
+        return me;
+      }
+      const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
+      const pubHex = hex(await crypto.subtle.exportKey("raw", pair.publicKey));
+      me = { deviceId: await fingerprint(pubHex), pubHex, priv: pair.privateKey };
+      await save("bc:id", { deviceId: me.deviceId, pubHex: me.pubHex, privJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) });
+      return me;
+    }
+    const deviceId = async () => (await identity()).deviceId;
+
+    // Encounter memory: who we have met, when, how often, and whether an
+    // envelope handed to them was for them (a completed delivery).
+    async function peers() { return (await load("bc:peers", {})) || {}; }
+    async function noteEncounter(peerId, { at = now(), delivered = false } = {}) {
+      if (!peerId || peerId === (await deviceId())) return;
+      const all = await peers();
+      const p = all[peerId] || { meets: 0 };
+      p.meets += 1;
+      p.lastSeen = iso(at);
+      if (delivered) p.delivered = iso(at);
+      all[peerId] = p;
+      await save("bc:peers", all);
+    }
+    // What this phone advertises on meeting someone: its encounter recency,
+    // so the other side can judge it as a carrier for its destinations.
+    async function encounterSummary() {
+      const all = await peers();
+      return Object.fromEntries(Object.entries(all).map(([id, p]) => [id, p.lastSeen]));
+    }
+
+    async function outbox() { return (await load("bc:outbox", [])) || []; }
+    async function inbox() { return (await load("bc:inbox", [])) || []; }
+    async function seenMap() { return (await load("bc:seen", {})) || {}; }
+    async function markSeen(id) {
+      const s = await seenMap();
+      s[id] = iso(now());
+      const ids = Object.keys(s);
+      if (ids.length > 1000) for (const k of ids.slice(0, ids.length - 1000)) delete s[k];
+      await save("bc:seen", s);
+    }
+
+    async function sign(env) {
+      const sig = await crypto.subtle.sign("Ed25519", me.priv, new TextEncoder().encode(canon(signable(env))));
+      return hex(sig);
+    }
+    async function verify(env) {
+      try {
+        if ((await fingerprint(env.fromPub)) !== env.from) return false;
+        const pub = await crypto.subtle.importKey("raw", unhex(env.fromPub), { name: "Ed25519" }, false, ["verify"]);
+        return await crypto.subtle.verify("Ed25519", pub, unhex(env.sig), new TextEncoder().encode(canon(signable(env))));
+      } catch { return false; }
+    }
+
+    // Addressed to a phone met before: unknown destinations are refused,
+    // so envelopes only ever target paired devices.
+    async function send(to, kind, body, { ttl = 7, copies = 4 } = {}) {
+      const self = await identity();
+      if (!to || to === self.deviceId) throw new Error("BlueChat: no destination for this envelope.");
+      if (!((await peers())[to])) throw new Error("BlueChat: connect with that phone first.");
+      const env = {
+        v: 1, id: randHex(16), to, from: self.deviceId, fromPub: self.pubHex,
+        kind: String(kind || "chat"), body: String(body ?? ""), nonce: randHex(8),
+        createdAt: iso(now()), ttl, copies, hops: [],
+      };
+      env.sig = await sign(env);
+      const box = await outbox();
+      box.push(env);
+      await save("bc:outbox", box);
+      return env;
+    }
+
+    // One receiving step, whatever the transport: check the seal, drop
+    // duplicates, deliver here if addressed to us, else queue one hop
+    // closer (ttl spent, trail appended; the signature still verifies).
+    async function receive(env) {
+      const self = await identity();
+      if (!env || env.v !== 1 || !env.id || !env.to || !env.from || !env.sig) return { action: "invalid" };
+      if ((await seenMap())[env.id]) return { action: "duplicate" };
+      if (!(await verify(env))) return { action: "invalid" };
+      await markSeen(env.id);
+      await noteEncounter(env.from);
+      if (env.to === self.deviceId) {
+        const box = await inbox();
+        box.push(env);
+        await save("bc:inbox", box);
+        return { action: "delivered", envelope: env };
+      }
+      if (!(Number(env.ttl) > 0)) return { action: "expired" };
+      const fwd = { ...env, ttl: env.ttl - 1, hops: [...(env.hops || []), { by: self.deviceId, at: iso(now()) }] };
+      const box = await outbox();
+      box.push(fwd);
+      await save("bc:outbox", box);
+      return { action: "queued", envelope: fwd };
+    }
+
+    // Hand one held copy to a nearby carrier. Spray-and-wait: while copies
+    // remain above one, a copy may leave for a carrier; the last copy is
+    // kept for direct delivery only. Handing to the destination finishes it.
+    async function handOff(envId, peerId) {
+      const box = await outbox();
+      const i = box.findIndex((e) => e.id === envId);
+      if (i < 0 || !peerId) return null;
+      const env = box[i];
+      if (peerId === env.to) {
+        box.splice(i, 1);
+        await save("bc:outbox", box);
+        await noteEncounter(peerId, { delivered: true });
+        return env;
+      }
+      if (!(Number(env.copies) > 1)) return null;
+      env.copies -= 1;
+      await save("bc:outbox", box);
+      await noteEncounter(peerId);
+      return { ...env, copies: 1 };
+    }
+
+    // Sync handshake data: destination device ids we currently hold
+    // envelopes for (ids only; contents stay sealed with the destination).
+    async function heldFor() {
+      return [...new Set((await outbox()).map((e) => e.to))];
+    }
+
+    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, outbox, inbox, heldFor };
+  }
+
+  return { create, pickCarriers, fingerprint };
+})();

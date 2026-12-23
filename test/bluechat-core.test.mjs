@@ -1,0 +1,125 @@
+// BlueChat proximity core: sealed envelopes to previously connected
+// phones, TTL hops with duplicate suppression, encounter-memory carrier
+// choice, spray-and-wait copies. Money never settles here.
+// Run: npm test
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+
+globalThis.window = globalThis;
+vm.runInThisContext(fs.readFileSync(path.join(import.meta.dirname, "..", "assets", "bluechat-core.js"), "utf8"));
+const BC = window.BlueChat;
+
+const mem = () => {
+  const m = new Map();
+  return { get: (k) => m.get(k) ?? null, set: (k, v) => { m.set(k, v); } };
+};
+const phone = () => BC.create({ storage: mem() });
+const pair = async (a, b) => {
+  await a.noteEncounter(await b.deviceId());
+  await b.noteEncounter(await a.deviceId());
+};
+
+test("identity is stable from storage and the id fingerprints the public key", async () => {
+  const store = mem();
+  const one = BC.create({ storage: store });
+  const id1 = await one.deviceId();
+  const { pubHex } = await one.identity();
+  assert.equal(id1, await BC.fingerprint(pubHex));
+  const two = BC.create({ storage: store });
+  assert.equal(await two.deviceId(), id1);
+});
+
+test("send refuses an unknown destination; paired phones exchange directly, once", async () => {
+  const a = phone(), b = phone();
+  const bid = await b.deviceId();
+  await assert.rejects(() => a.send(bid, "chat", "hi"), /connect with that phone first/);
+  await pair(a, b);
+  const env = await a.send(bid, "chat", "hello b");
+  assert.equal(env.ttl, 7);
+  assert.equal(env.copies, 4);
+  assert.ok(env.sig.length >= 64);
+  const got = await b.receive(env);
+  assert.equal(got.action, "delivered");
+  assert.equal((await b.inbox())[0].body, "hello b");
+  // The same envelope again: duplicate, never delivered twice.
+  assert.equal((await b.receive(env)).action, "duplicate");
+  assert.equal((await b.inbox()).length, 1);
+});
+
+test("relays spend TTL and append the trail; a tampered body never verifies", async () => {
+  const a = phone(), b = phone(), d = phone();
+  await pair(a, b); await pair(a, d); await pair(b, d);
+  const env = await a.send(await d.deviceId(), "order", "2kg unga");
+  const relayed = await b.receive(env);
+  assert.equal(relayed.action, "queued");
+  assert.equal(relayed.envelope.ttl, 6);
+  assert.deepEqual(relayed.envelope.hops.map((h) => h.by), [await b.deviceId()]);
+  const tampered = { ...relayed.envelope, body: "20kg unga" };
+  assert.equal((await d.receive(tampered)).action, "invalid");
+  assert.equal((await d.inbox()).length, 0);
+  // The honest copy still verifies at the destination despite ttl and hops.
+  const got = await d.receive(relayed.envelope);
+  assert.equal(got.action, "delivered");
+  assert.equal(got.envelope.body, "2kg unga");
+});
+
+test("a TTL-spent envelope expires at relays but still delivers to its destination", async () => {
+  const a = phone(), b = phone(), c = phone(), d = phone();
+  await pair(a, b); await pair(a, d);
+  const env = await a.send(await d.deviceId(), "chat", "last hop", { ttl: 1 });
+  const r1 = await b.receive(env);
+  assert.equal(r1.action, "queued");
+  assert.equal(r1.envelope.ttl, 0);
+  assert.equal((await c.receive(r1.envelope)).action, "expired");
+  assert.equal((await d.receive(r1.envelope)).action, "delivered");
+});
+
+test("encounter memory counts meetings and advertises recency for carrier choice", async () => {
+  const a = phone(), b = phone();
+  const bid = await b.deviceId();
+  await pair(a, b);
+  await a.noteEncounter(bid);
+  const peers = await a.peers();
+  assert.equal(peers[bid].meets, 2);
+  assert.ok(peers[bid].lastSeen);
+  assert.equal((await a.encounterSummary())[bid], peers[bid].lastSeen);
+});
+
+test("pickCarriers prefers the destination, then whoever met it most recently", async () => {
+  const now = Date.parse("2026-12-22T12:00:00Z");
+  const env = { to: "dest", copies: 4 };
+  const recent = new Date(now - 3600e3).toISOString();
+  const older = new Date(now - 864e5).toISOString();
+  const picked = BC.pickCarriers(env, [
+    { id: "never-met", lastSeen: new Date(now - 60e3).toISOString() },
+    { id: "stale", summary: { dest: older } },
+    { id: "fresh", summary: { dest: recent } },
+    { id: "dest" },
+  ], now);
+  // Sender keeps one copy back: at most copies-1 carriers are chosen.
+  assert.deepEqual(picked, ["dest", "fresh", "stale"]);
+  assert.deepEqual(BC.pickCarriers({ to: "dest", copies: 1 }, [{ id: "dest" }], now), []);
+});
+
+test("handOff sprays copies within budget and finishes on direct delivery", async () => {
+  const a = phone(), b = phone();
+  await pair(a, b);
+  const bid = await b.deviceId();
+  const env = await a.send(bid, "chat", "budgeted");
+  assert.deepEqual(await a.heldFor(), [bid]);
+  const c1 = await a.handOff(env.id, "carrier-1");
+  assert.equal(c1.copies, 1);
+  assert.equal((await a.outbox())[0].copies, 3);
+  await a.handOff(env.id, "carrier-2");
+  await a.handOff(env.id, "carrier-3");
+  assert.equal((await a.outbox())[0].copies, 1);
+  // Last copy is kept for the destination itself.
+  assert.equal(await a.handOff(env.id, "carrier-4"), null);
+  const done = await a.handOff(env.id, bid);
+  assert.equal(done.id, env.id);
+  assert.deepEqual(await a.heldFor(), []);
+  assert.ok((await a.peers())[bid].delivered);
+});
