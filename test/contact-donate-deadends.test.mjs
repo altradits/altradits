@@ -59,10 +59,10 @@ test("the receipt success state links home without touching print", () => {
 test("the paid and expired donation states offer a fresh invoice", () => {
   const html = read("donate.html");
   assert.match(html, /id="again" hidden>Make another invoice</, "button starts hidden with plain words");
-  assert.match(html, /Received\. Thank you ."; \$\("#again"\)\.hidden = false/, "paid reveals it");
-  assert.match(html, /Make a new one\."; \$\("#again"\)\.hidden = false/, "expired reveals it");
-  assert.match(html, /\$\("#again"\)\.hidden = true; \$\("#copy"\)\.textContent/, "a new invoice hides it again");
-  assert.match(html, /\$\("#copy"\)\.textContent = "Copy invoice"; \$\("#state"\)/, "a new invoice resets the copy label");
+  assert.match(html, /Received\. Thank you ⚡"/, "paid state speaks plainly");
+  assert.equal([...html.matchAll(/#again"\)\.hidden = false; quietActions\(\); \$\("#again"\)\.focus\(\)/g)].length, 2, "paid and expired both reveal it, quieted");
+  assert.match(html, /\$\("#again"\)\.hidden = true; \$\("#nextMonth"\)\.hidden = true/, "a new invoice hides it again");
+  assert.match(html, /#copy"\)\.textContent = "Copy invoice";[\s\S]{0,300}#state"\)\.textContent = cur === "sats"/, "a new invoice resets the copy label");
 });
 
 test("the fresh invoice returns to the amount with the value kept", () => {
