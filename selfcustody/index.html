@@ -2264,7 +2264,7 @@ function renderActivity() {
       var amt = document.createElement("span");
       amt.className = "tx-amt";
       var kindRaw = String(e.kind || e.type || "").toUpperCase();
-      var signedAmt = amtVal !== 0 ? amtVal : (/SEND|EXIT/.test(kindRaw) ? -Math.abs(amtVal) : Math.abs(amtVal));
+      var signedAmt = /SEND|SENT|EXIT|WITHDRAW|OUTGOING/.test(kindRaw) ? -Math.abs(amtVal) : Math.abs(amtVal);
       amt.textContent = (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtActAmt(Math.abs(signedAmt));
       top.appendChild(kind); top.appendChild(amt);
       btn.appendChild(top);

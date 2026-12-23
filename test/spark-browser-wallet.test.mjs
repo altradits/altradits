@@ -338,3 +338,11 @@ test("activity renders in sats with a local equivalent, never BTC decimals", () 
   const topBlock = seg.slice(seg.indexOf('var amt = document.createElement("span")'), seg.indexOf("top.appendChild(kind)"));
   assert.doesNotMatch(topBlock, /data-equiv-sat/, "collapsed row stays sats and date/time only; the equivalent lives in the details");
 });
+
+test("collapsed activity sign comes from the kind, so unsigned sends never read as received", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  const at = page.indexOf("function renderActivity()");
+  const seg = page.slice(at, page.indexOf("function renderRecent()", at));
+  assert.match(seg, /\/SEND\|SENT\|EXIT\|WITHDRAW\|OUTGOING\/\.test\(kindRaw\) \? -Math\.abs\(amtVal\) : Math\.abs\(amtVal\)/, "sends and exits carry -, receives and deposits carry +");
+  assert.doesNotMatch(seg, /signedAmt = amtVal !== 0/, "the stored sign no longer decides alone");
+});
