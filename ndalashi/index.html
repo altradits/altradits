@@ -42,9 +42,24 @@
 #view-items .item-row{border-top-color:var(--nd-line)}
 body.nd-pos{background:#120e16}
 @media (prefers-color-scheme: light){body.nd-pos{background:#f7f2ea}}
-body.nd-pos .top{max-width:none;width:100%;margin:0;background:var(--cream);padding-left:calc(1rem + env(safe-area-inset-left));padding-right:calc(1rem + env(safe-area-inset-right))}
+body.nd-till .top,body.nd-pos .top{max-width:none;width:100%;margin:0;background:var(--cream);padding-left:calc(1rem + env(safe-area-inset-left));padding-right:calc(1rem + env(safe-area-inset-right))}
 body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none;overflow:hidden}
 body.nd-pos #fatal{display:none!important}
+body.nd-till{--nd-bg:#120e16;--nd-surface:#1b1424;--nd-field:#1e1729;--nd-purple:#763698;--nd-purple-hover:#8a41b0;--nd-ivory:#f8f0e7;--nd-blush:#d1b9b3;--nd-lilac:#a49fb0;--nd-line:rgba(248,240,231,.09);background:var(--nd-bg);color:var(--nd-ivory)}
+@media (prefers-color-scheme: light){body.nd-till{--nd-bg:#f7f2ea;--nd-surface:#fffaf2;--nd-field:#eee4d4;--nd-ivory:#2a2035;--nd-blush:#96506f;--nd-lilac:#595064;--nd-line:rgba(42,32,53,.14)}}
+body.nd-till .wrap{max-width:none;width:100%;padding:0;background:none;overflow:hidden;display:flex;flex-direction:column}
+body.nd-till #view-number{flex:1 1 auto;min-height:0;width:100%;max-width:640px;margin-inline:auto;padding:16px;display:flex;flex-direction:column}
+body.nd-till #view-number[hidden]{display:none!important}
+body.nd-till #view-number label{color:var(--nd-blush);margin:0}
+body.nd-till #view-number label[for="phone"]{margin-top:auto}
+body.nd-till #phone{background:var(--nd-field);color:var(--nd-ivory);border:1px solid var(--nd-line);border-radius:10px}
+body.nd-till #view-number .err{color:#f0a3a3}
+body.nd-till #btn-open{background:var(--nd-purple);color:var(--nd-ivory);border-color:var(--nd-purple);min-height:48px;width:100%}
+body.nd-till #btn-open:active{background:var(--nd-purple-hover)}
+body.nd-till #view-number>p{margin:16px 0 0}
+body.nd-till #link-items-2{color:var(--nd-blush);text-decoration:underline;font-size:.95rem}
+body.nd-till #view-number .foot{color:var(--nd-lilac);font-size:.9rem;text-align:center;margin-bottom:auto}
+body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem}
 #view-items[hidden]{display:none!important}
 #view-items>[data-pos-pane]:not([hidden]){flex:1 1 auto;min-height:0}
 #view-items>[data-pos-pane]:not([hidden]){overflow:hidden}
@@ -112,9 +127,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 </header>
 <main class="wrap">
   <p class="receive" id="loading" role="status">Loading…</p>
-  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
   <section id="view-number" hidden aria-labelledby="num-title">
-    <h1 class="shop" id="num-title">Ndalashi</h1>
+    <h1 class="shop face-title" id="num-title">Ndalashi</h1>
     <label for="phone" data-i18n="phone">M-Pesa number</label>
     <div class="row">
       <input id="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
@@ -122,6 +136,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="err" id="num-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
     <p style="text-align:center"><button type="button" class="link" id="link-items-2" data-i18n="items">Items</button></p>
+    <p class="hint" id="fatal" role="alert" hidden style="text-align:center"></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
   </section>
   <section id="view-amount" hidden aria-labelledby="till-number">

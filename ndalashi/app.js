@@ -108,6 +108,7 @@ const VIEWS = ["view-number", "view-amount", "view-invoice", "view-paid", "view-
 function show(id) {
   if (id !== "view-items") stopScan();
   document.body.classList.toggle("nd-pos", id === "view-items");
+  document.body.classList.toggle("nd-till", id === "view-number");
   for (const v of VIEWS) $(v).hidden = v !== id;
   toTop();
 }

@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v15/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v16/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -165,7 +165,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /\.face-title\{flex:none;margin:0;text-align:left\}/, "face titles are left-aligned, never centred");
   assert.match(page, /\.face-body \.receive\{font-size:\.95rem;text-align:left\}/, "helper and empty-state text stays quiet body size");
   assert.doesNotMatch(page, /id="items-title"/, "the global Items heading is gone; each face carries its own title");
-  assert.equal((page.match(/shop face-title/g) || []).length, 7, "exactly one face-title per pane");
+  assert.equal((page.match(/shop face-title/g) || []).length, 8, "exactly one face-title per pane, plus the entry title");
   assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
   assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
   assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
@@ -183,5 +183,10 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /data-pos-foot/, "footer clicks switch panes like the old tabs");
   assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
   assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
+  assert.match(app, /nd-till/, "the till entry screen joins the same shell styling");
+  assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
+  assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
+  assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");
+  assert.match(page, /#btn-open\{[^}]*min-height:48px/, "Open till matches the primary action height");
   assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
 });
