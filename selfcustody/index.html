@@ -2257,7 +2257,9 @@ function renderActivity() {
       kind.textContent = txKindLabel(e.kind || e.type || "");
       var amt = document.createElement("span");
       amt.className = "tx-amt";
-      amt.textContent = amtVal === 0 ? "" : (amtVal > 0 ? "+ " : amtVal < 0 ? "- " : "") + fmtAmt(Math.abs(amtVal));
+      var kindRaw = String(e.kind || e.type || "").toUpperCase();
+      var signedAmt = amtVal !== 0 ? amtVal : (/SEND|EXIT/.test(kindRaw) ? -Math.abs(amtVal) : Math.abs(amtVal));
+      amt.textContent = (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtAmt(Math.abs(signedAmt));
       top.appendChild(kind); top.appendChild(amt);
       btn.appendChild(top);
       var st = e.status ? txStatusLabel(e.status) : "";
@@ -2305,6 +2307,7 @@ function renderActivity() {
         dl.appendChild(dt); dl.appendChild(dd);
       };
       addRow(t("rowStatus"), st);
+      addRow(t("amount"), (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtAmt(Math.abs(signedAmt)));
 addRow(t("feeLabel"), fmtAmt(fee));
       if (amtVal !== 0) {
         var cdt = document.createElement("dt"); cdt.textContent = S.currency || "KES";
@@ -2465,7 +2468,7 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     var errEl = document.getElementById("activityErr");
     showErr(errEl, "");
     busy(btn, true, t("busyRefreshing"));
-    try { await loadActivity(); }
+    try { await refreshWallet(); }
     catch (e) { showErr(errEl, e.message); }
     finally { busy(btn, false, t("refresh")); }
   });
@@ -2791,9 +2794,8 @@ async function recvAmtToSats() {
     if (recvBolt11 && S.boardAmt > 0) return recvBolt11;
     return addr;
   }
-  async function initBridge() {
-    (function buildCurrencySelects() {
-      ["currencySelect"].forEach(function (id) {
+  function buildCurrencySelects() {
+    ["currencySelect"].forEach(function (id) {
         var host = document.getElementById(id);
         if (!host) return;
         host.innerHTML = "";
@@ -2811,8 +2813,11 @@ async function recvAmtToSats() {
           host.addEventListener("change", function () { setCurrency(host.value); });
         }
       });
-    })();
-    if (SPARK_PAGE) return false;
+  }
+  async function initBridge() {
+    buildCurrencySelects();
+    // The Spark page runs these same panels and bindings; api()
+    // routes to the browser wallet while S.backend is "spark".
     if (!relayState && S.backend !== "spark") {
       var sessRes = await fetch("/bridge/session").catch(function () { return null; });
       if (!sessRes || !sessRes.ok) return false;
@@ -2880,7 +2885,7 @@ async function recvAmtToSats() {
     });
     try {
       var rememberedWallet = localStorage.getItem("yebente-wallet");
-      if (rememberedWallet && rememberedWallet !== S.wallet) {
+      if (!SPARK_PAGE && S.backend !== "spark" && rememberedWallet && rememberedWallet !== S.wallet) {
         document.querySelectorAll("#walletSwitcher button").forEach(function (b) {
           if (b.getAttribute("data-wallet") === rememberedWallet) b.click();
         });
@@ -2993,7 +2998,7 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
         fmtInCurrency(sats, cur).then(function (v) {
           if (S.currency !== cur) return;
           sp.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
-        }).catch(function () { sp.textContent = ""; });
+        }).catch(function () { sp.textContent = t("rateUnavailable"); });
       });
     }
     window.yeUpdateBalanceEquiv = updateBalanceEquiv;
@@ -4194,6 +4199,7 @@ setAmtInput(sendAmtEl, S.confirmed);
   var bootRetried = false;
   function boot() {
     applyPageMode();
+    buildCurrencySelects();
     var homeBoot = document.getElementById("screen-home");
     if (homeBoot) homeBoot.classList.add("prelogin");
     if (sparkStored() && !sparkBootFailed && (SPARK_PAGE || !relayState)) {
@@ -4206,7 +4212,7 @@ setAmtInput(sendAmtEl, S.confirmed);
       }).then(function (r) {
         if (!r) return null;
         enterSparkMode();
-        return SPARK_PAGE ? refreshWallet() : initBridge();
+        return initBridge();
       }).catch(function () {
         sparkBootFailed = true;
         return boot();
@@ -4355,14 +4361,14 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     try { return !!localStorage.getItem("ye-spark-wallet"); } catch (e) { return false; }
   }
   function loadSparkAdapter() {
-    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=13").then(function (m) { sparkAdapter = m; return m; });
+    if (!sparkAdapter) return import("/self-custody/assets/spark-wallet.js?v=15").then(function (m) { sparkAdapter = m; return m; });
     return Promise.resolve(sparkAdapter);
   }
   function applySparkUi() {
     if (S.backend !== "spark") return;
     applyPageMode();
     var fb = document.getElementById("feesBlock"); if (fb) fb.hidden = true;
-    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = !SPARK_PAGE;
+    var ss = document.getElementById("sparkSettings"); if (ss) ss.hidden = false;
     refreshSparkLnUi();
     refreshSparkSetup();
     refreshSparkPinUi();
@@ -4422,6 +4428,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       var input = String((body && body.input) || "").trim();
       if (a.isLightningAddress(input)) return { invoice: await a.resolveLightningAddress(input, body.amt) };
       if (a.isSparkAddress(input)) { a.rememberSparkAmount(input, body.amt); return { invoice: input }; }
+      if (a.resolveLnurl) return { invoice: await a.resolveLnurl(input, body.amt) };
       throw new Error(t("sparkResolveUnsupported"));
     }
     if (path === "/bridge/spark/send") {
@@ -4680,7 +4687,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   async function finishSparkEnter() {
     enterSparkMode();
     window.showScreen("home");
-    try { if (SPARK_PAGE) await refreshWallet(); else await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
+    try { await initBridge(); } catch (e) { showErr(document.getElementById("connectErr"), sparkErrText(e)); }
   }
   async function afterSparkPin() {
     refreshSparkPinUi();
