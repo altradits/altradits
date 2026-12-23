@@ -1216,9 +1216,10 @@ test("home conversion stays visible at zero balance, Receive balances are sats-o
   assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
   assert.ok(!page.includes('balEl.textContent = t("rateUnavailable")'), "Receive balances carry no fiat conversion that could fail (sats only, no equivalent)");
   const initAt = page.indexOf("async function initBridge()");
-  const buildAt = page.indexOf("(function buildCurrencySelects()", initAt);
+  const buildAt = page.indexOf("function buildCurrencySelects()");
+  const callAt = page.indexOf("buildCurrencySelects();", initAt);
   const sessAt = page.indexOf('await fetch("/bridge/session")', initAt);
-  assert.ok(initAt > -1 && buildAt > initAt && sessAt > buildAt, "currency selects build before the session gate (hosted page shows them before pairing)");
+  assert.ok(buildAt > -1 && callAt > initAt && sessAt > callAt, "currency selects build before the session gate (hosted page shows them before pairing)");
   assert.ok(page.includes('host.innerHTML = ""'), "currency builder is idempotent across boot retries");
   assert.ok(page.includes('id="cfConv"'), "confirm box carries the transaction conversion line");
   assert.ok(page.includes("function updateSendConv()"), "send review conversion updates live");
@@ -1233,12 +1234,12 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   // bypasses any stale copy, the v17 cache drops the old one, and the page
   // now says "reload" instead of surfacing the raw error.
   const page = read("selfcustody/index.html");
-  assert.match(page, /spark-wallet\.js\?v=13/, "adapter import carries the cache-busting version");
+  assert.match(page, /spark-wallet\.js\?v=14/, "adapter import carries the cache-busting version");
   assert.match(page, /typeof a\.pinValid !== "function"/, "PIN set/change guard the stale-adapter case");
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v17"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v19"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
