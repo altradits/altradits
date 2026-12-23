@@ -49,6 +49,10 @@ const FACE_STR = {
     payBy: "Pay by", paymentDue: "Payment due", ordersSaved: "Saved orders",
     printCard: "Print card", printSheet: "Print sheet", savePng: "Save PNG",
     pngFail: "Could not save the PNG. Try Print card.",
+    sell: "Sell", manage: "Manage", history: "History", checkout: "Checkout",
+    searchItems: "Search items", newItem: "New item",
+    noSales: "No sales yet. Paid basket sales appear here.",
+    backSell: "Back to selling", waitingPay: "Waiting for payment\u2026",
   },
   sw: {
     tagline: "Nambari yako ndiyo till.",
@@ -83,6 +87,10 @@ const FACE_STR = {
     payBy: "Lipa kabla ya", paymentDue: "Malipo yanadaiwa", ordersSaved: "Maagizo yaliyohifadhiwa",
     printCard: "Chapisha kadi", printSheet: "Chapisha karatasi", savePng: "Hifadhi PNG",
     pngFail: "Imeshindwa kuhifadhi PNG. Jaribu Print card.",
+    sell: "Uza", manage: "Dhibiti", history: "Historia", checkout: "Malipo",
+    searchItems: "Tafuta bidhaa", newItem: "Bidhaa mpya",
+    noSales: "Hakuna mauzo bado. Mauzo ya kikapu yaliyolipiwa yanaonekana hapa.",
+    backSell: "Rudi kuuza", waitingPay: "Inasubiri malipo\u2026",
   },
 };
 const STR = Till.mergeStr(Till.PAY_STR, FACE_STR);
@@ -220,6 +228,32 @@ let orders = [];
 try { orders = JSON.parse(localStorage.getItem("nd.orders") || "[]"); } catch { orders = []; }
 if (!Array.isArray(orders)) orders = [];
 let pendingOrderLines = [];
+let sales = [];
+try { sales = JSON.parse(localStorage.getItem("nd.sales") || "[]"); } catch { sales = []; }
+if (!Array.isArray(sales)) sales = [];
+const saveSales = () => saveBook("nd.sales", sales);
+function recordSale(bt, d) {
+  sales = [{ at: new Date().toISOString(), lines: bt.lines, total: bt.total, kes: d.kes ?? null, sats: d.sats ?? null, code: d.mpesaCode || "" }, ...sales].slice(0, 50);
+  saveSales();
+}
+function renderSales() {
+  const list = $("sales-list");
+  if (!list) return;
+  list.replaceChildren();
+  $("sales-empty").hidden = sales.length > 0;
+  for (const srec of sales) {
+    const row = document.createElement("div");
+    row.className = "item-row";
+    const head = document.createElement("p");
+    const when = new Date(srec.at);
+    const whenTxt = Number.isNaN(when.getTime()) ? "" : when.toLocaleString();
+    head.textContent = `${whenTxt} - ${kesFmt(srec.total)}` + (srec.code ? ` - ${srec.code}` : "");
+    const lines = document.createElement("p");
+    lines.textContent = (srec.lines || []).map((l) => `${l.qty} x ${l.name}`).join(" - ");
+    row.append(head, lines);
+    list.append(row);
+  }
+}
 
 const saveItems = () => saveBook("nd.items", items);
 const saveBasket = () => saveBook("nd.basket", basket);
@@ -253,6 +287,106 @@ function renderBasket() {
     ? `${t("basket")}: ${lines.map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(total)}`
     : t("basketEmpty");
   $("btn-pay-basket").disabled = total <= 0;
+  renderPos();
+}
+
+
+function posQty(id) { return Math.max(0, Math.floor(Number(basket[id]) || 0)); }
+function posStep(id, action) {
+  const q = posQty(id);
+  if (action === "inc") basket[id] = q + 1;
+  else if (action === "dec") { if (q <= 1) delete basket[id]; else basket[id] = q - 1; }
+  else if (action === "del") delete basket[id];
+  else return;
+  saveBasket();
+  renderBasket();
+}
+function renderPosLines(el) {
+  if (!el) return 0;
+  el.replaceChildren();
+  const { lines, total } = StockBook.basketTotal(items, basket);
+  for (const l of lines) {
+    const row = document.createElement("div");
+    row.className = "pos-line";
+    const name = document.createElement("span");
+    name.className = "pos-line-name";
+    name.textContent = `${l.qty} x ${l.name}`;
+    const amt = document.createElement("span");
+    amt.className = "pos-line-amt";
+    amt.textContent = kesFmt(l.price * l.qty);
+    const dec = mkBtn("\u2212", () => posStep(l.id, "dec"));
+    dec.className = "btn small ghost pos-step";
+    const inc = mkBtn("+", () => posStep(l.id, "inc"));
+    inc.className = "btn small ghost pos-step";
+    const del = mkBtn("\u00d7", () => posStep(l.id, "del"));
+    del.className = "btn small ghost pos-step";
+    row.append(name, amt, dec, inc, del);
+    el.append(row);
+  }
+  return total;
+}
+function renderPosList() {
+  const list = $("pos-list");
+  if (!list) return;
+  const q = ($("pos-search").value || "").trim().toLowerCase();
+  list.replaceChildren();
+  const hits = items.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)));
+  if (!hits.length) {
+    const p = document.createElement("p");
+    p.className = "receive";
+    p.textContent = items.length ? t("searchItems") : t("noItems");
+    list.append(p);
+    return;
+  }
+  for (const it of hits) {
+    const row = document.createElement("button");
+    row.type = "button";
+    const qty = posQty(it.id);
+    row.className = qty > 0 ? "pos-row has-qty" : "pos-row";
+    row.dataset.posAdd = it.id;
+    const state = StockBook.lowState(it);
+    const name = document.createElement("span");
+    name.className = "pos-row-name";
+    name.textContent = it.name;
+    const meta = document.createElement("span");
+    meta.className = "pos-row-meta";
+    meta.textContent = `${kesFmt(it.price)} - ${t("stock")} ${it.stock}`
+      + (state === "out" ? ` - ${t("outStock")}` : state === "low" ? ` - ${t("lowStock")}` : "");
+    row.append(name, meta);
+    if (qty > 0) {
+      const badge = document.createElement("span");
+      badge.className = "pos-qty";
+      badge.textContent = `x${qty}`;
+      row.append(badge);
+    }
+    list.append(row);
+  }
+}
+function renderPos() {
+  if (!$("pos-list")) return;
+  const { total } = StockBook.basketTotal(items, basket);
+  const count = Object.values(basket).reduce((sum, n) => sum + Math.max(0, Math.floor(Number(n) || 0)), 0);
+  const bar = $("saleTotalBar");
+  if (bar) {
+    bar.disabled = total <= 0;
+    $("saleTotalText").textContent = kesFmt(total);
+    $("saleCountText").textContent = count ? `${count} ${t("items")}` : "";
+  }
+  renderPosList();
+  renderPosLines($("pos-basket-lines"));
+  const ct = renderPosLines($("pos-checkout-lines"));
+  const ctot = $("pos-checkout-total");
+  if (ctot) ctot.textContent = ct > 0 ? `${t("checkout")}: ${kesFmt(ct)}` : "";
+}
+function showPosPane(name) {
+  document.querySelectorAll("[data-pos-pane]").forEach((el) => { el.hidden = el.getAttribute("data-pos-pane") !== name; });
+  document.querySelectorAll("[data-pos-tab]").forEach((el) => {
+    const tab = el.getAttribute("data-pos-tab");
+    el.setAttribute("aria-selected", (name === "checkout" ? tab === "sell" : tab === name) ? "true" : "false");
+  });
+  if (name !== "sell") stopScan();
+  if (name === "history") renderSales();
+  if (name === "checkout") renderPos();
 }
 
 function renderItems() {
@@ -518,6 +652,7 @@ async function startScan() {
           const err = $("items-err");
           err.textContent = t("scanUnknown");
           err.hidden = false;
+          showPosPane("manage");
           $("item-name").focus();
         }
       } catch { /* keep scanning through blips */ }
@@ -531,6 +666,7 @@ async function startScan() {
 
 function toItems() {
   stopPoll();
+  showPosPane("sell");
   renderItems();
   renderDeni();
   renderLayby();
@@ -561,6 +697,7 @@ function showPaid(d) {
   if (Till.ding) Till.ding();
   // Money landed: only now does the basket leave the shelf.
   if (pendingBasket) {
+    recordSale(StockBook.basketTotal(items, pendingBasket), d);
     items = StockBook.applySale(items, pendingBasket);
     saveItems();
     pendingBasket = null;
@@ -603,6 +740,8 @@ async function boot() {
     renderLayby();
     renderOrders();
     renderBasket();
+    renderPos();
+    renderSales();
   };
   Till.wireLangButtons($("lang-en"), $("lang-sw"), "nd.lang", (l) => { lang = l; applyLang(); });
   Till.keepFocusedVisible();
@@ -637,6 +776,20 @@ async function boot() {
   $("lb-start").addEventListener("click", startLayby);
   $("btn-order").addEventListener("click", draftOrder);
   $("btn-order-send").addEventListener("click", sendOrder);
+  document.querySelectorAll("[data-pos-tab]").forEach((el) => el.addEventListener("click", () => showPosPane(el.getAttribute("data-pos-tab"))));
+  $("pos-search").addEventListener("input", renderPosList);
+  $("pos-list").addEventListener("click", (e) => {
+    const row = e.target.closest("[data-pos-add]");
+    if (!row) return;
+    posStep(row.getAttribute("data-pos-add"), "inc");
+  });
+  const saleBar = $("saleTotalBar");
+  if (saleBar) saleBar.addEventListener("click", () => { if (!saleBar.disabled) showPosPane("checkout"); });
+  const newItemBtn = $("btn-new-item");
+  if (newItemBtn) newItemBtn.addEventListener("click", () => { showPosPane("manage"); $("item-name").focus(); });
+  const checkoutBack = $("link-checkout-back");
+  if (checkoutBack) checkoutBack.addEventListener("click", () => showPosPane("sell"));
+  $("btn-pay-basket").addEventListener("click", () => { const st = $("pos-pay-status"); if (st) st.textContent = t("waitingPay"); });
   if (!$("d-date").value) $("d-date").value = todayStr();
   if ("BarcodeDetector" in window && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $("btn-scan").hidden = false;
   $("loading").hidden = true;

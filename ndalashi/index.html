@@ -27,7 +27,35 @@
 <link rel="manifest" href="/ndalashi/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
-<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}</style>
+<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}
+#view-items{background:#0f1622;color:#f3ead8;border-radius:18px;padding:1rem .9rem 1.2rem}
+#view-items .shop{color:#f3ead8}
+#view-items label{color:#d8c690}
+#view-items .link{color:#e8c15a}
+#view-items .hint,#view-items .receive{color:#aeb9cc}
+#view-items .err{color:#ff9d9d}
+#view-items input,#view-items select,#view-items textarea{background:#1b2334;color:#f3ead8;border:1px solid #39445e;border-radius:10px}
+#view-items .btn{background:#d9a521;color:#171106;border-color:#d9a521}
+#view-items .btn.ghost{background:transparent;color:#e8c15a;border:1px solid #8a6d1f}
+#view-items .item-row{border-top-color:#2c3850}
+.pos-tabs{display:flex;gap:.35rem;overflow-x:auto;padding-bottom:.5rem;margin-bottom:.4rem}
+.pos-tab{flex:0 0 auto;border:1px solid #39445e;background:#1b2334;color:#f3ead8;border-radius:999px;padding:.42rem .85rem;font:inherit;cursor:pointer}
+.pos-tab[aria-selected="true"]{background:#d9a521;color:#171106;border-color:#d9a521;font-weight:700}
+#saleTotalBar{width:100%;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:#d9a521;color:#171106;border:0;border-radius:14px;padding:.8rem 1rem;font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer;margin-bottom:.7rem}
+#saleTotalBar:disabled{background:#39445e;color:#8b96ab;cursor:default}
+#saleCountText{font-size:.85rem;font-weight:600}
+.pos-list{display:grid;gap:.4rem;margin-top:.5rem}
+.pos-row{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:#1a2233;border:1px solid #2c3850;border-radius:12px;padding:.55rem .7rem;color:#f3ead8;font:inherit;cursor:pointer}
+.pos-row:active{background:#26324a}
+.pos-row.has-qty{border-color:#d9a521}
+.pos-row-name{font-weight:700}
+.pos-row-meta{color:#aeb9cc;font-size:.85rem}
+.pos-qty{margin-left:auto;background:#d9a521;color:#171106;border-radius:999px;padding:.08rem .55rem;font-weight:800;font-size:.85rem}
+.pos-line{display:flex;align-items:center;gap:.45rem;padding:.4rem 0;border-top:1px solid #2c3850;width:100%}
+.pos-line-name{flex:1}
+.pos-line-amt{color:#d8c690}
+.pos-step{min-width:2.4rem}
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
 </head>
 <body class="pay">
@@ -74,24 +102,55 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </section>
   <section id="view-items" hidden aria-labelledby="items-title">
     <h2 class="shop" id="items-title" data-i18n="items">Items</h2>
-    <label for="item-name" data-i18n="itemName">Item name</label>
-    <input id="item-name" autocomplete="off" maxlength="60">
-    <label for="item-price" data-i18n="price">Price (KSh)</label>
-    <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
-    <label for="item-stock" data-i18n="stock">Stock</label>
-    <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
-    <label for="item-code" data-i18n="code">Barcode (optional)</label>
-    <input id="item-code" autocomplete="off" maxlength="64">
-    <p class="err" id="items-err" role="alert" hidden></p>
-    <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
-    <p class="receive" id="shelf-value"></p>
-    <div id="items-list"></div>
-    <p class="receive" id="basket-line"></p>
-    <button type="button" class="btn" id="btn-pay-basket" data-i18n="payBasket">Pay basket</button>
-    <p style="text-align:center"><button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button></p>
-    <video id="scan-video" playsinline muted hidden style="width:100%"></video>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="deni">Deni</h2>
+    <nav class="pos-tabs" role="tablist" aria-label="Shop">
+      <button type="button" class="pos-tab" role="tab" aria-selected="true" data-pos-tab="sell" data-i18n="sell">Sell</button>
+      <button type="button" class="pos-tab" role="tab" aria-selected="false" data-pos-tab="manage" data-i18n="manage">Manage</button>
+      <button type="button" class="pos-tab" role="tab" aria-selected="false" data-pos-tab="deni" data-i18n="deni">Deni</button>
+      <button type="button" class="pos-tab" role="tab" aria-selected="false" data-pos-tab="layby" data-i18n="layby">Lay-by</button>
+      <button type="button" class="pos-tab" role="tab" aria-selected="false" data-pos-tab="supplier" data-i18n="supplier">Supplier</button>
+      <button type="button" class="pos-tab" role="tab" aria-selected="false" data-pos-tab="history" data-i18n="history">History</button>
+    </nav>
+    <section data-pos-pane="sell" aria-label="Sell">
+      <button type="button" id="saleTotalBar" disabled>
+        <span id="saleTotalText">KES 0</span>
+        <span id="saleCountText"></span>
+      </button>
+      <label for="pos-search" data-i18n="searchItems">Search items</label>
+      <input id="pos-search" type="search" inputmode="search" autocomplete="off" data-i18n-aria="searchItems" aria-label="Search items">
+      <div id="pos-list" class="pos-list"></div>
+      <div id="pos-basket-lines"></div>
+      <p class="receive" id="basket-line"></p>
+      <div class="item-btns">
+        <button type="button" class="btn" id="btn-new-item" data-i18n="newItem">New item</button>
+        <button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button>
+      </div>
+      <video id="scan-video" playsinline muted hidden style="width:100%"></video>
+    </section>
+    <section data-pos-pane="checkout" hidden aria-label="Checkout">
+      <h3 class="shop" data-i18n="checkout">Checkout</h3>
+      <div id="pos-checkout-lines"></div>
+      <p class="receive" id="pos-checkout-total"></p>
+      <button type="button" class="btn" id="btn-pay-basket" data-i18n="payBasket">Pay basket</button>
+      <p class="hint" id="pos-pay-status" role="status"></p>
+      <p style="text-align:center"><button type="button" class="link" id="link-checkout-back" data-i18n="backSell">Back to selling</button></p>
+    </section>
+    <section data-pos-pane="manage" hidden aria-label="Manage items">
+      <h3 class="shop" data-i18n="manage">Manage</h3>
+      <label for="item-name" data-i18n="itemName">Item name</label>
+      <input id="item-name" autocomplete="off" maxlength="60">
+      <label for="item-price" data-i18n="price">Price (KSh)</label>
+      <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
+      <label for="item-stock" data-i18n="stock">Stock</label>
+      <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
+      <label for="item-code" data-i18n="code">Barcode (optional)</label>
+      <input id="item-code" autocomplete="off" maxlength="64">
+      <p class="err" id="items-err" role="alert" hidden></p>
+      <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
+      <p class="receive" id="shelf-value"></p>
+      <div id="items-list"></div>
+    </section>
+    <section data-pos-pane="deni" hidden aria-label="Deni">
+      <h3 class="shop" data-i18n="deni">Deni</h3>
       <label for="d-name" data-i18n="deniName">Name</label>
       <input id="d-name" autocomplete="off" maxlength="60">
       <label for="d-phone" data-i18n="deniPhone">Phone</label>
@@ -107,22 +166,27 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="hint" id="deni-owed-line"></p>
       <div id="deni-list"></div>
       <p class="hint" id="deni-paid-line"></p>
-    </div>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="layby">Lay-by</h2>
+    </section>
+    <section data-pos-pane="layby" hidden aria-label="Lay-by">
+      <h3 class="shop" data-i18n="layby">Lay-by</h3>
       <label for="lb-item" data-i18n="itemName">Item name</label>
       <select id="lb-item"></select>
       <button type="button" class="btn" id="lb-start" data-i18n="laybyStart">Start lay-by</button>
       <div id="layby-list"></div>
-    </div>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="supplier">Supplier</h2>
+    </section>
+    <section data-pos-pane="supplier" hidden aria-label="Supplier">
+      <h3 class="shop" data-i18n="supplier">Supplier</h3>
       <button type="button" class="btn" id="btn-order" data-i18n="orderLow">Order low stock</button>
       <textarea id="order-text" rows="4" hidden></textarea>
       <button type="button" class="btn small ghost" id="btn-order-send" data-i18n="orderSend" hidden>Send order</button>
       <p class="hint" id="orders-line"></p>
       <div id="orders-list"></div>
-    </div>
+    </section>
+    <section data-pos-pane="history" hidden aria-label="History">
+      <h3 class="shop" data-i18n="history">History</h3>
+      <p class="hint" id="sales-empty" data-i18n="noSales">No sales yet. Paid basket sales appear here.</p>
+      <div id="sales-list"></div>
+    </section>
     <p style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
   </section>
   <section id="view-invoice" hidden aria-labelledby="inv-title">
