@@ -207,8 +207,36 @@ test("activity amounts parse every SDK shape instead of reading zero", async () 
     }),
   });
   const items = await adapter.activityItems();
-  assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, 250]);
+  assert.deepEqual(items.map((i) => i.amount_sat), [17, 1, -250]);
   const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
   assert.match(html, /SPARK_PAGE \? refreshWallet\(\) : initBridge\(\)/, "boot refreshes directly on the Spark page");
-  assert.match(html, /if \(SPARK_PAGE\) await refreshWallet\(\)/, "post-PIN entry refreshes directly on the Spark page");
+  assert.match(html, /if \(SPARK_PAGE\) \{ buildCurrencySelects\(\); await refreshWallet\(\); \}/, "post-PIN entry refreshes directly on the Spark page");
+});
+
+test("currency picker builds on the Spark page too, not only inside the bridge startup", () => {
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(html, /function buildCurrencySelects\(\) \{/, "select builder is a top-level function");
+  assert.doesNotMatch(html, /\(function buildCurrencySelects\(\)/, "builder is not trapped inside initBridge");
+  assert.match(html, /function boot\(\) \{\s*applyPageMode\(\);\s*buildCurrencySelects\(\);/, "boot builds the picker before any page branch");
+  assert.match(html, /if \(SPARK_PAGE\) \{ buildCurrencySelects\(\); await refreshWallet\(\); \}/, "post-PIN Spark entry rebuilds the picker");
+});
+
+test("activity direction and sign come from the linked request type, details carry sats and currency", async () => {
+  _test.setWallet({
+    getTransfers: async () => ({
+      transfers: [
+        { id: "r", totalAmount: 2000n, userRequest: { __typename: "LightningReceiveRequest", createdAt: "2026-12-20T00:00:00Z" } },
+        { id: "s", totalAmount: 500n, userRequest: { __typename: "LightningSendRequest", createdAt: "2026-12-20T01:00:00Z" } },
+        { id: "x", totalAmount: 300n, userRequest: { __typename: "CoopExitRequest", createdAt: "2026-12-20T02:00:00Z" } },
+      ],
+    }),
+  });
+  const items = await adapter.activityItems();
+  assert.deepEqual(items.map((i) => i.kind), ["RECV", "SEND", "EXIT"]);
+  assert.deepEqual(items.map((i) => i.amount_sat), [2000, -500, -300]);
+  assert.ok(items.every((i) => i.created_at_unix > 0), "request timestamps land on the entries");
+  const html = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(html, /addRow\(t\("amount"\)/, "expanded details carry the amount in sats");
+  assert.match(html, /signedAmt > 0 \? "\+ "/, "collapsed row shows the signed balance impact");
+  assert.match(html, /data-equiv-sat/, "expanded details keep the local currency equivalent");
 });
