@@ -62,5 +62,5 @@ test("the till page opens the register and a sale puts the price in the amount",
   assert.match(app, /head\.textContent/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v2/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v3/, "service worker cache bumped past the stale shell");
 });

@@ -304,6 +304,7 @@ async function boot() {
     }
   } else {
     show("view-number");
+    $("phone").focus();
   }
 
   $("btn-open").addEventListener("click", () => openTill($("phone").value.trim()));
