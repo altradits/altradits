@@ -63,7 +63,7 @@ window.BlueChat = (() => {
   // receiver's address book, so a stranger cannot spoof a friend's name.
   async function verifyIdentityCard(card) {
     try {
-      const fields = { v: card.v, deviceId: card.deviceId, pubHex: card.pubHex, name: card.name, issuedAt: card.issuedAt };
+      const fields = { v: card.v, deviceId: card.deviceId, pubHex: card.pubHex, boxPubHex: card.boxPubHex, name: card.name, issuedAt: card.issuedAt };
       if (!card || card.v !== 1 || (await fingerprint(card.pubHex)) !== card.deviceId) return false;
       const pub = await crypto.subtle.importKey("raw", unhex(card.pubHex), { name: "Ed25519" }, false, ["verify"]);
       return await crypto.subtle.verify("Ed25519", pub, unhex(card.sig), new TextEncoder().encode(canon(fields)));
@@ -159,31 +159,84 @@ window.BlueChat = (() => {
     const save = async (k, v) => { await store.set(k, v); };
     const iso = (ms) => new Date(ms).toISOString();
 
+    async function mintBoxKeys() {
+      // Sealing keys (X25519) beside the signing keys: cards carry the
+      // public half so senders can seal bodies only the destination opens.
+      try {
+        const pair = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+        return { boxPubHex: hex(await crypto.subtle.exportKey("raw", pair.publicKey)), boxPrivJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) };
+      } catch { return { boxPubHex: "", boxPrivJwk: null }; }
+    }
     async function identity() {
       if (me) return me;
       const saved = await load("bc:id", null);
       if (saved) {
         const priv = await crypto.subtle.importKey("jwk", saved.privJwk, { name: "Ed25519" }, true, ["sign"]);
-        me = { deviceId: saved.deviceId, pubHex: saved.pubHex, priv };
+        me = { deviceId: saved.deviceId, pubHex: saved.pubHex, priv, boxPubHex: saved.boxPubHex || "", boxPriv: null };
+        if (saved.boxPrivJwk) {
+          try { me.boxPriv = await crypto.subtle.importKey("jwk", saved.boxPrivJwk, { name: "X25519" }, true, ["deriveBits"]); } catch { me.boxPriv = null; }
+        }
+        if (!me.boxPubHex || !me.boxPriv) {
+          const minted = await mintBoxKeys();
+          me.boxPubHex = minted.boxPubHex;
+          if (minted.boxPrivJwk) {
+            try { me.boxPriv = await crypto.subtle.importKey("jwk", minted.boxPrivJwk, { name: "X25519" }, true, ["deriveBits"]); } catch { me.boxPriv = null; }
+          }
+          await save("bc:id", { deviceId: me.deviceId, pubHex: me.pubHex, privJwk: saved.privJwk, ...minted });
+        }
         return me;
       }
       const pair = await crypto.subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]);
       const pubHex = hex(await crypto.subtle.exportKey("raw", pair.publicKey));
-      me = { deviceId: await fingerprint(pubHex), pubHex, priv: pair.privateKey };
-      await save("bc:id", { deviceId: me.deviceId, pubHex: me.pubHex, privJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) });
+      const minted = await mintBoxKeys();
+      me = { deviceId: await fingerprint(pubHex), pubHex, priv: pair.privateKey, boxPubHex: minted.boxPubHex, boxPriv: null };
+      if (minted.boxPrivJwk) {
+        try { me.boxPriv = await crypto.subtle.importKey("jwk", minted.boxPrivJwk, { name: "X25519" }, true, ["deriveBits"]); } catch { me.boxPriv = null; }
+      }
+      await save("bc:id", { deviceId: me.deviceId, pubHex: me.pubHex, privJwk: await crypto.subtle.exportKey("jwk", pair.privateKey), ...minted });
       return me;
+    }
+
+    // Sealed body: ephemeral X25519 to the destination's card key, HKDF to
+    // AES-GCM. Only the destination opens it; relays carry ciphertext.
+    async function sealFor(peerPubHex, plain) {
+      const self = await identity();
+      if (!self.boxPriv) throw new Error("BlueChat: sealing is not available on this device.");
+      const peerPub = await crypto.subtle.importKey("raw", unhex(peerPubHex), { name: "X25519" }, false, []);
+      const eph = await crypto.subtle.generateKey({ name: "X25519" }, true, ["deriveBits"]);
+      const ephPub = hex(await crypto.subtle.exportKey("raw", eph.publicKey));
+      const bits = await crypto.subtle.deriveBits({ name: "X25519", public: peerPub }, eph.privateKey, 256);
+      const km = await crypto.subtle.importKey("raw", bits, { name: "HKDF" }, false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: unhex(ephPub), info: new TextEncoder().encode("bluechat-seal-v1") }, km, { name: "AES-GCM", length: 256 }, false, ["encrypt"]);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(plain));
+      return JSON.stringify({ sealed: 1, eph: ephPub, iv: hex(iv.buffer), ct: hex(ct) });
+    }
+    async function openedBody(env) {
+      let parsed = null;
+      try { parsed = JSON.parse(String(env.body || "")); } catch { return String(env.body ?? ""); }
+      if (!parsed || parsed.sealed !== 1) return String(env.body ?? "");
+      const self = await identity();
+      if (!self.boxPriv) throw new Error("BlueChat: sealed message cannot be opened here.");
+      const ephPub = await crypto.subtle.importKey("raw", unhex(String(parsed.eph || "")), { name: "X25519" }, false, []);
+      const bits = await crypto.subtle.deriveBits({ name: "X25519", public: ephPub }, self.boxPriv, 256);
+      const km = await crypto.subtle.importKey("raw", bits, { name: "HKDF" }, false, ["deriveKey"]);
+      const key = await crypto.subtle.deriveKey({ name: "HKDF", hash: "SHA-256", salt: unhex(String(parsed.eph || "")), info: new TextEncoder().encode("bluechat-seal-v1") }, km, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+      const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unhex(String(parsed.iv || "")) }, key, unhex(String(parsed.ct || "")));
+      return new TextDecoder().decode(pt);
     }
     const deviceId = async () => (await identity()).deviceId;
 
     // Encounter memory: who we have met, when, how often, and whether an
     // envelope handed to them was for them (a completed delivery).
     async function peers() { return (await load("bc:peers", {})) || {}; }
-    async function noteEncounter(peerId, { at = now(), delivered = false } = {}) {
+    async function noteEncounter(peerId, { at = now(), delivered = false, pub = null } = {}) {
       if (!peerId || peerId === (await deviceId())) return;
       const all = await peers();
       const p = all[peerId] || { meets: 0 };
       p.meets += 1;
       p.lastSeen = iso(at);
+      if (pub && /^[0-9a-f]{64}$/i.test(String(pub))) p.pub = String(pub).toLowerCase();
       if (delivered) p.delivered = iso(at);
       all[peerId] = p;
       await save("bc:peers", all);
@@ -204,7 +257,7 @@ window.BlueChat = (() => {
     // Present this phone's signed identity card under a chosen display name.
     async function identityCard(name) {
       const self = await identity();
-      const card = { v: 1, deviceId: self.deviceId, pubHex: self.pubHex, name: String(name || "").slice(0, 60), issuedAt: iso(now()) };
+      const card = { v: 1, deviceId: self.deviceId, pubHex: self.pubHex, boxPubHex: self.boxPubHex || "", name: String(name || "").slice(0, 60), issuedAt: iso(now()) };
       card.sig = hex(await crypto.subtle.sign("Ed25519", me.priv, new TextEncoder().encode(canon(card))));
       return card;
     }
@@ -250,15 +303,24 @@ window.BlueChat = (() => {
       // Mail is built for long hauls: through a shutdown it may hop carrier
       // to carrier for days, so it lives longer and travels in more copies
       // than chat. Callers can still override either figure.
+      const plain = String(body ?? "");
+      const peer = (await peers())[to];
+      const wire = peer && peer.pub ? await sealFor(peer.pub, plain) : plain;
       const env = {
         v: 1, id: randHex(16), to, from: self.deviceId, fromPub: self.pubHex,
-        kind: k, body: String(body ?? ""), nonce: randHex(8),
+        kind: k, body: wire, nonce: randHex(8),
         createdAt: iso(now()), ttl: ttl ?? (k === "email" ? 14 : 7), copies: copies ?? (k === "email" ? 8 : 4), hops: [],
       };
       env.sig = await sign(env);
       const box = await outbox();
       box.push(env);
       await save("bc:outbox", box);
+      // The sender's own log keeps the plaintext it wrote (this device
+      // only; the sealed body is what travels), settled by receipts.
+      const hist = await load("bc:history", []);
+      hist.push({ id: env.id, kind: k, body: plain, to, from: self.deviceId, state: "held", at: env.createdAt });
+      while (hist.length > 200) hist.shift();
+      await save("bc:history", hist);
       return env;
     }
 
@@ -300,22 +362,37 @@ window.BlueChat = (() => {
       if (!(await verify(env))) return { action: "invalid" };
       await markSeen(env.id);
       await noteEncounter(env.from);
-      if (env.kind === "receipt") {
-        const [stateRaw, forId] = String(env.body || "").split(":");
+      if (env.kind === "receipt" && env.to === self.deviceId) {
+        let rbody;
+        try { rbody = await openedBody(env); } catch { return { action: "invalid" }; }
+        const [stateRaw, forId] = String(rbody || "").split(":");
         const state = stateRaw === "expired" ? "expired" : "delivered";
+        const boxNow = await outbox();
+        const held = boxNow.find((e) => e.id === forId);
+        // Only the destination itself can prove delivery: a delivered
+        // receipt from anyone else settles nothing. Expiry may be
+        // reported by any carrier that spent the last hop.
+        if (held && state === "delivered" && env.from !== held.to) return { action: "ignored-receipt", forId, state };
         const rec = await receipts();
         if (forId) rec[forId] = { state, at: iso(now()), from: env.from };
         await save("bc:receipts", rec);
-        const kept = (await outbox()).filter((e) => e.id !== forId);
+        const hist = await load("bc:history", []);
+        let changed = false;
+        for (const h of hist) if (h.id === forId) { h.state = state; h.stateAt = iso(now()); changed = true; }
+        if (changed) await save("bc:history", hist);
+        const kept = boxNow.filter((e) => e.id !== forId);
         await save("bc:outbox", kept);
         return { action: "receipt", forId, state };
       }
       if (env.to === self.deviceId) {
+        let plain;
+        try { plain = await openedBody(env); } catch { return { action: "invalid" }; }
+        const opened = { ...env, body: plain };
         const box = await inbox();
-        box.push(env);
+        box.push(opened);
         await save("bc:inbox", box);
         await sendReceipt(env, "delivered");
-        return { action: "delivered", envelope: env };
+        return { action: "delivered", envelope: opened };
       }
       if (!(Number(env.ttl) > 0)) {
         await sendReceipt(env, "expired");
@@ -339,6 +416,9 @@ window.BlueChat = (() => {
       if (peerId === env.to) {
         box.splice(i, 1);
         await save("bc:outbox", box);
+        const hist = await load("bc:history", []);
+        for (const h of hist) if (h.id === env.id) { h.state = "delivered"; h.stateAt = iso(now()); }
+        await save("bc:history", hist);
         await noteEncounter(peerId, { delivered: true });
         return env;
       }
@@ -390,7 +470,7 @@ window.BlueChat = (() => {
       return [...new Set((await outbox()).map((e) => e.to))];
     }
 
-    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, heldFor, track, tracked, receipts, sendPromise, parsePromise };
+    return { identity, deviceId, send, receive, handOff, pickCarriers, noteEncounter, encounterSummary, peers, setLabel, identityCard, outbox, inbox, history: async () => (await load("bc:history", [])) || [], heldFor, track, tracked, receipts, sendPromise, parsePromise };
   }
 
   return { create, pickCarriers, fingerprint, verifyIdentityCard, fragmentText, createAssembler, compactEncode, compactDecode, discoveryBackoffMs };

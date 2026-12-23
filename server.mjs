@@ -277,6 +277,8 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/yebente/app/index.html") Object.assign(headers, { "Content-Security-Policy": YEBENTE_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Self-Custody: same policy as selfcustody/.htaccess (Apache serves it in production).
     if (rel === "/selfcustody/index.html") Object.assign(headers, { "Content-Security-Policy": SELFCUSTODY_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
+    // BlueChat scans cards and codes with the camera; nothing else leaves the device.
+    if (rel === "/bluechat.html") Object.assign(headers, { "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     if (rel === "/selfcustody/index.html") headers.Link = "</self-custody/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     // Font files never change under the same name: keep them a year.

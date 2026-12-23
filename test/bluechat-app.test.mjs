@@ -29,11 +29,12 @@ test("page opens the tool: app first, core and app scripts loaded, honest transp
   assert.ok(page.indexOf('id="bc-app"') < page.indexOf('<header class="hero"'), "chat opens before any story on the page");
   assert.doesNotMatch(page, /Your message travels as a sealed code/, "no explanation inside the chat itself");
   assert.match(page, /src="\/assets\/bluechat-core\.js"/, "page loads the sealed-envelope core");
-  assert.match(page, /src="\/assets\/bluechat-app\.js\?v=1"/, "page loads the app wiring");
+  assert.match(page, /src="\/assets\/bluechat-app\.js\?v=2"/, "page loads the app wiring");
+  assert.match(page, /src="\/ktown\/qrcode-generator-1\.4\.4\.js"/, "page loads the QR vendor for card and code QRs");
   assert.match(page, /href="#bc-app"/, "hero button lands on the tool");
   assert.match(page, /The app above works now/, "status says the app works today");
   assert.doesNotMatch(page, /Phones in the shop connect over Bluetooth\./, "no present-tense Bluetooth claim");
-  for (const id of ["bcMyShort", "bcCopyId", "bcName", "bcCardBtn", "bcMyCard", "bcPeerInput", "bcAddBtn", "bcPeers", "bcText", "bcSendBtn", "bcOutbox", "bcIncoming", "bcReceiveBtn", "bcInbox"]) {
+  for (const id of ["bcMyShort", "bcCopyId", "bcName", "bcCardBtn", "bcMyCard", "bcPeerInput", "bcAddBtn", "bcPeers", "bcText", "bcSendBtn", "bcOutbox", "bcIncoming", "bcReceiveBtn", "bcInbox", "bcKind", "bcPromiseAmt", "bcPromiseMemo", "bcPromiseBtn", "bcFrames", "bcFramesBtn", "bcScanCard", "bcScanCode", "bcScanBox"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
 });
@@ -46,6 +47,7 @@ test("two phones run the app journey: card add, send code, receive, delivery not
   const added = await App.parsePeerInput(JSON.stringify(card));
   assert.equal(added.deviceId, bid);
   assert.equal(added.name, "Rider");
+  assert.equal(added.pub, (await b.identity()).boxPubHex, "the card carries the sealing key for sealed sends");
   await assert.rejects(() => App.parsePeerInput(JSON.stringify({ ...card, name: "Not Rider" })), /did not pass its seal/);
   await a.noteEncounter(added.deviceId);
   await b.noteEncounter(await a.deviceId());
@@ -70,7 +72,16 @@ test("two phones run the app journey: card add, send code, receive, delivery not
 
 test("app wiring sends and receives through the core and never builds HTML from message text", () => {
   const src = read("assets/bluechat-app.js");
-  assert.match(src, /bc\.send\(selected, "chat", text\)/, "send goes through the core");
+  assert.match(src, /bc\.send\(selected, els\.kind\.value/, "send carries the composer's chosen kind");
+  assert.match(src, /Pair by card first so this message stays sealed/, "unsealed sends are refused until card pairing");
+  assert.match(src, /bc\.sendPromise\(selected/, "promises send from the composer");
+  assert.match(src, /bc\.handOff\(env\.id, giveSel\.value\)/, "held copies hand off from the tracker");
+  assert.match(src, /fragmentText\(code\.value\)/, "long codes copy as frames");
+  assert.match(src, /createAssembler\(\)/, "frames reassemble on receive");
+  assert.match(src, /BarcodeDetector/, "camera scan is offered where supported");
+  assert.match(src, /bc\.history\(\)/, "threads read the sender history log");
+  const adapterAt = src.indexOf("localStorageAdapter");
+  assert.doesNotMatch(src.slice(adapterAt, src.indexOf("if (typeof document", adapterAt)), /catch/, "storage failures are never swallowed by the adapter");
   assert.match(src, /bc\.receive\(env\)/, "receive goes through the core");
   assert.match(src, /compactEncode\(env\)/, "held copies offer the compact code");
   assert.match(src, /parsePeerInput\(els\.peerInput\.value\)/, "add-a-phone verifies cards first");

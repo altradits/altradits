@@ -110,6 +110,7 @@ textarea{font:12px ui-monospace,Menlo,monospace}
   <section id="bc-app" class="bc-app" aria-labelledby="bc-h">
     <h2 id="bc-h">BlueChat</h2>
     <p id="bcErr" class="err" role="alert" hidden></p>
+    <div id="bcScanBox" hidden></div>
 
     <h3 class="bc-sub">This phone</h3>
     <div class="bc-row"><span class="bc-short" id="bcMyShort">…</span><button id="bcCopyId" class="bc-btn" type="button">Copy ID</button></div>
@@ -120,23 +121,35 @@ textarea{font:12px ui-monospace,Menlo,monospace}
     <h3 class="bc-sub">Add a phone</h3>
     <input id="bcPeerLabel" type="text" placeholder="Name you will know them by" aria-label="Name you will know them by">
     <textarea id="bcPeerInput" rows="2" placeholder="Their phone ID or card" aria-label="Their phone ID or card"></textarea>
-    <div class="bc-row"><button id="bcAddBtn" class="bc-btn primary" type="button">Add phone</button></div>
+    <div class="bc-row"><button id="bcAddBtn" class="bc-btn primary" type="button">Add phone</button><button id="bcScanCard" class="bc-btn" type="button" hidden>Scan card</button></div>
     <div id="bcPeers"></div>
 
     <h3 class="bc-sub">Send</h3>
+    <div id="bcInbox" aria-label="Conversation with the selected phone"></div>
+    <label for="bcKind">Kind</label>
+    <select id="bcKind" aria-label="Message kind">
+      <option value="chat">Chat</option>
+      <option value="order">Order</option>
+      <option value="email">Mail</option>
+    </select>
     <textarea id="bcText" rows="3" placeholder="Message" aria-label="Message"></textarea>
     <div class="bc-row"><button id="bcSendBtn" class="bc-btn primary" type="button" disabled>Send</button></div>
+    <div class="bc-row">
+      <input id="bcPromiseAmt" inputmode="numeric" placeholder="Promise sats" aria-label="Promise amount in sats">
+      <input id="bcPromiseMemo" placeholder="Memo" aria-label="Promise memo">
+      <button id="bcPromiseBtn" class="bc-btn" type="button">Send promise</button>
+    </div>
 
     <h3 class="bc-sub">Held copies</h3>
     <div id="bcOutbox"></div>
 
     <h3 class="bc-sub">Receive</h3>
     <textarea id="bcIncoming" class="bc-code" rows="3" placeholder="Paste a message code" aria-label="Paste a message code"></textarea>
-    <div class="bc-row"><button id="bcReceiveBtn" class="bc-btn primary" type="button">Receive</button></div>
+    <div class="bc-row"><button id="bcReceiveBtn" class="bc-btn primary" type="button">Receive</button><button id="bcScanCode" class="bc-btn" type="button" hidden>Scan code</button></div>
     <p id="bcReceiveState" class="bc-muted" aria-live="polite"></p>
+    <textarea id="bcFrames" rows="3" placeholder="Paste message frames, one per line" aria-label="Message frames"></textarea>
+    <div class="bc-row"><button id="bcFramesBtn" class="bc-btn" type="button">Receive frames</button></div>
 
-    <h3 class="bc-sub">Messages</h3>
-    <div id="bcInbox"></div>
   </section>
 
   <header class="hero">
@@ -175,7 +188,8 @@ textarea{font:12px ui-monospace,Menlo,monospace}
 
 
 <script src="/assets/bluechat-core.js"></script>
-<script src="/assets/bluechat-app.js?v=1"></script>
+<script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/assets/bluechat-app.js?v=2"></script>
 <script>
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
 addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>24)},{passive:true});document.body.classList.toggle("scrolled",scrollY>24); // nav shadow on scroll
