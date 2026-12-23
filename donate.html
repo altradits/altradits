@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-fMyry7s+JBOntky2bSS4lLYS+nIPNFZlTkYLAzrk9Hs='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-i+WTbatfakjJb4FfwRYQzEJb2SuXHa2rrkMdS/AsxN4='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <link rel="canonical" href="https://altradits.com/donate">
 <title>Support free Bitcoin tools · Altradits</title>
@@ -98,39 +98,48 @@ textarea{font:12px ui-monospace,Menlo,monospace}
     <h2 id="hPay">Send sats</h2>
     <p class="intro">Any Lightning wallet. Straight to the node behind these tools.</p>
     <form id="tipForm">
-      <label for="sats"><b>Amount (sats)</b></label>
+      <label for="sats"><b>Amount</b></label>
+      <div class="amts" id="curTabs"><button type="button" data-cur="sats" aria-pressed="true">sats</button><button type="button" data-cur="KES" aria-pressed="false">KSh</button><button type="button" data-cur="USD" aria-pressed="false">$</button></div>
       <div class="amts" id="amts"><button type="button" data-s="50000">50,000</button><button type="button" data-s="25000">25,000</button><button type="button" data-s="12500">12,500</button><button type="button" data-s="6250">6,250</button><button type="button" data-s="3125">3,125</button></div>
       <p class="halving">Halving, like Bitcoin's block reward: 50 → 25 → 12.5 → 6.25 → 3.125 BTC since 2009.</p>
-      <input id="sats" name="sats" type="number" inputmode="numeric" min="10" max="5000000" step="1" required>
+      <input id="sats" name="sats" type="number" inputmode="decimal" min="0" step="any" required>
+      <label for="tipName">Name <span>(optional)</span></label>
+      <input id="tipName" maxlength="40" autocomplete="name">
+      <label for="tipMsg">Message <span>(optional)</span></label>
+      <input id="tipMsg" maxlength="120">
+      <label><input type="checkbox" id="tipMonthly"> Monthly support</label>
       <button class="btn" type="submit">Make an invoice</button>
       <p class="err" id="err" role="alert"></p>
     </form>
     <div id="invoice" hidden>
       <div class="qr" id="qr"></div>
       <textarea id="bolt" readonly rows="3" aria-label="Lightning invoice"></textarea>
-      <div class="ctas"><button type="button" class="btn ghost" id="copy">Copy invoice</button><a class="btn ghost" id="open" href="#">Open in wallet</a></div>
+      <div class="ctas"><button type="button" class="btn ghost" id="copy">Copy invoice</button><a class="btn ghost" id="open" href="#">Open in wallet</a><a class="btn ghost" id="verify" href="#" hidden>Verify in your wallet</a></div>
       <p id="state" role="status">Waiting for payment…</p>
-      <p><button type="button" class="btn ghost" id="again" hidden>Make another invoice</button></p>
+      <p id="receiptLine" hidden>Receipt <a id="receiptLink" href="#">link</a></p>
+      <p id="monthlyLine" hidden></p>
+      <p><button type="button" class="btn ghost" id="again" hidden>Make another invoice</button> <button type="button" class="btn ghost" id="nextMonth" hidden>Make next month invoice</button></p>
     </div>
     <div id="fallback" hidden>
       <p>Or send any amount to this Lightning address:</p>
       <div class="qr" id="fbqr"></div>
       <p class="addr" id="fbaddr"></p>
+      <p id="fbsats"></p>
     </div>
     <div id="btcbackup">
       <p>Or send Bitcoin on-chain to this address:</p>
       <p class="addr"><code id="btcaddr">bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496</code></p>
       <div class="qr" id="btcqr"><img src="/assets/btc-backup-qr.svg" alt="QR code for the on-chain backup address" width="460" height="460" loading="lazy" decoding="async"></div>
-      <div class="ctas"><button type="button" class="btn ghost" id="copybtc">Copy address</button><a class="btn ghost" href="bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496">Open in wallet</a></div>
+      <div class="ctas"><button type="button" class="btn ghost" id="copybtc">Copy address</button><a class="btn ghost" id="btcopen" href="bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496">Open in wallet</a></div>
       <p>Bitcoin only. Do not send other coins or tokens here.</p>
     </div>
   </section>
 
   <h2>Other ways to help</h2>
   <ul class="cards">
-    <li><h3>Mentor or review</h3><p>Point out good first reviews. Read the public tracker.</p><div class="links"><a href="/contact?topic=learn">Get in touch</a></div></li>
+    <li><h3>Mentor or review</h3><p>Point out good first reviews. Read the public tracker.</p><div class="links"><a href="/contact?topic=learn">Get in touch</a><a href="/api/tracker">Read the public tracker</a></div></li>
     <li><h3>Host a session</h3><p>A venue or internet for BitDevs Kisumu.</p><div class="links"><a href="/contact?topic=partner">Offer a space</a></div></li>
-    <li><h3>Use and share the tools</h3><p>Try Ye₿ente. Report bugs. Share the Library.</p><div class="links"><a href="/yebente/#create">Ye₿ente</a><a href="/library">Library</a></div></li>
+    <li><h3>Use and share the tools</h3><p>Try Ye₿ente. Report bugs. Share the Library.</p><div class="links"><a href="/yebente/#create">Ye₿ente</a><a href="/library">Library</a><a href="https://github.com/altradits/altradits/issues/new">Report bugs</a></div></li>
   </ul>
 
 </div>
@@ -144,27 +153,62 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
 (() => {
   const $ = (s) => document.querySelector(s);
   let poll = null;
-  function quietActions() { $("#copy").disabled = true; $("#open").removeAttribute("href"); $("#open").setAttribute("aria-disabled", "true"); }
-  function clearInvoice() { $("#qr").innerHTML = ""; $("#bolt").value = ""; $("#open").removeAttribute("href"); $("#open").removeAttribute("aria-disabled"); $("#copy").disabled = false; $("#copy").textContent = "Copy invoice"; }
-  $("#amts").addEventListener("click", (e) => { const s = e.target.closest("[data-s]")?.dataset.s; if (s) $("#sats").value = s; });
-  async function fallback() {
-    try { const r = await (await fetch("/api/tip")).json(); $("#fbqr").innerHTML = r.qr; $("#fbaddr").textContent = r.address; $("#fallback").hidden = false; } catch {}
+  let cur = "sats";
+  const BTCADDR = "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496";
+  function quietActions() { $("#copy").disabled = true; $("#open").removeAttribute("href"); $("#open").setAttribute("aria-disabled", "true"); const v = $("#verify"); if (v) v.hidden = true; }
+  function clearInvoice() { $("#qr").innerHTML = ""; $("#bolt").value = ""; $("#open").removeAttribute("href"); $("#open").removeAttribute("aria-disabled"); $("#copy").disabled = false; $("#copy").textContent = "Copy invoice"; const v = $("#verify"); if (v) v.hidden = true; $("#receiptLine").hidden = true; $("#monthlyLine").hidden = true; $("#nextMonth").hidden = true; }
+  function syncOnchain() {
+    const open = $("#btcopen"); if (!open) return;
+    const sats = cur === "sats" ? Number($("#sats").value) : NaN;
+    open.href = Number.isInteger(sats) && sats > 0 ? `bitcoin:${BTCADDR}?amount=${(sats / 1e8).toFixed(8)}` : `bitcoin:${BTCADDR}`;
   }
-  $("#tipForm").addEventListener("submit", async (e) => {
-    e.preventDefault(); $("#err").textContent = "";
+  $("#amts").addEventListener("click", (e) => { const s = e.target.closest("[data-s]")?.dataset.s; if (s) { $("#sats").value = s; syncOnchain(); } });
+  $("#sats").addEventListener("input", syncOnchain);
+  $("#curTabs")?.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-cur]")?.dataset.cur; if (!c) return;
+    cur = c;
+    document.querySelectorAll("#curTabs [data-cur]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.cur === c)));
+    const presets = $("#amts"); if (presets) presets.hidden = c !== "sats";
+    const halving = document.querySelector(".halving"); if (halving) halving.hidden = c !== "sats";
+    $("#sats").value = "";
+    syncOnchain();
+    $("#sats").focus();
+  });
+  async function fallback(sats) {
+    try { const r = await (await fetch("/api/tip")).json(); $("#fbqr").innerHTML = r.qr; $("#fbaddr").textContent = r.address; if (sats) $("#fbsats").textContent = `Send exactly ${Number(sats).toLocaleString("en-US")} sats from your wallet and enter that amount there. Confirmation is manual while the node is offline.`; $("#fallback").hidden = false; } catch {}
+  }
+  async function makeInvoice() {
+    $("#err").textContent = "";
+    const amount = Number($("#sats").value);
+    const body = { name: $("#tipName").value.trim(), message: $("#tipMsg").value.trim() };
+    if ($("#tipMonthly").checked) body.monthly = true;
+    if (cur === "sats") body.sats = amount; else { body.amount = amount; body.currency = cur; }
     let r;
-    try { r = await (await fetch("/api/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ sats: Number($("#sats").value) }) })).json(); }
+    try { r = await (await fetch("/api/tip", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json(); }
     catch { $("#err").textContent = "No connection. Try again."; return; }
-    if (r.error) { $("#err").textContent = r.error; if (r.offline) fallback(); return; }
+    if (r.error) { $("#err").textContent = r.error; if (r.offline) fallback(body.sats); return; }
     $("#qr").innerHTML = r.qr; $("#bolt").value = r.bolt11; $("#open").href = "lightning:" + r.bolt11;
     $("#open").removeAttribute("aria-disabled"); $("#copy").disabled = false;
-    $("#invoice").hidden = false; $("#again").hidden = true; $("#copy").textContent = "Copy invoice"; $("#state").textContent = "Waiting for payment…";
+    const verify = $("#verify");
+    if (r.verifyUrl) { verify.href = r.verifyUrl; verify.hidden = false; } else verify.hidden = true;
+    $("#invoice").hidden = false; $("#again").hidden = true; $("#nextMonth").hidden = true; $("#receiptLine").hidden = true; $("#monthlyLine").hidden = true; $("#copy").textContent = "Copy invoice";
+    $("#state").textContent = cur === "sats" ? "Waiting for payment…" : `Waiting for payment… (${Number(r.sats).toLocaleString("en-US")} sats)`;
     clearInterval(poll);
     poll = setInterval(async () => {
       if (Date.parse(r.expiresAt) < Date.now()) { clearInterval(poll); $("#state").textContent = "This invoice expired. Make a new one."; $("#again").hidden = false; quietActions(); $("#again").focus(); return; }
-      try { const s = await (await fetch("/api/tip?hash=" + r.hash)).json(); if (s.paid) { clearInterval(poll); $("#state").textContent = "Received. Thank you ⚡"; $("#again").hidden = false; quietActions(); $("#again").focus(); } } catch {}
+      try {
+        const s = await (await fetch("/api/tip?hash=" + r.hash)).json();
+        if (s.paid) {
+          clearInterval(poll);
+          $("#state").textContent = "Received. Thank you ⚡";
+          if (s.receipt) { const link = $("#receiptLink"); link.href = `/receipt?no=${encodeURIComponent(s.receipt)}&h=${r.hash}`; link.textContent = s.receipt; $("#receiptLine").hidden = false; }
+          if (s.monthly) { const d = new Date(); d.setMonth(d.getMonth() + 1); $("#monthlyLine").textContent = `Next month: ${d.toLocaleDateString([], { dateStyle: "long" })}. Tap Make next month invoice when you are ready.`; $("#monthlyLine").hidden = false; $("#nextMonth").hidden = false; }
+          $("#again").hidden = false; quietActions(); $("#again").focus();
+        }
+      } catch {}
     }, 4000);
-  });
+  }
+  $("#tipForm").addEventListener("submit", async (e) => { e.preventDefault(); await makeInvoice(); });
   $("#copy").addEventListener("click", () => {
     if (navigator.clipboard?.writeText) navigator.clipboard.writeText($("#bolt").value).then(() => { $("#copy").textContent = "Copied"; }, () => { $("#copy").textContent = "Copy failed"; });
     else $("#copy").textContent = "Copy failed";
@@ -174,6 +218,8 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     else $("#copybtc").textContent = "Copy failed";
   });
   $("#again").addEventListener("click", () => { clearInterval(poll); $("#invoice").hidden = true; $("#again").hidden = true; clearInvoice(); $("#sats").focus(); });
+  $("#nextMonth")?.addEventListener("click", async () => { clearInterval(poll); $("#invoice").hidden = true; clearInvoice(); await makeInvoice(); });
+  syncOnchain();
 })();
 </script>
 </body>

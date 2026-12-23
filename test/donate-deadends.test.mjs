@@ -55,12 +55,23 @@ function boot({ fetchImpl, clipboard }) {
     "#fbqr": makeEl("fbqr"),
     "#fbaddr": makeEl("fbaddr"),
     "#copybtc": makeEl("copybtc", { textContent: "Copy address" }),
+    "#tipName": makeEl("tipName", { value: "" }),
+    "#tipMsg": makeEl("tipMsg", { value: "" }),
+    "#tipMonthly": makeEl("tipMonthly"),
+    "#verify": makeEl("verify", { hidden: true, attrs: { href: "#" } }),
+    "#receiptLine": makeEl("receiptLine", { hidden: true }),
+    "#receiptLink": makeEl("receiptLink", { attrs: { href: "#" } }),
+    "#monthlyLine": makeEl("monthlyLine", { hidden: true }),
+    "#nextMonth": makeEl("nextMonth", { hidden: true }),
+    "#btcopen": makeEl("btcopen", { attrs: { href: "bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496" } }),
+    "#curTabs": makeEl("curTabs"),
+    "#fbsats": makeEl("fbsats"),
     "#btcaddr": makeEl("btcaddr", { textContent: "bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496" }),
   };
   let intervalFn = null;
   let cleared = 0;
   const ctx = {
-    document: { querySelector: (s) => els[s] },
+    document: { querySelector: (s) => els[s], querySelectorAll: () => [] },
     navigator: clipboard === undefined ? {} : { clipboard },
     fetch: fetchImpl,
     setInterval(fn) { intervalFn = fn; return 1; },
@@ -187,4 +198,59 @@ test("donate: on-chain backup address is static, warned, and copies plainly", as
   els["#copybtc"].dispatch("click");
   await new Promise((r) => setImmediate(r));
   assert.equal(els["#copybtc"].textContent, "Copy failed", "backup copy denial speaks plainly");
+});
+
+test("donate: KES entry posts amount+currency and shows converted sats; verify link appears when offered", async () => {
+  let posted = null;
+  const future = new Date(Date.now() + 3600e3).toISOString();
+  const { els } = boot({
+    clipboard: { writeText: async () => {} },
+    fetchImpl: async (url, opts) => {
+      if (String(url).includes("api/tip") && opts?.method === "POST") {
+        posted = JSON.parse(opts.body);
+        return { json: async () => ({ bolt11: "lnbc1x", qr: "<svg></svg>", hash: "h-kes", sats: 20770, expiresAt: future, verifyUrl: "https://verify.example/invoice/h-kes" }) };
+      }
+      return { json: async () => ({ paid: false }) };
+    },
+  });
+  els["#curTabs"].dispatch("click", { target: { closest: () => ({ dataset: { cur: "KES" } }) } });
+  els["#sats"].value = "2700";
+  els["#tipName"].value = "Ada";
+  els["#tipForm"].dispatch("submit", { preventDefault() {} });
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual({ amount: posted.amount, currency: posted.currency, name: posted.name }, { amount: 2700, currency: "KES", name: "Ada" });
+  assert.equal(els["#state"].textContent.includes("20,770 sats"), true, "the panel shows the server-converted sats");
+  assert.equal(els["#verify"].hidden, false, "verify link shows when the API offers one");
+  assert.match(els["#verify"].href, /verify\.example/);
+});
+
+test("donate: paid poll shows receipt link and monthly next step", async () => {
+  const future = new Date(Date.now() + 3600e3).toISOString();
+  let mode = "invoice";
+  const { els, tick } = boot({
+    clipboard: { writeText: async () => {} },
+    fetchImpl: async (url) => {
+      if (String(url).includes("api/tip?hash=")) return { json: async () => ({ paid: true, receipt: "ALT-2026-0007", monthly: true, sats: 12500 }) };
+      return { json: async () => ({ bolt11: "lnbc1y", qr: "<svg></svg>", hash: "h-month", sats: 12500, expiresAt: future }) };
+    },
+  });
+  els["#tipMonthly"].checked = true;
+  els["#tipForm"].dispatch("submit", { preventDefault() {} });
+  await new Promise((r) => setImmediate(r));
+  tick();
+  await new Promise((r) => setImmediate(r));
+  assert.equal(els["#receiptLine"].hidden, false, "receipt line shows after payment");
+  assert.match(els["#receiptLink"].href, /\/receipt\?no=ALT-2026-0007&h=h-month/);
+  assert.equal(els["#monthlyLine"].hidden, false, "monthly next line shows");
+  assert.match(els["#monthlyLine"].textContent, /Next month:/);
+  assert.equal(els["#nextMonth"].hidden, false, "next month invoice button shows");
+});
+
+test("donate: on-chain open link carries the typed sats amount in sats mode only", async () => {
+  const { els } = boot({ fetchImpl: async () => ({ json: async () => ({}) }) });
+  els["#sats"].value = "21000";
+  els["#sats"].dispatch("input");
+  assert.equal(els["#btcopen"].href, "bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496?amount=0.00021000");
+  els["#curTabs"].dispatch("click", { target: { closest: () => ({ dataset: { cur: "KES" } }) } });
+  assert.equal(els["#btcopen"].href, "bitcoin:bc1qqlhxnwea0p4uvja4kqup8xtn87th5cemrk6496", "no invented client-side rate on the on-chain link");
 });
