@@ -932,7 +932,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam and Donate");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam, BlueChat and Donate");
   assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
@@ -1044,7 +1044,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam", "/bluechat"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));

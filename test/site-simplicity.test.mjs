@@ -17,11 +17,11 @@ test("every inner page uses the unified top nav", () => {
   for (const f of INNER) {
     const html = read(f);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-    for (const href of ["/ktown", "/ndalashi", "/yebente/app/", "/self-custody/", "/roam", "/donate"]) {
+    for (const href of ["/ktown", "/ndalashi", "/yebente/app/", "/self-custody/", "/roam", "/bluechat", "/donate"]) {
       assert.ok(nav.includes(`href="${href}"`), `${f}: topnav links ${href}`);
     }
     const links = [...nav.matchAll(/<a\b/g)].length;
-    assert.equal(links, 6, `${f}: topnav stays focused at shop faces, both wallets, Roam plus Donate`);
+    assert.equal(links, 7, `${f}: topnav stays focused at shop faces, both wallets, Roam, BlueChat plus Donate`);
   }
 });
 
