@@ -516,5 +516,5 @@ async function savePng(o) {
 return { $, hideErr, setBusy, scrollTop, keepFocusedVisible, copyText,
   kesFmt, kesApprox, money, fmtDate, slugShop,
   PAY_STR, APP_STR, SW_ERR_SHARED, mergeStr, makeT, applyBase, paintPressed, wireLangButtons, makeSwErr,
-  framedQr, bolt11Hash, showInvoice, startPendingWatch, buildCard, wirePrint, savePng };
+  framedQr, bolt11Hash, showInvoice, ding, startPendingWatch, buildCard, wirePrint, savePng };
 })();

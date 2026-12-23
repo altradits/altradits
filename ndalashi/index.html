@@ -27,6 +27,7 @@
 <link rel="manifest" href="/ndalashi/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
+<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
 </head>
 <body class="pay">
@@ -45,15 +46,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
   <section id="view-number" hidden aria-labelledby="num-title">
     <h1 class="shop" id="num-title">Ndalashi</h1>
-    <p class="mpesa-name" data-i18n="tagline">Your number is the till.</p>
     <label for="phone" data-i18n="phone">M-Pesa number</label>
     <div class="row">
       <input id="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
     </div>
     <p class="err" id="num-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
+    <p style="text-align:center"><button type="button" class="link" id="link-items-2" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
-    <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
   </section>
   <section id="view-amount" hidden aria-labelledby="till-number">
     <h2 class="shop" id="till-number"></h2>
@@ -69,7 +69,61 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p style="text-align:center"><button type="button" class="link" id="link-items" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+  </section>
+  <section id="view-items" hidden aria-labelledby="items-title">
+    <h2 class="shop" id="items-title" data-i18n="items">Items</h2>
+    <label for="item-name" data-i18n="itemName">Item name</label>
+    <input id="item-name" autocomplete="off" maxlength="60">
+    <label for="item-price" data-i18n="price">Price (KSh)</label>
+    <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
+    <label for="item-stock" data-i18n="stock">Stock</label>
+    <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
+    <label for="item-code" data-i18n="code">Barcode (optional)</label>
+    <input id="item-code" autocomplete="off" maxlength="64">
+    <p class="err" id="items-err" role="alert" hidden></p>
+    <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
+    <p class="receive" id="shelf-value"></p>
+    <div id="items-list"></div>
+    <p class="receive" id="basket-line"></p>
+    <button type="button" class="btn" id="btn-pay-basket" data-i18n="payBasket">Pay basket</button>
+    <p style="text-align:center"><button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button></p>
+    <video id="scan-video" playsinline muted hidden style="width:100%"></video>
+    <div class="book-sec">
+      <h2 class="shop" data-i18n="deni">Deni</h2>
+      <label for="d-name" data-i18n="deniName">Name</label>
+      <input id="d-name" autocomplete="off" maxlength="60">
+      <label for="d-phone" data-i18n="deniPhone">Phone</label>
+      <input id="d-phone" inputmode="tel" autocomplete="off" maxlength="20">
+      <label for="d-item" data-i18n="deniItem">Item</label>
+      <input id="d-item" autocomplete="off" maxlength="60">
+      <label for="d-amount" data-i18n="deniAmount">Amount (KSh)</label>
+      <input id="d-amount" inputmode="numeric" autocomplete="off" placeholder="0">
+      <label for="d-date" data-i18n="deniDate">Promised date</label>
+      <input id="d-date" type="date">
+      <p class="err" id="d-err" role="alert" hidden></p>
+      <button type="button" class="btn" id="d-add" data-i18n="deniAdd">Add to deni</button>
+      <p class="hint" id="deni-owed-line"></p>
+      <div id="deni-list"></div>
+      <p class="hint" id="deni-paid-line"></p>
+    </div>
+    <div class="book-sec">
+      <h2 class="shop" data-i18n="layby">Lay-by</h2>
+      <label for="lb-item" data-i18n="itemName">Item name</label>
+      <select id="lb-item"></select>
+      <button type="button" class="btn" id="lb-start" data-i18n="laybyStart">Start lay-by</button>
+      <div id="layby-list"></div>
+    </div>
+    <div class="book-sec">
+      <h2 class="shop" data-i18n="supplier">Supplier</h2>
+      <button type="button" class="btn" id="btn-order" data-i18n="orderLow">Order low stock</button>
+      <textarea id="order-text" rows="4" hidden></textarea>
+      <button type="button" class="btn small ghost" id="btn-order-send" data-i18n="orderSend" hidden>Send order</button>
+      <p class="hint" id="orders-line"></p>
+      <div id="orders-list"></div>
+    </div>
+    <p style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
   </section>
   <section id="view-invoice" hidden aria-labelledby="inv-title">
     <h2 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h2>
@@ -81,6 +135,11 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="ok-line" id="copied" role="status" hidden style="text-align:center"></p>
     <p class="receive" id="inv-wait"><small id="wait-text"></small></p>
     <p class="err" id="inv-err" role="alert" hidden style="text-align:center"></p>
+    <div class="copy-row">
+      <button type="button" class="btn small ghost" id="btn-print-card" data-i18n="printCard">Print card</button>
+      <button type="button" class="btn small ghost" id="btn-print-sheet" data-i18n="printSheet">Print sheet</button>
+      <button type="button" class="btn small ghost" id="btn-png" data-i18n="savePng">Save PNG</button>
+    </div>
     <p style="text-align:center"><button type="button" class="link" id="link-amount" data-i18n="newAmount">New amount</button></p>
   </section>
   <section id="view-paid" hidden aria-labelledby="paid-title" role="status">
@@ -93,10 +152,12 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p style="text-align:center"><button type="button" class="link" id="link-paid-number" data-i18n="changeNumber">New number</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
   </section>
+<div id="print-sheet" hidden></div>
 </main>
 <noscript><p style="text-align:center">The till needs JavaScript.</p></noscript>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
+<script src="/assets/stock-core.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>
