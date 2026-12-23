@@ -413,3 +413,27 @@ test("settings sheet drags closed, traps focus, and glass falls back solid", () 
   assert.match(page, /yeReturnFocus\.focus\(\{ preventScroll: true \}\)/, "closing returns focus to the opener");
   assert.match(page, /ArrowDown/, "arrow keys move between rail icons");
 });
+
+test("real normalized Spark transfers show their sats, direction and time", async () => {
+  adapter._test.setWallet({
+    getTransfers: async () => ({ transfers: [
+      { id: "01a29db6-f283-756f-bff0-6e893a7ef9ec", totalValue: 17, valueReceivedByWallet: 17, valueSentByWallet: 0, transferDirection: "INCOMING", type: "PREIMAGE_SWAP", status: "COMPLETED", createdTime: new Date("2026-12-22T15:24:46.000Z"), userRequest: { __typename: "LightningReceiveRequest", createdAt: "2026-12-22T15:24:46.000Z", invoice: { amountSats: 17 } } },
+      { id: "01a29cdd-55c7-7266-be3b-f5029bbb2ef6", totalValue: 1, valueReceivedByWallet: 1, valueSentByWallet: 0, transferDirection: "INCOMING", type: "TRANSFER", status: "COMPLETED", createdTime: new Date("2026-12-22T11:27:16.000Z") },
+      { id: "out1", totalValue: 100, valueReceivedByWallet: 0, valueSentByWallet: 100, transferDirection: "OUTGOING", type: "TRANSFER", status: "COMPLETED", createdTime: new Date("2026-12-22T12:00:00.000Z") },
+      { id: "inv1", transferDirection: "INCOMING", userRequest: { __typename: "LightningReceiveRequest", createdAt: "2026-12-22T10:00:00Z", invoice: { amountSats: 40 } } },
+    ] }),
+  });
+  try {
+    const items = await adapter.activityItems();
+    assert.deepEqual(items.map((i) => [i.id, i.kind, i.amount_sat]), [
+      ["01a29db6-f283-756f-bff0-6e893a7ef9ec", "RECV", 17],
+      ["01a29cdd-55c7-7266-be3b-f5029bbb2ef6", "RECV", 1],
+      ["out1", "SEND", -100],
+      ["inv1", "RECV", 40],
+    ]);
+    assert.equal(items[0].created_at_unix, Math.floor(Date.parse("2026-12-22T15:24:46Z") / 1000), "createdTime Date parses to the real second");
+    assert.equal(items[1].created_at_unix, Math.floor(Date.parse("2026-12-22T11:27:16Z") / 1000));
+  } finally {
+    adapter._test.setWallet(null);
+  }
+});
