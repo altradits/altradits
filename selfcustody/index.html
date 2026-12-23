@@ -27,6 +27,7 @@
     --purple: #763698; --purple-hover: #8a41b0;
     --ivory: #f8f0e7; --blush: #d1b9b3; --lilac: #a49fb0;
     --line: rgba(248, 240, 231, 0.09);
+    --glass: rgba(27, 20, 36, 0.72); --glass-line: rgba(255, 255, 255, 0.16);
     --danger: #f0a3a3;
   }
   :root[data-theme="light"] {
@@ -34,6 +35,7 @@
     --bg: #f7f2ea; --surface: #fffaf2; --field: #eee4d4;
     --ivory: #2a2035; --blush: #96506f; --lilac: #595064;
     --line: rgba(42, 32, 53, 0.14);
+    --glass: rgba(255, 250, 242, 0.78); --glass-line: rgba(42, 32, 53, 0.18);
     --danger: #b3352f;
   }
   body { font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ivory); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
@@ -156,7 +158,7 @@
   .screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
   .screen-bar .back-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .spark-words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; counter-reset: sparkw; }
-  .spark-words li { padding: 0.65rem 0.3rem; border-radius: 0.6rem; background: rgba(255, 255, 255, 0.08); font-weight: 800; text-align: center; }
+  .spark-words li { padding: 0.65rem 0.3rem; border-radius: 0.6rem; background: var(--field); font-weight: 800; text-align: center; }
   .spark-words li::before { counter-increment: sparkw; content: counter(sparkw) ". "; opacity: 0.55; font-weight: 600; }
   .spark-saved { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.5rem 0 1rem; }
   .spark-saved input { width: 22px; height: 22px; }
@@ -231,7 +233,7 @@
   #screen-settings #sparkWordsAgainList { margin: 0; }
   #screen-settings #sparkSettingsStatus { margin-top: 0.55rem; }
   /* Settings is a bottom sheet over the dashboard: the hamburger opens it in one click, and changes apply live behind it. */
-  #screen-settings { position: fixed; left: 50%; bottom: 0; z-index: 80; width: min(100vw, 460px); max-height: 66dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 0.55rem 1.25rem calc(env(safe-area-inset-bottom) + 1.1rem); transform: translate(-50%, 103%); visibility: hidden; transition: transform 0.28s ease, visibility 0s 0.28s; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); }
+  #screen-settings { position: fixed; left: 50%; bottom: 0; z-index: 80; width: min(100vw, 460px); max-height: 66dvh; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border: 1px solid var(--glass-line); border-bottom: 0; border-radius: 20px 20px 0 0; padding: 0.55rem 1.25rem calc(env(safe-area-inset-bottom) + 1.1rem); transform: translate(-50%, 103%); visibility: hidden; transition: transform 0.28s ease, visibility 0s 0.28s; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); }
   #screen-settings.open { transform: translate(-50%, 0); visibility: visible; transition: transform 0.28s ease; }
   #screen-settings .sheet-grab { width: 44px; height: 5px; border-radius: 999px; background: var(--line); margin: 0.15rem auto 0.7rem; }
   #screen-settings .sheet-head { display: flex; align-items: center; justify-content: space-between; }
@@ -283,7 +285,7 @@
   .bridge-body { margin-top: 0.5rem; }
   .activity-caret { font-size: 0.8rem; transition: transform 0.2s ease; }
   .activity-toggle[aria-expanded="true"] .activity-caret { transform: rotate(180deg); }
-  .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; background: rgba(22, 18, 34, 0.68); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255, 255, 255, 0.16); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
+  .home-activity { position: fixed; left: 0; right: 0; bottom: 0; top: max(46%, 320px); z-index: 40; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain; background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid var(--glass-line); border-radius: 22px 22px 0 0; box-shadow: 0 -14px 44px rgba(0, 0, 0, 0.45); padding: 0.4rem 1rem calc(env(safe-area-inset-bottom) + 1rem); animation: sheet-in 0.28s ease; }
   @keyframes sheet-in { from { transform: translateY(26px); opacity: 0.4; } to { transform: translateY(0); opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { .home-activity { animation: none; } }
   .home-activity.dragging { animation: none; }
@@ -388,7 +390,7 @@
   .icon-btn:hover { background: rgba(248, 240, 231, 0.06); }
   .icon-btn svg { width: 22px; height: 22px; }
   #screen-settings .lang-switcher button { min-height: 52px; padding: 0 0.5rem; font-size: 0.95rem; }
-  .menu-scrim { position: fixed; inset: 0; z-index: 70; border: 0; background: rgba(0, 0, 0, 0.55); }
+  .menu-scrim { position: fixed; inset: 0; z-index: 70; border: 0; background: rgba(0, 0, 0, 0.42); }
   .menu-drawer { position: fixed; top: 0; left: 0; bottom: 0; width: min(80vw, 300px); z-index: 80; background: var(--surface); transform: translateX(-103%); visibility: hidden; transition: transform 0.25s ease, visibility 0.25s; display: flex; flex-direction: column; padding: 0.75rem 1.25rem calc(env(safe-area-inset-bottom) + 1rem); }
   .menu-drawer.open { transform: none; visibility: visible; }
   .menu-head { display: flex; justify-content: flex-end; }

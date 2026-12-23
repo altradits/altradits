@@ -390,3 +390,13 @@ test("settings rail starts icon-only and reveals one named control at a time", (
   for (const id of ["si-wallet", "si-language", "si-units", "si-text", "si-theme", "si-eye", "si-pin", "si-words", "si-lock", "si-forget", "si-ln", "si-email", "si-collect", "si-forgetwave", "si-questions", "si-install", "si-support"])
     assert.match(page, new RegExp(`id="${id}" hidden`), `rail item #${id} starts collapsed`);
 });
+
+test("both sheets share one glass recipe in each theme; controls stay solid on it", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.match(page, /--glass: rgba\(27, 20, 36, 0\.72\)/, "dark glass token");
+  assert.match(page, /--glass: rgba\(255, 250, 242, 0\.78\)/, "light glass token");
+  assert.match(page, /#screen-settings \{[^}]*background: var\(--glass\); -webkit-backdrop-filter: blur\(16px\) saturate\(1\.5\); backdrop-filter: blur\(16px\) saturate\(1\.5\); border: 1px solid var\(--glass-line\)/, "settings sheet is glass with the activity blur");
+  assert.match(page, /\.home-activity \{[^}]*background: var\(--glass\)/, "activity sheet uses the same glass token");
+  assert.match(page, /\.menu-scrim \{[^}]*background: rgba\(0, 0, 0, 0\.42\)/, "scrim softened so the dashboard reads through the glass");
+  assert.match(page, /\.spark-words li \{[^}]*background: var\(--field\)/, "word chips stay solid on glass in both themes");
+});
