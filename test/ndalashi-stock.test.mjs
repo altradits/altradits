@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v11/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v14/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -154,16 +154,22 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /body\.nd-pos \.top\{max-width:none;width:100%/ , "Items header spans the whole screen width");
   assert.match(page, /body\.nd-pos \.wrap\{max-width:none;width:100%;padding:0;background:none;overflow:hidden\}/, "Items open edge to edge and the wrap never scrolls");
   assert.match(page, /#view-items\{[^}]*height:100%;min-height:0;overflow:hidden/, "Items shell is fixed to exactly the screen area");
-  assert.match(page, /:not\(\[data-pos-pane="sell"\]\)\{overflow-y:auto\}/, "book panes scroll inside the fixed shell, the shell does not");
+  assert.match(page, /#view-items>\[data-pos-pane\]:not\(\[hidden\]\)\{overflow:hidden\}/, "panes never scroll the shell");
+  assert.match(page, /\.face-body\{flex:1 1 auto;min-height:0;overflow-y:auto/, "each face body scrolls inside the fixed shell");
+  assert.match(page, /\.face-action\{flex:none;width:100%;min-height:48px\}/, "primary actions pin above the footer at 48px");
   assert.match(page, /\.pos-list\{[^}]*overflow-y:auto/, "the product list scrolls inside its own area");
   assert.match(page, /body\.nd-pos #fatal\{display:none!important\}/, "the till-level banner never pushes the fixed POS down");
   assert.match(page, /\.pos-footer\{position:fixed;left:0;right:0/, "footer spans the whole screen width");
   assert.doesNotMatch(page, /width:min\(100vw,760px\)/, "footer is no longer capped at a centred column");
-  assert.match(page, /#view-items>#items-title,#view-items>\[data-pos-pane\],#view-items>p\{width:100%;max-width:640px;margin-inline:auto\}/, "content stacks in one centred 640px column");
+  assert.match(page, /#view-items>\[data-pos-pane\]\{width:100%;max-width:640px;margin-inline:auto\}/, "content stacks in one centred 640px column");
+  assert.match(page, /\.face-title\{flex:none;margin:0;text-align:left\}/, "face titles are left-aligned, never centred");
+  assert.match(page, /\.face-body \.receive\{font-size:\.95rem;text-align:left\}/, "helper and empty-state text stays quiet body size");
+  assert.doesNotMatch(page, /id="items-title"/, "the global Items heading is gone; each face carries its own title");
+  assert.equal((page.match(/shop face-title/g) || []).length, 7, "exactly one face-title per pane");
   assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
   assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
   assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
-  assert.match(page, /#btn-new-item\{min-height:58px\}/, "New item matches the sale bar height");
+  assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
   assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
