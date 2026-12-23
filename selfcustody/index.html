@@ -2755,6 +2755,7 @@ async function recvAmtToSats() {
         }
       });
     })();
+    if (SPARK_PAGE) return false;
     if (!relayState && S.backend !== "spark") {
       var sessRes = await fetch("/bridge/session").catch(function () { return null; });
       if (!sessRes || !sessRes.ok) return false;
@@ -4154,7 +4155,7 @@ setAmtInput(sendAmtEl, S.confirmed);
         return boot();
       });
     }
-    if (SPARK_PAGE) { var cp0 = document.getElementById("connectPanel"); if (cp0) cp0.hidden = true; return null; }
+    if (SPARK_PAGE) { var cp0 = document.getElementById("connectPanel"); if (cp0) cp0.hidden = false; return null; }
     var cp = document.getElementById("connectPanel");
     if (cp) cp.hidden = false;
     var cst = document.getElementById("relayPairStatus");
@@ -4288,6 +4289,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
       var ls = link.querySelector("[data-ws-spark]"); if (ls) ls.hidden = !SPARK_PAGE;
     }
     var fb0 = document.getElementById("feesBlock"); if (fb0 && SPARK_PAGE) fb0.hidden = true;
+    var bt0 = document.getElementById("bridgeTools"); if (bt0) bt0.hidden = SPARK_PAGE;
     var ss0 = document.getElementById("sparkSettings"); if (ss0 && !SPARK_PAGE && S.backend !== "spark") ss0.hidden = true;
   }
   var sparkAdapter = null;
