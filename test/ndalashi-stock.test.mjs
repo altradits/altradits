@@ -68,7 +68,11 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v31/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v32/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
+  assert.match(page, /html\{background:#120e16\}/, "the page backdrop is the dark app colour, never white");
+  assert.match(page, /html,body\{height:100%\}/, "the height chain fills the viewport");
+  assert.match(page, /\.pos-footer\{[^}]*max\(calc\(\.6rem[^}]*calc\(\(100vw - 640px\) \/ 2\)\)/, "footer icons group inside the centred 640px column");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
