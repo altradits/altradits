@@ -1056,7 +1056,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/yebente/app/", "/roam", "/bluechat", "/self-custody/spark/"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/ndalashi/shops", "/ndalashi/orders", "/yebente/app/", "/roam", "/bluechat", "/self-custody/spark/"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));
@@ -1322,4 +1322,10 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(app, /data-ord-paid|ordPaidButton|markPaid:/, "ndalashi/app.js: no manual Mark paid button; buyer orders settle only from paid Lightning invoice");
   assert.match(lib, /Order can only be settled by its paid invoice/, "lib/ndalashi.js: Spark/invoiced orders require matching invoiceId to mark paid");
   assert.match(app, /if \(!wordsSaved\(\)\) \{\s*await openRecoveryBackup\(/, "ndalashi/app.js: opens 12 recovery words immediately after shop signup/publish");
+  assert.match(read("ndalashi/index.html"), /<h1 class="nd-title">POS<\/h1>/, "Seller app heading is labeled POS");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">POS</a>'), "homepage top nav links /ndalashi as POS");
+  assert.ok(read("selfcustody/index.html").includes('href="/ndalashi/shops"'), "Self-Custody wallet links to Buyer Shops");
+  assert.ok(read("yebente/app/index.html").includes('href="/ndalashi/shops"'), "Custodial wallet links to Buyer Shops");
+  assert.match(lib, /SAFE_MAP_HOSTS/, "lib/ndalashi.js validates delivery location pins against safe map hosts");
+  assert.match(read("server.mjs"), /rel === "\/ndalashi\/shops\.html" && req\.method === "GET" && url\.searchParams\.get\("id"\)/, "server.mjs renders HTML-escaped OG previews for shared shop/item links");
 });

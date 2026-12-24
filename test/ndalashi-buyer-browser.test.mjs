@@ -326,17 +326,20 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").textContent`), "2");
     await snap("02-shop-catalogue-picked-390x844");
 
-    // 2. Open Cart tab -> toggle Delivery -> verify rider fee note outside total -> send order
+    // 2. Open Cart tab -> Pickup shows zero-KYC hint (no name/phone fields); toggle Delivery -> reveals phone + pin + rider note
     await cdp.evalJs(`document.getElementById("nav-cart").click()`);
     await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.querySelectorAll("#cart-lines .cart-card").length === 1`);
+    assert.equal(await cdp.evalJs(`document.getElementById("delivery-fields").hidden`), true, "Pickup hides personal contact fields (zero KYC)");
+    assert.equal(await cdp.evalJs(`document.getElementById("pickup-hint").hidden`), false, "Pickup shows zero-KYC hint");
     assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240");
     await cdp.evalJs(`document.getElementById("btn-fulfil-delivery").click()`);
-    await waitFor(`document.getElementById("cart-rider-note")?.hidden === false`);
+    await waitFor(`document.getElementById("cart-rider-note")?.hidden === false && document.getElementById("delivery-fields")?.hidden === false`);
     assert.match(await cdp.evalJs(`document.getElementById("cart-rider-note").textContent`), /KSh 150/);
     assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240", "rider fee stays outside order total");
     await cdp.evalJs(`
       document.getElementById("c-name").value = "Wanjiku";
       document.getElementById("c-phone").value = "0711000001";
+      document.getElementById("c-pin").value = "https://maps.google.com/?q=-1.286389,36.817223";
     `);
     await snap("03-cart-delivery-390x844");
 
@@ -371,6 +374,21 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/orders` });
     await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.querySelectorAll("#orders-list [data-open-order]").length === 1`);
     await snap("07-my-orders-list-390x844");
+
+    // 6. Shared individual item link (/ndalashi/shops?id=ndshop1&item=Unga%202kg) opens shop with Spotlight card + 1-tap Add to Cart
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops?id=ndshop1&item=Unga%202kg` });
+    await waitFor(`document.getElementById("spotlight-card")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("spot-name").textContent`), "Unga 2kg");
+    assert.equal(await cdp.evalJs(`document.getElementById("spot-price").textContent`), "KSh 120");
+    await cdp.evalJs(`document.getElementById("btn-spot-add").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").textContent`), "1");
+    await snap("08-shared-item-spotlight-390x844");
+
+    // Verify Zero-KYC Pickup order submits cleanly with zero name/phone
+    await cdp.evalJs(`document.getElementById("nav-cart").click()`);
+    await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.getElementById("delivery-fields")?.hidden === true`);
+    await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
+    await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.getElementById("order-detail")?.hidden === false`);
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

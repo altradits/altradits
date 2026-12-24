@@ -38,13 +38,21 @@ const BUYER_STR = {
     delivery: "Delivery",
     riderNote: "Delivery estimate paid separately to the rider (outside total):",
     yourName: "Your name",
+    yourNameOpt: "Name (optional)",
     yourPhone: "Phone",
     orderNote: "Note (optional)",
+    pickupZeroKyc: "No personal details needed for pickup. Show your pickup code at the shop.",
+    locationPinLabel: "WhatsApp or Google Maps pin",
+    dropPinBtn: "Drop pin",
+    pinFinding: "Finding location...",
+    pinReady: "Location pin added.",
+    pinFail: "Could not read GPS. Paste your Google Maps or WhatsApp pin instead.",
+    addToCart: "Add to Cart",
     confirmFirst: "The shop confirms first. You pay only after they accept.",
     sendOrder: "Send order",
     sending: "Sending...",
     needItems: "Pick at least one item first.",
-    needContact: "Enter your name and phone so the shop can reach you.",
+    needContact: "Enter a phone number so the shop can coordinate delivery.",
     switchShopConfirm: "Your cart has items from another shop. Start a new cart for this shop?",
     noOrdersTitle: "No orders yet",
     noOrdersSub: "Orders you send to shops appear here with live status and Lightning payment.",
@@ -110,13 +118,21 @@ const BUYER_STR = {
     delivery: "Uwasilishaji",
     riderNote: "Makadirio ya usafirishaji hulipwa kwa dereva kando (nje ya jumla):",
     yourName: "Jina lako",
+    yourNameOpt: "Jina (hiari)",
     yourPhone: "Simu",
     orderNote: "Maelezo (hiari)",
+    pickupZeroKyc: "Hakuna taarifa binafsi zinazohitajika kuchukua dukani. Onyesha msimbo wako tu.",
+    locationPinLabel: "Pin ya WhatsApp au Google Maps",
+    dropPinBtn: "Weka pin",
+    pinFinding: "Inatafuta mahali...",
+    pinReady: "Pin ya mahali imewekwa.",
+    pinFail: "GPS haikupatikana. Bandika kiungo cha Google Maps au WhatsApp.",
+    addToCart: "Ongeza kwenye Kikapu",
     confirmFirst: "Duka linathibitisha kwanza. Unalipa baada ya kukubaliwa.",
     sendOrder: "Tuma oda",
     sending: "Inatuma...",
     needItems: "Chagua angalau bidhaa moja kwanza.",
-    needContact: "Weka jina na simu yako ili duka likufikie.",
+    needContact: "Weka nambari ya simu ili duka liratibu uwasilishaji.",
     switchShopConfirm: "Kikapu chako kina bidhaa za duka jingine. Anza kikapu kipya kwa duka hili?",
     noOrdersTitle: "Hakuna oda bado",
     noOrdersSub: "Oda unazotuma madukani zitaonekana hapa na malipo ya Lightning.",
@@ -171,6 +187,7 @@ function saveJson(key, val) {
 
 let shops = [];
 let currentShop = null; // null = directory list, object = opened shop catalogue
+let spotlightItemName = "";
 let cart = loadJson("nd.buyerCart", { tillId: "", shopName: "", riderFee: 0, lines: {} });
 if (!cart || typeof cart !== "object" || !cart.lines || typeof cart.lines !== "object") {
   cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
@@ -289,6 +306,23 @@ function clearCart() {
   renderShopsPane();
 }
 
+function renderSpotlight() {
+  const card = $("spotlight-card");
+  if (!currentShop || !spotlightItemName) { card.hidden = true; return; }
+  const wanted = spotlightItemName.toLowerCase();
+  const hit = (currentShop.catalog || []).find((c) => c.name.toLowerCase() === wanted);
+  if (!hit) { card.hidden = true; return; }
+  const qty = cart.tillId === currentShop.tillId && cart.lines[hit.name] ? cart.lines[hit.name].qty : 0;
+  $("spot-name").textContent = hit.name;
+  $("spot-price").textContent = kesFmt(hit.price);
+  const availTxt = hit.avail === "out" ? t("outStock") : hit.avail === "low" ? t("lowStock") : t("inStock");
+  $("spot-meta").textContent = qty > 0 ? `${availTxt} · x${qty}` : availTxt;
+  const btn = $("btn-spot-add");
+  btn.disabled = hit.avail === "out";
+  btn.onclick = () => addItemToCart(currentShop, hit);
+  card.hidden = false;
+}
+
 function renderShopsPane() {
   const list = $("shops-list");
   list.replaceChildren();
@@ -301,6 +335,7 @@ function renderShopsPane() {
     $("shops-sub").textContent = [currentShop.town, t("shopShelfNote")].filter(Boolean).join(" · ");
     $("buyer-search").placeholder = t("searchItems");
     $("shops-empty").hidden = true;
+    renderSpotlight();
 
     const catalog = (currentShop.catalog || []).filter((c) => !q || c.name.toLowerCase().includes(q));
     if (!catalog.length) {
@@ -349,6 +384,7 @@ function renderShopsPane() {
 
   $("shops-head").hidden = false;
   $("shop-view-head").hidden = true;
+  $("spotlight-card").hidden = true;
   $("shops-sub").textContent = t("shopsNote");
   $("buyer-search").placeholder = t("searchShops");
 
@@ -477,12 +513,40 @@ function renderCart() {
 
   $("btn-fulfil-pickup").setAttribute("aria-pressed", String(fulfilment === "pickup"));
   $("btn-fulfil-delivery").setAttribute("aria-pressed", String(fulfilment === "delivery"));
-  const showRider = fulfilment === "delivery" && Number(cart.riderFee) > 0;
+  const isDelivery = fulfilment === "delivery";
+  $("pickup-hint").hidden = isDelivery;
+  $("delivery-fields").hidden = !isDelivery;
+  const showRider = isDelivery && Number(cart.riderFee) > 0;
   $("cart-rider-note").hidden = !showRider;
   if (showRider) $("cart-rider-note").textContent = `${t("riderNote")} ${kesFmt(cart.riderFee)}`;
 
   $("send-order-text").textContent = `${t("sendOrder")} · ${kesFmt(total)}`;
   $("send-order-count").textContent = `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
+}
+
+function dropDeliveryPin() {
+  const st = $("c-pin-status");
+  if (!navigator.geolocation) {
+    st.textContent = t("pinFail");
+    st.hidden = false;
+    return;
+  }
+  st.textContent = t("pinFinding");
+  st.hidden = false;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      const lat = Number(pos.coords.latitude).toFixed(6);
+      const lng = Number(pos.coords.longitude).toFixed(6);
+      $("c-pin").value = `https://maps.google.com/?q=${lat},${lng}`;
+      st.textContent = t("pinReady");
+      st.hidden = false;
+    },
+    () => {
+      st.textContent = t("pinFail");
+      st.hidden = false;
+    },
+    { enableHighAccuracy: true, timeout: 10000 }
+  );
 }
 
 async function submitOrder() {
@@ -494,16 +558,18 @@ async function submitOrder() {
     errEl.hidden = false;
     return;
   }
-  const customerName = $("c-name").value.trim();
-  const customerPhone = $("c-phone").value.trim();
+  const isDelivery = fulfilment === "delivery";
+  const customerName = isDelivery ? $("c-name").value.trim() : "";
+  const customerPhone = isDelivery ? $("c-phone").value.trim() : "";
+  const deliveryPin = isDelivery ? $("c-pin").value.trim() : "";
   const note = $("c-note").value.trim();
-  if (!customerName || !customerPhone) {
+  if (isDelivery && !customerPhone) {
     errEl.textContent = t("needContact");
     errEl.hidden = false;
     return;
   }
-  localStorage.setItem("nd.buyerName", customerName);
-  localStorage.setItem("nd.buyerPhone", customerPhone);
+  if (customerName) localStorage.setItem("nd.buyerName", customerName);
+  if (customerPhone) localStorage.setItem("nd.buyerPhone", customerPhone);
 
   const btn = $("btn-send-order");
   btn.disabled = true;
@@ -518,6 +584,7 @@ async function submitOrder() {
         fulfilment,
         customerName,
         customerPhone,
+        deliveryPin,
         note,
       }),
     });
@@ -792,6 +859,7 @@ function boot() {
   $("btn-shops-refresh").addEventListener("click", loadShopsList);
   $("btn-all-shops").addEventListener("click", () => {
     currentShop = null;
+    spotlightItemName = "";
     $("buyer-search").value = "";
     renderShopsPane();
     if (!shops.length) loadShopsList();
@@ -801,6 +869,7 @@ function boot() {
   $("btn-browse-shops").addEventListener("click", () => showTab("shops"));
   $("btn-fulfil-pickup").addEventListener("click", () => { fulfilment = "pickup"; renderCart(); });
   $("btn-fulfil-delivery").addEventListener("click", () => { fulfilment = "delivery"; renderCart(); });
+  $("btn-drop-pin").addEventListener("click", dropDeliveryPin);
   $("btn-send-order").addEventListener("click", submitOrder);
 
   $("btn-orders-refresh").addEventListener("click", refreshAllMyOrders);
@@ -815,6 +884,7 @@ function boot() {
   const start = document.body.dataset.buyerStart || "shops";
   const idParam = params.get("id");
   const tidParam = params.get("tid");
+  spotlightItemName = (params.get("item") || "").trim().slice(0, 60);
 
   if (start === "orders" && idParam) {
     activeOrderId = idParam;

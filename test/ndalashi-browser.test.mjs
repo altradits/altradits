@@ -515,6 +515,29 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await snap("08-signup-recovery-words-390x844");
     await cdp.evalJs(`document.getElementById("btn-words-saved").click(); document.getElementById("btn-backup-back").click();`);
     await waitFor(`document.getElementById("pane-items")?.hidden === false && document.getElementById("pub-status-text")?.textContent.includes("Online")`);
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-pub-share").hidden`), false, "Publish bar shows Share button once live");
+    assert.match(await cdp.evalJs(`document.getElementById("btn-pub-wa").getAttribute("href")`), /^https:\/\/wa\.me\/\?text=/, "Direct WhatsApp share link wired");
+
+    // Verify POS heading + whole-catalogue share + individual item share on Catalogue
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.querySelector("#pane-catalogue h1").textContent`), "POS");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-cat-share").hidden`), false, "Catalogue header shows Share button when published");
+    assert.equal(await cdp.evalJs(`document.querySelectorAll("#cat-list .pos-edit-btn").length`), 0, "Catalogue still has no edit buttons");
+    assert.ok(await cdp.evalJs(`document.querySelectorAll("#cat-list .pos-share-btn").length >= 1`), "Published Catalogue rows have individual Share icons");
+    // Test native share payload + clipboard fallback for individual item share
+    await cdp.evalJs(`
+      window.__shared = null;
+      Object.defineProperty(navigator, "share", { configurable: true, value: async (p) => { window.__shared = p; } });
+      document.querySelector("#cat-list .pos-share-btn").click();
+    `);
+    await waitFor(`window.__shared !== null`);
+    assert.match(await cdp.evalJs(`window.__shared.url`), /\/ndalashi\/shops\?id=ndssparktest1&item=/, "individual item share includes shop id and item query param");
+    await cdp.evalJs(`
+      Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+      document.getElementById("btn-cat-share").click();
+    `);
+    await waitFor(`document.getElementById("cat-ok")?.hidden === false`);
 
     // Simulate a buyer submitting an order to the published shop
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/order`, {

@@ -473,12 +473,29 @@ describe("remote orders D2/D3: accept-first lifecycle", () => {
     assert.ok(inbox.some((o) => o.id === order.id && o.customerPhone === "0755555555"));
     assert.deepEqual(await lib.listShopOrders("0700000000"), [], "another till sees no orders");
   });
-  test("order creation refuses unpublished shops, unknown items and missing contact", async () => {
+  test("order creation refuses unpublished shops, unknown items, missing delivery phone, and unsafe pins; pickup needs zero PII", async () => {
     const lib = await import("../lib/ndalashi.js");
     await assert.rejects(() => lib.createOrder({ tillId: "ndnope", items: [{ name: "Eggs", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 404);
     const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Order Shop"));
     await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Lobster", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 400);
-    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "", customerPhone: "" }), (e) => e.status === 400);
+    // Delivery requires phone and rejects unsafe pins
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerName: "", customerPhone: "" }), (e) => e.status === 400);
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerPhone: "0711000001", deliveryPin: "javascript:alert(1)" }), (e) => e.status === 400);
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerPhone: "0711000001", deliveryPin: "https://evil.example/pin" }), (e) => e.status === 400);
+    // Zero-KYC pickup succeeds with no name or phone
+    const pickup = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "pickup" });
+    assert.equal(pickup.status, "requested");
+    assert.equal(pickup.customerName, "Pickup");
+    assert.ok(pickup.pickupCode.length >= 6);
+    // Delivery pin stays private to shop inbox, never on public order
+    const deliv = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery",
+      customerPhone: "0711000009", deliveryPin: "-1.286389, 36.817223",
+    });
+    assert.ok(!("deliveryPin" in deliv), "public order never exposes deliveryPin");
+    const inbox = await lib.listShopOrders("0733333333");
+    const hit = inbox.find((o) => o.id === deliv.id);
+    assert.equal(hit.deliveryPin, "https://maps.google.com/?q=-1.286389,36.817223");
   });
   test("orders wiring: routes, rate limits, orders page", () => {
     const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");

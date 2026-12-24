@@ -7,22 +7,22 @@
 <!-- csp-extra-script: 'wasm-unsafe-eval' -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
-<title>Ndalashi · Bitcoin POS</title>
-<meta name="description" content="Ndalashi: simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
+<title>POS · Ndalashi</title>
+<meta name="description" content="POS by Ndalashi: simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <link rel="canonical" href="https://altradits.com/ndalashi">
-<meta property="og:title" content="Ndalashi · Bitcoin POS">
+<meta property="og:title" content="POS · Ndalashi">
 <meta property="og:description" content="Simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://altradits.com/ndalashi">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
+<meta property="og:image:alt" content="POS · Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ndalashi · Bitcoin POS">
+<meta name="twitter:title" content="POS · Ndalashi">
 <meta name="twitter:description" content="Simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
-<meta name="twitter:image:alt" content="Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
+<meta name="twitter:image:alt" content="POS · Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
 <meta name="theme-color" content="#ffffff">
@@ -140,13 +140,13 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   background:transparent;color:var(--nd-ivory);font:inherit;cursor:pointer;
 }
 .pos-row:active{background:rgba(255,255,255,.04)}
-.pos-edit-btn{
+.pos-edit-btn,.pos-share-btn{
   flex:none;width:44px;min-height:56px;border:0;border-left:1px solid var(--nd-line);
   background:transparent;color:var(--nd-lilac);display:inline-flex;align-items:center;justify-content:center;
   cursor:pointer;padding:0;
 }
-.pos-edit-btn:active{background:rgba(255,255,255,.06);color:var(--nd-ivory)}
-.pos-edit-btn svg{width:17px;height:17px}
+.pos-edit-btn:active,.pos-share-btn:active{background:rgba(255,255,255,.06);color:var(--nd-ivory)}
+.pos-edit-btn svg,.pos-share-btn svg{width:17px;height:17px}
 .pos-row-main{display:flex;flex-direction:column;min-width:0;gap:2px}
 .pos-row-name{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
 .pos-row-meta{color:var(--nd-lilac);font-size:.84rem}
@@ -364,7 +364,7 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   #sales-print th,#sales-print td{border:1px solid #999;padding:5px 8px;text-align:left}
 }
 </style>
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Bitcoin POS","url":"https://altradits.com/ndalashi"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
 <body class="nd-app">
 <script>
@@ -380,8 +380,11 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <main class="wrap">
   <section class="nd-pane" id="pane-catalogue" data-pos-pane="catalogue" aria-label="Catalogue">
     <div class="nd-head">
-      <h1 class="nd-title">Ndalashi</h1>
-      <button type="button" class="nd-btn ghost sm" id="btn-cat-amount" data-i18n="quickAmount">+ Amount</button>
+      <h1 class="nd-title">POS</h1>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-cat-share" hidden data-i18n="shareBtn">Share</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-cat-amount" data-i18n="quickAmount">+ Amount</button>
+      </div>
     </div>
     <div class="search-row" id="cat-search-row" hidden>
       <label for="cat-search" class="vh" data-i18n="searchItems">Search items</label>
@@ -390,6 +393,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <video id="scan-video" playsinline muted hidden></video>
     <p class="nd-err" id="cat-err" role="alert" hidden></p>
+    <p class="nd-ok" id="cat-ok" role="status" hidden></p>
     <div class="empty-card" id="cat-empty" hidden>
       <h2 data-i18n="emptyTitle">Ready to sell</h2>
       <p data-i18n="emptySub">Add items to tap into your basket, or charge an amount right away.</p>
@@ -447,7 +451,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <span id="pub-status-text" data-i18n="shopOffline">Shop offline</span>
       </div>
       <div class="pub-actions">
-        <button type="button" class="nd-btn ghost sm" id="btn-pub-copy" hidden data-i18n="copyLink">Copy link</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-pub-share" hidden data-i18n="shareBtn">Share</button>
         <button type="button" class="nd-btn ghost sm" id="btn-pub-toggle" data-i18n="publishBtn">Publish</button>
       </div>
     </div>
@@ -481,6 +485,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" class="nd-btn" id="btn-pub-save" data-i18n="publishCatalogue">Publish Catalogue</button>
         <button type="button" class="nd-btn ghost rm" id="btn-pub-off" hidden data-i18n="takeOffline">Take offline</button>
       </div>
+      <a class="nd-btn ghost sm full" id="btn-pub-wa" hidden href="#" target="_blank" rel="noopener noreferrer" data-i18n="shareWhatsApp">Share catalogue on WhatsApp</a>
     </div>
     <p class="nd-sub" id="shelf-value" hidden></p>
     <div class="item-form" id="add-item-box" hidden>

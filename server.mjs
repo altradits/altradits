@@ -280,6 +280,33 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/selfcustody/index.html") Object.assign(headers, { "Content-Security-Policy": SELFCUSTODY_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Ndalashi: shop-wallet checkout calls only the pinned Spark hosts (same policy as ndalashi/.htaccess).
     if (rel === "/ndalashi/index.html") Object.assign(headers, { "Content-Security-Policy": NDALASHI_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" });
+    if (rel === "/ndalashi/shops.html" || rel === "/ndalashi/orders.html") Object.assign(headers, { "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)" });
+    // Dynamic HTML-escaped Open Graph preview for shared shop or item links (/ndalashi/shops?id=...&item=...).
+    if (rel === "/ndalashi/shops.html" && req.method === "GET" && url.searchParams.get("id")) {
+      try {
+        const { getShop } = await import("./lib/ndalashi.js");
+        const shop = await getShop(url.searchParams.get("id"));
+        if (shop) {
+          const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+          const itemQ = String(url.searchParams.get("item") || "").trim().toLowerCase();
+          const hit = itemQ ? (shop.catalog || []).find((c) => c.name.toLowerCase() === itemQ) : null;
+          const title = hit
+            ? `${hit.name} · KSh ${Number(hit.price).toLocaleString("en-US")} · ${shop.name}`
+            : `${shop.name} · Ndalashi`;
+          const desc = hit
+            ? `Order ${hit.name} from ${shop.name} with Bitcoin Lightning.`
+            : `${shop.town ? `${shop.town} · ` : ""}${(shop.catalog || []).length} items ready to order with Bitcoin Lightning.`;
+          let html = fs.readFileSync(file, "utf8");
+          html = html
+            .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)
+            .replace(/(<meta (?:property="og:title"|name="twitter:title") content=")[^"]*"/g, `$1${esc(title)}"`)
+            .replace(/(<meta (?:name="description"|property="og:description"|name="twitter:description") content=")[^"]*"/g, `$1${esc(desc)}"`);
+          res.writeHead(200, { ...headers, "Cache-Control": "no-cache" });
+          res.end(html);
+          return;
+        }
+      } catch { /* fall back to static shops.html */ }
+    }
     // BlueChat scans cards and codes with the camera; nothing else leaves the device.
     if (rel === "/bluechat.html") Object.assign(headers, { "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";

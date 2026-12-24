@@ -156,6 +156,15 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .seg button[aria-pressed="true"]{background:var(--nd-purple);color:#f8f0e7}
 .cart-form{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line)}
 .form-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pin-row{display:flex;gap:8px;align-items:center}
+.pin-row input{flex:1 1 auto;min-width:0}
+.spot-card{
+  flex:none;padding:14px;border-radius:16px;background:var(--nd-field);border:1.5px solid var(--nd-purple-hover);
+  display:flex;flex-direction:column;gap:8px;
+}
+.spot-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.spot-name{font:800 1.15rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;overflow-wrap:anywhere}
+.spot-price{font:800 1.15rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:var(--nd-blush);font-variant-numeric:tabular-nums;flex:none}
 .pay-bar{
   flex:none;width:100%;min-height:54px;padding:12px 18px;border-radius:16px;border:0;
   display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -256,6 +265,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <input id="buyer-search" type="search" inputmode="search" autocomplete="off" placeholder="Search shops">
     </div>
     <p class="nd-err" id="shops-err" role="alert" hidden></p>
+    <div class="spot-card" id="spotlight-card" hidden>
+      <div class="spot-top">
+        <span class="spot-name" id="spot-name"></span>
+        <span class="spot-price" id="spot-price"></span>
+      </div>
+      <span class="row-meta" id="spot-meta"></span>
+      <button type="button" class="nd-btn full sm" id="btn-spot-add" data-i18n="addToCart">Add to Cart</button>
+    </div>
     <div class="empty-card" id="shops-empty" hidden>
       <h2 data-i18n="noShopsTitle">No shops listed yet</h2>
       <p data-i18n="noShopsSub">Published Ndalashi shops will appear here as soon as owners share their shelves.</p>
@@ -282,15 +299,26 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" id="btn-fulfil-delivery" aria-pressed="false" data-i18n="delivery">Delivery</button>
       </div>
       <p class="nd-sub" id="cart-rider-note" hidden></p>
+      <p class="nd-sub" id="pickup-hint" style="text-align:center" data-i18n="pickupZeroKyc">No personal details needed for pickup. Show your pickup code at the shop.</p>
       <div class="cart-form">
-        <div class="form-duo">
-          <div>
-            <label for="c-name" data-i18n="yourName">Your name</label>
-            <input id="c-name" autocomplete="name" maxlength="60" placeholder="Wanjiku">
+        <div id="delivery-fields" hidden style="display:flex;flex-direction:column;gap:8px">
+          <div class="form-duo">
+            <div>
+              <label for="c-phone" data-i18n="yourPhone">Phone</label>
+              <input id="c-phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07XX XXX XXX">
+            </div>
+            <div>
+              <label for="c-name" data-i18n="yourNameOpt">Name (optional)</label>
+              <input id="c-name" autocomplete="name" maxlength="60" placeholder="Wanjiku">
+            </div>
           </div>
           <div>
-            <label for="c-phone" data-i18n="yourPhone">Phone</label>
-            <input id="c-phone" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="07XX XXX XXX">
+            <label for="c-pin" data-i18n="locationPinLabel">WhatsApp or Google Maps pin</label>
+            <div class="pin-row">
+              <input id="c-pin" type="url" autocomplete="off" maxlength="300" placeholder="Paste Google Maps pin">
+              <button type="button" class="nd-btn ghost sm" id="btn-drop-pin" data-i18n="dropPinBtn">Drop pin</button>
+            </div>
+            <p class="nd-sub" id="c-pin-status" hidden style="margin-top:4px"></p>
           </div>
         </div>
         <div>
