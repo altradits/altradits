@@ -25,7 +25,7 @@
 <meta name="twitter:image:alt" content="Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
-<meta name="theme-color" content="#120e16">
+<meta name="theme-color" content="#ffffff">
 <link rel="manifest" href="/ndalashi/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
@@ -65,14 +65,14 @@ body.nd-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overfl
 body.nd-app :focus-visible{outline:2px solid var(--nd-blush);outline-offset:2px}
 /* Top bar */
 body.nd-app .top{
-  flex:none;width:100%;max-width:560px;margin:0 auto;min-height:0;
-  padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 8px calc(16px + env(safe-area-inset-left));
+  flex:none;width:100%;max-width:none;margin:0;min-height:0;
+  padding:calc(10px + env(safe-area-inset-top)) max(calc(16px + env(safe-area-inset-right)),calc((100vw - 560px)/2 + 16px)) 8px max(calc(16px + env(safe-area-inset-left)),calc((100vw - 560px)/2 + 16px));
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  background:var(--nd-bg);
+  background:#fff;border-bottom:1px solid rgba(42,32,53,.12);
 }
 body.nd-app .brand{height:24px;width:auto}
-body.nd-app .lang{background:var(--nd-field);padding:3px;border:1px solid var(--nd-line)}
-body.nd-app .lang button{min-width:38px;min-height:32px;padding:4px 10px;font-size:.82rem;color:var(--nd-lilac)}
+body.nd-app .lang{background:#f1edf5;padding:3px;border:1px solid rgba(42,32,53,.14)}
+body.nd-app .lang button{min-width:38px;min-height:32px;padding:4px 10px;font-size:.82rem;color:#4a4058}
 body.nd-app .lang button[aria-pressed="true"]{background:var(--nd-purple);color:#f8f0e7}
 /* Main fixed viewport shell */
 body.nd-app .wrap{
