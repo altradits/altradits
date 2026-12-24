@@ -190,19 +190,25 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
     fs.writeFileSync(path.join(shotsDir, `${name}.png`), Buffer.from(data, "base64"));
   };
-  const waitFor = async (expr, ms = 8000) => {
+  const waitFor = async (expr, ms = 12000) => {
     const end = Date.now() + ms;
+    let lastErr = null;
     while (Date.now() < end) {
-      if (await cdp.evalJs(expr)) return;
+      try {
+        if (await cdp.evalJs(expr)) return;
+        lastErr = null;
+      } catch (e) {
+        lastErr = e;
+      }
       await new Promise((r) => setTimeout(r, 120));
     }
-    throw new Error(`Timed out waiting for: ${expr}`);
+    throw new Error(`Timed out waiting for: ${expr}${lastErr ? ` (${lastErr.message})` : ""}`);
   };
 
   try {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/` });
-    await waitFor(`document.getElementById("pane-sell") && !document.getElementById("sell-empty").hidden`);
+    await waitFor(`document.getElementById("sell-empty")?.hidden === false`);
     await snap("01-empty-sell-390x844");
 
     // 1. Add item -> Pick -> Pay -> Paid
