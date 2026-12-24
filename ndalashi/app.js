@@ -1,8 +1,8 @@
 /* Ndalashi: mobile-first Bitcoin point of sale.
-   Pick items (or enter an amount), tap Pay, accept Lightning directly on
-   this phone through the integrated on-device Spark wallet. Keys stay local
-   on the device; Ndalashi only ever receives and never exposes send paths.
-   The shelf and sales history live offline in localStorage. */
+   Tap items on the shelf to add them to the basket (live count badge on
+   Sell), open Sell for the basket checkout, and tap Pay to accept
+   Lightning directly on this phone through the integrated Spark wallet.
+   Keys stay local on the device; Ndalashi only ever receives. */
 "use strict";
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ndalashi/sw.js").catch(() => {});
 
@@ -14,19 +14,24 @@ const FACE_STR = {
     sell: "Sell",
     items: "Items",
     sales: "Sales",
+    checkout: "Checkout",
     quickAmount: "+ Amount",
     quickSale: "Quick sale",
     amount: "Amount",
     pay: "Pay",
     edit: "Edit",
+    done: "Done",
     back: "Back",
     clear: "Clear",
-    basket: "Basket",
+    totalLabel: "Total",
+    eachWord: "each",
     pickItems: "Pick items",
     itemWord: "item",
     itemsWord: "items",
     emptyTitle: "Ready to sell",
-    emptySub: "Charge an amount now, or add items to tap and sell faster.",
+    emptySub: "Add items to tap into your basket, or charge an amount right away.",
+    basketEmptyTitle: "Basket is empty",
+    basketEmptySub: "Tap items to add them here, or charge a quick amount.",
     chargeAmount: "Charge an amount",
     addFirstItem: "Add your first item",
     searchItems: "Search items",
@@ -34,7 +39,7 @@ const FACE_STR = {
     scan: "Scan",
     scanFail: "Camera scan is not available here.",
     scanUnknown: "New barcode. Add name and price below.",
-    newItem: "+ Add item",
+    newItem: "+ Add",
     closeForm: "Done",
     itemName: "Item name",
     price: "Price (KSh)",
@@ -42,7 +47,6 @@ const FACE_STR = {
     code: "Barcode (optional)",
     saveItem: "Save item",
     itemErr: "Enter a name, price, and stock of 0 or more.",
-    noItemsYet: "No items yet. Tap + Add item above.",
     shelfValue: "Shelf value",
     lowStock: "Low",
     outStock: "Out",
@@ -92,19 +96,24 @@ const FACE_STR = {
     sell: "Uza",
     items: "Bidhaa",
     sales: "Mauzo",
+    checkout: "Malipo",
     quickAmount: "+ Kiasi",
     quickSale: "Uuzaji wa haraka",
     amount: "Kiasi",
     pay: "Lipa",
     edit: "Hariri",
+    done: "Maliza",
     back: "Rudi",
     clear: "Futa",
-    basket: "Kikapu",
+    totalLabel: "Jumla",
+    eachWord: "kila moja",
     pickItems: "Chagua bidhaa",
     itemWord: "bidhaa",
     itemsWord: "bidhaa",
     emptyTitle: "Tayari kuuza",
-    emptySub: "Chaji kiasi sasa, au ongeza bidhaa za kugusa na kuuza haraka.",
+    emptySub: "Ongeza bidhaa za kugusa kwenye kikapu, au chaji kiasi sasa hivi.",
+    basketEmptyTitle: "Kikapu kiko tupu",
+    basketEmptySub: "Gusa bidhaa ili ziongezeke hapa, au chaji kiasi cha haraka.",
     chargeAmount: "Chaji kiasi",
     addFirstItem: "Ongeza bidhaa ya kwanza",
     searchItems: "Tafuta bidhaa",
@@ -120,7 +129,6 @@ const FACE_STR = {
     code: "Baa(kodi), hiari",
     saveItem: "Hifadhi bidhaa",
     itemErr: "Weka jina, bei, na stoki kuanzia 0.",
-    noItemsYet: "Hakuna bidhaa bado. Gusa + Ongeza hapo juu.",
     shelfValue: "Thamani ya stoki",
     lowStock: "Kidogo",
     outStock: "Imeisha",
@@ -195,11 +203,14 @@ const saveBasket = () => saveJson("nd.basket", basket);
 const saveSales = () => saveJson("nd.sales", sales);
 const wordsSaved = () => localStorage.getItem("nd.wordsSaved") === "1" || localStorage.getItem("ye-spark-words-saved") === "1";
 
-let activeTab = "sell";
-let activeView = "sell"; // sell | items | sales | quick | pay | paid | backup
+let activeTab = "items";
+let activeView = "items"; // items | sell | sales | quick | pay | paid | backup
+let editMode = false;
 let pendingOrder = null; // { kes, lines, basketSnapshot }
 let lastPaid = null; // { kes, sats, lines }
 let sellErr = "";
+let basketErr = "";
+let lastBadgeCount = 0;
 let sparkMod = null;
 let walletUnlocked = false;
 let payPoll = null;
@@ -235,11 +246,11 @@ function stopPoll() {
   payPoll = null;
 }
 
-const ALL_PANES = ["pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup"];
-const TAB_IDS = { sell: "pane-sell", items: "pane-items", sales: "pane-sales" };
+const ALL_PANES = ["pane-items", "pane-sell", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup"];
+const TAB_IDS = { items: "pane-items", sell: "pane-sell", sales: "pane-sales" };
 
 function showView(name) {
-  if (name !== "sell") stopScan();
+  if (name !== "items") stopScan();
   if (name !== "pay") stopPoll();
   activeView = name;
   const targetId = TAB_IDS[name] || `view-${name}`;
@@ -253,8 +264,8 @@ function showView(name) {
     if (on) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   });
-  if (name === "sell") renderSell();
   if (name === "items") renderItems();
+  if (name === "sell") renderBasketCheckout();
   if (name === "sales") renderSales();
 }
 
@@ -262,22 +273,46 @@ function posQty(id) {
   return Math.max(0, Math.floor(Number(basket[id]) || 0));
 }
 
+function basketCount() {
+  const { lines } = StockBook.basketTotal(items, basket);
+  return lines.reduce((sum, l) => sum + l.qty, 0);
+}
+
+function updateSellBadge(animate) {
+  const count = basketCount();
+  const badge = $("sell-badge");
+  badge.hidden = count <= 0;
+  badge.textContent = count > 99 ? "99+" : String(count);
+  if (animate && count > 0 && count !== lastBadgeCount) {
+    badge.classList.remove("pop");
+    void badge.offsetWidth;
+    badge.classList.add("pop");
+  }
+  lastBadgeCount = count;
+}
+
 function addToBasket(id) {
   const it = items.find((x) => x.id === id);
   if (!it) return;
   if (posQty(id) + 1 > it.stock) {
     sellErr = t("basketStockErr");
-    renderSell();
+    basketErr = t("basketStockErr");
+    renderItems();
+    if (activeView === "sell") renderBasketCheckout();
     return;
   }
   sellErr = "";
+  basketErr = "";
   basket[id] = posQty(id) + 1;
   saveBasket();
-  renderSell();
+  updateSellBadge(true);
+  renderItems();
+  if (activeView === "sell") renderBasketCheckout();
 }
 
 function stepBasket(id, action) {
   sellErr = "";
+  basketErr = "";
   const q = posQty(id);
   if (action === "inc") { addToBasket(id); return; }
   if (action === "dec") {
@@ -289,90 +324,184 @@ function stepBasket(id, action) {
     return;
   }
   saveBasket();
-  renderSell();
+  updateSellBadge(false);
+  renderItems();
+  renderBasketCheckout();
 }
 
 function clearBasket() {
   sellErr = "";
+  basketErr = "";
   basket = {};
   saveBasket();
-  renderSell();
+  updateSellBadge(false);
+  renderItems();
+  renderBasketCheckout();
 }
 
-function renderSell() {
+function setAddFormOpen(open) {
+  $("add-item-box").hidden = !open;
+  $("btn-toggle-add").textContent = open ? t("closeForm") : t("newItem");
+  renderItems();
+}
+
+function renderItems() {
   const hasItems = items.length > 0;
-  $("sell-empty").hidden = hasItems;
+  const formOpen = !$("add-item-box").hidden;
+  if (!hasItems) editMode = false;
+  $("btn-edit-items").hidden = !hasItems;
+  $("btn-edit-items").textContent = editMode ? t("done") : t("edit");
+  $("shelf-value").hidden = !(hasItems && editMode);
+  $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
+  $("sell-empty").hidden = hasItems || formOpen;
   $("sell-search-row").hidden = !hasItems;
   $("pos-list").hidden = !hasItems;
   const errEl = $("sell-err");
   errEl.textContent = sellErr;
   errEl.hidden = !sellErr;
 
-  if (hasItems) {
-    const list = $("pos-list");
-    list.replaceChildren();
-    const q = ($("pos-search").value || "").trim().toLowerCase();
-    const hits = items.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)));
-    if (!hits.length) {
-      const p = document.createElement("p");
-      p.className = "nd-sub";
-      p.textContent = t("noMatch");
-      list.append(p);
-    } else {
-      for (const it of hits) {
-        const qty = posQty(it.id);
-        const row = document.createElement("button");
-        row.type = "button";
-        row.className = qty > 0 ? "pos-row has-qty" : "pos-row";
-        row.dataset.posAdd = it.id;
+  if (!hasItems) return;
 
-        const main = document.createElement("span");
-        main.className = "pos-row-main";
-        const name = document.createElement("span");
-        name.className = "pos-row-name";
-        name.textContent = it.name;
-        const meta = document.createElement("span");
-        const state = StockBook.lowState(it);
-        meta.className = state === "out" ? "pos-row-meta out" : state === "low" ? "pos-row-meta warn" : "pos-row-meta";
-        meta.textContent = state === "out"
-          ? t("outStock")
-          : state === "low"
-            ? `${t("stock")} ${it.stock} · ${t("lowStock")}`
-            : `${t("stock")} ${it.stock}`;
-        main.append(name, meta);
-
-        const right = document.createElement("span");
-        right.className = "pos-row-right";
-        const price = document.createElement("span");
-        price.className = "pos-price";
-        price.textContent = kesFmt(it.price);
-        right.append(price);
-        if (qty > 0) {
-          const badge = document.createElement("span");
-          badge.className = "pos-qty";
-          badge.textContent = `x${qty}`;
-          right.append(badge);
-        }
-        row.append(main, right);
-        list.append(row);
-      }
-    }
+  const list = $("pos-list");
+  list.replaceChildren();
+  const q = ($("pos-search").value || "").trim().toLowerCase();
+  const hits = items.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)));
+  if (!hits.length) {
+    const p = document.createElement("p");
+    p.className = "nd-sub";
+    p.textContent = t("noMatch");
+    list.append(p);
+    return;
   }
 
+  if (editMode) {
+    for (const it of hits) {
+      const row = document.createElement("div");
+      row.className = "manage-row";
+      const top = document.createElement("div");
+      top.className = "manage-row-top";
+      const name = document.createElement("span");
+      name.className = "manage-row-name";
+      name.textContent = it.name;
+      const meta = document.createElement("span");
+      meta.className = "manage-row-meta";
+      const state = StockBook.lowState(it);
+      meta.textContent = `${kesFmt(it.price)} · ${t("stock")} ${it.stock}`
+        + (state === "out" ? ` · ${t("outStock")}` : state === "low" ? ` · ${t("lowStock")}` : "");
+      top.append(name, meta);
+
+      const btns = document.createElement("div");
+      btns.className = "manage-row-btns";
+      const priceIn = document.createElement("input");
+      priceIn.value = String(it.price);
+      priceIn.setAttribute("inputmode", "numeric");
+      priceIn.setAttribute("aria-label", `${it.name} ${t("price")}`);
+      const setBtn = document.createElement("button");
+      setBtn.type = "button"; setBtn.className = "nd-btn ghost sm"; setBtn.textContent = t("setPrice");
+      setBtn.addEventListener("click", () => {
+        items = StockBook.setPrice(items, it.id, priceIn.value);
+        saveItems(); renderItems(); renderBasketCheckout();
+      });
+      const qtyIn = document.createElement("input");
+      qtyIn.placeholder = t("qty");
+      qtyIn.setAttribute("inputmode", "numeric");
+      qtyIn.setAttribute("aria-label", `${it.name} ${t("qty")}`);
+      const stockBtn = document.createElement("button");
+      stockBtn.type = "button"; stockBtn.className = "nd-btn ghost sm"; stockBtn.textContent = t("restock");
+      stockBtn.addEventListener("click", () => {
+        const n = Math.max(1, Math.floor(Number(String(qtyIn.value).replace(/[^0-9]/g, "")) || 1));
+        items = StockBook.adjustStock(items, it.id, n);
+        saveItems(); renderItems();
+      });
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button"; rmBtn.className = "nd-btn ghost sm"; rmBtn.textContent = t("removeItem");
+      rmBtn.addEventListener("click", () => {
+        items = StockBook.removeItem(items, it.id);
+        delete basket[it.id];
+        saveItems(); saveBasket(); updateSellBadge(false); renderItems(); renderBasketCheckout();
+      });
+      btns.append(priceIn, setBtn, qtyIn, stockBtn, rmBtn);
+      row.append(top, btns);
+      list.append(row);
+    }
+    return;
+  }
+
+  for (const it of hits) {
+    const qty = posQty(it.id);
+    const row = document.createElement("button");
+    row.type = "button";
+    row.className = qty > 0 ? "pos-row has-qty" : "pos-row";
+    row.dataset.posAdd = it.id;
+
+    const main = document.createElement("span");
+    main.className = "pos-row-main";
+    const name = document.createElement("span");
+    name.className = "pos-row-name";
+    name.textContent = it.name;
+    const meta = document.createElement("span");
+    const state = StockBook.lowState(it);
+    meta.className = state === "out" ? "pos-row-meta out" : state === "low" ? "pos-row-meta warn" : "pos-row-meta";
+    meta.textContent = state === "out"
+      ? t("outStock")
+      : state === "low"
+        ? `${t("stock")} ${it.stock} · ${t("lowStock")}`
+        : `${t("stock")} ${it.stock}`;
+    main.append(name, meta);
+
+    const right = document.createElement("span");
+    right.className = "pos-row-right";
+    const price = document.createElement("span");
+    price.className = "pos-price";
+    price.textContent = kesFmt(it.price);
+    right.append(price);
+    if (qty > 0) {
+      const badge = document.createElement("span");
+      badge.className = "pos-qty";
+      badge.textContent = `x${qty}`;
+      right.append(badge);
+    }
+    row.append(main, right);
+    list.append(row);
+  }
+}
+
+function renderBasketCheckout() {
   const { lines, total } = StockBook.basketTotal(items, basket);
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
-  const tray = $("basket-tray");
-  tray.hidden = lines.length === 0;
-  const linesEl = $("pos-basket-lines");
-  linesEl.replaceChildren();
+  const hasLines = lines.length > 0;
+
+  $("btn-clear-basket").hidden = !hasLines;
+  $("btn-quick-open").hidden = hasLines;
+  $("basket-empty").hidden = hasLines;
+  $("pos-basket-lines").hidden = !hasLines;
+  $("checkout-total").hidden = !hasLines;
+  $("btn-pay-now").hidden = !hasLines;
+
+  const bErr = $("basket-err");
+  bErr.textContent = basketErr;
+  bErr.hidden = !basketErr;
+
+  const list = $("pos-basket-lines");
+  list.replaceChildren();
   for (const l of lines) {
-    const row = document.createElement("div");
-    row.className = "basket-line";
+    const card = document.createElement("div");
+    card.className = "basket-card";
+
+    const main = document.createElement("div");
+    main.className = "basket-card-main";
     const name = document.createElement("span");
-    name.className = "basket-line-name";
-    name.textContent = `${l.qty} x ${l.name}`;
+    name.className = "basket-card-name";
+    name.textContent = l.name;
+    const sub = document.createElement("span");
+    sub.className = "basket-card-sub";
+    sub.textContent = `${l.qty} x ${kesFmt(l.price)} ${t("eachWord")}`;
+    main.append(name, sub);
+
+    const ctrl = document.createElement("div");
+    ctrl.className = "basket-card-ctrl";
     const amt = document.createElement("span");
-    amt.className = "basket-line-amt";
+    amt.className = "basket-card-amt";
     amt.textContent = kesFmt(l.price * l.qty);
     const dec = document.createElement("button");
     dec.type = "button"; dec.className = "step-btn"; dec.textContent = "-";
@@ -386,83 +515,16 @@ function renderSell() {
     del.type = "button"; del.className = "step-btn"; del.textContent = "x";
     del.setAttribute("aria-label", `${t("removeItem")} ${l.name}`);
     del.addEventListener("click", () => stepBasket(l.id, "del"));
-    row.append(name, amt, dec, inc, del);
-    linesEl.append(row);
+    ctrl.append(amt, dec, inc, del);
+
+    card.append(main, ctrl);
+    list.append(card);
   }
 
-  const payBtn = $("btn-pay-now");
-  payBtn.hidden = !hasItems;
-  payBtn.disabled = total <= 0;
-  $("pay-bar-text").textContent = total > 0 ? `${t("pay")} · ${kesFmt(total)}` : t("pickItems");
-  $("pay-bar-count").textContent = count > 0 ? `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}` : "";
-}
-
-function setAddFormOpen(open) {
-  $("add-item-box").hidden = !open;
-  $("btn-toggle-add").textContent = open ? t("closeForm") : t("newItem");
-}
-
-function renderItems() {
-  $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
-  if (!items.length) setAddFormOpen(true);
-  const list = $("items-list");
-  list.replaceChildren();
-  if (!items.length) {
-    const p = document.createElement("p");
-    p.className = "nd-sub";
-    p.textContent = t("noItemsYet");
-    list.append(p);
-    return;
-  }
-  for (const it of items) {
-    const row = document.createElement("div");
-    row.className = "manage-row";
-    const top = document.createElement("div");
-    top.className = "manage-row-top";
-    const name = document.createElement("span");
-    name.className = "manage-row-name";
-    name.textContent = it.name;
-    const meta = document.createElement("span");
-    meta.className = "manage-row-meta";
-    const state = StockBook.lowState(it);
-    meta.textContent = `${kesFmt(it.price)} · ${t("stock")} ${it.stock}`
-      + (state === "out" ? ` · ${t("outStock")}` : state === "low" ? ` · ${t("lowStock")}` : "");
-    top.append(name, meta);
-
-    const btns = document.createElement("div");
-    btns.className = "manage-row-btns";
-    const priceIn = document.createElement("input");
-    priceIn.value = String(it.price);
-    priceIn.setAttribute("inputmode", "numeric");
-    priceIn.setAttribute("aria-label", `${it.name} ${t("price")}`);
-    const setBtn = document.createElement("button");
-    setBtn.type = "button"; setBtn.className = "nd-btn ghost sm"; setBtn.textContent = t("setPrice");
-    setBtn.addEventListener("click", () => {
-      items = StockBook.setPrice(items, it.id, priceIn.value);
-      saveItems(); renderItems(); renderSell();
-    });
-    const qtyIn = document.createElement("input");
-    qtyIn.placeholder = t("qty");
-    qtyIn.setAttribute("inputmode", "numeric");
-    qtyIn.setAttribute("aria-label", `${it.name} ${t("qty")}`);
-    const stockBtn = document.createElement("button");
-    stockBtn.type = "button"; stockBtn.className = "nd-btn ghost sm"; stockBtn.textContent = t("restock");
-    stockBtn.addEventListener("click", () => {
-      const n = Math.max(1, Math.floor(Number(String(qtyIn.value).replace(/[^0-9]/g, "")) || 1));
-      items = StockBook.adjustStock(items, it.id, n);
-      saveItems(); renderItems(); renderSell();
-    });
-    const rmBtn = document.createElement("button");
-    rmBtn.type = "button"; rmBtn.className = "nd-btn ghost sm"; rmBtn.textContent = t("removeItem");
-    rmBtn.addEventListener("click", () => {
-      items = StockBook.removeItem(items, it.id);
-      delete basket[it.id];
-      saveItems(); saveBasket(); renderItems(); renderSell();
-    });
-    btns.append(priceIn, setBtn, qtyIn, stockBtn, rmBtn);
-    row.append(top, btns);
-    list.append(row);
-  }
+  $("checkout-total-label").textContent = `${t("totalLabel")} · ${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
+  $("checkout-total-val").textContent = kesFmt(total);
+  $("pay-bar-text").textContent = `${t("pay")} · ${kesFmt(total)}`;
+  $("pay-bar-count").textContent = `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
 }
 
 function addItemFromForm() {
@@ -484,8 +546,6 @@ function addItemFromForm() {
   $("item-stock").value = "";
   $("item-code").value = "";
   setAddFormOpen(false);
-  renderItems();
-  renderSell();
 }
 
 function kesOf(raw) {
@@ -530,9 +590,6 @@ function askPin(boxId, inputId, goId) {
   });
 }
 
-// Silently ensures an on-device Spark wallet is open and ready to receive.
-// Creates one automatically if none exists yet; prompts for PIN only if the
-// owner previously locked their device wallet with a PIN.
 async function ensureWalletReady(pinIds, errEl) {
   const sp = await loadSpark();
   if (walletUnlocked) return sp;
@@ -704,6 +761,7 @@ function completeSale(order, sats) {
     saveItems();
     basket = {};
     saveBasket();
+    updateSellBadge(false);
   }
   sales = [{
     at: new Date().toISOString(),
@@ -893,7 +951,8 @@ async function restoreBookFile(file) {
   basket = cleanBasket;
   saveItems(); saveSales(); saveBasket();
   if (d["nd.lang"] === "sw" || d["nd.lang"] === "en") localStorage.setItem("nd.lang", d["nd.lang"]);
-  renderSell(); renderItems(); renderSales();
+  updateSellBadge(false);
+  renderItems(); renderBasketCheckout(); renderSales();
 }
 
 function showWordsList(words) {
@@ -979,14 +1038,13 @@ async function startScan() {
           $("items-err").textContent = t("scanUnknown");
           $("items-err").hidden = false;
           setAddFormOpen(true);
-          showView("items");
           $("item-name").focus();
         }
       } catch { /* ignore transient frame decode errors */ }
     }, 450);
   } catch {
     sellErr = t("scanFail");
-    renderSell();
+    renderItems();
   }
 }
 
@@ -995,8 +1053,9 @@ function applyLang() {
   Till.paintPressed($("lang-en"), $("lang-sw"), lang);
   $("pos-search").placeholder = t("searchItems");
   $("btn-toggle-add").textContent = $("add-item-box").hidden ? t("newItem") : t("closeForm");
-  renderSell();
+  $("btn-edit-items").textContent = editMode ? t("done") : t("edit");
   renderItems();
+  renderBasketCheckout();
   renderSales();
   refreshQuickPay();
   if (activeView === "paid") renderPaid();
@@ -1009,11 +1068,32 @@ function boot() {
   document.querySelectorAll("[data-nav]").forEach((btn) => {
     btn.addEventListener("click", () => showView(btn.getAttribute("data-nav")));
   });
-  $("pos-search").addEventListener("input", renderSell);
+  $("pos-search").addEventListener("input", renderItems);
   $("pos-list").addEventListener("click", (e) => {
     const row = e.target.closest("[data-pos-add]");
     if (row) addToBasket(row.getAttribute("data-pos-add"));
   });
+
+  $("btn-edit-items").addEventListener("click", () => {
+    editMode = !editMode;
+    renderItems();
+  });
+  $("btn-toggle-add").addEventListener("click", () => {
+    const open = $("add-item-box").hidden;
+    setAddFormOpen(open);
+    if (open) $("item-name").focus();
+  });
+  $("btn-add-item").addEventListener("click", addItemFromForm);
+
+  $("btn-empty-add").addEventListener("click", () => {
+    setAddFormOpen(true);
+    $("item-name").focus();
+  });
+  $("btn-empty-amount").addEventListener("click", openQuickSale);
+  $("btn-basket-amount").addEventListener("click", openQuickSale);
+  $("btn-quick-open").addEventListener("click", openQuickSale);
+  $("btn-go-pick").addEventListener("click", () => showView("items"));
+
   $("btn-clear-basket").addEventListener("click", clearBasket);
   $("btn-pay-now").addEventListener("click", () => {
     const { lines, total } = StockBook.basketTotal(items, basket);
@@ -1021,14 +1101,7 @@ function boot() {
     startPayment({ kes: total, lines, basketSnapshot: { ...basket } });
   });
 
-  $("btn-quick-open").addEventListener("click", openQuickSale);
-  $("btn-empty-amount").addEventListener("click", openQuickSale);
-  $("btn-empty-add").addEventListener("click", () => {
-    setAddFormOpen(true);
-    showView("items");
-    $("item-name").focus();
-  });
-  $("btn-quick-back").addEventListener("click", () => showView("sell"));
+  $("btn-quick-back").addEventListener("click", () => showView(activeTab));
   $("quick-amount").addEventListener("input", refreshQuickPay);
   $("quick-amount").addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !$("btn-quick-pay").disabled) $("btn-quick-pay").click();
@@ -1058,15 +1131,8 @@ function boot() {
   });
   $("btn-new-sale").addEventListener("click", () => {
     lastPaid = null;
-    showView("sell");
+    showView("items");
   });
-
-  $("btn-toggle-add").addEventListener("click", () => {
-    const open = $("add-item-box").hidden;
-    setAddFormOpen(open);
-    if (open) $("item-name").focus();
-  });
-  $("btn-add-item").addEventListener("click", addItemFromForm);
 
   $("exp-csv").addEventListener("click", downloadCsv);
   $("exp-pdf").addEventListener("click", printSales);
@@ -1106,8 +1172,9 @@ function boot() {
     $("btn-scan").hidden = false;
   }
 
+  updateSellBadge(false);
   applyLang();
-  showView("sell");
+  showView("items");
 }
 
 function ndScreenMode() {

@@ -557,14 +557,16 @@ describe("pre-merge clarifications: lock, expiry, invoice, rider estimate, void"
 });
 
 describe("simple Bitcoin POS: 3-tab mobile shell, pick-buy-pay flow", () => {
-  test("opens directly on Sell with 3 bottom tabs, quick amount chips, and direct Pay screen", () => {
+  test("opens on Items for picking, Sell badge counts additions, Sell opens basket checkout", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
     const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
-    assert.match(app, /showView\("sell"\)/, "boots straight onto Sell with no phone gate");
+    assert.match(app, /showView\("items"\)/, "boots straight onto Items for picking with no phone gate");
+    assert.match(app, /function updateSellBadge\(/, "live notification count badge on Sell button");
     assert.match(app, /\$\("quick-chips"\)\.addEventListener\("click"/, "quick amount chips wired");
     assert.match(app, /e\.target\.closest\("\[data-kes\]"\)/, "chip tap sets the amount");
+    assert.match(page, /id="sell-badge"/, "Sell nav button carries notification count badge");
     assert.match(page, /id="quick-chips"/);
-    assert.equal((page.match(/data-nav="/g) || []).length, 3, "exactly 3 bottom tabs: Sell, Items, Sales");
+    assert.equal((page.match(/data-nav="/g) || []).length, 3, "exactly 3 bottom tabs: Items, Sell, Sales");
     assert.match(page, /id="view-pay"/, "direct Pay QR view");
     assert.match(page, /id="view-paid"/, "Paid confirmation view");
     assert.match(page, /id="view-backup"/, "quiet recovery backup view");

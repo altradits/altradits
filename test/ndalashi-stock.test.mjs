@@ -51,8 +51,8 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   const page = read("ndalashi/index.html");
   assert.match(page, /id="pane-sell"/, "Sell pane is on the POS page");
   assert.ok(page.indexOf("/assets/stock-core.js") < page.indexOf("/ndalashi/app.js"), "stock core loads before the app");
-  for (const id of ["pos-search", "pos-list", "basket-tray", "pos-basket-lines", "btn-pay-now",
-    "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "items-list", "shelf-value",
+  for (const id of ["pos-search", "pos-list", "sell-badge", "pos-basket-lines", "checkout-total", "btn-pay-now",
+    "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "btn-edit-items", "shelf-value",
     "sales-list", "exp-csv", "exp-pdf", "btn-backup", "btn-restore", "btn-open-recovery",
     "view-quick", "quick-amount", "btn-quick-pay", "view-pay", "pay-qr", "pay-kes", "pay-sats",
     "view-paid", "btn-new-sale", "view-backup", "backup-words"]) {
@@ -67,7 +67,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v37/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v38/, "service worker cache bumped past the old shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
