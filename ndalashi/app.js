@@ -50,6 +50,7 @@ const FACE_STR = {
     printCard: "Print card", printSheet: "Print sheet", savePng: "Save PNG",
     pngFail: "Could not save the PNG. Try Print card.",
     sell: "Sell", manage: "Manage", history: "History", checkout: "Checkout",
+    expCsv: "Export CSV", expPdf: "Export PDF",
     searchItems: "Search items", newItem: "New item",
     noSales: "No sales yet. Paid basket sales appear here.",
     backSell: "Back to selling", waitingPay: "Waiting for payment\u2026",
@@ -88,6 +89,7 @@ const FACE_STR = {
     printCard: "Chapisha kadi", printSheet: "Chapisha karatasi", savePng: "Hifadhi PNG",
     pngFail: "Imeshindwa kuhifadhi PNG. Jaribu Print card.",
     sell: "Uza", manage: "Dhibiti", history: "Historia", checkout: "Malipo",
+    expCsv: "Hamisha CSV", expPdf: "Hamisha PDF",
     searchItems: "Tafuta bidhaa", newItem: "Bidhaa mpya",
     noSales: "Hakuna mauzo bado. Mauzo ya kikapu yaliyolipiwa yanaonekana hapa.",
     backSell: "Rudi kuuza", waitingPay: "Inasubiri malipo\u2026",
@@ -261,6 +263,8 @@ function renderSales() {
   if (!list) return;
   list.replaceChildren();
   $("sales-empty").hidden = sales.length > 0;
+  const expRow = $("export-row");
+  if (expRow) expRow.hidden = sales.length === 0;
   for (const srec of sales) {
     const row = document.createElement("div");
     row.className = "item-row";
@@ -273,6 +277,88 @@ function renderSales() {
     row.append(head, lines);
     list.append(row);
   }
+}
+
+// History export, offline from the on-phone sales book. CSV rule: one row
+// per paid sale; the items cell joins "qty x name" parts with "; " and the
+// quantity column is the sale's total units.
+function csvCell(v) {
+  const str = String(v ?? "");
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
+function localDateTime(d) {
+  const p2 = (n) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`,
+    time: `${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}`,
+  };
+}
+function salesCsv(list) {
+  const head = "date,time,items,quantity,total_kes,mpesa_code";
+  const rows = list.map((srec) => {
+    const d = new Date(srec.at);
+    const { date, time } = Number.isNaN(d.getTime()) ? { date: "", time: "" } : localDateTime(d);
+    const lines = srec.lines || [];
+    const itemsCell = lines.map((l) => `${l.qty} x ${l.name}`).join("; ");
+    const qty = lines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
+    return [date, time, itemsCell, qty, srec.total ?? "", srec.code || ""].map(csvCell).join(",");
+  });
+  return [head, ...rows].join("\n") + "\n";
+}
+function downloadHistoryCsv() {
+  if (!sales.length) return;
+  const blob = new Blob([salesCsv(sales)], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `altradits-history-${localDateTime(new Date()).date}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function printSales() {
+  if (!sales.length) return;
+  const sheet = $("sales-print");
+  sheet.replaceChildren();
+  const h = document.createElement("h1");
+  h.textContent = "Altradits - Sales History";
+  const sorted = [...sales].reverse();
+  const dates = sorted.map((srec) => new Date(srec.at)).filter((d) => !Number.isNaN(d.getTime()));
+  const meta = document.createElement("p");
+  const range = dates.length ? `${localDateTime(dates[0]).date} to ${localDateTime(dates[dates.length - 1]).date}` : "All sales";
+  meta.textContent = [phone ? `${t("phone")}: ${phone}` : "", range].filter(Boolean).join(" - ");
+  const table = document.createElement("table");
+  const thead = document.createElement("thead");
+  const hrow = document.createElement("tr");
+  for (const label of ["Date", "Time", "Items", "Total", "M-Pesa code"]) {
+    const th = document.createElement("th");
+    th.textContent = label;
+    hrow.append(th);
+  }
+  thead.append(hrow);
+  const tbody = document.createElement("tbody");
+  for (const srec of sorted) {
+    const d = new Date(srec.at);
+    const { date, time } = Number.isNaN(d.getTime()) ? { date: "", time: "" } : localDateTime(d);
+    const tr = document.createElement("tr");
+    for (const cell of [date, time, (srec.lines || []).map((l) => `${l.qty} x ${l.name}`).join("; "), kesFmt(srec.total), srec.code || ""]) {
+      const td = document.createElement("td");
+      td.textContent = cell;
+      tr.append(td);
+    }
+    tbody.append(tr);
+  }
+  table.append(thead, tbody);
+  const totalLine = document.createElement("p");
+  totalLine.textContent = `Total: ${kesFmt(sales.reduce((a, srec) => a + (Number(srec.total) || 0), 0))}`;
+  sheet.append(h, meta, table, totalLine);
+  const prevTitle = document.title;
+  document.title = `altradits-history-${localDateTime(new Date()).date}`;
+  const restore = () => { document.title = prevTitle; };
+  window.addEventListener("afterprint", restore, { once: true });
+  setTimeout(restore, 60000);
+  window.print();
 }
 
 const saveItems = () => saveBook("nd.items", items);
@@ -407,6 +493,7 @@ function showPosPane(name) {
   });
   if (name !== "sell") stopScan();
   if (name === "history") renderSales();
+  if (name === "supplier") draftOrder();
   if (name === "checkout") renderPos();
 }
 
@@ -611,22 +698,38 @@ function renderOrders() {
 
 function draftOrder() {
   const d = StockBook.supplierDraft(items);
-  const ta = $("order-text");
+  const rows = $("draft-rows");
+  rows.replaceChildren();
+  const msg = $("order-text");
   if (!d.lines.length) {
-    ta.value = t("orderNone");
-    ta.hidden = false;
+    $("order-empty").hidden = false;
+    msg.hidden = true;
     $("btn-order-send").hidden = true;
     pendingOrderLines = [];
     return;
   }
+  $("order-empty").hidden = true;
   pendingOrderLines = d.lines;
-  ta.value = d.text;
-  ta.hidden = false;
+  for (const l of d.lines) {
+    const it = items.find((x) => x.id === l.id);
+    const row = document.createElement("div");
+    row.className = "sup-row";
+    const name = document.createElement("span");
+    name.className = "sup-row-name";
+    name.textContent = l.name;
+    const meta = document.createElement("span");
+    meta.className = "sup-row-meta";
+    meta.textContent = `${t("stock")} ${l.stock} - ${StockBook.lowState(it) === "out" ? t("outStock") : t("lowStock")}`;
+    row.append(name, meta);
+    rows.append(row);
+  }
+  msg.textContent = d.text;
+  msg.hidden = false;
   $("btn-order-send").hidden = false;
 }
 
 async function sendOrder() {
-  const text = $("order-text").value;
+  const text = $("order-text").textContent;
   if (!pendingOrderLines.length || !text.trim()) return;
   orders = [...orders, { id: `o${Date.now().toString(36)}`, at: new Date().toISOString(), text,
     lines: pendingOrderLines.map((l) => ({ id: l.id, name: l.name })), status: "sent", payDate: "", received: [] }];
@@ -796,6 +899,8 @@ async function boot() {
   $("d-add").addEventListener("click", addDeniFromForm);
   $("lb-start").addEventListener("click", startLayby);
   $("btn-order").addEventListener("click", draftOrder);
+  $("exp-csv").addEventListener("click", downloadHistoryCsv);
+  $("exp-pdf").addEventListener("click", printSales);
   $("btn-order-send").addEventListener("click", sendOrder);
   document.querySelectorAll("[data-pos-foot]").forEach((el) => el.addEventListener("click", () => {
     const foot = el.getAttribute("data-pos-foot");

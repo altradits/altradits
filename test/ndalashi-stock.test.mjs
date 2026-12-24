@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v23/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v25/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -194,6 +194,15 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");
   assert.match(app, /e\.status === 501 \? t\("notOpen"\)/, "a closed till answers in the shopkeeper's language, inline");
   assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan tag only appears where barcode reading actually exists");
+  assert.doesNotMatch(page, /<textarea id="order-text"/, "the draft order is a designed message block, not a raw textarea");
+  assert.match(page, /id="draft-rows"/, "draft rows render as a designed list");
+  assert.match(page, /\.sup-list\{flex:1 1 auto;min-height:0;overflow-y:auto/, "Supplier rows scroll inside their own region");
+  assert.match(page, /id="exp-csv"/, "CSV export button exists");
+  assert.match(page, /id="exp-pdf"/, "PDF export button exists");
+  assert.match(app, /date,time,items,quantity,total_kes,mpesa_code/, "CSV carries the agreed columns");
+  assert.match(app, /text\/csv;charset=utf-8/, "CSV downloads as a text/csv blob, offline");
+  assert.match(app, /window\.print\(\)/, "PDF uses the browser print path, offline");
+  assert.match(app, /expRow\.hidden = sales\.length === 0/, "export buttons stay hidden while the shelf has no sales");
   assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
   assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
   assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");

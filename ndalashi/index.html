@@ -71,6 +71,21 @@ body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
 .face-body .receive{font-size:.95rem;text-align:left}
 .face-body>p{margin:0}
 .face-action{flex:none;width:100%;min-height:48px}
+#btn-order{width:100%;min-height:48px;margin-top:0}
+.sup-list{flex:1 1 auto;min-height:0;overflow-y:auto;border-top:1px solid var(--nd-line);padding-top:12px;padding-bottom:12px;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:12px}
+.sup-empty{font-size:.95rem;margin:0;text-align:left;color:var(--nd-lilac)}
+.sup-row{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem 0;border-top:1px solid var(--nd-line)}
+.sup-row:first-child{border-top:0}
+.sup-row-name{font-weight:700}
+.sup-row-meta{color:var(--nd-lilac);font-size:.9rem}
+.draft-msg{margin:0;white-space:pre-wrap;background:var(--nd-field);border:1px solid var(--nd-line);border-radius:10px;padding:.6rem .75rem;font:inherit;font-size:.95rem;color:var(--nd-ivory)}
+.sup-sent-head{margin:0}
+.sup-list .item-btns .btn{width:auto;padding:.4rem .65rem}
+.sup-list .item-btns input{width:5rem;min-width:0}
+.export-row{display:flex;gap:8px;flex:none}
+.export-row[hidden]{display:none!important}
+.exp-btn{width:auto;min-height:36px;margin-top:0;padding:.35rem .9rem;font-size:.95rem}
+@media print{body>*{display:none!important}#sales-print{display:block!important;color:#000}#sales-print table{border-collapse:collapse;width:100%}#sales-print th,#sales-print td{border:1px solid #999;padding:4px 8px;text-align:left}}
 .face-fixed{flex:none;display:flex;flex-direction:column;gap:12px}
 .back-row{flex:none;margin:0}
 #btn-new-item{width:100%;min-height:48px}
@@ -241,16 +256,22 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </section>
     <section data-pos-pane="supplier" hidden aria-label="Supplier">
       <h3 class="shop face-title" data-i18n="supplier">Supplier</h3>
-      <div class="face-body">
-      <textarea id="order-text" rows="4" hidden></textarea>
+      <button type="button" class="btn" id="btn-order" data-i18n="orderLow">Order low stock</button>
+      <div class="sup-list">
+      <p class="sup-empty" id="order-empty" data-i18n="orderNone" hidden>Nothing is low right now.</p>
+      <div id="draft-rows"></div>
+      <pre id="order-text" class="draft-msg" hidden></pre>
       <button type="button" class="btn small ghost" id="btn-order-send" data-i18n="orderSend" hidden>Send order</button>
-      <p class="hint" id="orders-line"></p>
+      <p class="hint sup-sent-head" id="orders-line"></p>
       <div id="orders-list"></div>
       </div>
-      <button type="button" class="btn face-action" id="btn-order" data-i18n="orderLow">Order low stock</button>
     </section>
     <section data-pos-pane="history" hidden aria-label="History">
       <h3 class="shop face-title" data-i18n="history">History</h3>
+      <div class="export-row" id="export-row" hidden>
+        <button type="button" class="btn small ghost exp-btn" id="exp-csv" data-i18n="expCsv">Export CSV</button>
+        <button type="button" class="btn small ghost exp-btn" id="exp-pdf" data-i18n="expPdf">Export PDF</button>
+      </div>
       <div class="face-body">
       <p class="hint" id="sales-empty" data-i18n="noSales">No sales yet. Paid basket sales appear here.</p>
       <div id="sales-list"></div>
@@ -299,6 +320,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
 <script src="/assets/stock-core.js"></script>
+<div id="sales-print" hidden></div>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>
