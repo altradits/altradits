@@ -409,6 +409,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       </div>
     </div>
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
+    <p class="nd-sub" id="basket-status" role="status" hidden></p>
     <div class="empty-card" id="basket-empty" hidden>
       <h2 data-i18n="basketEmptyTitle">No active order</h2>
       <p data-i18n="basketEmptySub">Tap items in Catalogue to build an order, or charge a quick amount.</p>
@@ -449,6 +450,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" class="nd-btn ghost sm" id="btn-pub-copy" hidden data-i18n="copyLink">Copy link</button>
         <button type="button" class="nd-btn ghost sm" id="btn-pub-toggle" data-i18n="publishBtn">Publish</button>
       </div>
+    </div>
+    <div class="backup-nudge" id="stock-words-nudge" hidden>
+      <span data-i18n="stockWordsNudge">Write down your 12 recovery words to keep your shop keys safe.</span>
+      <button type="button" class="nd-btn sm" id="btn-stock-words" data-i18n="viewWordsBtn">View words</button>
     </div>
     <div class="item-form" id="pub-form" hidden>
       <div>

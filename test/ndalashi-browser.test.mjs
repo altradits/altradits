@@ -186,7 +186,14 @@ function startTestServer() {
         const act = actM[2];
         if (act === "accept") { o.status = "accepted"; o.sats = Math.round(o.totalKes * 15.4); }
         else if (act === "invoice") { o.invoiceId = body.invoiceId; o.invoicePr = body.invoicePr; }
-        else if (act === "paid") { o.status = "paid"; }
+        else if (act === "paid") {
+          if (!o.invoiceId || body.invoiceId !== o.invoiceId) {
+            res.writeHead(409, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ success: false, error: "Order can only be settled by its paid invoice." }));
+            return;
+          }
+          o.status = "paid";
+        }
         else if (act === "advance") { o.status = o.status === "paid" ? "ready" : "done"; }
         else if (act === "decline") { o.status = "declined"; }
         else if (act === "release") { o.status = "released"; }
@@ -488,21 +495,26 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.ok(cm.payBottom <= cm.innerH + 1 && cm.navBottom <= cm.innerH + 1, `390x560 checkout: Pay bar and nav stay inside viewport`);
     await snap("07-sell-checkout-390x560");
 
-    // 3. End-to-end Seller Publish (silent @altradits.com address) -> Incoming Buyer Order -> Accept + Invoice -> Paid -> Fulfil
+    // 3. End-to-end Seller Signup/Publish (immediately reveals 12 recovery words + silent @altradits.com address)
+    //    -> Incoming Buyer Order -> Accept + Invoice -> Automated invoice settlement (no manual Mark paid) -> Fulfil
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await cdp.evalJs(`localStorage.removeItem("nd.wordsSaved"); document.getElementById("nav-items").click();`);
     await waitFor(`document.getElementById("pane-items")?.hidden === false`);
     await cdp.evalJs(`document.getElementById("btn-pub-toggle").click()`);
     await waitFor(`document.getElementById("pub-form")?.hidden === false`);
     await cdp.evalJs(`
-      document.getElementById("pub-name").value = "Mama Njeri Duka";
+      document.getElementById("pub-name").value = "Othis Fish Rumours";
       document.getElementById("pub-town").value = "Kasarani";
       document.getElementById("pub-rider").value = "150";
       document.getElementById("btn-pub-save").click();
     `);
-    await waitFor(`document.getElementById("pub-status-text")?.textContent.includes("Online")`);
-    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-lnname")`), "mamanjeriduka", "silent @altradits.com Lightning address claimed");
-    await snap("08-seller-published-390x844");
+    // Signup immediately opens the 12 recovery words so the shop owner gets their keys right away
+    await waitFor(`document.getElementById("view-backup")?.hidden === false && document.querySelectorAll("#backup-words .word-chip").length === 12`);
+    assert.match(await cdp.evalJs(`document.getElementById("backup-intro").textContent`), /Othis Fish Rumours/);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-lnname")`), "othisfishrumours", "silent @altradits.com Lightning address claimed");
+    await snap("08-signup-recovery-words-390x844");
+    await cdp.evalJs(`document.getElementById("btn-words-saved").click(); document.getElementById("btn-backup-back").click();`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false && document.getElementById("pub-status-text")?.textContent.includes("Online")`);
 
     // Simulate a buyer submitting an order to the published shop
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/order`, {
@@ -511,14 +523,22 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       body: JSON.stringify({ tillId: "ndssparktest1", items: [{ name: "Unga 2kg", qty: 2 }], fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0711000001" }),
     });
 
-    // Clear counter basket, open Orders tab -> buyer order appears -> Accept -> auto-mints invoice -> Mark paid -> Ready -> Complete
+    // Clear counter basket, open Orders tab -> buyer order appears -> Accept -> auto-mints invoice
     await cdp.evalJs(`document.getElementById("nav-sell").click()`);
     await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"]') !== null`);
     await cdp.evalJs(`if (!document.getElementById("btn-clear-basket").hidden) document.getElementById("btn-clear-basket").click()`);
     await snap("09-seller-incoming-order-390x844");
     await cdp.evalJs(`document.querySelector('[data-ord-accept="no_e2e_1"]').click()`);
-    await waitFor(`document.querySelector('[data-ord-paid="no_e2e_1"]') !== null`);
-    await cdp.evalJs(`document.querySelector('[data-ord-paid="no_e2e_1"]').click()`);
+    await waitFor(`document.querySelector('[data-ord-check="no_e2e_1"]') !== null`);
+    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-paid]').length`), 0, "no manual Mark paid button exists");
+
+    // 1st payment check: invoice is still pending -> stays Waiting payment, honest status shown
+    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
+    await waitFor(`document.getElementById("basket-status")?.textContent === "Payment not received yet."`);
+    assert.equal(await cdp.evalJs(`document.querySelector('[data-buyer-order="no_e2e_1"] .order-pill').textContent`), "Waiting payment");
+
+    // 2nd check (or auto-poll): stub invoiceStatus returns "paid" -> order settles automatically with invoiceId
+    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
     await cdp.evalJs(`document.querySelector('[data-ord-advance="no_e2e_1"]').click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Complete"`);
@@ -531,7 +551,7 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("btn-sales-wallet").click()`);
     await waitFor(`document.getElementById("view-wallet")?.hidden === false && document.querySelectorAll("#w-history-list .sale-row").length >= 2`);
     assert.equal(await cdp.evalJs(`document.getElementById("w-bal-sats").textContent`), "2,450 sats");
-    assert.equal(await cdp.evalJs(`document.getElementById("w-addr-btn").textContent`), "mamanjeriduka@altradits.com");
+    assert.equal(await cdp.evalJs(`document.getElementById("w-addr-btn").textContent`), "othisfishrumours@altradits.com");
     assert.equal(await cdp.evalJs(`document.getElementById("w-exp-csv").hidden`), false, "wallet CSV export visible");
     assert.equal(await cdp.evalJs(`document.getElementById("w-exp-pdf").hidden`), false, "wallet PDF export visible");
     await snap("10-seller-wallet-history-390x844");
