@@ -1,149 +1,153 @@
-# Ndalashi checkout on the Ye₿ente wallet: integration design
+# Ndalashi checkout on the shop's own wallet: integration design
 
-Status: proposal only. Nothing in this document is switched on. The till
-keeps its current partner flow until Stanley picks a mode (see Decision).
+Status: direction proposal (Stanley's Option 1, 2026-12-23). Nothing in
+this document is switched on. The till keeps its partner flow until the
+build below lands behind its env switches.
 
-## Today
+## The model in one paragraph
 
-Ndalashi invoice creation is partner-backed end to end:
+The shop owns a self-custody Spark wallet (the Your Keys wallet) whose
+keys live on the shop phone. Ndalashi mints each checkout invoice from
+that wallet, in the browser, through the existing wallet adapter
+(`selfcustody/assets/spark-wallet.js`: `createWallet`, `restoreWallet`,
+`setPin`/`unlockWithPin`, `createInvoice`, `balanceSats`). The customer
+pays the QR from any Lightning or Spark wallet; their own wallet asks
+for their password, as usual. Payment lands in the shop wallet. Sats
+then circulate: the shop (admin only) pays suppliers who also bank
+sats, and only the edge cases (rent, salaries, anything priced in
+shillings) cash out to M-Pesa over Ye₿ente B2C. Altradits runs no node
+for this and manages no shop float. The partner invoice path stays as
+the fallback while the switches are off.
 
-1. `api/ndalashi.js` calls `lib/ndalashi.js` `tillInvoice(phone, amount)`.
-2. `tillInvoice` asks the partner (`tandoInvoice` in `lib/ktown.js`) for a
-   KES invoice, checks it against the live quote, and stores one record per
-   payment hash (`kt:pay:<hash>`) plus the till record (`kt:<tillId>`,
-   face `ndalashi`).
-3. The till client polls `receipt/<hash>`; `tillReceipt` refuses hashes it
-   never recorded, then asks the partner to confirm (`confirmPayment`),
-   which also delivers the KES to the shop's M-Pesa number.
-4. Terms come from the partner quote (`tandoQuote`): `tillTerms` proves the
-   number can receive M-Pesa and returns the live KES min/max. Defaults in
-   the client copy are 10 to 150,000 KSh.
+## Roles on one shop phone
 
-The partner fee is 1%. Altradits never holds the sats or the shillings.
+- **Admin** (owner): creates or imports the wallet, confirms the seed
+  backup, sets the M-Pesa payout number, funds the wallet, and is the
+  only person who can send or withdraw. Sending lives in the Your Keys
+  wallet itself (`payLightning`, `sendSparkTransfer`, withdrawals);
+  Ndalashi exposes no send surface at all in phase 1.
+- **Employees**: work in Ndalashi only. They can browse the book, build
+  baskets, and create receive invoices. Minting needs the wallet
+  unlocked (PIN prompt in Ndalashi via the adapter's `unlockWithPin`);
+  an unlocked wallet in Ndalashi still cannot send, because Ndalashi
+  only calls the adapter's receive and read functions.
 
-## What the Ye₿ente wallet already has
+Later phases may add a Ndalashi-side admin gate (separate admin PIN
+for payout actions) once payout leaves the wallet app.
 
-All server-side, in `lib/ywallet.js` unless noted:
+## Checkout flow (phase 1, single device at the till)
 
-- `invoiceFor(wallet, sats, opts)`: mints a node invoice (via
-  `lib/lightning.js`, `nodeOnly`), records `ywinv:<hash>` against the
-  wallet, returns bolt11 + hash. Limits: whole sats, at most
-  `maxPayment` (default 100,000 sats), and open invoices plus balance must
-  stay under `maxBalance` (default 200,000 sats).
-- `settleInvoice(hash)`: asks the node (`invoicePaid`, provider `lnd`)
-  whether the hash is paid; on paid it credits the wallet exactly once
-  (`credit`, kind `receive`). `settleOpen()` sweeps open invoices in the
-  background.
-- `quoteMobile(wallet, kes)` / `sendMobile({from, phone, kes, pin})`:
-  the `mpesa-direct` rail. Debits the wallet `mobileSats(kes, rate,
-  feePct)` sats (amount plus fee, rounded up), writes the payout record
-  before asking Safaricom, then pays the phone over Ye₿ente's own B2C
-  shortcode (`lib/mpesa-b2c.js` `payPhone`). `finishMobile` settles the
-  payout from the Safaricom callback or a status query; `mobileView`
-  exposes status and receipt code. Guard rails: `b2cOn()` (switch plus
-  config plus production or test-features), float headroom
-  (`b2cHeadroomKes`), per-wallet daily KES cap, Deadman's Switch pause.
-- Defaults that bind a till: `mobileLimits()` max 5,000 KSh per payout,
-  10,000 KSh per wallet per day, min 10 KSh; fee default 1%
-  (`YEBENTE_B2C_FEE_PCT`).
+1. Employee builds the basket and taps Pay basket, as today.
+2. If wallet mode is on and a wallet is unlocked, Ndalashi asks the
+   server for a sats quote for the KES total (price math only, no
+   custody), mints the invoice on-device (`createInvoice(sats)`), and
+   shows the existing invoice screen with that QR.
+3. The POS polls the receive status on-device (new adapter helper over
+   the SDK's lightning receive request status). Paid -> the existing
+   paid path runs unchanged: sale recorded, stock decremented, paid
+   screen shown (no M-Pesa code on a Spark receive; the code line
+   stays empty).
+4. If wallet mode is off, no wallet exists, or the wallet is locked and
+   cannot be unlocked, checkout falls back to today's partner invoice
+   (`tillInvoice`), byte for byte.
 
-## Option A: wallet-backed till (partner replaced)
+The customer side needs nothing new: any wallet that can pay a Spark
+Lightning invoice works, including a customer's own Ye₿ente wallet
+(their PIN prompt happens inside their wallet). A customer-device POS
+link (customer picks items on their own phone) is a later phase: it
+needs the shop catalog synced somewhere the customer device can read
+and a way to ask the shop device to mint, which is a protocol decision
+of its own. Phase 1 is the shop phone at the till, QR shown to the
+customer.
 
-Per-shop system wallet behind the existing till identity.
+## Cash-out edge: shop wallet to M-Pesa (phase 2)
 
-1. **Till wallet.** Handle derived deterministically from the till id:
-   `nd` + first 10 hex of sha256(tillId) (fits `HANDLE_RE`, never reserved,
-   never a `k-` kTown name). Lazily created on first wallet-mode invoice
-   via `createWallet` with a server-generated PIN; the wallet id is stored
-   on the existing till record (`kt:<tillId>.ywWalletId`). No end user
-   ever holds this PIN; no session is exposed to the client.
-2. **Quote.** `tillTerms` branches: wallet mode returns env-driven KES
-   limits (proposed `NDALASHI_KES_MIN` default 10, `NDALASHI_KES_MAX`
-   default 5,000 to match today's payout cap) and refuses with 501 when
-   the wallet rail is not serving (`b2cServing()` false). No partner call.
-3. **Invoice.** `tillInvoice` branches: sats =
-   `mobileSats(amount, rate, feePct)` at the live `btcKes` rate, so the
-   incoming sats exactly cover the later payout debit. `invoiceFor`
-   mints it; a `ndpay:<hash>` record stores till id, phone, KES amount,
-   sats, fee KES, and payout state. The API response keeps today's shape
-   (`pr`, `hash`, `kes`, `sats`, `feeKes`), so the till client, basket
-   checkout, and History recording need no changes.
-4. **Receipt.** `tillReceipt` branches: unknown hash -> 404 as today.
-   Known hash -> `settleInvoice`. While open: `{paid:false}`. On settled:
-   start the payout once (record the payout id on `ndpay`), then answer
-   `{paid:true, kes, feeKes, sats, mpesaCode}` with the code from
-   `mobileView` when the payout has finished. Trade-off: answering paid
-   immediately (code may arrive seconds later; the paid screen tolerates
-   an empty code) versus holding the answer until the payout finishes
-   (merchant confirmation waits on Safaricom). Recommendation: answer
-   paid at settle, code filled on later polls is impossible because the
-   client stops polling at `paid:true`; hold paid until the payout
-   finishes or 30 seconds pass, whichever is first.
-5. **Payout.** `sendMobile` is PIN-gated for end users. Add a server-only
-   sibling in `lib/ywallet.js` (working name `payoutMobileSystem`) that
-   reuses the same ledger lock, float check, record-before-asking write,
-   and `payPhone` call, minus the PIN check, and minus the per-wallet
-   daily cap only if Stanley accepts the float risk in writing (the cap
-   is what stops a compromised till wallet draining the float in a day).
-   Deadman's Switch pause applies to system payouts too.
-6. **Switches.** New `NDALASHI_WALLET=on` (default off). Wallet mode also
-   requires `YEBENTE_WALLETS=on` and `b2cOn()`; if either is missing the
-   quote refuses with the same "not open" honesty as today. Off means the
-   partner flow, byte for byte as now.
+A self-custody balance cannot be debited by the server, so payout is a
+payment the shop wallet makes:
 
-### Limits and float math (why env defaults matter)
+1. Admin (in Ndalashi under the phase-2 admin gate, or in Your Keys to
+   a payout invoice) requests a B2C payout quote: phone + KES amount.
+2. Server answers with sats to pay (live rate plus the B2C fee percent,
+   the same `mobileSats` math the custodial rail uses) as an invoice
+   minted by the B2C service wallet (one system Ye₿ente wallet, server
+   side, PIN in env).
+3. Shop wallet pays that invoice (admin action only). Settlement
+   credits the service wallet; the server then pays the M-Pesa number
+   over `mpesa-direct` (`sendMobile` from the service wallet), subject
+   to the same float headroom and Deadman's Switch checks as any
+   payout. The incoming payment itself funds the float for that
+   payout; the KES float only bridges timing.
+4. Receipt for the payout reuses the existing mobile payout records
+   (`finishMobile`/`mobileView`), so the code appears when Safaricom
+   answers.
 
-At roughly KSh 6,081,148 per BTC (the site's own recent figure): 1 sat is
-about 0.06 KSh. Wallet defaults therefore cap a wallet-mode till at about
-KSh 6,100 per payment (`maxPayment`), 5,000 KSh per payout (`maxKes`),
-and 10,000 KSh per till wallet per day. A shop selling more than that
-needs env raises per deployment (`YEBENTE_MAX_PAYMENT_SATS`,
-`YEBENTE_B2C_MAX_KES`, `YEBENTE_B2C_DAILY_KES`) plus float in the B2C
-account (`YEBENTE_B2C_FLOAT_KES` or the stored float record). Float is
-counted as: outstanding payouts reserve against it, so the till can never
-promise M-Pesa money the shortcode does not have; `quoteMobile` already
-enforces this and refuses with a try-less message.
+Phase 2 needs its own float-policy yes (service wallet + shortcode
+float), separate from phase 1, which moves no Altradits money at all.
 
-Custody note: in wallet mode Altradits holds the sats from payment until
-payout (seconds to minutes) and funds the B2C float. That is the
-float policy decision, the same one the Airtel rail comment in
-`lib/rails.js` says must be signed before payouts run on float. It
-needs Stanley's explicit yes, not just a code path.
+## Circular economy shape
 
-## Option B: pay-with-Ye₿ente shortcut (partner kept)
+Receive sats at the till -> pay a supplier's Spark address from the
+admin wallet (suppliers who bank sats get paid instantly, no KES
+round trip) -> supplier pays their wholesaler the same way -> cash
+out to M-Pesa only at the edges. Ndalashi's supplier face is the
+natural later home for "pay supplier" (admin gate, amount from the
+draft order), which turns the order draft into a payment. Many shops
+on the same rails make the sats useful without touching shillings,
+which is the adoption loop: each new shop raises the value of holding
+a balance for every other shop.
 
-Invoices still come from the partner. The invoice screen gains a
-"Pay with Ye₿ente" button that opens the Ye₿ente wallet Send flow with
-the invoice prefilled. Needs one check during the build: how the wallet
-app accepts a prefilled invoice (route parameter), which is not wired
-today. No custody, float, or limits change. The merchant still needs no
-wallet; the customer needs one only if they choose the shortcut.
+## Onboarding (phase 1)
 
-## Option C: both
+1. Admin opens Ndalashi wallet setup (or Your Keys directly): create a
+   new wallet keeping the 12 words on paper, or import existing words.
+   The Your Keys flow already covers both, including the email-backup
+   option if the shop wants it.
+2. Ndalashi refuses wallet-mode checkout until the seed backup is
+   confirmed: a one-time confirm step (words re-entry or the wallet's
+   existing backup confirmation) recorded as `nd.walletReady`.
+3. Set the M-Pesa payout number (stored locally, shown masked).
+4. Fund the wallet (receive from a customer, a supplier, or an
+   on-chain deposit via the wallet's deposit address).
+5. Employees get the till PIN flow: wallet unlock to mint invoices;
+   no send surface exists in Ndalashi to unlock into.
 
-Option A's till wallet plus Option B's shortcut on the same invoice
-screen. Largest build; the shortcut is small once A exists because the
-invoice is already a Ye₿ente wallet invoice.
+Keys never leave the phone: the adapter keeps wallet state in the
+origin's local storage, and Ndalashi only calls receive/read functions.
 
-## Build order if A (or C) is picked
+## Switches and fallbacks
 
-1. `payoutMobileSystem` in `lib/ywallet.js` beside `sendMobile`, sharing
-   its ledger and float checks; unit tests beside the existing
-   `test/ywallet.test.mjs` mobile tests.
-2. `NDALASHI_WALLET` branches in `tillTerms`, `tillInvoice`,
-   `tillReceipt` (`lib/ndalashi.js`), default off; API tests in
-   `test/ndalashi.test.mjs` with the wallet fakes the Ye₿ente tests
-   already use.
-3. Probe: stubbed quote/invoice/receipt through the HTTP till client
-   (the pattern in `test/ndalashi.test.mjs`), asserting wallet credit,
-   one payout, and the receipt shape the till client polls.
-4. Env rollout on the server only after the float policy is signed:
-   wallets on, B2C configured and serving, limits raised deliberately,
-   then `NDALASHI_WALLET=on`. The partner flow stays one env flag away.
+- `NDALASHI_WALLET=on` (client + server quote): wallet mode. Off or
+  wallet locked/absent -> partner invoice, as today.
+- `YEBENTE_B2C` (+ its config in `lib/mpesa-b2c.js`): phase-2 payout
+  only. Phase 1 needs no B2C switch and no float.
+- Server quote in wallet mode is price math only (`btcKes` rate plus
+  fee percent) returning sats for a KES amount; it custodies nothing
+  and stores nothing.
 
-## Decision needed
+## Build order
 
-Pick A (wallet-backed till, partner replaced), B (shortcut only), or C
-(both). A and C also need the float policy yes, the KES ceiling for
-wallet-mode tills (env default proposed 5,000 KSh), and the receipt
-timing trade-off in step 4 answered.
+1. Adapter: `invoiceStatus(id)` helper in
+   `selfcustody/assets/spark-wallet.js` (receive-request polling),
+   tested beside the wallet's existing tests.
+2. Ndalashi: wallet status + unlock prompt at checkout, sats quote
+   endpoint branch in `lib/ndalashi.js` behind `NDALASHI_WALLET`,
+   mint-on-device in the pay path with partner fallback, paid-path
+   reuse (recordSale + applySale + paid screen).
+3. Onboarding gates: seed-backup confirmation record, payout number
+   setting stored locally, funded-wallet hint from `balanceSats`.
+4. Phase 2: payout quote/invoice endpoint + service-wallet payout via
+   `sendMobile`, admin gate in Ndalashi for requesting a payout.
+5. Later (Option 3): Pay with Ye₿ente shortcut on the invoice screen,
+   supplier payments from the admin wallet, customer-device POS link.
+
+## Decisions still open
+
+1. Phase 1 device model: single shop phone at the till (proposed) vs
+   customer-device POS link first (needs catalog sync design).
+2. Employee gate: wallet PIN unlock to mint (proposed), or a separate
+   till PIN that never touches the wallet in phase 1.
+3. Phase 2 timing: build payout with phase 1, or ship receive-only
+   first and let shops cash out manually from Your Keys.
+4. Wallet-mode KES ceiling: server quote can refuse amounts whose
+   sats exceed the wallet's own receive limits; confirm the ceiling
+   policy (proposed: follow the partner quote range, no extra cap).
