@@ -694,4 +694,49 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
     }));
     assert.equal(unpubRes.status, 200);
   });
+
+  test("order carries unique Altradits receipt number, shop name, and live delivery rider tracking timestamps", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const ln = await import("../lib/lightning-address.mjs");
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje7777";
+    const key = "d".repeat(64);
+    const shop = await lib.publishShop({
+      sparkAddress: sparkAddr, shopKey: key, lightningAddress: "receiptduka@altradits.com",
+      name: "Receipt Duka", town: "Westlands", riderFee: 100,
+      catalog: [{ name: "Tilapia", price: 450, avail: "in" }],
+    });
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Tilapia", qty: 1 }],
+      fulfilment: "delivery", customerPhone: "0711000777",
+      deliveryPin: "https://maps.google.com/?q=-1.26,36.80",
+    });
+    assert.equal(order.shopName, "Receipt Duka");
+    assert.equal(order.shopTown, "Westlands");
+    assert.match(order.receiptNo, /^ALT-\d{6}-[A-Z0-9]{6}$/);
+
+    // Verify delegated invoice status helper settles when minter reports COMPLETE
+    let statusCalls = 0;
+    ln._test.setMinterWallet({
+      async getLightningReceiveRequest(id) {
+        statusCalls++;
+        return { id, status: statusCalls >= 2 ? "TRANSFER_COMPLETED" : "INVOICE_CREATED" };
+      },
+    });
+    assert.equal(await ln.invoiceStatusFor("inv_rx_1"), "pending");
+    assert.equal(await ln.invoiceStatusFor("inv_rx_1"), "paid");
+    ln._test.setMinterWallet(null);
+
+    await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: key });
+    await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1", invoicePr: "lnbc4500n1test" });
+    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1" });
+    assert.ok(paid.paidAt);
+    const out = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key }, "Kamau Rider", "0722000888");
+    assert.equal(out.status, "out");
+    assert.equal(out.riderName, "Kamau Rider");
+    assert.equal(out.riderPhone, "0722000888");
+    assert.ok(out.dispatchedAt);
+    const done = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key });
+    assert.equal(done.status, "done");
+    assert.ok(done.doneAt);
+  });
 });

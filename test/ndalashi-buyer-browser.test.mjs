@@ -96,16 +96,25 @@ function startBuyerTestServer() {
         });
         const totalKes = items.reduce((s, it) => s + it.price * it.qty, 0);
         const id = "ord_test_1";
+        const now = new Date().toISOString();
+        const sats = Math.round(totalKes * 15.4);
         const order = {
           id,
           tillId: shop.tillId,
+          shopName: shop.name,
+          shopTown: shop.town,
+          receiptNo: "ALT-261225-K7M2P9",
           items,
           totalKes,
           fulfilment: body.fulfilment === "delivery" ? "delivery" : "pickup",
           riderFee: body.fulfilment === "delivery" ? shop.riderFee : 0,
-          status: "requested",
+          status: "accepted",
+          sats,
+          invoicePr: "lnbc37000n1pstubbuyerorderinvoice0000000000000000000000000000",
+          instantPay: true,
           pickupCode: "K7M2P9",
-          createdAt: new Date().toISOString(),
+          createdAt: now,
+          acceptedAt: now,
         };
         orders.set(id, order);
         orderPolls = 0;
@@ -124,20 +133,22 @@ function startBuyerTestServer() {
         return;
       }
       orderPolls++;
-      // 1st poll: requested, 2nd poll: accepted with locked sats + Lightning invoice, 3rd+ poll: paid
+      // 1st poll: still accepted (QR), 2nd poll: paid (Altradits receipt + tracker), 3rd+ poll: out for delivery with rider
       let view = { ...base };
       if (orderPolls === 2) {
         view = {
           ...base,
-          status: "accepted",
-          sats: Math.round(base.totalKes * 15.4),
-          invoicePr: "lnbc37000n1pstubbuyerorderinvoice0000000000000000000000000000",
+          status: "paid",
+          paidAt: new Date().toISOString(),
         };
       } else if (orderPolls >= 3) {
         view = {
           ...base,
-          status: "paid",
-          sats: Math.round(base.totalKes * 15.4),
+          status: "out",
+          riderName: "Otis Rider",
+          riderPhone: "0722000111",
+          paidAt: new Date().toISOString(),
+          dispatchedAt: new Date().toISOString(),
         };
       }
       res.writeHead(200, { "Content-Type": "application/json" });
@@ -331,11 +342,11 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.querySelectorAll("#cart-lines .cart-card").length === 1`);
     assert.equal(await cdp.evalJs(`document.getElementById("delivery-fields").hidden`), true, "Pickup hides personal contact fields (zero KYC)");
     assert.equal(await cdp.evalJs(`document.getElementById("pickup-hint").hidden`), false, "Pickup shows zero-KYC hint");
-    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240");
+    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Pay now · KSh 240");
     await cdp.evalJs(`document.getElementById("btn-fulfil-delivery").click()`);
     await waitFor(`document.getElementById("cart-rider-note")?.hidden === false && document.getElementById("delivery-fields")?.hidden === false`);
     assert.match(await cdp.evalJs(`document.getElementById("cart-rider-note").textContent`), /KSh 150/);
-    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240", "rider fee stays outside order total");
+    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Pay now · KSh 240", "rider fee stays outside order total");
     await cdp.evalJs(`
       document.getElementById("c-name").value = "Wanjiku";
       document.getElementById("c-phone").value = "0711000001";
@@ -343,14 +354,10 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     `);
     await snap("03-cart-delivery-390x844");
 
+    // 3. Instant Pay-First: tapping Pay now opens Lightning QR immediately with zero confirmation wait
     await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
-    await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.getElementById("order-detail")?.hidden === false && document.getElementById("od-pill").textContent === "Waiting for shop"`);
-    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").hidden`), true, "cart badge clears after sending order");
-    await snap("04-order-waiting-390x844");
-
-    // 3. Refresh order -> shop accepted -> scannable Lightning QR + KES + sats
-    await cdp.evalJs(`document.getElementById("od-refresh").click()`);
     await waitFor(`document.getElementById("od-qr")?.hidden === false && document.querySelector("#od-qr svg") !== null`);
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").hidden`), true, "cart badge clears after order created");
     const payState = await cdp.evalJs(`({
       pill: document.getElementById("od-pill").textContent,
       kes: document.getElementById("od-kes").textContent,
@@ -361,14 +368,22 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     assert.equal(payState.kes, "KSh 240");
     assert.match(payState.sats, /sats/);
     assert.match(payState.href, /^lightning:lnbc/);
-    await snap("05-order-accepted-qr-390x844");
+    await snap("05-order-instant-qr-390x844");
 
-    // 4. Refresh order -> Paid -> pickup code shown, QR hidden
+    // 4. Paid -> unique Altradits Confirmation Receipt + Real-Time Tracking Stepper appear automatically
     await cdp.evalJs(`document.getElementById("od-refresh").click()`);
-    await waitFor(`document.getElementById("od-pickup-box")?.hidden === false && document.getElementById("od-qr")?.hidden === true`);
+    await waitFor(`document.getElementById("od-receipt-wrap")?.hidden === false && document.getElementById("od-tracker")?.hidden === false`);
     assert.equal(await cdp.evalJs(`document.getElementById("od-pill").textContent`), "Paid");
     assert.equal(await cdp.evalJs(`document.getElementById("od-pickup-code").textContent`), "K7M2P9");
-    await snap("06-order-paid-pickup-390x844");
+    assert.equal(await cdp.evalJs(`document.querySelector("#od-receipt .alt-receipt").dataset.receiptNo`), "ALT-261225-K7M2P9");
+    assert.ok(await cdp.evalJs(`!!document.querySelector('#od-receipt img[src="/assets/logo.png"]')`), "Buyer receipt carries Altradits logo letterhead");
+
+    // 5. Out for delivery -> Real-Time Tracker displays assigned rider name & clickable call link
+    await cdp.evalJs(`document.getElementById("od-refresh").click()`);
+    await waitFor(`document.getElementById("od-pill")?.textContent === "Out for delivery"`);
+    assert.match(await cdp.evalJs(`document.getElementById("od-tracker").textContent`), /Otis Rider/);
+    assert.equal(await cdp.evalJs(`document.querySelector('#od-tracker a[href^="tel:"]').getAttribute("href")`), "tel:0722000111");
+    await snap("06-order-tracking-receipt-390x844");
 
     // 5. Direct /ndalashi/orders landing opens straight on My Orders with saved order listed
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/orders` });

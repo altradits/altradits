@@ -1328,4 +1328,14 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.ok(read("yebente/app/index.html").includes('href="/ndalashi/shops"'), "Custodial wallet links to Buyer Shops");
   assert.match(lib, /SAFE_MAP_HOSTS/, "lib/ndalashi.js validates delivery location pins against safe map hosts");
   assert.match(read("server.mjs"), /rel === "\/ndalashi\/shops\.html" && req\.method === "GET" && url\.searchParams\.get\("id"\)/, "server.mjs renders HTML-escaped OG previews for shared shop/item links");
+  const rcJs = read("ndalashi/receipt.js");
+  assert.doesNotMatch(rcJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/receipt.js renders via DOM nodes only");
+  assert.doesNotMatch(rcJs, /\u2014/, "ndalashi/receipt.js has no em-dashes");
+  assert.ok(rcJs.includes("/assets/logo.png"), "ndalashi/receipt.js includes Altradits logo letterhead");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    assert.ok(read(p).includes("/ndalashi/receipt.js"), `${p} loads shared confirmation receipt renderer`);
+  }
+  const lnMod = read("lib/lightning-address.mjs");
+  assert.match(lnMod, /export async function mintOrderInvoiceFor\(/, "lib/lightning-address.mjs supports instant non-custodial order invoice minting");
+  assert.match(lnMod, /export async function invoiceStatusFor\(/, "lib/lightning-address.mjs supports automated settlement checks");
 });
