@@ -247,6 +247,13 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <label for="wallet-payout" data-i18n="payoutNum">M-Pesa payout number</label>
       <input id="wallet-payout" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
       <button type="button" class="btn small ghost" id="wallet-save-payout" data-i18n="walletSavePayout">Save payout number</button>
+      <label for="shop-name" data-i18n="shopName">Shop name</label>
+      <input id="shop-name" autocomplete="organization" maxlength="60">
+      <label for="shop-town" data-i18n="shopTown">Town or area</label>
+      <input id="shop-town" autocomplete="off" maxlength="60">
+      <button type="button" class="btn small ghost" id="shop-publish" data-i18n="shopPublish">Publish shop page</button>
+      <button type="button" class="btn small ghost" id="shop-unpublish" data-i18n="shopUnpublish">Unpublish</button>
+      <p><a class="btn small ghost" id="wallet-shops-link" href="/ndalashi/shops" data-i18n="shopsPage">Shops page</a></p>
       </div>
       <div class="list-head"><p class="receive" id="shelf-value"></p></div>
       <div id="items-list" class="face-list"></div>

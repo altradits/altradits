@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-dBDuIKbhoYOVpM9Dc8j6RrCDd5xEj/8uGtGbjX2gBd8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Shops · Altradits</title>
+<meta name="description" content="Shops running the Ndalashi till that chose to publish their shelves. Prices in KES, stock as of the published time.">
+<meta property="og:title" content="Shops · Altradits">
+<meta property="og:description" content="Shops running the Ndalashi till that chose to publish their shelves.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ktown/style.css">
+<style>
+.shop-grid{display:grid;gap:12px;margin:16px 0}
+.shop-card{border:1px solid #26314a;border-radius:14px;padding:14px 16px;background:#141d31}
+.shop-card h2{margin:0 0 4px;font-size:1.15rem}
+.shop-card p{margin:0;color:#9fb0cc}
+.shop-card a{color:#f8f0e7}
+.cat-table{width:100%;border-collapse:collapse;margin:12px 0}
+.cat-table td,.cat-table th{padding:8px 6px;border-bottom:1px solid #26314a;text-align:left}
+.addr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.addr-row code{word-break:break-all}
+</style>
+</head>
+<body>
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <a class="brand-link" href="/" aria-label="Altradits home"><img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high"></a>
+</header>
+<main class="wrap">
+  <h1>Shops</h1>
+  <p>Shops on the Ndalashi till that chose to publish their shelves. Stock was true when the shop published. Call or visit to confirm.</p>
+  <div id="shops-list" class="shop-grid"></div>
+  <section id="shop-detail" hidden>
+    <p><a href="/ndalashi/shops">All shops</a></p>
+    <h2 id="d-name"></h2>
+    <p id="d-sub"></p>
+    <div id="d-addr"></div>
+    <table class="cat-table"><thead><tr><th>Item</th><th>Price</th><th>Stock</th></tr></thead><tbody id="d-cat"></tbody></table>
+  </section>
+  <p id="shops-err" role="alert" hidden></p>
+</main>
+<script>
+(function () {
+  var word = { in: "In stock", low: "Low", out: "Out" };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function fail(msg) { var e = document.getElementById("shops-err"); e.textContent = msg; e.hidden = false; }
+  function when(iso) { var d = new Date(iso); return isNaN(d) ? "" : d.toLocaleString(); }
+  var id = new URLSearchParams(location.search).get("id");
+  if (id) {
+    fetch("/api/ndalashi/shop/" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (x) {
+        if (!x.ok || !x.d.shop) { fail("That shop isn't published."); return; }
+        var s = x.d.shop;
+        document.getElementById("shop-detail").hidden = false;
+        document.getElementById("d-name").textContent = s.name;
+        document.getElementById("d-sub").textContent = (s.town ? s.town + " · " : "") + "Published " + when(s.publishedAt);
+        if (s.sparkAddress) {
+          var row = document.getElementById("d-addr");
+          row.className = "addr-row";
+          row.append(el("code", null, s.sparkAddress));
+          var b = el("button", "btn small ghost", "Copy");
+          b.type = "button";
+          b.addEventListener("click", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(s.sparkAddress).catch(function () {});
+            b.textContent = "Copied";
+          });
+          row.append(b);
+        }
+        var tb = document.getElementById("d-cat");
+        (s.catalog || []).forEach(function (c) {
+          var tr = document.createElement("tr");
+          tr.append(el("td", null, c.name), el("td", null, "KSh " + Number(c.price).toLocaleString("en-US")), el("td", null, word[c.avail] || c.avail));
+          tb.append(tr);
+        });
+      })
+      .catch(function () { fail("Shops aren't available right now."); });
+    return;
+  }
+  fetch("/api/ndalashi/shops", { headers: { Accept: "application/json" } })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      var list = document.getElementById("shops-list");
+      var shops = (d && d.shops) || [];
+      if (!shops.length) { list.append(el("p", null, "No shops have published yet.")); return; }
+      shops.forEach(function (s) {
+        var card = el("div", "shop-card");
+        var h = el("h2");
+        var a = el("a", null, s.name);
+        a.href = "/ndalashi/shops?id=" + encodeURIComponent(s.tillId);
+        h.append(a);
+        card.append(h);
+        var meta = (s.town ? s.town + " · " : "") + (s.catalog || []).length + " items · Published " + when(s.publishedAt);
+        card.append(el("p", null, meta));
+        list.append(card);
+      });
+    })
+    .catch(function () { fail("Shops aren't available right now."); });
+})();
+</script>
+</body>
+</html>

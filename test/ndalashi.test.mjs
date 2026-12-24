@@ -357,3 +357,68 @@ describe("shop-wallet checkout phase 1", () => {
     assert.match(srv, /rel === "\/ndalashi\/index\.html"/, "server applies it to the till page");
   });
 });
+
+describe("shop directory D1: publish, list, unpublish", () => {
+  test("publish stores only the public snapshot; phone and payout never stored or answered", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    const rec = await lib.publishShop({
+      phone: "0712345678", name: "  Mama Njoroge Shop ", town: "Kisumu",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      payoutNumber: "0712345678",
+      catalog: [
+        { name: "Eggs", price: 30.6, stock: 9 },
+        { name: "Soda", price: 50, stock: 1 },
+        { name: "Unga", price: 120, stock: 0 },
+        { name: "   ", price: 10, stock: 5 },
+        { name: "Mkate", price: -2, avail: "in" },
+      ],
+    });
+    assert.equal(rec.name, "Mama Njoroge Shop");
+    assert.equal(rec.walletOn, true);
+    assert.deepEqual(rec.catalog, [
+      { name: "Eggs", price: 31, avail: "in" },
+      { name: "Soda", price: 50, avail: "low" },
+      { name: "Unga", price: 120, avail: "out" },
+      { name: "Mkate", price: 0, avail: "in" },
+    ]);
+    const raw = await st.getJSON(`ndpub:${rec.tillId}`);
+    assert.ok(!("phone" in raw) && !("payoutNumber" in raw), "no phone or payout in the stored record");
+    const listed = await lib.listShops();
+    assert.ok(listed.some((s) => s.tillId === rec.tillId && s.name === "Mama Njoroge Shop"));
+    const got = await lib.getShop(rec.tillId);
+    assert.equal(got.town, "Kisumu");
+    assert.ok(!("phone" in got) && !("payoutNumber" in got));
+    await lib.unpublishShop("0712345678");
+    assert.equal(await lib.getShop(rec.tillId), null);
+    assert.ok(!(await lib.listShops()).some((s) => s.tillId === rec.tillId));
+  });
+  test("publish refuses a nameless shop and a malformed Spark address", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    await assert.rejects(() => lib.publishShop({ phone: "0712345678", name: "  " }), (e) => e.status === 400);
+    await assert.rejects(() => lib.publishShop({ phone: "0712345678", name: "Shop", sparkAddress: "lnbc1xxx" }), (e) => e.status === 400);
+  });
+  test("a corrupted stored record is stripped to the public shape", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    await st.setJSON("ndpub:ndcorrupt", { tillId: "ndcorrupt", name: "Bad Shop", phone: "0712345678", payoutNumber: "0712345678", sparkAddress: "not-an-address", catalog: "junk" });
+    const got = await lib.getShop("ndcorrupt");
+    assert.equal(got.name, "Bad Shop");
+    assert.equal(got.sparkAddress, "");
+    assert.deepEqual(got.catalog, []);
+    assert.ok(!("phone" in got) && !("payoutNumber" in got));
+    await st.deleteKeys(["ndpub:ndcorrupt"]);
+  });
+  test("directory wiring: routes, rate limits, shops page, wallet link", () => {
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    for (const k of ["rl:nd:list:", "rl:nd:shop:", "rl:nd:pub:", "rl:nd:pubp:", "rl:nd:unpub:", "rl:nd:unpubp:"])
+      assert.ok(api.includes(k), `api rate limit ${k}`);
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.ok(srv.includes("shops\\.html"), "server serves the shops page");
+    const choose = fs.readFileSync(new URL("../yebente/choose.html", import.meta.url), "utf8");
+    assert.ok(choose.includes('href="/ndalashi/shops"'), "wallet choice links to Shops");
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /post\("publish", \{ phone, name, town:/);
+    assert.ok(!/post\("publish"[^)]*payout/.test(app), "publish payload carries no payout number");
+  });
+});

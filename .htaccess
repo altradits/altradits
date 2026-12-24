@@ -47,6 +47,7 @@ ErrorDocument 404 /404.html
   RewriteRule ^k/([A-Za-z0-9_-]+)/?$ ktown/pay.html [L]
   # Ndalashi: the phone-number till at /ndalashi.
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
+  RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   # (Developer pages removed 2026-12-18: only the three apps remain as pages.)
   RewriteRule ^developer/openapi\.json$ docs/developer-openapi.json [L]

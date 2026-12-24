@@ -31,7 +31,7 @@ const FACE_STR = {
     items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
     addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
     lowStock: "Low stock", outStock: "Out of stock",
-    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", backTill: "Back to till",
+    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", shopName: "Shop name", shopTown: "Town or area", shopPublish: "Publish shop page", shopUnpublish: "Unpublish", shopsPage: "Shops page", shopPublished: "Shop page published.", shopUnpublished: "Shop page unpublished.", shopNameErr: "Give your shop a name first.", shopNeedTill: "Open your till first, then publish.", backTill: "Back to till",
     itemErr: "Enter a name, and a price and stock of 0 or more.",
     shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
     payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
@@ -73,7 +73,7 @@ const FACE_STR = {
     items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
     addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
     lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
-    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.", shopName: "Jina la duka", shopTown: "Mjini au eneo", shopPublish: "Chapisha ukurasa wa duka", shopUnpublish: "Futa ukurasa", shopsPage: "Ukurasa wa maduka", shopPublished: "Ukurasa wa duka umechapishwa.", shopUnpublished: "Ukurasa wa duka umefutwa.", shopNameErr: "Weka jina la duka kwanza.", shopNeedTill: "Fungua till yako kwanza, kisha uchapishe.",
     itemErr: "Weka jina, na bei na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
     payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
@@ -1102,6 +1102,51 @@ async function tryWalletInvoice(kes) {
   return true;
 }
 
+// Publish the shop's snapshot (name, town, Spark address, catalog
+// flags). The payout number and exact stock counts never leave the
+// phone: the server stores only what this payload carries.
+async function publishFromBox() {
+  const st = $("wallet-status");
+  const phone = localStorage.getItem("nd.number") || "";
+  const name = $("shop-name").value.trim();
+  if (!phone) { st.textContent = t("shopNeedTill"); return; }
+  if (!name) { st.textContent = t("shopNameErr"); return; }
+  localStorage.setItem("nd.shopName", name);
+  localStorage.setItem("nd.shopTown", $("shop-town").value.trim());
+  let sparkAddress = "";
+  try {
+    const sp = await loadSpark();
+    if (sp.hasStoredWallet && sp.hasStoredWallet()) {
+      if (!walletSession) {
+        try { await sp.openStoredWallet(); walletSession = true; } catch { /* PIN wallets publish without an address until unlocked */ }
+      }
+      if (walletSession) sparkAddress = await sp.sparkAddress();
+    }
+  } catch { sparkAddress = ""; }
+  const catalog = items.map((it) => ({
+    name: it.name, price: it.price,
+    avail: it.stock > 0 ? (it.stock <= 2 ? "low" : "in") : "out",
+  }));
+  try {
+    await post("publish", { phone, name, town: $("shop-town").value.trim(), sparkAddress, catalog });
+    st.textContent = t("shopPublished");
+  } catch (e) {
+    st.textContent = e.message || t("tryAgain");
+  }
+}
+
+async function unpublishFromBox() {
+  const st = $("wallet-status");
+  const phone = localStorage.getItem("nd.number") || "";
+  if (!phone) { st.textContent = t("shopNeedTill"); return; }
+  try {
+    await post("unpublish", { phone });
+    st.textContent = t("shopUnpublished");
+  } catch (e) {
+    st.textContent = e.message || t("tryAgain");
+  }
+}
+
 async function renderWalletBox() {
   const st = $("wallet-status");
   if (!st) return;
@@ -1109,6 +1154,10 @@ async function renderWalletBox() {
   bs.textContent = "";
   const payout = $("wallet-payout");
   if (payout && !payout.value) payout.value = localStorage.getItem("nd.payoutNumber") || "";
+  const sn = $("shop-name");
+  if (sn && !sn.value) sn.value = localStorage.getItem("nd.shopName") || "";
+  const stn = $("shop-town");
+  if (stn && !stn.value) stn.value = localStorage.getItem("nd.shopTown") || "";
   let sp = null;
   try { sp = await loadSpark(); } catch { sp = null; }
   const has = !!(sp && sp.hasStoredWallet && sp.hasStoredWallet());
@@ -1228,6 +1277,8 @@ async function boot() {
     st.textContent = t("walletSaved");
   });
   $("lb-start").addEventListener("click", startLayby);
+  $("shop-publish").addEventListener("click", publishFromBox);
+  $("shop-unpublish").addEventListener("click", unpublishFromBox);
   $("btn-order").addEventListener("click", draftOrder);
   $("exp-csv").addEventListener("click", downloadHistoryCsv);
   $("btn-backup").addEventListener("click", downloadBookBackup);

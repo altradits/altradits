@@ -43,6 +43,21 @@ export async function GET(request) {
       const { kesMin, kesMax } = await nd.tillTerms(phone);
       return json({ success: true, kesMin, kesMax });
     }
+    if (path === "shops") {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      if ((await hit(`rl:nd:list:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, shops: await nd.listShops() });
+    }
+    const shopOne = path && path.match(/^shop\/([A-Za-z0-9_-]{1,40})$/);
+    if (shopOne) {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      if ((await hit(`rl:nd:shop:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const shop = await nd.getShop(shopOne[1]);
+      if (!shop) return json({ success: false, error: "That shop isn't published." }, 404);
+      return json({ success: true, shop });
+    }
     const rc = path && path.match(/^receipt\/([0-9a-fA-F]{1,80})$/);
     if (rc) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
@@ -78,6 +93,20 @@ export async function POST(request) {
       if ((await hit(`rl:nd:wq:${ipKey(request)}`, 600)) > 60)
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, ...(await nd.walletSatsQuote(body.amount)) });
+    }
+    if (path === "publish") {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:pub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:pubp:${await phoneKeyOf(body.phone)}`, 600)) > 20)
+        return json({ success: false, error: "Too many publishes. Try again later." }, 429);
+      return json({ success: true, shop: await nd.publishShop(body) });
+    }
+    if (path === "unpublish") {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:unpub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:unpubp:${await phoneKeyOf(body.phone)}`, 600)) > 20)
+        return json({ success: false, error: "Too many changes. Try again later." }, 429);
+      return json({ success: true, ...(await nd.unpublishShop(body.phone)) });
     }
     return json({ success: false, error: "Not found" }, 404);
   } catch (e) {
