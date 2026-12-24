@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-SOcr/r3Frzh1GuC9/jUDNu8YGh0LgtkM7e/AtVlEsos='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Order · Altradits</title>
+<meta name="description" content="Order ahead from a shop on the Ndalashi till. The shop confirms first, you pay after, then collect or receive delivery.">
+<meta property="og:title" content="Order · Altradits">
+<meta property="og:description" content="Order ahead from a Ndalashi shop. Confirm first, pay after.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/ktown/style.css">
+<style>
+.qty{display:inline-flex;gap:6px;align-items:center}
+.qty input{width:3.2rem;text-align:center}
+.cat-table{width:100%;border-collapse:collapse;margin:12px 0}
+.cat-table td,.cat-table th{padding:8px 6px;border-bottom:1px solid #26314a;text-align:left}
+.addr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+.addr-row code{word-break:break-all}
+.big-amount{font-size:1.5rem;font-weight:700;margin:8px 0}
+.pickup-code{font-size:1.4rem;font-weight:700;letter-spacing:.12em}
+.field{margin:12px 0}
+.field label{display:block;margin-bottom:6px}
+.field input,.field select,.field textarea{width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+<header class="top">
+  <a class="brand-link" href="/" aria-label="Altradits home"><img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high"></a>
+</header>
+<main class="wrap">
+  <section id="cart-view" hidden>
+    <h1 id="c-shop">Order</h1>
+    <p id="c-sub"></p>
+    <table class="cat-table"><thead><tr><th>Item</th><th>Price</th><th>Qty</th></tr></thead><tbody id="c-cat"></tbody></table>
+    <div class="field"><label for="c-fulfil">How will you get it?</label>
+      <select id="c-fulfil"><option value="pickup">Pickup at the shop</option><option value="delivery">Home delivery</option></select></div>
+    <div class="field"><label for="c-name">Your name</label><input id="c-name" autocomplete="name" maxlength="60"></div>
+    <div class="field"><label for="c-phone">Phone the shop can reach</label><input id="c-phone" inputmode="tel" autocomplete="tel" maxlength="20"></div>
+    <div class="field"><label for="c-note">Note for the shop (optional)</label><input id="c-note" maxlength="200"></div>
+    <p id="c-total" class="big-amount"></p>
+    <p><button type="button" class="btn" id="c-submit">Send order request</button></p>
+    <p>The shop confirms first. Nothing is charged until they accept.</p>
+  </section>
+  <section id="status-view" hidden>
+    <h1 id="s-title">Your order</h1>
+    <p id="s-status"></p>
+    <div id="s-lines"></div>
+    <div id="s-pay"></div>
+    <p id="s-code"></p>
+    <p><button type="button" class="btn small ghost" id="s-refresh">Refresh</button></p>
+  </section>
+  <p id="ord-err" role="alert" hidden></p>
+</main>
+<script>
+(function () {
+  var WORDS = {
+    requested: "Waiting for the shop to confirm. Nothing is charged yet.",
+    accepted: "Confirmed by the shop. Pay to complete your order.",
+    declined: "The shop declined this order. Try calling them.",
+    released: "The shop released its hold on this order. They will confirm again shortly.",
+    paid: "Paid. Thank you.",
+    ready: "Ready for pickup.",
+    out: "Out for delivery.",
+    done: "Done. Thank you.",
+    expired: "This order expired before payment. Please order again."
+  };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function fail(msg) { var e = document.getElementById("ord-err"); e.textContent = msg; e.hidden = false; }
+  function api(url, opts) {
+    return fetch(url, opts).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); });
+  }
+  var q = new URLSearchParams(location.search);
+  var id = q.get("id");
+  var tid = q.get("tid");
+  if (id) {
+    document.getElementById("status-view").hidden = false;
+    var render = function (o) {
+      document.getElementById("s-status").textContent = WORDS[o.status] || o.status;
+      var lines = document.getElementById("s-lines");
+      lines.replaceChildren();
+      var t = document.createElement("table"); t.className = "cat-table";
+      (o.items || []).forEach(function (it) {
+        var tr = document.createElement("tr");
+        tr.append(el("td", null, it.qty + " x " + it.name), el("td", null, "KSh " + Number(it.price * it.qty).toLocaleString("en-US")));
+        t.append(tr);
+      });
+      var tot = document.createElement("tr");
+      tot.append(el("td", null, "Total"), el("td", null, "KSh " + Number(o.totalKes).toLocaleString("en-US")));
+      t.append(tot);
+      lines.append(t);
+      if (o.fulfilment === "delivery") lines.append(el("p", null, "Delivery."));
+      else lines.append(el("p", null, "Pickup at the shop."));
+      if (o.fulfilment === "delivery" && o.riderFee > 0) {
+        lines.append(el("p", null, "Delivery estimate KSh " + Number(o.riderFee).toLocaleString("en-US") + ". Paid separately to the rider; not included in the total."));
+      }
+      var pay = document.getElementById("s-pay");
+      pay.replaceChildren();
+      if (o.status === "accepted" && o.invoicePr) {
+        pay.append(el("p", "big-amount", Number(o.sats).toLocaleString("en-US") + " sats"));
+        var irow = el("div", "addr-row");
+        irow.append(el("code", null, o.invoicePr));
+        var ib = el("button", "btn small ghost", "Copy");
+        ib.type = "button";
+        ib.addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(o.invoicePr).catch(function () {});
+          ib.textContent = "Copied";
+        });
+        var oa = el("a", "btn small ghost", "Open in wallet");
+        oa.href = "lightning:" + o.invoicePr;
+        irow.append(ib, oa);
+        pay.append(irow);
+        pay.append(el("p", null, "Pay this invoice from any Lightning or Spark wallet. It is this order's own invoice at the locked amount; pickup code " + o.pickupCode + " is in its memo."));
+      } else if (o.status === "accepted" && o.sparkAddress) {
+        if (o.sats) {
+          pay.append(el("p", "big-amount", Number(o.sats).toLocaleString("en-US") + " sats"));
+          var row = el("div", "addr-row");
+          row.append(el("code", null, o.sparkAddress));
+          var b = el("button", "btn small ghost", "Copy");
+          b.type = "button";
+          b.addEventListener("click", function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(o.sparkAddress).catch(function () {});
+            b.textContent = "Copied";
+          });
+          row.append(b);
+          pay.append(row);
+          pay.append(el("p", null, "Pay from any Spark or Lightning wallet. Put this code in the payment note: " + o.pickupCode + ". The amount is locked at the confirmed rate."));
+        } else if (o.satsOpen === false) {
+          pay.append(el("p", null, "The shop confirmed. Their wallet checkout is not open yet, so they will confirm how to pay with you."));
+        } else {
+          pay.append(el("p", null, "The exact sats amount appears here in a moment. Refresh in a few seconds."));
+        }
+      } else if (o.status === "accepted") {
+        pay.append(el("p", null, "The shop confirmed. They will tell you how to pay."));
+      }
+      var code = document.getElementById("s-code");
+      code.replaceChildren();
+      if (["paid", "ready", "out", "done"].indexOf(o.status) >= 0) {
+        code.append(el("span", null, o.status === "out" ? "Out with rider " + (o.riderName || "") + ". Pickup code: " : "Pickup code: "));
+        code.append(el("span", "pickup-code", o.pickupCode));
+        if (o.status === "paid" && o.fulfilment === "delivery") code.append(el("span", null, " Keep this page open."));
+      }
+    };
+    var load = function () {
+      api("/api/ndalashi/order/" + encodeURIComponent(id), { headers: { Accept: "application/json" } })
+        .then(function (x) { if (!x.ok || !x.d.order) { fail("That order isn't known."); return; } render(x.d.order); })
+        .catch(function () { fail("Orders aren't available right now."); });
+    };
+    document.getElementById("s-refresh").addEventListener("click", load);
+    load();
+    setInterval(load, 15000);
+    return;
+  }
+  if (!tid) { fail("Pick a shop first: browse the shops page and tap Order ahead."); return; }
+  document.getElementById("cart-view").hidden = false;
+  api("/api/ndalashi/shop/" + encodeURIComponent(tid), { headers: { Accept: "application/json" } })
+    .then(function (x) {
+      if (!x.ok || !x.d.shop) { fail("That shop isn't published."); return; }
+      var s = x.d.shop;
+      document.getElementById("c-shop").textContent = s.name;
+      document.getElementById("c-sub").textContent = s.town || "";
+      var tb = document.getElementById("c-cat");
+      var inputs = [];
+      (s.catalog || []).forEach(function (c) {
+        var tr = document.createElement("tr");
+        var qcell = el("td", "qty");
+        var inp = document.createElement("input");
+        inp.type = "number"; inp.min = "0"; inp.max = "99"; inp.value = "0"; inp.inputMode = "numeric";
+        inp.setAttribute("aria-label", c.name + " quantity");
+        var minus = el("button", "btn small ghost", "-"); minus.type = "button";
+        var plus = el("button", "btn small ghost", "+"); plus.type = "button";
+        var step = function (d) { var v = Math.max(0, Math.min(99, (parseInt(inp.value, 10) || 0) + d)); inp.value = String(v); total(); };
+        minus.addEventListener("click", function () { step(-1); });
+        plus.addEventListener("click", function () { step(1); });
+        inp.addEventListener("input", total);
+        qcell.append(minus, inp, plus);
+        tr.append(el("td", null, c.name), el("td", null, "KSh " + Number(c.price).toLocaleString("en-US")), qcell);
+        tb.append(tr);
+        inputs.push({ name: c.name, price: c.price, inp: inp });
+      });
+      function total() {
+        var sum = 0;
+        inputs.forEach(function (i) { sum += i.price * (parseInt(i.inp.value, 10) || 0); });
+        document.getElementById("c-total").textContent = sum > 0 ? "Total KSh " + sum.toLocaleString("en-US") : "";
+        return sum;
+      }
+      document.getElementById("c-submit").addEventListener("click", function () {
+        var items = inputs.filter(function (i) { return (parseInt(i.inp.value, 10) || 0) > 0; })
+          .map(function (i) { return { name: i.name, qty: parseInt(i.inp.value, 10) || 0 }; });
+        var name = document.getElementById("c-name").value.trim();
+        var phone = document.getElementById("c-phone").value.trim();
+        if (!items.length) { fail("Choose at least one item."); return; }
+        if (!name || !phone) { fail("Your name and phone let the shop reach you."); return; }
+        api("/api/ndalashi/order", { method: "POST", headers: { "content-type": "application/json", Accept: "application/json" },
+          body: JSON.stringify({ tillId: tid, items: items, fulfilment: document.getElementById("c-fulfil").value,
+            customerName: name, customerPhone: phone, note: document.getElementById("c-note").value.trim() }) })
+          .then(function (x) {
+            if (!x.ok || !x.d.order) { fail((x.d && x.d.error) || "Could not send that order."); return; }
+            location.href = "/ndalashi/orders?id=" + encodeURIComponent(x.d.order.id);
+          })
+          .catch(function () { fail("Orders aren't available right now."); });
+      });
+    })
+    .catch(function () { fail("Orders aren't available right now."); });
+})();
+</script>
+</body>
+</html>

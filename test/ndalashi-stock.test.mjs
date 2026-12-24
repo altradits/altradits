@@ -3,7 +3,7 @@
 // phone's own list: add once, a sale decrements, restock adds back,
 // low counts flag themselves. No server copy, no money moves.
 // Run: npm test
-import { test } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,10 +16,10 @@ const SB = window.StockBook;
 
 test("registering an item keeps name, whole-shilling price and stock count", () => {
   const list = SB.addItem([], { name: "  Unga 2kg ", price: "120.6", stock: "7.9" }, "i1");
-  assert.deepEqual(list, [{ id: "i1", name: "Unga 2kg", price: 121, stock: 7, code: "" }]);
+  assert.deepEqual(list, [{ id: "i1", name: "Unga 2kg", price: 121, stock: 7, reserved: 0, code: "" }]);
   assert.deepEqual(SB.addItem(list, { name: "   ", price: 10, stock: 1 }, "i2"), list, "a nameless item never registers");
   assert.deepEqual(SB.addItem(list, { name: "Maziwa", price: -5, stock: -2 }, "i3").at(-1),
-    { id: "i3", name: "Maziwa", price: 0, stock: 0, code: "" }, "negative price and stock clamp to zero");
+    { id: "i3", name: "Maziwa", price: 0, stock: 0, reserved: 0, code: "" }, "negative price and stock clamp to zero");
 });
 
 test("a sale decrements and floors at zero; restock adds back; remove forgets", () => {
@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v4/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v31/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -132,4 +132,135 @@ test("supplier draft lists only the low shelf, in sendable text", () => {
   assert.deepEqual(d.lines.map((l) => l.id), ["a", "b"]);
   assert.equal(d.text, "Unga (stock 0)\nMkate (stock 2)");
   assert.deepEqual(SB.supplierDraft([{ id: "c", name: "Soda", price: 100, stock: 9 }]).lines, []);
+});
+
+test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, history", () => {
+  const page = read("ndalashi/index.html");
+  for (const id of ["saleTotalBar", "saleTotalText", "saleCountText", "pos-search", "pos-list",
+    "pos-basket-lines", "pos-checkout-lines", "pos-checkout-total", "pos-pay-status",
+    "btn-new-item", "link-checkout-back", "sales-list", "sales-empty"]) {
+    assert.ok(page.includes(`id="${id}"`), `POS page carries #${id}`);
+  }
+  for (const pane of ["sell", "checkout", "manage", "deni", "layby", "supplier", "history"])
+    assert.match(page, new RegExp(`data-pos-pane="${pane}"`), `POS pane ${pane} exists`);
+  for (const foot of ["till", "sell", "manage", "deni", "layby", "supplier", "history"])
+    assert.match(page, new RegExp(`data-pos-foot="${foot}"`), `POS footer button ${foot} exists`);
+  assert.doesNotMatch(page, /pos-tabs|data-pos-tab/, "the old POS tab row is gone");
+  assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple from Your Keys");
+  assert.match(page, /--nd-bg:#120e16/, "POS screen uses the Ye₿ente plum-black");
+  assert.doesNotMatch(page, /#0f1622|#e8c268|#d9a521/, "navy and gold reference colors are out");
+  assert.match(page, /prefers-color-scheme: light/, "light Ye₿ente theme rides along");
+  assert.match(page, /\.pos-footer\{position:fixed/, "sticky icon footer grounds the POS");
+  assert.match(page, /body\.nd-pos \.top\{max-width:none;width:100%/ , "Items header spans the whole screen width");
+  assert.match(page, /body\.nd-pos \.wrap\{max-width:none;width:100%;padding:0;background:none;overflow:hidden\}/, "Items open edge to edge and the wrap never scrolls");
+  assert.match(page, /#view-items\{[^}]*height:100%;min-height:0;overflow:hidden/, "Items shell is fixed to exactly the screen area");
+  assert.match(page, /#view-items>\[data-pos-pane\]:not\(\[hidden\]\)\{overflow:hidden\}/, "panes never scroll the shell");
+  assert.match(page, /\.face-body\{flex:1 1 auto;min-height:0;overflow-y:auto/, "each face body scrolls inside the fixed shell");
+  assert.match(page, /\.face-action\{flex:none;width:100%;min-height:48px\}/, "primary actions pin above the footer at 48px");
+  assert.match(page, /\.pos-list\{[^}]*overflow-y:auto/, "the product list scrolls inside its own area");
+  assert.match(page, /body\.nd-pos #fatal\{display:none!important\}/, "the till-level banner never pushes the fixed POS down");
+  assert.match(page, /\.pos-footer\{position:fixed;left:0;right:0/, "footer spans the whole screen width");
+  assert.doesNotMatch(page, /width:min\(100vw,760px\)/, "footer is no longer capped at a centred column");
+  assert.match(page, /#view-items>\[data-pos-pane\]\{width:100%;max-width:640px;margin-inline:auto\}/, "content stacks in one centred 640px column");
+  assert.match(page, /\.face-title\{flex:none;margin:0;text-align:left\}/, "face titles are left-aligned, never centred");
+  assert.match(page, /\.face-body \.receive\{font-size:\.95rem;text-align:left\}/, "helper and empty-state text stays quiet body size");
+  assert.doesNotMatch(page, /id="items-title"/, "the global Items heading is gone; each face carries its own title");
+  assert.equal((page.match(/shop face-title/g) || []).length, 9, "exactly one face-title per pane (till, sell, manage, deni, lay-by, supplier, orders, history), plus the entry title");
+  assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
+  assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
+  assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
+  assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
+  assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
+  assert.match(page, /\.face-list\{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px/, "the Manage list alone scrolls, with breathing room at its end");
+  assert.match(page, /\.face-form\{flex:none/, "the Manage form stays fixed above the list");
+  assert.doesNotMatch(page, /face-action" id="btn-add-item"/, "Add item submits from inside the form, not pinned over the list");
+  assert.match(page, /#items-list>p\{font-size:\.95rem/, "the empty state is compact muted body text");
+  assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
+  assert.match(page, /class="face-fixed"/, "the Sell top stack is one fixed block");
+  assert.match(page, /class="back-row"/, "Back to till sits in its own row directly above the footer");
+  const app = read("ndalashi/app.js");
+  assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
+  assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
+  assert.match(app, /showPosPane\("checkout"\)/, "tapping the amount opens checkout");
+  assert.match(app, /recordSale\(StockBook\.basketTotal\(items, pendingBasket\), d\)/, "a paid basket sale is recorded before stock moves");
+  assert.match(app, /"nd\.sales"/, "sale history persists on the shop phone");
+  assert.match(app, /showPosPane\("manage"\)/, "new-item and unknown-scan paths land in Manage, off the selling surface");
+  assert.match(app, /data-pos-foot/, "footer clicks switch panes like the old tabs");
+  assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
+  assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
+  assert.match(app, /shelf-value"\)\.textContent = `\$\{t\("shelfValue"\)\}/, "Shelf value always shows, even on an empty shelf");
+  assert.match(app, /nd-till/, "the till entry screen joins the same shell styling");
+  assert.match(app, /function mpesaLocal/, "Open till normalises every accepted number spelling to one local form");
+  assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");
+  assert.match(app, /e\.status === 501 \? t\("notOpen"\)/, "a closed till answers in the shopkeeper's language, inline");
+  assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan tag only appears where barcode reading actually exists");
+  assert.doesNotMatch(page, /<textarea id="order-text"/, "the draft order is a designed message block, not a raw textarea");
+  assert.match(page, /id="draft-rows"/, "draft rows render as a designed list");
+  assert.match(page, /\.sup-list\{flex:1 1 auto;min-height:0;overflow-y:auto/, "Supplier rows scroll inside their own region");
+  assert.match(page, /id="exp-csv"/, "CSV export button exists");
+  assert.match(page, /id="exp-pdf"/, "PDF export button exists");
+  assert.match(app, /date,time,items,quantity,total_kes,mpesa_code/, "CSV carries the agreed columns");
+  assert.match(app, /text\/csv;charset=utf-8/, "CSV downloads as a text/csv blob, offline");
+  assert.match(app, /window\.print\(\)/, "PDF uses the browser print path, offline");
+  assert.match(app, /expRow\.hidden = sales\.length === 0/, "export buttons stay hidden while the shelf has no sales");
+  assert.match(app, /name: t\("amountSale"\), qty: 1, price: d\.kes/, "amount-view sales join History as one synthetic line");
+  assert.doesNotMatch(app, /slice\(0, 50\)/, "the sales book keeps full history for exports");
+  assert.match(app, /altradits-ndalashi-book/, "backups carry the app tag");
+  assert.match(app, /BOOK_VERSION = 1/, "backups are versioned");
+  assert.match(app, /restoreBookFile/, "restore exists beside backup");
+  assert.match(page, /id="btn-backup"/, "backup control lives on the entry screen");
+  assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
+  assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
+  assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");
+  assert.match(page, /#btn-open\{[^}]*min-height:48px/, "Open till matches the primary action height");
+  assert.doesNotMatch(page, /margin-top:auto|margin-bottom:auto/, "the entry form stacks from the title instead of floating mid-viewport");
+  assert.match(page, /#num-title\{margin-bottom:28px\}/, "the form starts a tight beat below the title band");
+  assert.match(page, /#phone\{display:block;width:100%/, "the M-Pesa input is block-level full width and cannot shrink to fit");
+  assert.match(page, /#view-number \.row\{display:block;width:100%/, "the input row is a plain full-width block");
+  assert.match(page, /#view-number>p\{margin:16px auto 0;text-align:center\}/, "Items, helper, and fine print centre on the column axis");
+  assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
+});
+
+describe("gap 2 stock policy: reserved, deni deduct, lay-by reserve", () => {
+  test("cleanItem keeps reserved; shelf value counts reserved units", () => {
+    const list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 4, reserved: 2 }]);
+    assert.equal(list[0].reserved, 2);
+    assert.equal(StockBook.stockValue(list), 30 * 6);
+    const legacy = StockBook.sanitize([{ id: "b", name: "Soda", price: 50, stock: 3 }]);
+    assert.equal(legacy[0].reserved, 0);
+  });
+  test("reserve moves shelf to reserved only when available; release returns it; unreserve consumes", () => {
+    let list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 2 }]);
+    list = StockBook.reserve(list, "a", 1);
+    assert.deepEqual([list[0].stock, list[0].reserved], [1, 1]);
+    const refused = StockBook.reserve(list, "a", 5);
+    assert.deepEqual([refused[0].stock, refused[0].reserved], [1, 1]);
+    const back = StockBook.release(list, "a", 1);
+    assert.deepEqual([back[0].stock, back[0].reserved], [2, 0]);
+    const consumed = StockBook.unreserve(list, "a", 1);
+    assert.deepEqual([consumed[0].stock, consumed[0].reserved], [1, 0]);
+  });
+  test("deduct takes shelf stock floored at zero (deni at record time)", () => {
+    let list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 3 }]);
+    list = StockBook.deduct(list, "a", 2);
+    assert.equal(list[0].stock, 1);
+    assert.equal(StockBook.deduct(list, "a", 9)[0].stock, 0);
+  });
+  test("deni keeps item link and voided state; owed list skips voided", () => {
+    const list = StockBook.sanitizeDeni([
+      { id: "d1", name: "Amina", item: "Eggs", amount: 60, itemId: "a", qty: 2, unitPrice: 30 },
+      { id: "d2", name: "Baraka", item: "Eggs", amount: 30, itemId: "a", qty: 1, unitPrice: 30, voided: true },
+    ]);
+    assert.equal(list[0].itemId, "a");
+    assert.equal(list[0].qty, 2);
+    assert.equal(list[1].voided, true);
+    assert.deepEqual(StockBook.owedToday(list, "2099-01-01").map((r) => r.id), ["d1"]);
+  });
+  test("lay-by keeps reservedQty and released; legacy records default to no reservation", () => {
+    const fresh = StockBook.cleanLayby({ itemId: "a", name: "Eggs", total: 30, reservedQty: 1 });
+    assert.equal(fresh.reservedQty, 1);
+    assert.equal(fresh.released, false);
+    const legacy = StockBook.cleanLayby({ itemId: "a", name: "Eggs", total: 30, payments: [{ amount: 10 }] });
+    assert.equal(legacy.reservedQty, 0);
+  });
 });

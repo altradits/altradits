@@ -340,10 +340,29 @@ export async function sparkAddress() {
   return String(a || "");
 }
 
-export async function createInvoice(amountSats) {
+// Receive-request status for till checkout polling: "paid" once the
+// Lightning receive completes, "failed" when it dies, else "pending".
+export function receiveStatusFrom(raw) {
+  const st = String(raw?.status || raw?.receiveRequest?.status || raw?.lightningReceiveRequest?.status || "").toUpperCase();
+  if (/FAIL|EXPIRED|CANCEL/.test(st)) return "failed";
+  if (/COMPLETE|PAID|SUCCEEDED|SETTLED|SUCCESS/.test(st)) return "paid";
+  return st ? "pending" : "unknown";
+}
+
+export async function invoiceStatus(id) {
+  if (!wallet || !id) return "unknown";
+  try {
+    return receiveStatusFrom(await wallet.getLightningReceiveRequest(id));
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function createInvoice(amountSats, memo) {
   const req = await wallet.createLightningInvoice({
     amountSats: Number(amountSats),
     expirySeconds: 3600,
+    ...(memo ? { memo: String(memo).slice(0, 80) } : {}),
   });
   return { invoice: req.invoice.encodedInvoice, id: req.id, paymentHash: req.invoice.paymentHash };
 }
@@ -471,6 +490,7 @@ export async function activityItems() {
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
+      request_id: String(t.userRequest?.id || t.userRequestId || ""),
     };
   });
 }
@@ -702,7 +722,7 @@ export async function qrSvg(text) {
 
 // Internals for tests (storage crypto roundtrip without a wallet).
 export const _test = {
-  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid,
+  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid, receiveStatusFrom,
   setWallet(w) { wallet = w; },
   setBalanceTimeoutMs(ms) { balanceTimeoutMs = ms; },
   clearBalanceCache() { try { store().removeItem("ye-spark-balance"); } catch {} },

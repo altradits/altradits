@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- csp-extra-connect: https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space -->
+<!-- csp-extra-script: 'wasm-unsafe-eval' -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Ndalashi · Phone-number till</title>
 <meta name="description" content="Ndalashi: your M-Pesa number is the till. Enter it, set an amount, get a Lightning invoice. Bitcoin in, M-Pesa out.">
@@ -23,11 +25,119 @@
 <meta name="twitter:image:alt" content="Ndalashi. Your number is the till. altradits.com/ndalashi">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
-<meta name="theme-color" content="#0f1b2d">
+<meta name="theme-color" content="#120e16">
 <link rel="manifest" href="/ndalashi/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
-<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}</style>
+<style>.item-row{border-top:1px solid #d5dde6;padding:.6rem 0}.item-row p{margin:.15rem 0}.item-btns{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.3rem}.item-btns input{max-width:6rem}.book-sec{border-top:2px solid #d5dde6;margin-top:1.2rem;padding-top:.4rem}.book-sec textarea{width:100%}
+#view-items{--nd-bg:#120e16;--nd-surface:#1b1424;--nd-field:#1e1729;--nd-purple:#763698;--nd-purple-hover:#8a41b0;--nd-ivory:#f8f0e7;--nd-blush:#d1b9b3;--nd-lilac:#a49fb0;--nd-line:rgba(248,240,231,.09);--nd-glass:rgba(27,20,36,.72);--nd-glass-line:rgba(255,255,255,.16);background:var(--nd-bg);color:var(--nd-ivory);width:100%;height:100%;min-height:0;overflow:hidden;display:flex;flex-direction:column;border-radius:0;padding:1rem calc(16px + env(safe-area-inset-right)) calc(77px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+@media (prefers-color-scheme: light){#view-items{--nd-bg:#f7f2ea;--nd-surface:#fffaf2;--nd-field:#eee4d4;--nd-ivory:#2a2035;--nd-blush:#96506f;--nd-lilac:#595064;--nd-line:rgba(42,32,53,.14);--nd-glass:rgba(255,250,242,.78);--nd-glass-line:rgba(42,32,53,.18)}}
+#view-items .shop{color:var(--nd-ivory)}
+#view-items label{color:var(--nd-blush)}
+#view-items .link{color:var(--nd-blush)}
+#view-items .hint,#view-items .receive{color:var(--nd-lilac)}
+#view-items .err{color:#f0a3a3}
+#view-items input,#view-items select,#view-items textarea{background:var(--nd-field);color:var(--nd-ivory);border:1px solid var(--nd-line);border-radius:10px}
+#view-items .btn{background:var(--nd-purple);color:var(--nd-ivory);border-color:var(--nd-purple)}
+#view-items .btn:active{background:var(--nd-purple-hover)}
+#view-items .btn.ghost{background:transparent;color:var(--nd-blush);border:1px solid var(--nd-purple)}
+#view-items .item-row{border-top-color:var(--nd-line)}
+body.nd-pos{background:#120e16}
+@media (prefers-color-scheme: light){body.nd-pos{background:#f7f2ea}}
+body.nd-till .top,body.nd-pos .top{max-width:none;width:100%;margin:0;background:var(--cream);padding-left:calc(1rem + env(safe-area-inset-left));padding-right:calc(1rem + env(safe-area-inset-right))}
+body.nd-pos .wrap{max-width:none;width:100%;padding:0;background:none;overflow:hidden}
+body.nd-pos #fatal{display:none!important}
+body.nd-till{--nd-bg:#120e16;--nd-surface:#1b1424;--nd-field:#1e1729;--nd-purple:#763698;--nd-purple-hover:#8a41b0;--nd-ivory:#f8f0e7;--nd-blush:#d1b9b3;--nd-lilac:#a49fb0;--nd-line:rgba(248,240,231,.09);background:var(--nd-bg);color:var(--nd-ivory)}
+@media (prefers-color-scheme: light){body.nd-till{--nd-bg:#f7f2ea;--nd-surface:#fffaf2;--nd-field:#eee4d4;--nd-ivory:#2a2035;--nd-blush:#96506f;--nd-lilac:#595064;--nd-line:rgba(42,32,53,.14)}}
+body.nd-till .wrap{max-width:none;width:100%;padding:0;background:none;overflow:hidden;display:flex;flex-direction:column}
+body.nd-till #view-number{flex:1 1 auto;min-height:0;width:100%;max-width:640px;margin-inline:auto;padding:16px;display:flex;flex-direction:column}
+body.nd-till #view-number[hidden]{display:none!important}
+body.nd-till #num-title{margin-bottom:28px}
+body.nd-till #view-number label{color:var(--nd-blush);margin:0}
+body.nd-till #view-number .row{display:block;width:100%;margin-top:8px}
+body.nd-till #phone{display:block;width:100%;background:var(--nd-field);color:var(--nd-ivory);border:1px solid var(--nd-line);border-radius:10px}
+body.nd-till #view-number .err{color:#f0a3a3;margin-top:8px}
+body.nd-till #btn-open{background:var(--nd-purple);color:var(--nd-ivory);border-color:var(--nd-purple);min-height:48px;width:100%;margin-top:12px}
+body.nd-till #btn-open:active{background:var(--nd-purple-hover)}
+body.nd-till #view-number>p{margin:16px auto 0;text-align:center}
+body.nd-till #link-items-2{color:var(--nd-blush);text-decoration:underline;font-size:.95rem}
+body.nd-till #view-number .foot{color:var(--nd-lilac);font-size:.9rem;text-align:center;margin:8px 0 0}
+body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
+.backup-row{display:flex;gap:16px;justify-content:center}
+body.nd-till .backup-row .link{color:var(--nd-blush);text-decoration:underline;font-size:.95rem}
+#view-items[hidden]{display:none!important}
+#view-items>[data-pos-pane]:not([hidden]){flex:1 1 auto;min-height:0}
+#view-items>[data-pos-pane]:not([hidden]){overflow:hidden}
+#view-items>[data-pos-pane]:not([hidden]):not([data-pos-pane="sell"]){display:flex;flex-direction:column;gap:12px}
+.face-title{flex:none;margin:0;text-align:left}
+.face-body{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;scrollbar-gutter:stable}
+.face-body label{margin:0}
+.face-body .receive{font-size:.95rem;text-align:left}
+.face-body>p{margin:0}
+.face-action{flex:none;width:100%;min-height:48px}
+#btn-order{width:100%;min-height:48px;margin-top:0}
+.sup-list{flex:1 1 auto;min-height:0;overflow-y:auto;border-top:1px solid var(--nd-line);padding-top:12px;padding-bottom:12px;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:12px}
+.sup-empty{font-size:.95rem;margin:0;text-align:left;color:var(--nd-lilac)}
+.sup-row{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem 0;border-top:1px solid var(--nd-line)}
+.sup-row:first-child{border-top:0}
+.sup-row-name{font-weight:700}
+.sup-row-meta{color:var(--nd-lilac);font-size:.9rem}
+.draft-msg{margin:0;white-space:pre-wrap;background:var(--nd-field);border:1px solid var(--nd-line);border-radius:10px;padding:.6rem .75rem;font:inherit;font-size:.95rem;color:var(--nd-ivory)}
+.sup-sent-head{margin:0}
+.sup-list .item-btns .btn{width:auto;padding:.4rem .65rem}
+.sup-list .item-btns input{width:5rem;min-width:0}
+.export-row{display:flex;gap:8px;flex:none}
+.export-row[hidden]{display:none!important}
+.exp-btn{width:auto;min-height:36px;margin-top:0;padding:.35rem .9rem;font-size:.95rem}
+@media print{body>*{display:none!important}#sales-print{display:block!important;color:#000}#sales-print table{border-collapse:collapse;width:100%}#sales-print th,#sales-print td{border:1px solid #999;padding:4px 8px;text-align:left}}
+.face-fixed{flex:none;display:flex;flex-direction:column;gap:12px}
+.back-row{flex:none;margin:0}
+#btn-new-item{width:100%;min-height:48px}
+.face-body .item-btns .btn{width:auto;padding:.4rem .65rem}
+.face-form{flex:none;display:flex;flex-direction:column;gap:16px}
+#btn-add-item{width:100%;min-height:48px;margin-top:0}
+#items-list>p{font-size:.95rem;margin:0;text-align:left}
+.face-form label{margin:0}
+.list-head{flex:none;border-top:1px solid var(--nd-line);padding-top:10px}
+#shelf-value{font-size:.95rem;text-align:left;margin:0}
+.face-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px;scrollbar-gutter:stable}
+#items-list .item-btns{gap:.25rem}
+#items-list .item-btns .btn{width:auto;padding:.35rem .5rem;font-size:.85rem}
+#items-list .item-btns input{width:3.2rem;min-width:0;font-size:.9rem;padding:.45rem .35rem}
+.face-body .item-btns input{width:5rem;min-width:0}
+#view-items>[data-pos-pane]{width:100%;max-width:640px;margin-inline:auto}
+[data-pos-pane="sell"]{display:flex;flex-direction:column;gap:12px}
+#view-items [data-pos-pane][hidden]{display:none!important}
+#saleTotalBar{flex:none;min-height:58px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--nd-purple);color:var(--nd-ivory);border:0;border-radius:14px;padding:.8rem 1rem;font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer}
+#saleTotalBar:active{background:var(--nd-purple-hover)}
+#saleTotalBar:disabled{background:var(--nd-field);color:var(--nd-lilac);cursor:default}
+#saleCountText{font-size:.85rem;font-weight:600}
+#pos-basket-lines{flex:none;overflow-y:auto;min-height:0;max-height:20dvh;scrollbar-gutter:stable}
+#basket-line{flex:none;font-size:.95rem;margin:0;text-align:left}
+  #basket-line.err{color:#f0a3a3}
+[data-pos-pane="sell"] .item-btns{flex-direction:column;flex:none}
+#btn-new-item,#btn-scan{width:100%}
+#scan-video{flex:none}
+[data-pos-pane="sell"] label{margin:0;flex:none}
+.pos-list{display:grid;flex:1 1 auto;min-height:0;overflow-y:auto;scrollbar-gutter:stable;align-content:start;gap:.4rem}
+.pos-list>p{font-size:.95rem;margin:0}
+#link-back-items{text-decoration:underline;font-size:.95rem}
+.pos-row{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:var(--nd-field);border:1px solid var(--nd-line);border-radius:12px;padding:.55rem .7rem;color:var(--nd-ivory);font:inherit;cursor:pointer}
+.pos-row:active{background:var(--nd-surface)}
+.pos-row.has-qty{border-color:var(--nd-purple-hover)}
+.pos-row-name{font-weight:700}
+.pos-row-meta{color:var(--nd-lilac);font-size:.85rem}
+.pos-qty{margin-left:auto;background:var(--nd-purple);color:var(--nd-ivory);border-radius:999px;padding:.08rem .55rem;font-weight:800;font-size:.85rem}
+.pos-line{display:flex;align-items:center;gap:.45rem;padding:.4rem 0;border-top:1px solid var(--nd-line);width:100%}
+.pos-line-name{flex:1}
+.pos-line-amt{color:var(--nd-blush)}
+.pos-step{width:auto;min-width:2.4rem}
+.pos-footer{position:fixed;left:0;right:0;bottom:0;z-index:85;box-sizing:border-box;display:flex;gap:.3rem;padding:.4rem calc(.6rem + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + .4rem) calc(.6rem + env(safe-area-inset-left));background:var(--nd-glass);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border-top:1px solid var(--nd-glass-line);border-radius:0;box-shadow:0 -10px 34px rgba(0,0,0,.35)}
+.pos-footer .foot-btn{position:relative;flex:1;min-height:52px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--nd-lilac);font:inherit;cursor:pointer}
+.pos-footer .foot-btn svg{width:22px;height:22px}
+.pos-footer .foot-btn.active{color:var(--nd-ivory);background:var(--nd-field);box-shadow:inset 0 0 0 2px var(--nd-purple-hover)}
+
+</style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
 </head>
 <body class="pay">
@@ -43,9 +153,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 </header>
 <main class="wrap">
   <p class="receive" id="loading" role="status">Loading…</p>
-  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
   <section id="view-number" hidden aria-labelledby="num-title">
-    <h1 class="shop" id="num-title">Ndalashi</h1>
+    <h1 class="shop face-title" id="num-title">Ndalashi</h1>
     <label for="phone" data-i18n="phone">M-Pesa number</label>
     <div class="row">
       <input id="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
@@ -53,7 +162,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="err" id="num-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
     <p style="text-align:center"><button type="button" class="link" id="link-items-2" data-i18n="items">Items</button></p>
+    <p class="hint" id="fatal" role="alert" hidden style="text-align:center"></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+    <p class="backup-row" style="text-align:center">
+      <button type="button" class="link" id="btn-backup" data-i18n="backupBook">Backup book</button>
+      <button type="button" class="link" id="btn-restore" data-i18n="restoreBook">Restore book</button>
+      <input type="file" id="backup-file" accept="application/json,.json" hidden>
+    </p>
+    <p class="err" id="backup-err" role="alert" hidden></p>
   </section>
   <section id="view-amount" hidden aria-labelledby="till-number">
     <h2 class="shop" id="till-number"></h2>
@@ -69,61 +185,159 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p id="wallet-pin-row" hidden>
+      <label for="wallet-pin" data-i18n="walletPinAsk">Wallet PIN</label>
+      <input id="wallet-pin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="button" class="btn small ghost" id="wallet-pin-go" data-i18n="unlock">Unlock</button>
+    </p>
     <p style="text-align:center"><button type="button" class="link" id="link-items" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
   </section>
-  <section id="view-items" hidden aria-labelledby="items-title">
-    <h2 class="shop" id="items-title" data-i18n="items">Items</h2>
-    <label for="item-name" data-i18n="itemName">Item name</label>
-    <input id="item-name" autocomplete="off" maxlength="60">
-    <label for="item-price" data-i18n="price">Price (KSh)</label>
-    <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
-    <label for="item-stock" data-i18n="stock">Stock</label>
-    <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
-    <label for="item-code" data-i18n="code">Barcode (optional)</label>
-    <input id="item-code" autocomplete="off" maxlength="64">
-    <p class="err" id="items-err" role="alert" hidden></p>
-    <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
-    <p class="receive" id="shelf-value"></p>
-    <div id="items-list"></div>
-    <p class="receive" id="basket-line"></p>
-    <button type="button" class="btn" id="btn-pay-basket" data-i18n="payBasket">Pay basket</button>
-    <p style="text-align:center"><button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button></p>
-    <video id="scan-video" playsinline muted hidden style="width:100%"></video>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="deni">Deni</h2>
+  <section id="view-items" hidden aria-label="Items">
+    <section data-pos-pane="sell" aria-label="Sell">
+      <h3 class="shop face-title" data-i18n="items">Items</h3>
+      <div class="face-fixed">
+      <button type="button" id="saleTotalBar" disabled>
+        <span id="saleTotalText">KES 0</span>
+        <span id="saleCountText"></span>
+      </button>
+      <div id="pos-basket-lines"></div>
+      <p class="receive" id="basket-line"></p>
+      <div class="item-btns">
+        <button type="button" class="btn" id="btn-new-item" data-i18n="newItem">New item</button>
+        <button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button>
+      </div>
+      <video id="scan-video" playsinline muted hidden style="width:100%"></video>
+      <label for="pos-search" data-i18n="searchItems">Search items</label>
+      <input id="pos-search" type="search" inputmode="search" autocomplete="off" data-i18n-aria="searchItems" aria-label="Search items">
+      </div>
+      <div id="pos-list" class="pos-list"></div>
+      <p class="back-row" style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
+    </section>
+    <section data-pos-pane="checkout" hidden aria-label="Checkout">
+      <h3 class="shop face-title" data-i18n="checkout">Checkout</h3>
+      <div class="face-body">
+      <div id="pos-checkout-lines"></div>
+      <p class="receive" id="pos-checkout-total"></p>
+      <p class="hint" id="pos-pay-status" role="status"></p>
+      <p style="text-align:center"><button type="button" class="link" id="link-checkout-back" data-i18n="backSell">Back to selling</button></p>
+      </div>
+      <button type="button" class="btn face-action" id="btn-pay-basket" data-i18n="payBasket">Pay basket</button>
+    </section>
+    <section data-pos-pane="manage" hidden aria-label="Manage items">
+      <h3 class="shop face-title" data-i18n="manage">Manage</h3>
+      <div class="face-form">
+      <label for="item-name" data-i18n="itemName">Item name</label>
+      <input id="item-name" autocomplete="off" maxlength="60">
+      <label for="item-price" data-i18n="price">Price (KSh)</label>
+      <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="100">
+      <label for="item-stock" data-i18n="stock">Stock</label>
+      <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="0">
+      <label for="item-code" data-i18n="code">Barcode (optional)</label>
+      <input id="item-code" autocomplete="off" maxlength="64">
+      <p class="err" id="items-err" role="alert" hidden></p>
+      <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
+      </div>
+      <div class="face-form" id="wallet-box">
+      <h4 class="shop" data-i18n="shopWallet">Shop wallet</h4>
+      <p class="receive" id="wallet-status"></p>
+      <p class="receive" id="wallet-balance"></p>
+      <p><a class="btn small ghost" id="wallet-setup" href="/self-custody/" data-i18n="walletSetup">Set up in Your Keys</a></p>
+      <button type="button" class="btn small ghost" id="wallet-confirm" data-i18n="walletConfirm" hidden>I wrote down my recovery words</button>
+      <label for="wallet-payout" data-i18n="payoutNum">M-Pesa payout number</label>
+      <input id="wallet-payout" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
+      <button type="button" class="btn small ghost" id="wallet-save-payout" data-i18n="walletSavePayout">Save payout number</button>
+      <label for="shop-name" data-i18n="shopName">Shop name</label>
+      <input id="shop-name" autocomplete="organization" maxlength="60">
+      <label for="shop-town" data-i18n="shopTown">Town or area</label>
+      <input id="shop-town" autocomplete="off" maxlength="60">
+      <button type="button" class="btn small ghost" id="shop-publish" data-i18n="shopPublish">Publish shop page</button>
+      <button type="button" class="btn small ghost" id="shop-unpublish" data-i18n="shopUnpublish">Unpublish</button>
+      <p><a class="btn small ghost" id="wallet-shops-link" href="/ndalashi/shops" data-i18n="shopsPage">Shops page</a></p>
+      </div>
+      <div class="list-head"><p class="receive" id="shelf-value"></p></div>
+      <div id="items-list" class="face-list"></div>
+    </section>
+    <section data-pos-pane="deni" hidden aria-label="Deni">
+      <h3 class="shop face-title" data-i18n="deni">Deni</h3>
+      <div class="face-body">
       <label for="d-name" data-i18n="deniName">Name</label>
       <input id="d-name" autocomplete="off" maxlength="60">
       <label for="d-phone" data-i18n="deniPhone">Phone</label>
       <input id="d-phone" inputmode="tel" autocomplete="off" maxlength="20">
       <label for="d-item" data-i18n="deniItem">Item</label>
-      <input id="d-item" autocomplete="off" maxlength="60">
+      <select id="d-item"></select>
+      <label for="d-qty">Qty</label>
+      <input id="d-qty" type="number" inputmode="numeric" min="0" value="1">
       <label for="d-amount" data-i18n="deniAmount">Amount (KSh)</label>
       <input id="d-amount" inputmode="numeric" autocomplete="off" placeholder="0">
       <label for="d-date" data-i18n="deniDate">Promised date</label>
       <input id="d-date" type="date">
       <p class="err" id="d-err" role="alert" hidden></p>
-      <button type="button" class="btn" id="d-add" data-i18n="deniAdd">Add to deni</button>
       <p class="hint" id="deni-owed-line"></p>
       <div id="deni-list"></div>
       <p class="hint" id="deni-paid-line"></p>
-    </div>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="layby">Lay-by</h2>
+      </div>
+      <button type="button" class="btn face-action" id="d-add" data-i18n="deniAdd">Add to deni</button>
+    </section>
+    <section data-pos-pane="layby" hidden aria-label="Lay-by">
+      <h3 class="shop face-title" data-i18n="layby">Lay-by</h3>
+      <div class="face-body">
       <label for="lb-item" data-i18n="itemName">Item name</label>
       <select id="lb-item"></select>
-      <button type="button" class="btn" id="lb-start" data-i18n="laybyStart">Start lay-by</button>
       <div id="layby-list"></div>
-    </div>
-    <div class="book-sec">
-      <h2 class="shop" data-i18n="supplier">Supplier</h2>
+      </div>
+      <button type="button" class="btn face-action" id="lb-start" data-i18n="laybyStart">Start lay-by</button>
+      <p class="err" id="lb-err" hidden></p>
+    </section>
+    <section data-pos-pane="supplier" hidden aria-label="Supplier">
+      <h3 class="shop face-title" data-i18n="supplier">Supplier</h3>
       <button type="button" class="btn" id="btn-order" data-i18n="orderLow">Order low stock</button>
-      <textarea id="order-text" rows="4" hidden></textarea>
+      <div class="sup-list">
+      <p class="sup-empty" id="order-empty" data-i18n="orderNone" hidden>Nothing is low right now.</p>
+      <div id="draft-rows"></div>
+      <pre id="order-text" class="draft-msg" hidden></pre>
       <button type="button" class="btn small ghost" id="btn-order-send" data-i18n="orderSend" hidden>Send order</button>
-      <p class="hint" id="orders-line"></p>
+      <p class="hint sup-sent-head" id="orders-line"></p>
       <div id="orders-list"></div>
-    </div>
-    <p style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
+      </div>
+    </section>
+    <section data-pos-pane="history" hidden aria-label="History">
+      <h3 class="shop face-title" data-i18n="history">History</h3>
+      <div class="export-row" id="export-row" hidden>
+        <button type="button" class="btn small ghost exp-btn" id="exp-csv" data-i18n="expCsv">Export CSV</button>
+        <button type="button" class="btn small ghost exp-btn" id="exp-pdf" data-i18n="expPdf">Export PDF</button>
+      </div>
+      <div class="face-body">
+      <p class="hint" id="sales-empty" data-i18n="noSales">No sales yet. Paid basket sales appear here.</p>
+      <div id="sales-list"></div>
+      </div>
+    </section>
+    <section data-pos-pane="orders" hidden aria-label="Orders">
+      <h3 class="shop face-title" data-i18n="orders">Orders</h3>
+      <p class="err" id="orders-err" role="alert" hidden></p>
+      <p id="orders-pin-row" hidden>
+        <label for="orders-pin" data-i18n="walletPinAsk">Wallet PIN</label>
+        <input id="orders-pin" type="password" inputmode="numeric" autocomplete="off">
+        <button type="button" class="btn small ghost" id="orders-pin-go" data-i18n="unlock">Unlock</button>
+      </p>
+      <div class="face-body">
+      <div class="field"><label for="rider-fee" data-i18n="riderFeeLabel">Delivery estimate (KSh)</label>
+      <input id="rider-fee" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+      <p><button type="button" class="btn small ghost" id="orders-refresh" data-i18n="ordersRefresh">Refresh</button></p>
+      <div id="orders-inbox"></div>
+      </div>
+    </section>
+    <nav class="pos-footer" aria-label="Shop">
+      <button type="button" class="foot-btn" id="footTill" data-pos-foot="till" aria-label="Till"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
+      <button type="button" class="foot-btn" id="footSell" data-pos-foot="sell" aria-label="Sell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="21" r="1.4"/><circle cx="19" cy="21" r="1.4"/><path d="M2 3h3l2.6 12.5a2 2 0 0 0 2 1.5h8.9a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
+      <button type="button" class="foot-btn" id="footManage" data-pos-foot="manage" aria-label="Manage"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg></button>
+      <button type="button" class="foot-btn" id="footDeni" data-pos-foot="deni" aria-label="Deni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>
+      <button type="button" class="foot-btn" id="footLayby" data-pos-foot="layby" aria-label="Lay-by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+      <button type="button" class="foot-btn" id="footSupplier" data-pos-foot="supplier" aria-label="Supplier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 4h15v12H1z"/><path d="M16 9h4l3 3.2V16h-7z"/><circle cx="6" cy="19" r="1.8"/><circle cx="18" cy="19" r="1.8"/></svg></button>
+      <button type="button" class="foot-btn" id="footOrders" data-pos-foot="orders" aria-label="Orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8h14l-1.2 12a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg></button>
+      <button type="button" class="foot-btn" id="footHistory" data-pos-foot="history" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+    </nav>
   </section>
   <section id="view-invoice" hidden aria-labelledby="inv-title">
     <h2 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h2>
@@ -158,6 +372,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
 <script src="/assets/stock-core.js"></script>
+<div id="sales-print" hidden></div>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>
