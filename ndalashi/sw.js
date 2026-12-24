@@ -1,10 +1,13 @@
 // Ndalashi service worker: the till page opens with no internet and no SIM.
-// Cache-first for the shell (page, code, till core, shared styles, fonts,
-// icons, the header logo); API calls always go to the network, and the page
+// Shell code (page, app, shared styles, till and stock cores) goes
+// network-first: a cached page mixed with a fresh script (or the
+// reverse) breaks the layout shell, dark column on white included.
+// Offline, the last cached shell still opens. Fonts, icons and images
+// stay cache-first. API calls always go to the network, and the page
 // falls back to its saved number and history. Scope is /ndalashi, so the
-// kTown app keeps its own worker untouched. Bump CACHE when a cached file
-// changes.
-const CACHE = "ndalashi-v31";
+// kTown app keeps its own worker untouched. Bump CACHE when a cached
+// file changes.
+const CACHE = "ndalashi-v32";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",
@@ -32,10 +35,26 @@ self.addEventListener("activate", (ev) => {
       .then(() => self.clients.claim()),
   );
 });
+const SHELL_CODE = new Set(["/ndalashi", "/ndalashi/", "/ndalashi/index.html", "/ndalashi/app.js",
+  "/ktown/style.css", "/ktown/qrcode-generator-1.4.4.js", "/assets/till-core.js", "/assets/stock-core.js"]);
 self.addEventListener("fetch", (ev) => {
   const u = new URL(ev.request.url);
   if (ev.request.method !== "GET" || u.origin !== self.location.origin) return; // same-site reads only
   if (u.pathname.startsWith("/api/")) return; // live data is never cached
+  if (SHELL_CODE.has(u.pathname)) {
+    ev.respondWith(
+      fetch(ev.request)
+        .then((res) => {
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(ev.request, copy));
+          }
+          return res;
+        })
+        .catch(() => caches.match(ev.request).then((hit) => hit || caches.match("/ndalashi/index.html"))),
+    );
+    return;
+  }
   ev.respondWith(
     caches.match(ev.request).then(
       (hit) => hit || fetch(ev.request)
