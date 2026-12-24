@@ -1,0 +1,381 @@
+// Headless browser verification for Ndalashi Buyer App (/ndalashi/shops and /ndalashi/orders):
+// verifies Shops directory -> Shop catalogue tap-to-add -> live orange Cart count badge ->
+// Cart with Pickup/Delivery toggle + rider fee note outside total -> Send order ->
+// My Orders live status -> Accepted Lightning QR (KES + sats) -> Paid pickup code,
+// plus never-scroll phone layouts at 390x844 and 390x560. Skips cleanly if Chrome is unavailable.
+// Run: node --test test/ndalashi-buyer-browser.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { spawn } from "node:child_process";
+
+const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+
+function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+    "/usr/bin/chromium-browser",
+  ].filter(Boolean);
+  return candidates.find((p) => fs.existsSync(p)) || null;
+}
+
+const TYPES = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+};
+
+function startBuyerTestServer() {
+  const bigCatalog = Array.from({ length: 25 }, (_, i) => ({
+    name: i === 0 ? "Unga 2kg" : i === 1 ? "Milk 500ml" : `Shelf Item ${i + 1}`,
+    price: i === 0 ? 120 : i === 1 ? 65 : 50 + i * 10,
+    avail: i === 24 ? "out" : i === 2 ? "low" : "in",
+  }));
+  const shops = [
+    {
+      tillId: "ndshop1",
+      name: "Mama Njeri Duka",
+      town: "Kasarani",
+      riderFee: 150,
+      catalog: bigCatalog,
+    },
+    {
+      tillId: "ndshop2",
+      name: "Kilimani Fresh",
+      town: "Nairobi",
+      riderFee: 0,
+      catalog: [{ name: "Avocado", price: 40, avail: "in" }],
+    },
+  ];
+  const orders = new Map();
+  let orderPolls = 0;
+
+  const srv = http.createServer((req, res) => {
+    const url = new URL(req.url, "http://127.0.0.1");
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/shops") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, shops }));
+      return;
+    }
+    const shopM = req.method === "GET" && url.pathname.match(/^\/api\/ndalashi\/shop\/([^/]+)$/);
+    if (shopM) {
+      const s = shops.find((x) => x.tillId === decodeURIComponent(shopM[1]));
+      if (!s) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, shop: s }));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/order") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const shop = shops.find((s) => s.tillId === body.tillId);
+        if (!shop) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Shop not found" }));
+          return;
+        }
+        const items = (body.items || []).map((it) => {
+          const cat = shop.catalog.find((c) => c.name === it.name);
+          return { name: it.name, qty: Number(it.qty) || 1, price: cat ? cat.price : 0 };
+        });
+        const totalKes = items.reduce((s, it) => s + it.price * it.qty, 0);
+        const id = "ord_test_1";
+        const order = {
+          id,
+          tillId: shop.tillId,
+          items,
+          totalKes,
+          fulfilment: body.fulfilment === "delivery" ? "delivery" : "pickup",
+          riderFee: body.fulfilment === "delivery" ? shop.riderFee : 0,
+          status: "requested",
+          pickupCode: "K7M2P9",
+          createdAt: new Date().toISOString(),
+        };
+        orders.set(id, order);
+        orderPolls = 0;
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, order }));
+      });
+      return;
+    }
+    const ordM = req.method === "GET" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)$/);
+    if (ordM) {
+      const id = decodeURIComponent(ordM[1]);
+      const base = orders.get(id);
+      if (!base) {
+        res.writeHead(404, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+      orderPolls++;
+      // 1st poll: requested, 2nd poll: accepted with locked sats + Lightning invoice, 3rd+ poll: paid
+      let view = { ...base };
+      if (orderPolls === 2) {
+        view = {
+          ...base,
+          status: "accepted",
+          sats: Math.round(base.totalKes * 15.4),
+          invoicePr: "lnbc37000n1pstubbuyerorderinvoice0000000000000000000000000000",
+        };
+      } else if (orderPolls >= 3) {
+        view = {
+          ...base,
+          status: "paid",
+          sats: Math.round(base.totalKes * 15.4),
+        };
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ ok: true, order: view }));
+      return;
+    }
+
+    let rel = url.pathname;
+    if (rel === "/ndalashi/shops" || rel === "/ndalashi/shops/") rel = "/ndalashi/shops.html";
+    if (rel === "/ndalashi/orders" || rel === "/ndalashi/orders/") rel = "/ndalashi/orders.html";
+    const full = path.join(ROOT, rel);
+    if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" });
+    fs.createReadStream(full).pipe(res);
+  });
+
+  return new Promise((resolve, reject) => {
+    srv.once("error", reject);
+    srv.listen(0, "127.0.0.1", () => resolve({ srv, port: srv.address().port }));
+  });
+}
+
+async function connectCdp(chromePath) {
+  const userDir = fs.mkdtempSync(path.join(os.tmpdir(), "ndalashi-buyer-chrome-"));
+  const proc = spawn(chromePath, [
+    "--headless=new",
+    "--disable-gpu",
+    "--no-sandbox",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${userDir}`,
+    "about:blank",
+  ], { stdio: ["ignore", "pipe", "pipe"] });
+
+  const cleanupProc = () => {
+    try { proc.kill("SIGKILL"); } catch {}
+    try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
+  };
+  let ws;
+  try {
+    const wsUrl = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Chrome DevTools did not start")), 10000);
+      let buf = "";
+      const onData = (chunk) => {
+        buf += String(chunk);
+        const m = buf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (m) { clearTimeout(timer); resolve(m[1]); }
+      };
+      proc.stderr.on("data", onData);
+      proc.stdout.on("data", onData);
+      proc.once("exit", (code) => { clearTimeout(timer); reject(new Error(`Chrome exited (${code})`)); });
+    });
+    const infoUrl = wsUrl.replace(/^ws:/, "http:").replace(/\/devtools\/browser\/.*$/, "/json/list");
+    const pages = await (await fetch(infoUrl)).json();
+    const pageTarget = pages.find((p) => p.type === "page") || pages[0];
+    ws = new WebSocket(pageTarget.webSocketDebuggerUrl);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+  } catch (e) {
+    try { ws?.close(); } catch {}
+    cleanupProc();
+    throw e;
+  }
+
+  let seq = 0;
+  const pending = new Map();
+  const errors = [];
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(String(ev.data));
+    if (msg.id && pending.has(msg.id)) {
+      const { resolve, reject } = pending.get(msg.id);
+      pending.delete(msg.id);
+      if (msg.error) reject(new Error(msg.error.message));
+      else resolve(msg.result);
+    } else if (msg.method === "Runtime.exceptionThrown") {
+      errors.push(msg.params?.exceptionDetails?.text || "Runtime exception");
+    } else if (msg.method === "Log.entryAdded" && msg.params?.entry?.level === "error") {
+      errors.push(msg.params.entry.text || "Console error");
+    }
+  };
+  const send = (method, params = {}) => new Promise((resolve, reject) => {
+    const id = ++seq;
+    pending.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ id, method, params }));
+  });
+  const evalJs = async (expression) => {
+    const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+    return r.result?.value;
+  };
+  const close = async () => {
+    try { ws.close(); } catch {}
+    cleanupProc();
+  };
+  await send("Page.enable");
+  await send("Runtime.enable");
+  await send("Log.enable");
+  return { send, evalJs, errors, close };
+}
+
+test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone layouts (390x844 & 390x560)", async (t) => {
+  const chrome = findChrome();
+  if (!chrome || typeof WebSocket !== "function") {
+    t.skip("Chrome or WebSocket unavailable in this environment");
+    return;
+  }
+  let server, cdp;
+  try {
+    server = await startBuyerTestServer();
+    cdp = await connectCdp(chrome);
+  } catch (e) {
+    if (server) { server.srv.closeAllConnections?.(); server.srv.close(); }
+    t.skip(`Browser harness skipped: ${e.message}`);
+    return;
+  }
+  const shotsDir = process.env.NDALASHI_BUYER_SHOTS_DIR || "";
+  const snap = async (name) => {
+    if (!shotsDir) return;
+    fs.mkdirSync(shotsDir, { recursive: true });
+    const { data } = await cdp.send("Page.captureScreenshot", { format: "png" });
+    fs.writeFileSync(path.join(shotsDir, `${name}.png`), Buffer.from(data, "base64"));
+  };
+  const waitFor = async (expr, ms = 12000) => {
+    const end = Date.now() + ms;
+    let lastErr = null;
+    while (Date.now() < end) {
+      try {
+        if (await cdp.evalJs(expr)) return;
+        lastErr = null;
+      } catch (e) {
+        lastErr = e;
+      }
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    throw new Error(`Timed out waiting for: ${expr}${lastErr ? ` (${lastErr.message})` : ""}`);
+  };
+
+  try {
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops` });
+    await waitFor(`document.querySelectorAll("#shops-list [data-open-shop]").length === 2`);
+
+    const headerBg = await cdp.evalJs(`getComputedStyle(document.querySelector("header.top")).backgroundColor`);
+    assert.equal(headerBg, "rgb(255, 255, 255)", "white header bar so logo stands out");
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").hidden`), true, "cart badge hidden at 0");
+    await snap("01-shops-directory-390x844");
+
+    // 1. Tap first shop -> 25-item catalogue loads -> tap items to add to Cart
+    await cdp.evalJs(`document.querySelector('[data-open-shop="ndshop1"]').click()`);
+    await waitFor(`document.querySelectorAll("#shops-list [data-pick-item]").length === 25`);
+
+    // Verify 25-item catalogue layout at 390x844 and short 390x560
+    for (const [w, h] of [[390, 844], [390, 560]]) {
+      await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
+      await new Promise((r) => setTimeout(r, 120));
+      const m = await cdp.evalJs(`(() => {
+        const list = document.getElementById("shops-list").getBoundingClientRect();
+        const firstRow = document.querySelector("#shops-list [data-pick-item]").getBoundingClientRect();
+        const nav = document.getElementById("pos-nav").getBoundingClientRect();
+        return {
+          docScrollH: document.documentElement.scrollHeight,
+          docScrollW: document.documentElement.scrollWidth,
+          innerH: window.innerHeight,
+          innerW: window.innerWidth,
+          listH: list.height,
+          listScrollH: document.getElementById("shops-list").scrollHeight,
+          firstRowH: firstRow.height,
+          navBottom: nav.bottom,
+        };
+      })()`);
+      assert.ok(m.docScrollH <= m.innerH + 1, `${w}x${h}: shell must not scroll (${m.docScrollH} <= ${m.innerH})`);
+      assert.ok(m.docScrollW <= m.innerW + 1, `${w}x${h}: no horizontal overflow`);
+      assert.ok(m.firstRowH >= 54, `${w}x${h}: item rows never squish (${m.firstRowH}px)`);
+      assert.ok(m.listScrollH > m.listH, `${w}x${h}: 25-item shelf scrolls internally`);
+      assert.ok(m.navBottom <= m.innerH + 1, `${w}x${h}: bottom nav stays inside viewport`);
+    }
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await new Promise((r) => setTimeout(r, 100));
+
+    // Tap Unga 2kg twice -> Cart badge increments 1 -> 2
+    await cdp.evalJs(`document.querySelector('[data-pick-item="Unga 2kg"]').click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").textContent`), "1");
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").hidden`), false);
+    await cdp.evalJs(`document.querySelector('[data-pick-item="Unga 2kg"]').click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").textContent`), "2");
+    await snap("02-shop-catalogue-picked-390x844");
+
+    // 2. Open Cart tab -> toggle Delivery -> verify rider fee note outside total -> send order
+    await cdp.evalJs(`document.getElementById("nav-cart").click()`);
+    await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.querySelectorAll("#cart-lines .cart-card").length === 1`);
+    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240");
+    await cdp.evalJs(`document.getElementById("btn-fulfil-delivery").click()`);
+    await waitFor(`document.getElementById("cart-rider-note")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("cart-rider-note").textContent`), /KSh 150/);
+    assert.equal(await cdp.evalJs(`document.getElementById("send-order-text").textContent`), "Send order · KSh 240", "rider fee stays outside order total");
+    await cdp.evalJs(`
+      document.getElementById("c-name").value = "Wanjiku";
+      document.getElementById("c-phone").value = "0711000001";
+    `);
+    await snap("03-cart-delivery-390x844");
+
+    await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
+    await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.getElementById("order-detail")?.hidden === false && document.getElementById("od-pill").textContent === "Waiting for shop"`);
+    assert.equal(await cdp.evalJs(`document.getElementById("cart-badge").hidden`), true, "cart badge clears after sending order");
+    await snap("04-order-waiting-390x844");
+
+    // 3. Refresh order -> shop accepted -> scannable Lightning QR + KES + sats
+    await cdp.evalJs(`document.getElementById("od-refresh").click()`);
+    await waitFor(`document.getElementById("od-qr")?.hidden === false && document.querySelector("#od-qr svg") !== null`);
+    const payState = await cdp.evalJs(`({
+      pill: document.getElementById("od-pill").textContent,
+      kes: document.getElementById("od-kes").textContent,
+      sats: document.getElementById("od-sats").textContent,
+      href: document.getElementById("od-open-wallet").getAttribute("href"),
+    })`);
+    assert.equal(payState.pill, "Ready to pay");
+    assert.equal(payState.kes, "KSh 240");
+    assert.match(payState.sats, /sats/);
+    assert.match(payState.href, /^lightning:lnbc/);
+    await snap("05-order-accepted-qr-390x844");
+
+    // 4. Refresh order -> Paid -> pickup code shown, QR hidden
+    await cdp.evalJs(`document.getElementById("od-refresh").click()`);
+    await waitFor(`document.getElementById("od-pickup-box")?.hidden === false && document.getElementById("od-qr")?.hidden === true`);
+    assert.equal(await cdp.evalJs(`document.getElementById("od-pill").textContent`), "Paid");
+    assert.equal(await cdp.evalJs(`document.getElementById("od-pickup-code").textContent`), "K7M2P9");
+    await snap("06-order-paid-pickup-390x844");
+
+    // 5. Direct /ndalashi/orders landing opens straight on My Orders with saved order listed
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/orders` });
+    await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.querySelectorAll("#orders-list [data-open-order]").length === 1`);
+    await snap("07-my-orders-list-390x844");
+
+    assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
+  } finally {
+    await cdp.close();
+    server.srv.closeAllConnections?.();
+    server.srv.close();
+  }
+});

@@ -1,0 +1,839 @@
+/* Ndalashi Buyer App (/ndalashi/shops and /ndalashi/orders):
+   Mobile-first Bitcoin buyer experience matching the Ndalashi seller POS.
+   Shops (browse & tap items into cart) -> Cart (live orange count badge,
+   pickup/delivery, send order) -> My Orders (live status, scannable
+   Lightning QR once accepted, pickup code once paid). DOM-only rendering,
+   Bitcoin Lightning only, bilingual EN/SW. */
+"use strict";
+
+const $ = Till.$;
+const kesFmt = Till.kesFmt;
+
+const BUYER_STR = {
+  en: {
+    shopsTab: "Shops",
+    cartTab: "Cart",
+    myOrdersTab: "My Orders",
+    allShops: "All shops",
+    refresh: "Refresh",
+    clear: "Clear",
+    back: "Back",
+    orderWord: "Order",
+    shopsNote: "Tap a shop to browse and pick items into your cart.",
+    shopShelfNote: "Tap items to add to your cart. Stock was true when published.",
+    searchShops: "Search shops",
+    searchItems: "Search items",
+    noShopsTitle: "No shops listed yet",
+    noShopsSub: "Published Ndalashi shops will appear here as soon as owners share their shelves.",
+    noMatch: "Nothing matches that search.",
+    inStock: "In stock",
+    lowStock: "Low stock",
+    outStock: "Out of stock",
+    itemWord: "item",
+    itemsWord: "items",
+    cartEmptyTitle: "Your cart is empty",
+    cartEmptySub: "Pick items from a shop to start an order.",
+    browseShops: "Browse shops",
+    pickup: "Pickup",
+    delivery: "Delivery",
+    riderNote: "Delivery estimate paid separately to the rider (outside total):",
+    yourName: "Your name",
+    yourPhone: "Phone",
+    orderNote: "Note (optional)",
+    confirmFirst: "The shop confirms first. You pay only after they accept.",
+    sendOrder: "Send order",
+    sending: "Sending...",
+    needItems: "Pick at least one item first.",
+    needContact: "Enter your name and phone so the shop can reach you.",
+    switchShopConfirm: "Your cart has items from another shop. Start a new cart for this shop?",
+    noOrdersTitle: "No orders yet",
+    noOrdersSub: "Orders you send to shops appear here with live status and Lightning payment.",
+    totalLabel: "Total",
+    eachWord: "each",
+    satsUnit: "sats",
+    copy: "Copy",
+    copied: "Copied.",
+    openWallet: "Open wallet",
+    payHintInvoice: "Scan or open in any Lightning wallet. Locked amount includes your pickup code.",
+    payHintAddress: "Pay from any Spark or Lightning wallet. Include this code in the note:",
+    payWaitSats: "The shop confirmed. Exact sats amount will appear shortly, tap Refresh.",
+    payOfflineShop: "The shop confirmed and will guide payment directly.",
+    pickupCodeLabel: "Pickup code",
+    riderCodeLabel: "Out with rider",
+    stRequested: "Waiting for shop",
+    stAccepted: "Ready to pay",
+    stDeclined: "Declined",
+    stReleased: "Released",
+    stPaid: "Paid",
+    stReady: "Ready for pickup",
+    stOut: "Out for delivery",
+    stDone: "Completed",
+    stExpired: "Expired",
+    descRequested: "Waiting for the shop to confirm stock. Nothing is charged yet.",
+    descAccepted: "Confirmed by the shop. Pay with Lightning to complete your order.",
+    descDeclined: "The shop declined this order.",
+    descReleased: "The shop released its hold on this order.",
+    descPaid: "Payment received. The shop is preparing your order.",
+    descReady: "Your order is ready for pickup at the shop.",
+    descOut: "Your order is on the way with the rider.",
+    descDone: "Order completed. Thank you.",
+    descExpired: "This order expired before payment. Place a new order anytime.",
+    loadErr: "Could not load right now. Try again.",
+    shopMissing: "That shop is not published.",
+    orderMissing: "That order could not be found.",
+  },
+  sw: {
+    shopsTab: "Maduka",
+    cartTab: "Kikapu",
+    myOrdersTab: "Oda Zangu",
+    allShops: "Maduka yote",
+    refresh: "Onyesha upya",
+    clear: "Futa",
+    back: "Rudi",
+    orderWord: "Oda",
+    shopsNote: "Gusa duka ili uone bidhaa na kuongeza kwenye kikapu.",
+    shopShelfNote: "Gusa bidhaa kuongeza kwenye kikapu. Stoki ilikuwa sahihi wakati wa kuchapishwa.",
+    searchShops: "Tafuta maduka",
+    searchItems: "Tafuta bidhaa",
+    noShopsTitle: "Hakuna maduka bado",
+    noShopsSub: "Maduka ya Ndalashi yaliyochapishwa yataonekana hapa.",
+    noMatch: "Hakuna kinacholingana na utafutaji.",
+    inStock: "Ipo",
+    lowStock: "Kidogo",
+    outStock: "Imeisha",
+    itemWord: "bidhaa",
+    itemsWord: "bidhaa",
+    cartEmptyTitle: "Kikapu chako kiko tupu",
+    cartEmptySub: "Chagua bidhaa kutoka duka ili uanze oda.",
+    browseShops: "Tazama maduka",
+    pickup: "Chukua dukani",
+    delivery: "Uwasilishaji",
+    riderNote: "Makadirio ya usafirishaji hulipwa kwa dereva kando (nje ya jumla):",
+    yourName: "Jina lako",
+    yourPhone: "Simu",
+    orderNote: "Maelezo (hiari)",
+    confirmFirst: "Duka linathibitisha kwanza. Unalipa baada ya kukubaliwa.",
+    sendOrder: "Tuma oda",
+    sending: "Inatuma...",
+    needItems: "Chagua angalau bidhaa moja kwanza.",
+    needContact: "Weka jina na simu yako ili duka likufikie.",
+    switchShopConfirm: "Kikapu chako kina bidhaa za duka jingine. Anza kikapu kipya kwa duka hili?",
+    noOrdersTitle: "Hakuna oda bado",
+    noOrdersSub: "Oda unazotuma madukani zitaonekana hapa na malipo ya Lightning.",
+    totalLabel: "Jumla",
+    eachWord: "kila moja",
+    satsUnit: "sats",
+    copy: "Nakili",
+    copied: "Imenakiliwa.",
+    openWallet: "Fungua pochi",
+    payHintInvoice: "Skani au fungua kwenye pochi yoyote ya Lightning.",
+    payHintAddress: "Lipa kutoka pochi ya Spark au Lightning. Weka msimbo huu:",
+    payWaitSats: "Duka limethibitisha. Kiasi cha sats kitaonekana punde, gusa Onyesha upya.",
+    payOfflineShop: "Duka limethibitisha na litakuongoza jinsi ya kulipa.",
+    pickupCodeLabel: "Msimbo wa kuchukua",
+    riderCodeLabel: "Imetoka na dereva",
+    stRequested: "Inasubiri duka",
+    stAccepted: "Tayari kulipa",
+    stDeclined: "Imekataliwa",
+    stReleased: "Imeachiliwa",
+    stPaid: "Imelipwa",
+    stReady: "Tayari kuchukua",
+    stOut: "Njiani",
+    stDone: "Imekamilika",
+    stExpired: "Imepitwa",
+    descRequested: "Inasubiri duka lithibitishe stoki. Hakuna malipo bado.",
+    descAccepted: "Imethibitishwa na duka. Lipa kwa Lightning kukamilisha oda yako.",
+    descDeclined: "Duka limekataa oda hii.",
+    descReleased: "Duka limeachilia oda hii.",
+    descPaid: "Malipo yamepokelewa. Duka linaandaa oda yako.",
+    descReady: "Oda yako iko tayari kuchukuliwa dukani.",
+    descOut: "Oda yako iko njiani na dereva.",
+    descDone: "Oda imekamilika. Asante.",
+    descExpired: "Oda hii imeisha muda kabla ya kulipwa.",
+    loadErr: "Haikuweza kupakia sasa. Jaribu tena.",
+    shopMissing: "Duka hilo halijachapishwa.",
+    orderMissing: "Oda hiyo haikupatikana.",
+  },
+};
+
+let lang = localStorage.getItem("nd.lang") || "en";
+const t = Till.makeT(BUYER_STR, () => lang);
+
+function loadJson(key, fallback) {
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || "null");
+    return v == null ? fallback : v;
+  } catch { return fallback; }
+}
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+let shops = [];
+let currentShop = null; // null = directory list, object = opened shop catalogue
+let cart = loadJson("nd.buyerCart", { tillId: "", shopName: "", riderFee: 0, lines: {} });
+if (!cart || typeof cart !== "object" || !cart.lines || typeof cart.lines !== "object") {
+  cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+}
+let fulfilment = "pickup";
+let myOrders = loadJson("nd.buyerOrders", []);
+if (!Array.isArray(myOrders)) myOrders = [];
+let activeTab = "shops";
+let activeOrderId = null;
+let orderPoll = null;
+let lastBadgeCount = 0;
+
+const saveCart = () => saveJson("nd.buyerCart", cart);
+const saveOrders = () => saveJson("nd.buyerOrders", myOrders);
+
+async function apiJson(url, opts) {
+  const r = await fetch(url, {
+    ...opts,
+    headers: { Accept: "application/json", ...(opts && opts.headers ? opts.headers : {}) },
+  });
+  const d = await r.json().catch(() => null);
+  return { ok: r.ok, status: r.status, d };
+}
+
+function stopOrderPoll() {
+  if (orderPoll) clearInterval(orderPoll);
+  orderPoll = null;
+}
+
+function cartEntries() {
+  return Object.values(cart.lines || {}).filter((l) => l && l.qty > 0);
+}
+
+function cartCount() {
+  return cartEntries().reduce((sum, l) => sum + Math.max(0, Math.floor(Number(l.qty) || 0)), 0);
+}
+
+function cartTotalKes() {
+  return cartEntries().reduce((sum, l) => sum + (Number(l.price) || 0) * (Number(l.qty) || 0), 0);
+}
+
+function updateCartBadge(animate) {
+  const count = cartCount();
+  const badge = $("cart-badge");
+  badge.hidden = count <= 0;
+  badge.textContent = count > 99 ? "99+" : String(count);
+  if (animate && count > 0 && count !== lastBadgeCount) {
+    badge.classList.remove("pop");
+    void badge.offsetWidth;
+    badge.classList.add("pop");
+  }
+  lastBadgeCount = count;
+}
+
+function showTab(tab) {
+  if (tab !== "orders") stopOrderPoll();
+  activeTab = tab;
+  for (const name of ["shops", "cart", "orders"]) {
+    $(`pane-${name}`).hidden = name !== tab;
+  }
+  document.querySelectorAll("[data-nav]").forEach((btn) => {
+    const on = btn.getAttribute("data-nav") === tab;
+    btn.classList.toggle("active", on);
+    if (on) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+  });
+  if (tab === "shops") renderShopsPane();
+  if (tab === "cart") renderCart();
+  if (tab === "orders") {
+    if (activeOrderId) openOrderDetail(activeOrderId);
+    else renderOrdersList();
+  }
+}
+
+function addItemToCart(shop, item) {
+  if (item.avail === "out") return;
+  if (cart.tillId && cart.tillId !== shop.tillId && cartCount() > 0) {
+    if (!window.confirm(t("switchShopConfirm"))) return;
+    cart = { tillId: shop.tillId, shopName: shop.name, riderFee: shop.riderFee || 0, lines: {} };
+  }
+  if (!cart.tillId || cart.tillId !== shop.tillId) {
+    cart.tillId = shop.tillId;
+    cart.shopName = shop.name;
+    cart.riderFee = shop.riderFee || 0;
+  }
+  const prev = cart.lines[item.name];
+  const nextQty = Math.min(99, (prev ? prev.qty : 0) + 1);
+  cart.lines[item.name] = { name: item.name, price: item.price, qty: nextQty };
+  saveCart();
+  updateCartBadge(true);
+  renderShopsPane();
+}
+
+function stepCart(name, action) {
+  const cur = cart.lines[name];
+  if (!cur) return;
+  if (action === "inc") cur.qty = Math.min(99, cur.qty + 1);
+  else if (action === "dec") {
+    if (cur.qty <= 1) delete cart.lines[name];
+    else cur.qty -= 1;
+  } else if (action === "del") {
+    delete cart.lines[name];
+  }
+  if (cartCount() === 0) cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+  saveCart();
+  updateCartBadge(false);
+  renderCart();
+  renderShopsPane();
+}
+
+function clearCart() {
+  cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+  saveCart();
+  updateCartBadge(false);
+  renderCart();
+  renderShopsPane();
+}
+
+function renderShopsPane() {
+  const list = $("shops-list");
+  list.replaceChildren();
+  const q = ($("buyer-search").value || "").trim().toLowerCase();
+
+  if (currentShop) {
+    $("shops-head").hidden = true;
+    $("shop-view-head").hidden = false;
+    $("shop-view-name").textContent = currentShop.name;
+    $("shops-sub").textContent = [currentShop.town, t("shopShelfNote")].filter(Boolean).join(" · ");
+    $("buyer-search").placeholder = t("searchItems");
+    $("shops-empty").hidden = true;
+
+    const catalog = (currentShop.catalog || []).filter((c) => !q || c.name.toLowerCase().includes(q));
+    if (!catalog.length) {
+      const p = document.createElement("p");
+      p.className = "nd-sub";
+      p.textContent = t("noMatch");
+      list.append(p);
+      return;
+    }
+    for (const item of catalog) {
+      const qty = cart.tillId === currentShop.tillId && cart.lines[item.name] ? cart.lines[item.name].qty : 0;
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = qty > 0 ? "shop-row has-qty" : "shop-row";
+      btn.dataset.pickItem = item.name;
+      if (item.avail === "out") btn.disabled = true;
+
+      const main = document.createElement("span");
+      main.className = "row-main";
+      const name = document.createElement("span");
+      name.className = "row-name";
+      name.textContent = item.name;
+      const meta = document.createElement("span");
+      meta.className = item.avail === "out" ? "row-meta out" : item.avail === "low" ? "row-meta warn" : "row-meta";
+      meta.textContent = item.avail === "out" ? t("outStock") : item.avail === "low" ? t("lowStock") : t("inStock");
+      main.append(name, meta);
+
+      const right = document.createElement("span");
+      right.className = "row-right";
+      const price = document.createElement("span");
+      price.className = "row-price";
+      price.textContent = kesFmt(item.price);
+      right.append(price);
+      if (qty > 0) {
+        const pill = document.createElement("span");
+        pill.className = "row-qty";
+        pill.textContent = `x${qty}`;
+        right.append(pill);
+      }
+      btn.append(main, right);
+      btn.addEventListener("click", () => addItemToCart(currentShop, item));
+      list.append(btn);
+    }
+    return;
+  }
+
+  $("shops-head").hidden = false;
+  $("shop-view-head").hidden = true;
+  $("shops-sub").textContent = t("shopsNote");
+  $("buyer-search").placeholder = t("searchShops");
+
+  const hits = shops.filter((s) => !q || s.name.toLowerCase().includes(q) || (s.town && s.town.toLowerCase().includes(q)));
+  $("shops-empty").hidden = shops.length > 0;
+  if (!shops.length) return;
+  if (!hits.length) {
+    const p = document.createElement("p");
+    p.className = "nd-sub";
+    p.textContent = t("noMatch");
+    list.append(p);
+    return;
+  }
+  for (const s of hits) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "shop-row";
+    btn.dataset.openShop = s.tillId;
+
+    const main = document.createElement("span");
+    main.className = "row-main";
+    const name = document.createElement("span");
+    name.className = "row-name";
+    name.textContent = s.name;
+    const count = (s.catalog || []).length;
+    const meta = document.createElement("span");
+    meta.className = "row-meta";
+    meta.textContent = [s.town, `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" · ");
+    main.append(name, meta);
+
+    const chev = document.createElement("span");
+    chev.className = "row-chev";
+    chev.textContent = ">";
+    btn.append(main, chev);
+    btn.addEventListener("click", () => openShopById(s.tillId, s));
+    list.append(btn);
+  }
+}
+
+async function loadShopsList() {
+  $("shops-err").hidden = true;
+  try {
+    const x = await apiJson("/api/ndalashi/shops");
+    if (!x.ok || !x.d) throw new Error((x.d && x.d.error) || t("loadErr"));
+    shops = Array.isArray(x.d.shops) ? x.d.shops : [];
+    renderShopsPane();
+  } catch (e) {
+    $("shops-err").textContent = e && e.message ? e.message : t("loadErr");
+    $("shops-err").hidden = false;
+  }
+}
+
+async function openShopById(tillId, cached) {
+  $("shops-err").hidden = true;
+  if (cached) {
+    currentShop = cached;
+    $("buyer-search").value = "";
+    renderShopsPane();
+  }
+  try {
+    const x = await apiJson(`/api/ndalashi/shop/${encodeURIComponent(tillId)}`);
+    if (!x.ok || !x.d || !x.d.shop) {
+      $("shops-err").textContent = t("shopMissing");
+      $("shops-err").hidden = false;
+      return;
+    }
+    currentShop = x.d.shop;
+    $("buyer-search").value = "";
+    renderShopsPane();
+  } catch {
+    if (!cached) {
+      $("shops-err").textContent = t("loadErr");
+      $("shops-err").hidden = false;
+    }
+  }
+}
+
+function renderCart() {
+  const entries = cartEntries();
+  const count = cartCount();
+  const total = cartTotalKes();
+  const has = entries.length > 0;
+
+  $("btn-cart-clear").hidden = !has;
+  $("cart-shop-label").hidden = !has;
+  $("cart-shop-label").textContent = cart.shopName || "";
+  $("cart-empty").hidden = has;
+  $("cart-scroll").hidden = !has;
+  $("btn-send-order").hidden = !has;
+
+  const linesEl = $("cart-lines");
+  linesEl.replaceChildren();
+  for (const l of entries) {
+    const card = document.createElement("div");
+    card.className = "cart-card";
+
+    const main = document.createElement("div");
+    main.className = "row-main";
+    const name = document.createElement("span");
+    name.className = "row-name";
+    name.textContent = l.name;
+    const sub = document.createElement("span");
+    sub.className = "row-meta";
+    sub.textContent = `${l.qty} x ${kesFmt(l.price)} ${t("eachWord")}`;
+    main.append(name, sub);
+
+    const ctrl = document.createElement("div");
+    ctrl.className = "cart-ctrl";
+    const amt = document.createElement("span");
+    amt.className = "cart-amt";
+    amt.textContent = kesFmt(l.price * l.qty);
+    const dec = document.createElement("button");
+    dec.type = "button"; dec.className = "step-btn"; dec.textContent = "-";
+    dec.addEventListener("click", () => stepCart(l.name, "dec"));
+    const inc = document.createElement("button");
+    inc.type = "button"; inc.className = "step-btn"; inc.textContent = "+";
+    inc.addEventListener("click", () => stepCart(l.name, "inc"));
+    const del = document.createElement("button");
+    del.type = "button"; del.className = "step-btn"; del.textContent = "x";
+    del.addEventListener("click", () => stepCart(l.name, "del"));
+    ctrl.append(amt, dec, inc, del);
+
+    card.append(main, ctrl);
+    linesEl.append(card);
+  }
+
+  $("btn-fulfil-pickup").setAttribute("aria-pressed", String(fulfilment === "pickup"));
+  $("btn-fulfil-delivery").setAttribute("aria-pressed", String(fulfilment === "delivery"));
+  const showRider = fulfilment === "delivery" && Number(cart.riderFee) > 0;
+  $("cart-rider-note").hidden = !showRider;
+  if (showRider) $("cart-rider-note").textContent = `${t("riderNote")} ${kesFmt(cart.riderFee)}`;
+
+  $("send-order-text").textContent = `${t("sendOrder")} · ${kesFmt(total)}`;
+  $("send-order-count").textContent = `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
+}
+
+async function submitOrder() {
+  const errEl = $("cart-err");
+  errEl.hidden = true;
+  const entries = cartEntries();
+  if (!entries.length || !cart.tillId) {
+    errEl.textContent = t("needItems");
+    errEl.hidden = false;
+    return;
+  }
+  const customerName = $("c-name").value.trim();
+  const customerPhone = $("c-phone").value.trim();
+  const note = $("c-note").value.trim();
+  if (!customerName || !customerPhone) {
+    errEl.textContent = t("needContact");
+    errEl.hidden = false;
+    return;
+  }
+  localStorage.setItem("nd.buyerName", customerName);
+  localStorage.setItem("nd.buyerPhone", customerPhone);
+
+  const btn = $("btn-send-order");
+  btn.disabled = true;
+  $("send-order-text").textContent = t("sending");
+  try {
+    const x = await apiJson("/api/ndalashi/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        tillId: cart.tillId,
+        items: entries.map((l) => ({ name: l.name, qty: l.qty })),
+        fulfilment,
+        customerName,
+        customerPhone,
+        note,
+      }),
+    });
+    if (!x.ok || !x.d || !x.d.order) {
+      throw new Error((x.d && x.d.error) || t("loadErr"));
+    }
+    const order = x.d.order;
+    upsertLocalOrder(order, cart.shopName);
+    $("c-note").value = "";
+    clearCart();
+    activeOrderId = order.id;
+    showTab("orders");
+  } catch (e) {
+    errEl.textContent = e && e.message ? e.message : t("loadErr");
+    errEl.hidden = false;
+    renderCart();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function upsertLocalOrder(order, shopName) {
+  const idx = myOrders.findIndex((o) => o.id === order.id);
+  const entry = {
+    id: order.id,
+    tillId: order.tillId,
+    shopName: shopName || (idx >= 0 ? myOrders[idx].shopName : "") || t("orderWord"),
+    totalKes: order.totalKes,
+    status: order.status,
+    createdAt: order.createdAt || new Date().toISOString(),
+  };
+  if (idx >= 0) myOrders[idx] = entry;
+  else myOrders = [entry, ...myOrders];
+  saveOrders();
+}
+
+function statusMeta(st) {
+  const labelKey = {
+    requested: "stRequested", accepted: "stAccepted", declined: "stDeclined",
+    released: "stReleased", paid: "stPaid", ready: "stReady", out: "stOut",
+    done: "stDone", expired: "stExpired",
+  }[st] || "stRequested";
+  const descKey = {
+    requested: "descRequested", accepted: "descAccepted", declined: "descDeclined",
+    released: "descReleased", paid: "descPaid", ready: "descReady", out: "descOut",
+    done: "descDone", expired: "descExpired",
+  }[st] || "descRequested";
+  const tone = ["paid", "ready", "out", "done"].includes(st) ? "ok"
+    : st === "accepted" ? "pay"
+    : ["declined", "expired"].includes(st) ? "bad" : "";
+  return { label: t(labelKey), desc: t(descKey), tone };
+}
+
+function renderQrInto(el, text) {
+  const qr = qrcode(0, "H");
+  qr.addData(String(text || "").toUpperCase());
+  qr.make();
+  const svgText = qr.createSvgTag({ cellSize: 8, margin: 0, scalable: true }).replace('fill="black"', 'fill="#1d1d1f"');
+  const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+  const svg = doc.documentElement;
+  if (!svg || svg.nodeName !== "svg") { el.replaceChildren(); return; }
+  const wrap = document.createElement("div");
+  wrap.className = "tq";
+  const mid = document.createElement("div");
+  mid.className = "tq-mid";
+  const logo = document.createElement("img");
+  logo.src = "/assets/logo.png";
+  logo.alt = "";
+  logo.width = 325;
+  logo.height = 119;
+  mid.append(logo);
+  wrap.append(document.importNode(svg, true), mid);
+  el.replaceChildren(wrap);
+}
+
+function renderOrdersList() {
+  stopOrderPoll();
+  activeOrderId = null;
+  $("orders-list-head").hidden = false;
+  $("order-detail-head").hidden = true;
+  $("order-detail").hidden = true;
+  $("orders-list").hidden = false;
+  $("orders-empty").hidden = myOrders.length > 0;
+
+  const list = $("orders-list");
+  list.replaceChildren();
+  for (const o of myOrders) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "shop-row";
+    btn.dataset.openOrder = o.id;
+
+    const main = document.createElement("span");
+    main.className = "row-main";
+    const name = document.createElement("span");
+    name.className = "row-name";
+    name.textContent = o.shopName || t("orderWord");
+    const d = new Date(o.createdAt);
+    const when = Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
+    const meta = document.createElement("span");
+    meta.className = "row-meta";
+    meta.textContent = [kesFmt(o.totalKes), when].filter(Boolean).join(" · ");
+    main.append(name, meta);
+
+    const sm = statusMeta(o.status);
+    const pill = document.createElement("span");
+    pill.className = sm.tone ? `status-pill ${sm.tone}` : "status-pill";
+    pill.textContent = sm.label;
+
+    btn.append(main, pill);
+    btn.addEventListener("click", () => openOrderDetail(o.id));
+    list.append(btn);
+  }
+}
+
+function paintOrderDetail(order) {
+  const rec = myOrders.find((x) => x.id === order.id);
+  upsertLocalOrder(order, rec && rec.shopName);
+  const sm = statusMeta(order.status);
+
+  $("order-detail-title").textContent = (rec && rec.shopName) || t("orderWord");
+  const pill = $("od-pill");
+  pill.className = sm.tone ? `status-pill ${sm.tone}` : "status-pill";
+  pill.textContent = sm.label;
+  $("od-status-text").textContent = sm.desc;
+
+  // Pickup code once paid
+  const showCode = ["paid", "ready", "out", "done"].includes(order.status) && order.pickupCode;
+  $("od-pickup-box").hidden = !showCode;
+  if (showCode) {
+    $("od-pickup-label").textContent = order.status === "out" && order.riderName
+      ? `${t("riderCodeLabel")}: ${order.riderName}`
+      : t("pickupCodeLabel");
+    $("od-pickup-code").textContent = order.pickupCode;
+  }
+
+  // Lightning QR payment when accepted
+  const canPayInvoice = order.status === "accepted" && order.invoicePr;
+  const canPayAddress = order.status === "accepted" && !order.invoicePr && order.sparkAddress && order.sats;
+  $("od-copied").hidden = true;
+  if (canPayInvoice || canPayAddress) {
+    const payStr = canPayInvoice ? order.invoicePr : order.sparkAddress;
+    $("od-pay-hero").hidden = false;
+    $("od-kes").textContent = kesFmt(order.totalKes);
+    $("od-sats").textContent = order.sats ? `${Number(order.sats).toLocaleString("en-US")} ${t("satsUnit")}` : "";
+    renderQrInto($("od-qr"), payStr);
+    $("od-qr").hidden = false;
+    $("od-pay-actions").hidden = false;
+    $("od-open-wallet").hidden = !canPayInvoice;
+    if (canPayInvoice) $("od-open-wallet").href = "lightning:" + order.invoicePr;
+    $("od-copy").onclick = async () => {
+      await Till.copyText(payStr);
+      $("od-copied").textContent = t("copied");
+      $("od-copied").hidden = false;
+    };
+    $("od-pay-hint").hidden = false;
+    $("od-pay-hint").textContent = canPayInvoice
+      ? t("payHintInvoice")
+      : `${t("payHintAddress")} ${order.pickupCode}`;
+  } else {
+    $("od-pay-hero").hidden = true;
+    $("od-qr").hidden = true;
+    $("od-pay-actions").hidden = true;
+    if (order.status === "accepted") {
+      $("od-pay-hint").hidden = false;
+      $("od-pay-hint").textContent = order.sparkAddress && order.satsOpen !== false
+        ? t("payWaitSats")
+        : t("payOfflineShop");
+    } else {
+      $("od-pay-hint").hidden = true;
+    }
+  }
+
+  // Order summary lines
+  const linesCard = $("od-lines");
+  linesCard.replaceChildren();
+  for (const it of order.items || []) {
+    const row = document.createElement("div");
+    row.className = "detail-line";
+    const left = document.createElement("span");
+    left.textContent = `${it.qty} x ${it.name}`;
+    const right = document.createElement("span");
+    right.textContent = kesFmt(it.price * it.qty);
+    row.append(left, right);
+    linesCard.append(row);
+  }
+  const tot = document.createElement("div");
+  tot.className = "detail-line total";
+  const tl = document.createElement("span");
+  tl.textContent = t("totalLabel");
+  const tr = document.createElement("span");
+  tr.textContent = kesFmt(order.totalKes);
+  tot.append(tl, tr);
+  linesCard.append(tot);
+
+  const ful = document.createElement("div");
+  ful.className = "row-meta";
+  ful.textContent = order.fulfilment === "delivery"
+    ? (order.riderFee > 0 ? `${t("delivery")} · ${t("riderNote")} ${kesFmt(order.riderFee)}` : t("delivery"))
+    : t("pickup");
+  linesCard.append(ful);
+}
+
+async function fetchOrderDetail(id) {
+  $("ord-err").hidden = true;
+  try {
+    const x = await apiJson(`/api/ndalashi/order/${encodeURIComponent(id)}`);
+    if (!x.ok || !x.d || !x.d.order) {
+      $("ord-err").textContent = t("orderMissing");
+      $("ord-err").hidden = false;
+      return;
+    }
+    paintOrderDetail(x.d.order);
+  } catch {
+    $("ord-err").textContent = t("loadErr");
+    $("ord-err").hidden = false;
+  }
+}
+
+function openOrderDetail(id) {
+  stopOrderPoll();
+  activeOrderId = id;
+  $("orders-list-head").hidden = true;
+  $("order-detail-head").hidden = false;
+  $("orders-empty").hidden = true;
+  $("orders-list").hidden = true;
+  $("order-detail").hidden = false;
+  fetchOrderDetail(id);
+  orderPoll = setInterval(() => {
+    if (activeTab === "orders" && activeOrderId === id) fetchOrderDetail(id);
+  }, 10000);
+}
+
+async function refreshAllMyOrders() {
+  if (!myOrders.length) return;
+  await Promise.all(myOrders.slice(0, 15).map(async (o) => {
+    try {
+      const x = await apiJson(`/api/ndalashi/order/${encodeURIComponent(o.id)}`);
+      if (x.ok && x.d && x.d.order) upsertLocalOrder(x.d.order, o.shopName);
+    } catch {}
+  }));
+  if (activeTab === "orders" && !activeOrderId) renderOrdersList();
+}
+
+function applyLang() {
+  Till.applyBase(lang, t);
+  Till.paintPressed($("lang-en"), $("lang-sw"), lang);
+  renderShopsPane();
+  renderCart();
+  if (activeTab === "orders") {
+    if (activeOrderId) fetchOrderDetail(activeOrderId);
+    else renderOrdersList();
+  }
+}
+
+function boot() {
+  Till.wireLangButtons($("lang-en"), $("lang-sw"), "nd.lang", (l) => { lang = l; applyLang(); });
+  Till.keepFocusedVisible();
+
+  $("c-name").value = localStorage.getItem("nd.buyerName") || "";
+  $("c-phone").value = localStorage.getItem("nd.buyerPhone") || "";
+
+  document.querySelectorAll("[data-nav]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.getAttribute("data-nav");
+      if (target === "orders") activeOrderId = null;
+      showTab(target);
+    });
+  });
+
+  $("buyer-search").addEventListener("input", renderShopsPane);
+  $("btn-shops-refresh").addEventListener("click", loadShopsList);
+  $("btn-all-shops").addEventListener("click", () => {
+    currentShop = null;
+    $("buyer-search").value = "";
+    renderShopsPane();
+    if (!shops.length) loadShopsList();
+  });
+
+  $("btn-cart-clear").addEventListener("click", clearCart);
+  $("btn-browse-shops").addEventListener("click", () => showTab("shops"));
+  $("btn-fulfil-pickup").addEventListener("click", () => { fulfilment = "pickup"; renderCart(); });
+  $("btn-fulfil-delivery").addEventListener("click", () => { fulfilment = "delivery"; renderCart(); });
+  $("btn-send-order").addEventListener("click", submitOrder);
+
+  $("btn-orders-refresh").addEventListener("click", refreshAllMyOrders);
+  $("btn-orders-browse").addEventListener("click", () => showTab("shops"));
+  $("btn-orders-back").addEventListener("click", renderOrdersList);
+  $("od-refresh").addEventListener("click", () => { if (activeOrderId) fetchOrderDetail(activeOrderId); });
+
+  updateCartBadge(false);
+  applyLang();
+
+  const params = new URLSearchParams(location.search);
+  const start = document.body.dataset.buyerStart || "shops";
+  const idParam = params.get("id");
+  const tidParam = params.get("tid");
+
+  if (start === "orders" && idParam) {
+    activeOrderId = idParam;
+    showTab("orders");
+    loadShopsList();
+  } else if (tidParam) {
+    showTab("shops");
+    openShopById(tidParam, null);
+  } else if (start === "shops" && idParam) {
+    showTab("shops");
+    openShopById(idParam, null);
+  } else if (start === "orders") {
+    showTab("orders");
+    refreshAllMyOrders();
+    loadShopsList();
+  } else {
+    showTab("shops");
+    loadShopsList();
+  }
+}
+
+boot();

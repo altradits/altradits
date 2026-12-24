@@ -1281,3 +1281,22 @@ test("collapsed activity rows show only sats and date/time; details keep fee and
   const fillBlock = page.slice(fillAt, page.indexOf("window.yeFillEquivSpans", fillAt));
   assert.match(fillBlock, /if \(S\.hidden\)/, "hidden digits mask activity equivalents too");
 });
+
+test("Ndalashi Buyer App keeps DOM-only rendering, Bitcoin-only copy, and matching IDs across shops and orders", () => {
+  const js = read("ndalashi/buyer.js");
+  assert.doesNotMatch(js, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "buyer.js renders via DOM nodes only");
+  assert.doesNotMatch(js, /m-?pesa/i, "buyer.js stays Bitcoin-only");
+  assert.doesNotMatch(js, /\u2014/, "buyer.js has no em-dashes");
+  const ids = [...new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]))];
+  assert.ok(ids.length >= 25, "buyer.js references its page elements");
+  for (const file of ["ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const html = read(file);
+    assert.doesNotMatch(html, /m-?pesa/i, `${file} stays Bitcoin-only`);
+    assert.doesNotMatch(html, /\u2014/, `${file} has no em-dashes`);
+    assert.equal((html.match(/data-nav="/g) || []).length, 3, `${file} has 3 buyer tabs (Shops, Cart, My Orders)`);
+    assert.ok(html.includes('id="cart-badge"'), `${file} carries live cart count badge`);
+    for (const id of ids) {
+      assert.ok(html.includes(`id="${id}"`), `${file} defines #${id} used by buyer.js`);
+    }
+  }
+});
