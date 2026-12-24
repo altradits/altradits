@@ -748,7 +748,7 @@ function openOrderDetail(id) {
   fetchOrderDetail(id);
   orderPoll = setInterval(() => {
     if (activeTab === "orders" && activeOrderId === id) fetchOrderDetail(id);
-  }, 10000);
+  }, 4000);
 }
 
 async function refreshAllMyOrders() {

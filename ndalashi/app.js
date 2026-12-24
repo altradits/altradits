@@ -124,8 +124,14 @@ const FACE_STR = {
     ordReleased: "Released",
     acceptOrder: "Accept",
     declineOrder: "Decline",
-    markPaid: "Mark paid",
+    checkPayBtn: "Check payment",
+    notPaidYet: "Payment not received yet.",
+    waitingBuyerPay: "Invoice sent. Waiting for buyer payment automatically...",
+    makingOrderInvoice: "Preparing order invoice...",
     releaseOrder: "Release",
+    shopLiveWordsNote: "Your shop is live! Write down these 12 recovery words now and keep them safe.",
+    stockWordsNudge: "Write down your 12 recovery words to keep your shop keys safe.",
+    viewWordsBtn: "View words",
     readyPickup: "Ready for pickup",
     sendRider: "Send with rider",
     completeOrder: "Complete",
@@ -267,8 +273,14 @@ const FACE_STR = {
     ordReleased: "Imeachiliwa",
     acceptOrder: "Kubali",
     declineOrder: "Kataa",
-    markPaid: "Thibitisha malipo",
+    checkPayBtn: "Angalia malipo",
+    notPaidYet: "Malipo hayajapokelewa bado.",
+    waitingBuyerPay: "Ankara imetumwa. Inasubiri malipo ya mnunuzi kiotomatiki...",
+    makingOrderInvoice: "Inaandaa ankara ya oda...",
     releaseOrder: "Achilia",
+    shopLiveWordsNote: "Duka lako liko mtandaoni! Andika maneno haya 12 sasa na uyahifadhi salama.",
+    stockWordsNudge: "Andika maneno yako 12 ya kurejesha ili kulinda funguo za duka lako.",
+    viewWordsBtn: "Ona maneno",
     readyPickup: "Tayari kuchukua",
     sendRider: "Tuma na dereva",
     completeOrder: "Kamilisha",
@@ -338,6 +350,7 @@ let pendingOrder = null; // { kes, lines, basketSnapshot }
 let lastPaid = null; // { kes, sats, lines }
 let sellErr = "";
 let basketErr = "";
+let basketStatus = "";
 let lastBadgeCount = 0;
 let sparkMod = null;
 let walletUnlocked = false;
@@ -346,6 +359,7 @@ let payPoll = null;
 let payRunId = 0;
 let buyerOrders = [];
 let buyerOrdersPoll = null;
+let buyerOrdersPollMs = 0;
 
 async function loadSpark() {
   if (!sparkMod) sparkMod = await import("/selfcustody/assets/spark-wallet.js");
@@ -783,6 +797,9 @@ function renderBasketCheckout() {
   const bErr = $("basket-err");
   bErr.textContent = basketErr;
   bErr.hidden = !basketErr;
+  const bStat = $("basket-status");
+  bStat.textContent = basketStatus;
+  bStat.hidden = !basketStatus;
 
   const list = $("pos-basket-lines");
   list.replaceChildren();
@@ -841,6 +858,7 @@ function renderPublishBar() {
     ? (live ? t("manageBtn") : t("publishBtn"))
     : t("closeForm");
   $("btn-pub-off").hidden = !live;
+  $("stock-words-nudge").hidden = !(live && !wordsSaved());
 }
 
 async function publishShopCatalogue() {
@@ -886,6 +904,9 @@ async function publishShopCatalogue() {
     renderBasketCheckout();
     startBuyerOrdersPoll();
     syncBuyerOrders();
+    if (!wordsSaved()) {
+      await openRecoveryBackup(`${res.shop.name}: ${t("shopLiveWordsNote")}`);
+    }
   } catch (e) {
     $("pub-err").textContent = e && e.message ? e.message : t("tryAgain");
     $("pub-err").hidden = false;
@@ -982,23 +1003,78 @@ function settleOrderLocally(order) {
   renderSales();
 }
 
-async function checkAcceptedOrderPayments(sp) {
-  const accepted = buyerOrders.filter((o) => o && o.status === "accepted" && o.invoiceId);
-  if (!accepted.length || typeof sp.invoiceStatus !== "function") return;
-  const shopKey = await getShopAuthKey(sp);
-  for (const o of accepted) {
+async function ensureOrderInvoiceAttached(sp, shopKey, order) {
+  if (!order || order.status !== "accepted" || order.invoicePr || typeof sp.createInvoice !== "function") return order;
+  let sats = Number(order.sats) || 0;
+  if (!(sats > 0)) {
     try {
+      const q = await postApi("wallet-quote", { amount: order.totalKes });
+      sats = Number(q.sats) || 0;
+    } catch {}
+  }
+  if (!(sats > 0)) return order;
+  const inv = await sp.createInvoice(sats, order.pickupCode || "");
+  if (!inv || !inv.id || !inv.invoice) return order;
+  const att = await postApi(`order/${encodeURIComponent(order.id)}/invoice`, {
+    tillId: shopProfile.tillId,
+    invoiceId: inv.id,
+    invoicePr: inv.invoice,
+  }, { "X-Ndalashi-Auth": shopKey });
+  return att && att.order ? att.order : order;
+}
+
+async function checkAcceptedOrderPayments(sp, targetOrderId) {
+  const accepted = buyerOrders.filter((o) => o && o.status === "accepted" && (!targetOrderId || o.id === targetOrderId));
+  if (!accepted.length) return false;
+  const shopKey = await getShopAuthKey(sp);
+  let settledAny = false;
+  for (let o of accepted) {
+    try {
+      if (!o.invoicePr || !o.invoiceId) {
+        const withInv = await ensureOrderInvoiceAttached(sp, shopKey, o);
+        if (withInv && withInv !== o) {
+          o = withInv;
+          buyerOrders = buyerOrders.map((x) => (x.id === o.id ? o : x));
+        }
+      }
+      if (!o.invoiceId || typeof sp.invoiceStatus !== "function") continue;
       const st = await sp.invoiceStatus(o.invoiceId);
       if (st === "paid") {
-        const res = await postApi(`order/${encodeURIComponent(o.id)}/paid`, { tillId: shopProfile.tillId }, { "X-Ndalashi-Auth": shopKey });
+        const res = await postApi(`order/${encodeURIComponent(o.id)}/paid`, {
+          tillId: shopProfile.tillId,
+          invoiceId: o.invoiceId,
+        }, { "X-Ndalashi-Auth": shopKey });
         if (res && res.order) {
           settleOrderLocally(res.order);
           buyerOrders = buyerOrders.map((x) => (x.id === o.id ? res.order : x));
-          renderBasketCheckout();
-          updateSellBadge(false);
+          settledAny = true;
         }
       }
     } catch { /* keep polling */ }
+  }
+  if (settledAny) {
+    basketStatus = "";
+    renderBasketCheckout();
+    updateSellBadge(false);
+    startBuyerOrdersPoll();
+  }
+  return settledAny;
+}
+
+async function checkSingleOrderPayment(order) {
+  basketErr = "";
+  basketStatus = "";
+  try {
+    const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
+    if (!sp) return;
+    const paid = await checkAcceptedOrderPayments(sp, order.id);
+    if (!paid) {
+      basketStatus = t("notPaidYet");
+      renderBasketCheckout();
+    }
+  } catch (e) {
+    basketErr = e && e.message ? e.message : t("tryAgain");
+    renderBasketCheckout();
   }
 }
 
@@ -1020,24 +1096,31 @@ async function syncBuyerOrders() {
       if (["expired", "declined", "released"].includes(o.status) && orderLocks[o.id]) releaseOrderLocally(o.id);
     }
     await checkAcceptedOrderPayments(sp);
+    startBuyerOrdersPoll();
     updateSellBadge(true);
     if (activeView === "sell") renderBasketCheckout();
   } catch { /* non-blocking background refresh */ }
 }
 
 function startBuyerOrdersPoll() {
+  if (!shopProfile.published || !shopProfile.tillId) { stopBuyerOrdersPoll(); return; }
+  const hasWaitingPay = buyerOrders.some((o) => o && o.status === "accepted");
+  const wantMs = hasWaitingPay ? 4000 : 15000;
+  if (buyerOrdersPoll && buyerOrdersPollMs === wantMs) return;
   stopBuyerOrdersPoll();
-  if (!shopProfile.published || !shopProfile.tillId) return;
-  buyerOrdersPoll = setInterval(syncBuyerOrders, 15000);
+  buyerOrdersPollMs = wantMs;
+  buyerOrdersPoll = setInterval(syncBuyerOrders, wantMs);
 }
 
 function stopBuyerOrdersPoll() {
   if (buyerOrdersPoll) clearInterval(buyerOrdersPoll);
   buyerOrdersPoll = null;
+  buyerOrdersPollMs = 0;
 }
 
 async function actBuyerOrder(order, action, extra) {
   basketErr = "";
+  basketStatus = "";
   try {
     const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
     if (!sp) return;
@@ -1049,31 +1132,13 @@ async function actBuyerOrder(order, action, extra) {
     let updated = res.order;
     if (action === "accept" && updated) {
       reserveOrderLocally(updated);
-      let sats = Number(updated.sats) || 0;
-      if (!(sats > 0)) {
-        try {
-          const q = await postApi("wallet-quote", { amount: updated.totalKes });
-          sats = Number(q.sats) || 0;
-        } catch {}
-      }
-      if (sats > 0 && !updated.invoicePr && typeof sp.createInvoice === "function") {
-        const inv = await sp.createInvoice(sats, updated.pickupCode || "");
-        if (inv && inv.id && inv.invoice) {
-          const att = await postApi(`order/${encodeURIComponent(updated.id)}/invoice`, {
-            tillId: shopProfile.tillId,
-            invoiceId: inv.id,
-            invoicePr: inv.invoice,
-          }, { "X-Ndalashi-Auth": shopKey });
-          if (att && att.order) updated = att.order;
-        }
-      }
-    } else if (action === "paid" && updated) {
-      settleOrderLocally(updated);
+      updated = await ensureOrderInvoiceAttached(sp, shopKey, updated);
     } else if ((action === "release" || action === "decline") && updated) {
       releaseOrderLocally(updated.id);
     }
     if (updated) {
       buyerOrders = buyerOrders.map((x) => (x.id === updated.id ? updated : x));
+      startBuyerOrdersPoll();
       updateSellBadge(false);
       renderBasketCheckout();
     }
@@ -1151,15 +1216,19 @@ function renderBuyerOrders() {
       dec.addEventListener("click", () => actBuyerOrder(o, "decline"));
       btns.append(acc, dec);
     } else if (o.status === "accepted") {
-      const paidBtn = document.createElement("button");
-      paidBtn.type = "button"; paidBtn.className = "nd-btn"; paidBtn.dataset.ordPaid = o.id;
-      paidBtn.textContent = t("markPaid");
-      paidBtn.addEventListener("click", () => actBuyerOrder(o, "paid"));
+      const waitLine = document.createElement("div");
+      waitLine.className = "order-meta";
+      waitLine.textContent = o.invoicePr ? t("waitingBuyerPay") : t("makingOrderInvoice");
+      card.append(waitLine);
+      const chkBtn = document.createElement("button");
+      chkBtn.type = "button"; chkBtn.className = "nd-btn ghost"; chkBtn.dataset.ordCheck = o.id;
+      chkBtn.textContent = t("checkPayBtn");
+      chkBtn.addEventListener("click", () => checkSingleOrderPayment(o));
       const relBtn = document.createElement("button");
       relBtn.type = "button"; relBtn.className = "nd-btn ghost"; relBtn.dataset.ordRelease = o.id;
       relBtn.textContent = t("releaseOrder");
       relBtn.addEventListener("click", () => actBuyerOrder(o, "release"));
-      btns.append(paidBtn, relBtn);
+      btns.append(chkBtn, relBtn);
     } else if (o.status === "paid") {
       if (o.fulfilment === "delivery") {
         const rRow = document.createElement("div");
@@ -1474,7 +1543,7 @@ function renderSales() {
     ? `${sales.length} · ${totalSats.toLocaleString("en-US")} ${t("satsUnit")}`
     : "";
   $("export-row").hidden = sales.length === 0;
-  $("backup-reminder").hidden = !(sales.length > 0 && !wordsSaved());
+  $("backup-reminder").hidden = !((sales.length > 0 || shopProfile.published) && !wordsSaved());
 
   if (!sales.length) {
     const p = document.createElement("p");
@@ -1641,7 +1710,7 @@ function showWordsList(words) {
   };
 }
 
-async function openRecoveryBackup() {
+async function openRecoveryBackup(customNotice) {
   showView("backup");
   $("backup-words").hidden = true;
   $("backup-actions").hidden = true;
@@ -1649,7 +1718,7 @@ async function openRecoveryBackup() {
   $("backup-status").hidden = true;
   $("recovery-err").hidden = true;
   $("btn-prepare-backup").hidden = true;
-  $("backup-intro").textContent = t("backupIntro");
+  $("backup-intro").textContent = typeof customNotice === "string" && customNotice ? customNotice : t("backupIntro");
 
   try {
     const sp = await loadSpark();
@@ -1811,9 +1880,10 @@ function boot() {
     if (f) restoreBookFile(f);
   });
 
-  $("btn-open-recovery").addEventListener("click", openRecoveryBackup);
-  $("btn-reminder-backup").addEventListener("click", openRecoveryBackup);
-  $("btn-paid-backup").addEventListener("click", openRecoveryBackup);
+  $("btn-open-recovery").addEventListener("click", () => openRecoveryBackup());
+  $("btn-reminder-backup").addEventListener("click", () => openRecoveryBackup());
+  $("btn-paid-backup").addEventListener("click", () => openRecoveryBackup());
+  $("btn-stock-words").addEventListener("click", () => openRecoveryBackup());
   $("btn-backup-back").addEventListener("click", () => showView(activeTab));
   $("btn-prepare-backup").addEventListener("click", async () => {
     $("recovery-err").hidden = true;
@@ -1831,6 +1901,7 @@ function boot() {
     localStorage.setItem("nd.wordsSaved", "1");
     $("backup-status").textContent = t("wordsSavedOk");
     $("backup-status").hidden = false;
+    renderPublishBar();
     renderSales();
     if (lastPaid) renderPaid();
   });

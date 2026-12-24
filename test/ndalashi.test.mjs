@@ -623,9 +623,14 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
     await assert.rejects(() => lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
     const acc = await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
     assert.equal(acc.status, "accepted");
+    // Cannot manually mark a Spark shop order paid before its invoice is attached
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }), (e) => e.status === 409);
     const att = await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "inv_spark_1", invoicePr: "lnbc2400n1test" });
     assert.equal(att.invoicePr, "lnbc2400n1test");
-    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA });
+    // Cannot settle without matching invoiceId
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }), (e) => e.status === 409);
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "wrong_inv" }), (e) => e.status === 409);
+    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "inv_spark_1" });
     assert.equal(paid.status, "paid");
     const ready = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
     assert.equal(ready.status, "ready");

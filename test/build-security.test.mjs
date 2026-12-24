@@ -1319,4 +1319,7 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.match(walletJs, /w-send-preview[\s\S]*w-send-confirm/, "Seller Wallet enforces two-step review before confirm send");
   for (const [, id] of walletJs.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/wallet.js: #${id} exists in ndalashi/index.html`);
+  assert.doesNotMatch(app, /data-ord-paid|ordPaidButton|markPaid:/, "ndalashi/app.js: no manual Mark paid button; buyer orders settle only from paid Lightning invoice");
+  assert.match(lib, /Order can only be settled by its paid invoice/, "lib/ndalashi.js: Spark/invoiced orders require matching invoiceId to mark paid");
+  assert.match(app, /if \(!wordsSaved\(\)\) \{\s*await openRecoveryBackup\(/, "ndalashi/app.js: opens 12 recovery words immediately after shop signup/publish");
 });

@@ -154,7 +154,7 @@ export async function POST(request) {
       const fn = { accept: () => nd.acceptOrder(ordAct[1], auth),
         decline: () => nd.declineOrder(ordAct[1], auth),
         release: () => nd.releaseOrder(ordAct[1], auth),
-        paid: () => nd.markOrderPaid(ordAct[1], auth),
+        paid: () => nd.markOrderPaid(ordAct[1], auth, body),
         advance: () => nd.advanceOrder(ordAct[1], auth, body.riderName),
         invoice: () => nd.attachOrderInvoice(ordAct[1], auth, body) }[ordAct[2]];
       return json({ success: true, order: await fn() });
