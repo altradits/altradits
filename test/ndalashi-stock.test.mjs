@@ -52,7 +52,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(page, /id="pane-sell"/, "Sell pane is on the POS page");
   assert.ok(page.indexOf("/assets/stock-core.js") < page.indexOf("/ndalashi/app.js"), "stock core loads before the app");
   for (const id of ["pos-search", "pos-list", "sell-badge", "pos-basket-lines", "checkout-total", "btn-pay-now",
-    "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "btn-edit-items", "shelf-value",
+    "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "btn-toggle-add", "shelf-value",
     "sales-list", "exp-csv", "exp-pdf", "btn-backup", "btn-restore", "btn-open-recovery",
     "view-quick", "quick-amount", "btn-quick-pay", "view-pay", "pay-qr", "pay-kes", "pay-sats",
     "view-paid", "btn-new-sale", "view-backup", "backup-words"]) {

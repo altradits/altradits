@@ -221,7 +221,31 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       document.getElementById("btn-add-item").click();
     `);
     await waitFor(`document.querySelectorAll("#pos-list .pos-row").length === 1`);
+    assert.equal(await cdp.evalJs(`document.getElementById("add-item-box").hidden`), true, "add form collapses after saving item");
     assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").hidden`), true, "badge starts hidden at 0");
+
+    // Inline per-item edit icon adjusts Price and Stock Qty, Save collapses back to clickable row
+    await cdp.evalJs(`document.querySelector("#pos-list .pos-edit-btn").click()`);
+    await waitFor(`document.querySelector("#pos-list .edit-card") !== null`);
+    await snap("01b-item-inline-edit-390x844");
+    await cdp.evalJs(`
+      document.querySelector("[data-edit-price]").value = "125";
+      document.querySelector("[data-edit-stock]").value = "6";
+      document.querySelector("[data-edit-save]").click();
+    `);
+    await waitFor(`document.querySelector("#pos-list .edit-card") === null && document.querySelectorAll("#pos-list .pos-row").length === 1`);
+    assert.equal(await cdp.evalJs(`document.querySelector("#pos-list .pos-price").textContent`), "KSh 125");
+    assert.match(await cdp.evalJs(`document.querySelector("#pos-list .pos-row-meta").textContent`), /Stock 6/);
+
+    // Reset back to 120 / 5 for checkout math check, then tap twice
+    await cdp.evalJs(`document.querySelector("#pos-list .pos-edit-btn").click()`);
+    await waitFor(`document.querySelector("#pos-list .edit-card") !== null`);
+    await cdp.evalJs(`
+      document.querySelector("[data-edit-price]").value = "120";
+      document.querySelector("[data-edit-stock]").value = "5";
+      document.querySelector("[data-edit-save]").click();
+    `);
+    await waitFor(`document.querySelector("#pos-list .edit-card") === null`);
 
     await cdp.evalJs(`document.querySelector("#pos-list .pos-row").click()`);
     assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").textContent`), "1", "badge increments to 1 on first tap");
@@ -295,6 +319,7 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       await new Promise((r) => setTimeout(r, 150));
       const m = await cdp.evalJs(`(() => {
         const list = document.getElementById("pos-list").getBoundingClientRect();
+        const firstRow = document.querySelector("#pos-list .pos-row-wrap").getBoundingClientRect();
         const nav = document.getElementById("pos-nav").getBoundingClientRect();
         return {
           docScrollH: document.documentElement.scrollHeight,
@@ -303,12 +328,14 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
           innerW: window.innerWidth,
           listH: list.height,
           listScrollH: document.getElementById("pos-list").scrollHeight,
+          firstRowH: firstRow.height,
           navBottom: nav.bottom,
         };
       })()`);
       assert.ok(m.docScrollH <= m.innerH + 1, `${w}x${h}: shell must not scroll (${m.docScrollH} <= ${m.innerH})`);
       assert.ok(m.docScrollW <= m.innerW + 1, `${w}x${h}: no horizontal overflow (${m.docScrollW} <= ${m.innerW})`);
       assert.ok(m.listH >= 150, `${w}x${h}: full-height product list keeps ample scroll room (${m.listH}px)`);
+      assert.ok(m.firstRowH >= 54, `${w}x${h}: item rows never squish below touch height (${m.firstRowH}px)`);
       assert.ok(m.listScrollH > m.listH, `${w}x${h}: 30-item list scrolls internally`);
       assert.ok(m.navBottom <= m.innerH + 1, `${w}x${h}: nav stays inside viewport`);
       await snap(`06-items-30-${w}x${h}`);

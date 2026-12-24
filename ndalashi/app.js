@@ -46,6 +46,8 @@ const FACE_STR = {
     stock: "Stock",
     code: "Barcode (optional)",
     saveItem: "Save item",
+    saveShort: "Save",
+    cancel: "Cancel",
     itemErr: "Enter a name, price, and stock of 0 or more.",
     shelfValue: "Shelf value",
     lowStock: "Low",
@@ -128,6 +130,8 @@ const FACE_STR = {
     stock: "Stoki",
     code: "Baa(kodi), hiari",
     saveItem: "Hifadhi bidhaa",
+    saveShort: "Hifadhi",
+    cancel: "Ghairi",
     itemErr: "Weka jina, bei, na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki",
     lowStock: "Kidogo",
@@ -205,7 +209,7 @@ const wordsSaved = () => localStorage.getItem("nd.wordsSaved") === "1" || localS
 
 let activeTab = "items";
 let activeView = "items"; // items | sell | sales | quick | pay | paid | backup
-let editMode = false;
+let editingItemId = null;
 let pendingOrder = null; // { kes, lines, basketSnapshot }
 let lastPaid = null; // { kes, sats, lines }
 let sellErr = "";
@@ -345,13 +349,29 @@ function setAddFormOpen(open) {
   renderItems();
 }
 
+function makePencilSvg() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const p1 = document.createElementNS(ns, "path");
+  p1.setAttribute("d", "M12 20h9");
+  const p2 = document.createElementNS(ns, "path");
+  p2.setAttribute("d", "M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z");
+  svg.append(p1, p2);
+  return svg;
+}
+
 function renderItems() {
   const hasItems = items.length > 0;
   const formOpen = !$("add-item-box").hidden;
-  if (!hasItems) editMode = false;
-  $("btn-edit-items").hidden = !hasItems;
-  $("btn-edit-items").textContent = editMode ? t("done") : t("edit");
-  $("shelf-value").hidden = !(hasItems && editMode);
+  if (editingItemId && !items.some((x) => x.id === editingItemId)) editingItemId = null;
+  $("shelf-value").hidden = !hasItems;
   $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
   $("sell-empty").hidden = hasItems || formOpen;
   $("sell-search-row").hidden = !hasItems;
@@ -374,64 +394,100 @@ function renderItems() {
     return;
   }
 
-  if (editMode) {
-    for (const it of hits) {
-      const row = document.createElement("div");
-      row.className = "manage-row";
-      const top = document.createElement("div");
-      top.className = "manage-row-top";
-      const name = document.createElement("span");
-      name.className = "manage-row-name";
-      name.textContent = it.name;
-      const meta = document.createElement("span");
-      meta.className = "manage-row-meta";
-      const state = StockBook.lowState(it);
-      meta.textContent = `${kesFmt(it.price)} · ${t("stock")} ${it.stock}`
-        + (state === "out" ? ` · ${t("outStock")}` : state === "low" ? ` · ${t("lowStock")}` : "");
-      top.append(name, meta);
+  for (const it of hits) {
+    if (editingItemId === it.id) {
+      const card = document.createElement("div");
+      card.className = "edit-card";
+      card.dataset.editCard = it.id;
 
-      const btns = document.createElement("div");
-      btns.className = "manage-row-btns";
+      const head = document.createElement("div");
+      head.className = "edit-card-head";
+      const title = document.createElement("span");
+      title.className = "edit-card-name";
+      title.textContent = it.name;
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "nd-link";
+      cancelBtn.textContent = t("cancel");
+      cancelBtn.addEventListener("click", () => { editingItemId = null; renderItems(); });
+      head.append(title, cancelBtn);
+
+      const duo = document.createElement("div");
+      duo.className = "form-duo";
+
+      const priceWrap = document.createElement("div");
+      const priceLbl = document.createElement("label");
+      priceLbl.textContent = t("price");
       const priceIn = document.createElement("input");
       priceIn.value = String(it.price);
       priceIn.setAttribute("inputmode", "numeric");
+      priceIn.setAttribute("autocomplete", "off");
       priceIn.setAttribute("aria-label", `${it.name} ${t("price")}`);
-      const setBtn = document.createElement("button");
-      setBtn.type = "button"; setBtn.className = "nd-btn ghost sm"; setBtn.textContent = t("setPrice");
-      setBtn.addEventListener("click", () => {
-        items = StockBook.setPrice(items, it.id, priceIn.value);
-        saveItems(); renderItems(); renderBasketCheckout();
-      });
-      const qtyIn = document.createElement("input");
-      qtyIn.placeholder = t("qty");
-      qtyIn.setAttribute("inputmode", "numeric");
-      qtyIn.setAttribute("aria-label", `${it.name} ${t("qty")}`);
-      const stockBtn = document.createElement("button");
-      stockBtn.type = "button"; stockBtn.className = "nd-btn ghost sm"; stockBtn.textContent = t("restock");
-      stockBtn.addEventListener("click", () => {
-        const n = Math.max(1, Math.floor(Number(String(qtyIn.value).replace(/[^0-9]/g, "")) || 1));
-        items = StockBook.adjustStock(items, it.id, n);
-        saveItems(); renderItems();
+      priceIn.dataset.editPrice = it.id;
+      priceWrap.append(priceLbl, priceIn);
+
+      const stockWrap = document.createElement("div");
+      const stockLbl = document.createElement("label");
+      stockLbl.textContent = t("stock");
+      const stockIn = document.createElement("input");
+      stockIn.value = String(it.stock);
+      stockIn.setAttribute("inputmode", "numeric");
+      stockIn.setAttribute("autocomplete", "off");
+      stockIn.setAttribute("aria-label", `${it.name} ${t("stock")}`);
+      stockIn.dataset.editStock = it.id;
+      stockWrap.append(stockLbl, stockIn);
+
+      duo.append(priceWrap, stockWrap);
+
+      const actions = document.createElement("div");
+      actions.className = "edit-card-actions";
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "nd-btn";
+      saveBtn.dataset.editSave = it.id;
+      saveBtn.textContent = t("saveShort");
+      saveBtn.addEventListener("click", () => {
+        const nextPrice = Math.max(0, Math.round(Number(String(priceIn.value).replace(/[^0-9.]/g, "")) || 0));
+        const nextStock = Math.max(0, Math.floor(Number(String(stockIn.value).replace(/[^0-9]/g, "")) || 0));
+        items = StockBook.setPrice(items, it.id, nextPrice);
+        const delta = nextStock - it.stock;
+        if (delta !== 0) items = StockBook.adjustStock(items, it.id, delta);
+        if (posQty(it.id) > nextStock) {
+          if (nextStock <= 0) delete basket[it.id];
+          else basket[it.id] = nextStock;
+          saveBasket();
+          updateSellBadge(false);
+        }
+        saveItems();
+        editingItemId = null;
+        renderItems();
+        renderBasketCheckout();
       });
       const rmBtn = document.createElement("button");
-      rmBtn.type = "button"; rmBtn.className = "nd-btn ghost sm"; rmBtn.textContent = t("removeItem");
+      rmBtn.type = "button";
+      rmBtn.className = "nd-btn ghost rm";
+      rmBtn.dataset.editRemove = it.id;
+      rmBtn.textContent = t("removeItem");
       rmBtn.addEventListener("click", () => {
         items = StockBook.removeItem(items, it.id);
         delete basket[it.id];
+        editingItemId = null;
         saveItems(); saveBasket(); updateSellBadge(false); renderItems(); renderBasketCheckout();
       });
-      btns.append(priceIn, setBtn, qtyIn, stockBtn, rmBtn);
-      row.append(top, btns);
-      list.append(row);
-    }
-    return;
-  }
+      actions.append(saveBtn, rmBtn);
 
-  for (const it of hits) {
+      card.append(head, duo, actions);
+      list.append(card);
+      continue;
+    }
+
     const qty = posQty(it.id);
+    const wrap = document.createElement("div");
+    wrap.className = qty > 0 ? "pos-row-wrap has-qty" : "pos-row-wrap";
+
     const row = document.createElement("button");
     row.type = "button";
-    row.className = qty > 0 ? "pos-row has-qty" : "pos-row";
+    row.className = "pos-row";
     row.dataset.posAdd = it.id;
 
     const main = document.createElement("span");
@@ -462,7 +518,21 @@ function renderItems() {
       right.append(badge);
     }
     row.append(main, right);
-    list.append(row);
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "pos-edit-btn";
+    editBtn.dataset.posEdit = it.id;
+    editBtn.setAttribute("aria-label", `${t("edit")} ${it.name}`);
+    editBtn.append(makePencilSvg());
+    editBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      editingItemId = it.id;
+      renderItems();
+    });
+
+    wrap.append(row, editBtn);
+    list.append(wrap);
   }
 }
 
@@ -1053,7 +1123,6 @@ function applyLang() {
   Till.paintPressed($("lang-en"), $("lang-sw"), lang);
   $("pos-search").placeholder = t("searchItems");
   $("btn-toggle-add").textContent = $("add-item-box").hidden ? t("newItem") : t("closeForm");
-  $("btn-edit-items").textContent = editMode ? t("done") : t("edit");
   renderItems();
   renderBasketCheckout();
   renderSales();
@@ -1074,10 +1143,6 @@ function boot() {
     if (row) addToBasket(row.getAttribute("data-pos-add"));
   });
 
-  $("btn-edit-items").addEventListener("click", () => {
-    editMode = !editMode;
-    renderItems();
-  });
   $("btn-toggle-add").addEventListener("click", () => {
     const open = $("add-item-box").hidden;
     setAddFormOpen(open);

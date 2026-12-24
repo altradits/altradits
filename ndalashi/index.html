@@ -92,6 +92,7 @@ body.nd-app .wrap{
 .nd-title{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:-.01em;color:var(--nd-ivory);text-align:left}
 .nd-sub{margin:0;color:var(--nd-lilac);font-size:.9rem}
 .nd-scroll{flex:1 1 0;min-height:72px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.nd-scroll>*{flex:none}
 .nd-center-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 12px}
 /* Controls */
 body.nd-app input,body.nd-app select{
@@ -128,14 +129,24 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 }
 .empty-card h2{margin:0;font-size:1.25rem;color:var(--nd-ivory)}
 .empty-card p{margin:0;color:var(--nd-lilac);font-size:.95rem}
-.pos-row{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;
-  min-height:56px;padding:10px 14px;border-radius:14px;text-align:left;
-  background:var(--nd-surface);border:1px solid var(--nd-line);color:var(--nd-ivory);
-  font:inherit;cursor:pointer;
+.pos-row-wrap{
+  display:flex;align-items:stretch;gap:0;width:100%;border-radius:14px;overflow:hidden;
+  background:var(--nd-surface);border:1px solid var(--nd-line);
 }
-.pos-row:active{background:var(--nd-field)}
-.pos-row.has-qty{border-color:var(--nd-purple-hover);background:var(--nd-field)}
+.pos-row-wrap.has-qty{border-color:var(--nd-purple-hover);background:var(--nd-field)}
+.pos-row{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:56px;padding:10px 12px 10px 14px;border:0;text-align:left;
+  background:transparent;color:var(--nd-ivory);font:inherit;cursor:pointer;
+}
+.pos-row:active{background:rgba(255,255,255,.04)}
+.pos-edit-btn{
+  flex:none;width:44px;min-height:56px;border:0;border-left:1px solid var(--nd-line);
+  background:transparent;color:var(--nd-lilac);display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;
+}
+.pos-edit-btn:active{background:rgba(255,255,255,.06);color:var(--nd-ivory)}
+.pos-edit-btn svg{width:17px;height:17px}
 .pos-row-main{display:flex;flex-direction:column;min-width:0;gap:2px}
 .pos-row-name{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
 .pos-row-meta{color:var(--nd-lilac);font-size:.84rem}
@@ -152,16 +163,15 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   background:var(--nd-surface);border:1px solid var(--nd-line);display:flex;flex-direction:column;gap:8px;
 }
 .form-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.manage-row{
-  padding:10px 12px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
-  display:flex;flex-direction:column;gap:8px;
+.edit-card{
+  padding:12px 14px;border-radius:14px;background:var(--nd-field);border:1px solid var(--nd-purple-hover);
+  display:flex;flex-direction:column;gap:10px;
 }
-.manage-row-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.manage-row-name{font-weight:700;font-size:.98rem;overflow-wrap:anywhere}
-.manage-row-meta{color:var(--nd-lilac);font-size:.86rem;font-variant-numeric:tabular-nums}
-.manage-row-btns{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.manage-row-btns input{width:76px;min-height:36px;padding:6px 8px;font-size:.9rem;border-radius:9px}
-.manage-row-btns .nd-btn.sm{min-height:36px;padding:5px 10px;font-size:.84rem}
+.edit-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edit-card-name{font-weight:800;font-size:1rem;overflow-wrap:anywhere}
+.edit-card-actions{display:flex;gap:8px;align-items:center}
+.edit-card-actions .nd-btn{flex:1 1 0;min-height:40px;padding:6px 12px;font-size:.9rem}
+.edit-card-actions .nd-btn.rm{flex:0 0 auto;color:var(--nd-err);border-color:rgba(240,163,163,.35)}
 /* Sell (Basket / Checkout window only) */
 .basket-card{
   padding:12px 14px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
@@ -310,10 +320,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <section class="nd-pane" id="pane-items" data-pos-pane="items" aria-label="Items">
     <div class="nd-head">
       <h1 class="nd-title">Ndalashi</h1>
-      <div class="nd-head-actions">
-        <button type="button" class="nd-btn ghost sm" id="btn-edit-items" hidden data-i18n="edit">Edit</button>
-        <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
-      </div>
+      <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
     </div>
     <p class="nd-sub" id="shelf-value" hidden></p>
     <div class="item-form" id="add-item-box" hidden>
