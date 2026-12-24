@@ -101,8 +101,12 @@ const FACE_STR = {
     shopOnline: "Online",
     publishBtn: "Publish",
     manageBtn: "Manage",
-    copyLink: "Copy link",
-    linkCopied: "Shop link copied.",
+    shareBtn: "Share",
+    shareWhatsApp: "Share catalogue on WhatsApp",
+    shareCatalogueText: "Order from our catalogue:",
+    shareItemText: "Order here:",
+    shareCopied: "Copied! Paste in WhatsApp.",
+    openMapPin: "Open location pin",
     shopNameLabel: "Shop name",
     shopTownLabel: "Town (optional)",
     riderFeeLabel: "Delivery est. (KSh)",
@@ -250,8 +254,12 @@ const FACE_STR = {
     shopOnline: "Mtandaoni",
     publishBtn: "Chapisha",
     manageBtn: "Dhibiti",
-    copyLink: "Nakili kiungo",
-    linkCopied: "Kiungo cha duka kimenakiliwa.",
+    shareBtn: "Shiriki",
+    shareWhatsApp: "Shiriki orodha kwenye WhatsApp",
+    shareCatalogueText: "Agiza kutoka orodha yetu:",
+    shareItemText: "Agiza hapa:",
+    shareCopied: "Imenakiliwa! Bandika kwenye WhatsApp.",
+    openMapPin: "Fungua ramani",
     shopNameLabel: "Jina la duka",
     shopTownLabel: "Mji (hiari)",
     riderFeeLabel: "Usafirishaji (KSh)",
@@ -586,8 +594,62 @@ function makePickRow(it) {
   return { row, qty };
 }
 
+function makeShareSvg() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  const c1 = document.createElementNS(ns, "circle"); c1.setAttribute("cx", "18"); c1.setAttribute("cy", "5"); c1.setAttribute("r", "3");
+  const c2 = document.createElementNS(ns, "circle"); c2.setAttribute("cx", "6"); c2.setAttribute("cy", "12"); c2.setAttribute("r", "3");
+  const c3 = document.createElementNS(ns, "circle"); c3.setAttribute("cx", "18"); c3.setAttribute("cy", "19"); c3.setAttribute("r", "3");
+  const l1 = document.createElementNS(ns, "line"); l1.setAttribute("x1", "8.59"); l1.setAttribute("y1", "13.51"); l1.setAttribute("x2", "15.42"); l1.setAttribute("y2", "17.49");
+  const l2 = document.createElementNS(ns, "line"); l2.setAttribute("x1", "15.41"); l2.setAttribute("y1", "6.51"); l2.setAttribute("x2", "8.59"); l2.setAttribute("y2", "10.49");
+  svg.append(c1, c2, c3, l1, l2);
+  return svg;
+}
+
+function catalogueSharePayload() {
+  if (!shopProfile.published || !shopProfile.tillId) return null;
+  const url = `${location.origin}/ndalashi/shops?id=${encodeURIComponent(shopProfile.tillId)}`;
+  const head = [shopProfile.name, shopProfile.town].filter(Boolean).join(" · ");
+  const text = `${head}\n${t("shareCatalogueText")}`;
+  return { title: shopProfile.name || "POS", text, url, full: `${text}\n${url}` };
+}
+
+function itemSharePayload(it) {
+  if (!shopProfile.published || !shopProfile.tillId || !it) return null;
+  const url = `${location.origin}/ndalashi/shops?id=${encodeURIComponent(shopProfile.tillId)}&item=${encodeURIComponent(it.name)}`;
+  const title = `${it.name} · ${kesFmt(it.price)}`;
+  const text = `${title}\n${shopProfile.name || ""}\n${t("shareItemText")}`.trim();
+  return { title, text, url, full: `${text}\n${url}` };
+}
+
+async function runShare(payload, feedbackEl) {
+  if (!payload) return;
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: payload.title, text: payload.text, url: payload.url });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  await Till.copyText(payload.full);
+  if (feedbackEl) {
+    feedbackEl.textContent = t("shareCopied");
+    feedbackEl.hidden = false;
+  }
+}
+
 function renderCatalogue() {
   const hasItems = items.length > 0;
+  const live = Boolean(shopProfile.published && shopProfile.tillId);
+  $("btn-cat-share").hidden = !live;
   $("cat-empty").hidden = hasItems;
   $("cat-search-row").hidden = !hasItems;
   $("cat-list").hidden = !hasItems;
@@ -612,6 +674,19 @@ function renderCatalogue() {
     const wrap = document.createElement("div");
     wrap.className = qty > 0 ? "pos-row-wrap has-qty" : "pos-row-wrap";
     wrap.append(row);
+    if (live) {
+      const shareBtn = document.createElement("button");
+      shareBtn.type = "button";
+      shareBtn.className = "pos-share-btn";
+      shareBtn.dataset.posShare = it.id;
+      shareBtn.setAttribute("aria-label", `${t("shareBtn")} ${it.name}`);
+      shareBtn.append(makeShareSvg());
+      shareBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        runShare(itemSharePayload(it), $("cat-ok"));
+      });
+      wrap.append(shareBtn);
+    }
     list.append(wrap);
   }
 }
@@ -851,13 +926,18 @@ function renderPublishBar() {
   const live = Boolean(shopProfile.published && shopProfile.tillId);
   $("pub-dot").classList.toggle("live", live);
   $("pub-status-text").textContent = live
-    ? `${t("shopOnline")} · ${shopProfile.name || "Ndalashi"}`
+    ? `${t("shopOnline")} · ${shopProfile.name || "POS"}`
     : t("shopOffline");
-  $("btn-pub-copy").hidden = !live;
+  $("btn-pub-share").hidden = !live;
+  $("btn-cat-share").hidden = !live;
   $("btn-pub-toggle").textContent = $("pub-form").hidden
     ? (live ? t("manageBtn") : t("publishBtn"))
     : t("closeForm");
   $("btn-pub-off").hidden = !live;
+  const waBtn = $("btn-pub-wa");
+  const payload = catalogueSharePayload();
+  waBtn.hidden = !payload;
+  if (payload) waBtn.href = `https://wa.me/?text=${encodeURIComponent(payload.full)}`;
   $("stock-words-nudge").hidden = !(live && !wordsSaved());
 }
 
@@ -1201,6 +1281,15 @@ function renderBuyerOrders() {
       note.className = "order-meta";
       note.textContent = o.note;
       card.append(note);
+    }
+    if (o.deliveryPin && /^https:\/\//i.test(o.deliveryPin)) {
+      const pinA = document.createElement("a");
+      pinA.className = "nd-link";
+      pinA.href = o.deliveryPin;
+      pinA.target = "_blank";
+      pinA.rel = "noopener noreferrer";
+      pinA.textContent = t("openMapPin");
+      card.append(pinA);
     }
 
     const btns = document.createElement("div");
@@ -1925,13 +2014,8 @@ function boot() {
   });
   $("btn-pub-save").addEventListener("click", publishShopCatalogue);
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
-  $("btn-pub-copy").addEventListener("click", async () => {
-    if (!shopProfile.tillId) return;
-    const link = `${location.origin}/ndalashi/shops?id=${encodeURIComponent(shopProfile.tillId)}`;
-    await Till.copyText(link);
-    $("pub-ok").textContent = t("linkCopied");
-    $("pub-ok").hidden = false;
-  });
+  $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
+  $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
   $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
 
   // Simple Seller Wallet (isolated in ndalashi/wallet.js)
