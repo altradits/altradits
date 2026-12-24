@@ -338,9 +338,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="nd-scroll" id="cat-list"></div>
   </section>
 
-  <section class="nd-pane" id="pane-sell" data-pos-pane="sell" hidden aria-label="Checkout">
+  <section class="nd-pane" id="pane-sell" data-pos-pane="sell" hidden aria-label="Orders">
     <div class="nd-head">
-      <h2 class="nd-title" data-i18n="checkout">Checkout</h2>
+      <h2 class="nd-title" data-i18n="ordersTab">Orders</h2>
       <div class="nd-head-actions">
         <button type="button" class="nd-btn ghost sm" id="btn-clear-basket" hidden data-i18n="clear">Clear</button>
         <button type="button" class="nd-btn ghost sm" id="btn-quick-open" data-i18n="quickAmount">+ Amount</button>
@@ -348,8 +348,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
     <div class="empty-card" id="basket-empty" hidden>
-      <h2 data-i18n="basketEmptyTitle">Basket is empty</h2>
-      <p data-i18n="basketEmptySub">Tap items in Catalogue to add them here, or charge a quick amount.</p>
+      <h2 data-i18n="basketEmptyTitle">No active order</h2>
+      <p data-i18n="basketEmptySub">Tap items in Catalogue to build an order, or charge a quick amount.</p>
       <button type="button" class="nd-btn full" id="btn-go-pick" data-i18n="pickItems">Pick items</button>
       <button type="button" class="nd-btn ghost full" id="btn-basket-amount" data-i18n="chargeAmount">Charge an amount</button>
     </div>
@@ -364,9 +364,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </button>
   </section>
 
-  <section class="nd-pane" id="pane-items" data-pos-pane="items" hidden aria-label="Stock">
+  <section class="nd-pane" id="pane-items" data-pos-pane="items" hidden aria-label="Add Stock">
     <div class="nd-head">
-      <h2 class="nd-title" data-i18n="stockTab">Stock</h2>
+      <h2 class="nd-title" data-i18n="addStockTitle">Add Stock</h2>
       <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
     </div>
     <p class="nd-sub" id="shelf-value" hidden></p>
@@ -400,9 +400,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="nd-scroll" id="pos-list"></div>
   </section>
 
-  <section class="nd-pane" id="pane-sales" data-pos-pane="sales" hidden aria-label="Sales">
+  <section class="nd-pane" id="pane-sales" data-pos-pane="sales" hidden aria-label="Total Sales">
     <div class="nd-head">
-      <h2 class="nd-title" data-i18n="sales">Sales</h2>
+      <h2 class="nd-title" data-i18n="totalSalesTitle">Total Sales</h2>
       <div id="export-row" hidden>
         <button type="button" class="nd-btn ghost sm" id="exp-csv" data-i18n="expCsv">CSV</button>
         <button type="button" class="nd-btn ghost sm" id="exp-pdf" data-i18n="expPdf">PDF</button>
@@ -529,7 +529,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
       <span class="nav-badge" id="sell-badge" hidden aria-live="polite">0</span>
     </span>
-    <span data-i18n="sell">Sell</span>
+    <span data-i18n="ordersTab">Orders</span>
   </button>
   <button type="button" class="nav-btn" id="nav-items" data-nav="items">
     <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>

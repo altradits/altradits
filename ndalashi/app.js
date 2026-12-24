@@ -12,12 +12,12 @@ const kesFmt = Till.kesFmt;
 const FACE_STR = {
   en: {
     catalogue: "Catalogue",
-    cartTab: "Cart",
-    sell: "Sell",
+    ordersTab: "Orders",
     stockTab: "Stock",
+    addStockTitle: "Add Stock",
+    totalSalesTitle: "Total Sales",
     items: "Items",
     sales: "Sales",
-    checkout: "Checkout",
     quickAmount: "+ Amount",
     quickSale: "Quick sale",
     amount: "Amount",
@@ -32,9 +32,9 @@ const FACE_STR = {
     itemWord: "item",
     itemsWord: "items",
     emptyTitle: "Ready to sell",
-    emptySub: "Add items to tap into your basket, or charge an amount right away.",
-    basketEmptyTitle: "Basket is empty",
-    basketEmptySub: "Tap items in Catalogue to add them here, or charge a quick amount.",
+    emptySub: "Add items to tap into an order, or charge an amount right away.",
+    basketEmptyTitle: "No active order",
+    basketEmptySub: "Tap items in Catalogue to build an order, or charge a quick amount.",
     chargeAmount: "Charge an amount",
     addFirstItem: "Add your first item",
     searchItems: "Search items",
@@ -99,12 +99,12 @@ const FACE_STR = {
   },
   sw: {
     catalogue: "Orodha",
-    cartTab: "Kikapu",
-    sell: "Uza",
+    ordersTab: "Oda",
     stockTab: "Stoki",
+    addStockTitle: "Ongeza Stoki",
+    totalSalesTitle: "Jumla ya Mauzo",
     items: "Bidhaa",
     sales: "Mauzo",
-    checkout: "Malipo",
     quickAmount: "+ Kiasi",
     quickSale: "Uuzaji wa haraka",
     amount: "Kiasi",
@@ -119,9 +119,9 @@ const FACE_STR = {
     itemWord: "bidhaa",
     itemsWord: "bidhaa",
     emptyTitle: "Tayari kuuza",
-    emptySub: "Ongeza bidhaa za kugusa kwenye kikapu, au chaji kiasi sasa hivi.",
-    basketEmptyTitle: "Kikapu kiko tupu",
-    basketEmptySub: "Gusa bidhaa kwenye Orodha ziongezeke hapa, au chaji kiasi cha haraka.",
+    emptySub: "Ongeza bidhaa za kugusa kwenye oda, au chaji kiasi sasa hivi.",
+    basketEmptyTitle: "Hakuna oda sasa",
+    basketEmptySub: "Gusa bidhaa kwenye Orodha kuunda oda, au chaji kiasi cha haraka.",
     chargeAmount: "Chaji kiasi",
     addFirstItem: "Ongeza bidhaa ya kwanza",
     searchItems: "Tafuta bidhaa",
@@ -916,21 +916,15 @@ function localDateTime(d) {
 function renderSales() {
   const list = $("sales-list");
   list.replaceChildren();
-  const today = localDateTime(new Date()).date;
-  let todayKes = 0;
-  let todaySats = 0;
-  let todayCount = 0;
+  let totalKes = 0;
+  let totalSats = 0;
   for (const s of sales) {
-    const d = new Date(s.at);
-    if (!Number.isNaN(d.getTime()) && localDateTime(d).date === today) {
-      todayKes += Number(s.total) || 0;
-      todaySats += Number(s.sats) || 0;
-      todayCount++;
-    }
+    totalKes += Number(s.total) || 0;
+    totalSats += Number(s.sats) || 0;
   }
-  $("sales-today-kes").textContent = `${t("todayLabel")}: ${kesFmt(todayKes)}`;
-  $("sales-today-meta").textContent = todayCount
-    ? `${todayCount} · ${todaySats.toLocaleString("en-US")} ${t("satsUnit")}`
+  $("sales-today-kes").textContent = kesFmt(totalKes);
+  $("sales-today-meta").textContent = sales.length
+    ? `${sales.length} · ${totalSats.toLocaleString("en-US")} ${t("satsUnit")}`
     : "";
   $("export-row").hidden = sales.length === 0;
   $("backup-reminder").hidden = !(sales.length > 0 && !wordsSaved());
