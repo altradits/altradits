@@ -1300,3 +1300,23 @@ test("Ndalashi Buyer App keeps DOM-only rendering, Bitcoin-only copy, and matchi
     }
   }
 });
+
+test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Seller Wallet neutralizes CSV exports", () => {
+  const lib = read("lib/ndalashi.js");
+  assert.match(lib, /crypto\.timingSafeEqual/, "lib/ndalashi.js compares Spark shop auth hashes in constant time");
+  assert.match(lib, /ndauth:\$\{till\}/, "lib/ndalashi.js stores only hashed shop auth under ndauth:");
+  const api = read("api/ndalashi.js");
+  assert.match(api, /x-ndalashi-auth/, "api/ndalashi.js reads shop auth key from header");
+  assert.doesNotMatch(api, /searchParams\.get\("shopKey"\)/, "api/ndalashi.js never reads shopKey from URL query strings");
+  const app = read("ndalashi/app.js");
+  assert.doesNotMatch(app, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/app.js renders via DOM nodes only");
+  assert.match(app, /if \(\/\^\\s\*\[=\+\\-@\]\/\.test\(str\)/, "ndalashi/app.js neutralizes CSV spreadsheet formula prefixes");
+  const walletJs = read("ndalashi/wallet.js");
+  const html = read("ndalashi/index.html");
+  assert.doesNotMatch(walletJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/wallet.js renders via DOM nodes only");
+  assert.doesNotMatch(walletJs, /m-?pesa|withdraw\(/i, "ndalashi/wallet.js stays Lightning/Spark receive-and-send only");
+  assert.match(walletJs, /date,time,type,amount_sats,fee_sats,status,note/, "Seller Wallet exports wallet history CSV");
+  assert.match(walletJs, /w-send-preview[\s\S]*w-send-confirm/, "Seller Wallet enforces two-step review before confirm send");
+  for (const [, id] of walletJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/wallet.js: #${id} exists in ndalashi/index.html`);
+});

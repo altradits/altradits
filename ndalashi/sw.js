@@ -4,7 +4,7 @@
 // Offline, the last cached shell still opens. Fonts, icons and images
 // stay cache-first. API calls always go to the network. Bump CACHE when
 // a cached file changes.
-const CACHE = "ndalashi-v38";
+const CACHE = "ndalashi-v39";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",
@@ -12,6 +12,7 @@ const SHELL = [
   "/ktown/qrcode-generator-1.4.4.js",
   "/assets/till-core.js",
   "/assets/stock-core.js",
+  "/ndalashi/wallet.js",
   "/ndalashi/app.js",
   "/ndalashi/manifest.webmanifest",
   "/ndalashi/icons/icon-192.png",
@@ -32,7 +33,7 @@ self.addEventListener("activate", (ev) => {
       .then(() => self.clients.claim()),
   );
 });
-const SHELL_CODE = new Set(["/ndalashi", "/ndalashi/", "/ndalashi/index.html", "/ndalashi/app.js",
+const SHELL_CODE = new Set(["/ndalashi", "/ndalashi/", "/ndalashi/index.html", "/ndalashi/wallet.js", "/ndalashi/app.js",
   "/ktown/style.css", "/ktown/qrcode-generator-1.4.4.js", "/assets/till-core.js", "/assets/stock-core.js"]);
 self.addEventListener("fetch", (ev) => {
   const u = new URL(ev.request.url);

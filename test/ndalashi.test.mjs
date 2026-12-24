@@ -578,3 +578,98 @@ describe("simple Bitcoin POS: 4-tab mobile shell, pick-buy-pay flow", () => {
     assert.match(page, /id="backup-reminder"/, "gentle post-sale backup reminder");
   });
 });
+
+describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phone", () => {
+  test("shop authenticates via constant-time hashed shopKey and rejects mismatched keys", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9";
+    const keyA = "a".repeat(64);
+    const keyB = "b".repeat(64);
+
+    const shop = await lib.publishShop({
+      sparkAddress: sparkAddr,
+      shopKey: keyA,
+      lightningAddress: "mamanjeri@altradits.com",
+      name: "Spark Duka",
+      town: "Kasarani",
+      riderFee: 120,
+      catalog: [{ name: "Unga 2kg", price: 120, avail: "in" }],
+    });
+    assert.match(shop.tillId, /^nds[A-Za-z0-9_-]{12}$/);
+    assert.equal(shop.lightningAddress, "mamanjeri@altradits.com");
+
+    // Public listing never leaks shopKey or auth hash
+    const listed = await lib.getShop(shop.tillId);
+    assert.equal(listed.name, "Spark Duka");
+    assert.equal(listed.lightningAddress, "mamanjeri@altradits.com");
+    assert.ok(!("shopKey" in listed) && !JSON.stringify(listed).includes(keyA));
+
+    // Wrong key cannot overwrite shop
+    await assert.rejects(() => lib.publishShop({
+      sparkAddress: sparkAddr, shopKey: keyB, name: "Hijacked", catalog: [],
+    }), (e) => e.status === 403);
+
+    // Buyer creates order; only valid shopKey reads inbox and moves order
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Unga 2kg", qty: 2 }],
+      fulfilment: "pickup", customerName: "Amina", customerPhone: "0711223344",
+    });
+    assert.equal(order.totalKes, 240);
+    await assert.rejects(() => lib.listShopOrders({ tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const inbox = await lib.listShopOrders({ tillId: shop.tillId, shopKey: keyA });
+    assert.equal(inbox.length, 1);
+    assert.equal(inbox[0].customerPhone, "0711223344");
+
+    await assert.rejects(() => lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const acc = await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(acc.status, "accepted");
+    const att = await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "inv_spark_1", invoicePr: "lnbc2400n1test" });
+    assert.equal(att.invoicePr, "lnbc2400n1test");
+    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(paid.status, "paid");
+    const ready = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(ready.status, "ready");
+    const done = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(done.status, "done");
+
+    // Wrong key cannot unpublish; right key succeeds
+    await assert.rejects(() => lib.unpublishShop({ tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const off = await lib.unpublishShop({ tillId: shop.tillId, shopKey: keyA });
+    assert.equal(off.unpublished, true);
+    assert.equal(await lib.getShop(shop.tillId), null);
+  });
+
+  test("HTTP API authenticates Spark shops via X-Ndalashi-Auth header", async () => {
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje9999";
+    const key = "c".repeat(64);
+    const pubReq = new Request("https://altradits.test/api/ndalashi/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.1" },
+      body: JSON.stringify({ sparkAddress: sparkAddr, lightningAddress: "duka@altradits.com", name: "Header Duka", catalog: [{ name: "Tea", price: 50, avail: "in" }] }),
+    });
+    const pubRes = await api.POST(pubReq);
+    assert.equal(pubRes.status, 200);
+    const pubJson = await pubRes.json();
+    const tillId = pubJson.shop.tillId;
+
+    // Missing header -> 403
+    const badOrders = await api.GET(new Request(`https://altradits.test/api/ndalashi/orders?tillId=${encodeURIComponent(tillId)}`, {
+      headers: { "x-forwarded-for": "8.8.1.2" },
+    }));
+    assert.equal(badOrders.status, 403);
+
+    // Valid header -> 200
+    const okOrders = await api.GET(new Request(`https://altradits.test/api/ndalashi/orders?tillId=${encodeURIComponent(tillId)}`, {
+      headers: { "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.3" },
+    }));
+    assert.equal(okOrders.status, 200);
+    assert.deepEqual((await okOrders.json()).orders, []);
+
+    const unpubRes = await api.POST(new Request("https://altradits.test/api/ndalashi/unpublish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.4" },
+      body: JSON.stringify({ tillId }),
+    }));
+    assert.equal(unpubRes.status, 200);
+  });
+});

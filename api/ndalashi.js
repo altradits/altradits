@@ -27,6 +27,25 @@ async function phoneKeyOf(phone) {
   }
 }
 
+async function shopRateKey(body) {
+  if (body?.phone) return phoneKeyOf(body.phone);
+  const seed = String(body?.tillId || body?.sparkAddress || "").trim();
+  if (!seed) return "bad";
+  return crypto.createHash("sha256").update(seed).digest("hex").slice(0, 16);
+}
+
+function shopAuthFrom(request, body) {
+  const headerKey = String(request.headers.get("x-ndalashi-auth") || "").trim();
+  const shopKey = headerKey || String(body?.shopKey || "").trim();
+  if (shopKey) {
+    const qTill = new URL(request.url).searchParams.get("tillId") || "";
+    return { shopKey, tillId: String(body?.tillId || qTill).trim(), sparkAddress: String(body?.sparkAddress || "").trim() };
+  }
+  const qPhone = new URL(request.url).searchParams.get("phone") || "";
+  const phone = String(body?.phone || qPhone).trim();
+  return phone || null;
+}
+
 export async function GET(request) {
   const path = sub(request);
   if (path === "" || path === "health") {
@@ -62,8 +81,7 @@ export async function GET(request) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
       if ((await hit(`rl:nd:ords:${ipKey(request)}`, 600)) > 120)
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
-      const phone = new URL(request.url).searchParams.get("phone");
-      return json({ success: true, orders: await nd.listShopOrders(phone) });
+      return json({ success: true, orders: await nd.listShopOrders(shopAuthFrom(request, null)) });
     }
     const shopOne = path && path.match(/^shop\/([A-Za-z0-9_-]{1,40})$/);
     if (shopOne) {
@@ -113,9 +131,11 @@ export async function POST(request) {
     if (path === "publish") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
       const body = await readBody(request);
-      if ((await hit(`rl:nd:pub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:pubp:${await phoneKeyOf(body.phone)}`, 600)) > 20)
+      const headerKey = String(request.headers.get("x-ndalashi-auth") || "").trim();
+      const input = headerKey && !body.shopKey ? { ...body, shopKey: headerKey } : body;
+      if ((await hit(`rl:nd:pub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:pubp:${await shopRateKey(input)}`, 600)) > 20)
         return json({ success: false, error: "Too many publishes. Try again later." }, 429);
-      return json({ success: true, shop: await nd.publishShop(body) });
+      return json({ success: true, shop: await nd.publishShop(input) });
     }
     if (path === "order") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
@@ -130,20 +150,21 @@ export async function POST(request) {
       const body = await readBody(request);
       if ((await hit(`rl:nd:orda:${ipKey(request)}`, 600)) > 120)
         return json({ success: false, error: "Too many changes. Try again later." }, 429);
-      const fn = { accept: () => nd.acceptOrder(ordAct[1], body.phone),
-        decline: () => nd.declineOrder(ordAct[1], body.phone),
-        release: () => nd.releaseOrder(ordAct[1], body.phone),
-        paid: () => nd.markOrderPaid(ordAct[1], body.phone),
-        advance: () => nd.advanceOrder(ordAct[1], body.phone, body.riderName),
-        invoice: () => nd.attachOrderInvoice(ordAct[1], body.phone, body) }[ordAct[2]];
+      const auth = shopAuthFrom(request, body);
+      const fn = { accept: () => nd.acceptOrder(ordAct[1], auth),
+        decline: () => nd.declineOrder(ordAct[1], auth),
+        release: () => nd.releaseOrder(ordAct[1], auth),
+        paid: () => nd.markOrderPaid(ordAct[1], auth),
+        advance: () => nd.advanceOrder(ordAct[1], auth, body.riderName),
+        invoice: () => nd.attachOrderInvoice(ordAct[1], auth, body) }[ordAct[2]];
       return json({ success: true, order: await fn() });
     }
     if (path === "unpublish") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
       const body = await readBody(request);
-      if ((await hit(`rl:nd:unpub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:unpubp:${await phoneKeyOf(body.phone)}`, 600)) > 20)
+      if ((await hit(`rl:nd:unpub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:unpubp:${await shopRateKey(body)}`, 600)) > 20)
         return json({ success: false, error: "Too many changes. Try again later." }, 429);
-      return json({ success: true, ...(await nd.unpublishShop(body.phone)) });
+      return json({ success: true, ...(await nd.unpublishShop(shopAuthFrom(request, body))) });
     }
     return json({ success: false, error: "Not found" }, 404);
   } catch (e) {
