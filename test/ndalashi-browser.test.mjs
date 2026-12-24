@@ -208,31 +208,68 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
   try {
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/` });
-    await waitFor(`document.getElementById("sell-empty")?.hidden === false`);
-    await snap("01-empty-sell-390x844");
+    await waitFor(`document.getElementById("cat-empty")?.hidden === false`);
+    await snap("01-empty-catalogue-390x844");
 
-    // 1. Add item -> Pick -> Pay -> Paid
+    // 1. Add item on Items -> per-item edit collapses on Save -> Pick on Catalogue (no edit button) -> Sell checkout -> Pay -> Paid
     await cdp.evalJs(`document.getElementById("btn-empty-add").click()`);
-    await waitFor(`!document.getElementById("pane-items").hidden`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false && document.getElementById("add-item-box")?.hidden === false`);
     await cdp.evalJs(`
       document.getElementById("item-name").value = "Unga 2kg";
       document.getElementById("item-price").value = "120";
       document.getElementById("item-stock").value = "5";
       document.getElementById("btn-add-item").click();
-      document.getElementById("nav-sell").click();
     `);
     await waitFor(`document.querySelectorAll("#pos-list .pos-row").length === 1`);
+    assert.equal(await cdp.evalJs(`document.getElementById("add-item-box").hidden`), true, "add form collapses after saving item");
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").hidden`), true, "badge starts hidden at 0");
+
+    // Inline per-item edit icon on Items adjusts Price and Stock Qty, Save collapses back to clickable row
+    await cdp.evalJs(`document.querySelector("#pos-list .pos-edit-btn").click()`);
+    await waitFor(`document.querySelector("#pos-list .edit-card") !== null`);
+    await snap("01b-item-inline-edit-390x844");
     await cdp.evalJs(`
-      document.querySelector("#pos-list .pos-row").click();
-      document.querySelector("#pos-list .pos-row").click();
+      document.querySelector("[data-edit-price]").value = "125";
+      document.querySelector("[data-edit-stock]").value = "6";
+      document.querySelector("[data-edit-save]").click();
     `);
-    const payLabel = await cdp.evalJs(`document.getElementById("pay-bar-text").textContent`);
-    assert.equal(payLabel, "Pay · KSh 240");
-    await snap("02-picked-sell-390x844");
+    await waitFor(`document.querySelector("#pos-list .edit-card") === null && document.querySelectorAll("#pos-list .pos-row").length === 1`);
+    assert.equal(await cdp.evalJs(`document.querySelector("#pos-list .pos-price").textContent`), "KSh 125");
+    assert.match(await cdp.evalJs(`document.querySelector("#pos-list .pos-row-meta").textContent`), /Stock 6/);
+
+    // Reset back to 120 / 5 for checkout math check
+    await cdp.evalJs(`document.querySelector("#pos-list .pos-edit-btn").click()`);
+    await waitFor(`document.querySelector("#pos-list .edit-card") !== null`);
+    await cdp.evalJs(`
+      document.querySelector("[data-edit-price]").value = "120";
+      document.querySelector("[data-edit-stock]").value = "5";
+      document.querySelector("[data-edit-save]").click();
+    `);
+    await waitFor(`document.querySelector("#pos-list .edit-card") === null`);
+
+    // Switch to Catalogue (home): clickable rows with NO edit button
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && document.querySelectorAll("#cat-list .pos-row").length === 1`);
+    assert.equal(await cdp.evalJs(`document.querySelectorAll("#cat-list .pos-edit-btn").length`), 0, "Catalogue lists clickable items without edit buttons");
+
+    await cdp.evalJs(`document.querySelector("#cat-list .pos-row").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").textContent`), "1", "badge increments to 1 on first tap");
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").hidden`), false);
+
+    await cdp.evalJs(`document.querySelector("#cat-list .pos-row").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").textContent`), "2", "badge increments to 2 on second tap");
+    await snap("02-catalogue-picked-badge-390x844");
+
+    // Click Sell -> displays ONLY the basket/checkout window
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false && document.querySelectorAll("#pos-basket-lines .basket-card").length === 1`);
+    assert.equal(await cdp.evalJs(`document.getElementById("pane-catalogue").hidden`), true, "catalogue hides when Sell basket opens");
+    assert.equal(await cdp.evalJs(`document.getElementById("pay-bar-text").textContent`), "Pay · KSh 240");
+    await snap("03-sell-basket-checkout-390x844");
 
     // Tap Pay -> QR renders -> settles to Paid
     await cdp.evalJs(`document.getElementById("btn-pay-now").click()`);
-    await waitFor(`!document.getElementById("pay-qr").hidden && document.querySelector("#pay-qr svg") !== null`);
+    await waitFor(`document.getElementById("pay-qr")?.hidden === false && document.querySelector("#pay-qr svg") !== null`);
     const payState = await cdp.evalJs(`({
       kes: document.getElementById("pay-kes").textContent,
       sats: document.getElementById("pay-sats").textContent,
@@ -243,47 +280,52 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.match(payState.sats, /sats/);
     assert.equal(payState.hasSvg, true);
     assert.equal(payState.navHidden, true);
-    await snap("03-pay-qr-390x844");
+    await snap("04-pay-qr-390x844");
 
     // Stub settles on 2nd poll (~3s)
-    await waitFor(`!document.getElementById("view-paid").hidden`, 8000);
-    await snap("04-paid-390x844");
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    await snap("05-paid-390x844");
     const paidNudge = await cdp.evalJs(`!document.getElementById("paid-backup-hint").hidden`);
     assert.equal(paidNudge, true, "gentle backup nudge shows after first payment");
 
-    // Return to Sell: stock decremented from 5 to 3
+    // Return to Catalogue: stock decremented from 5 to 3, Sell badge hidden again
     await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
-    await waitFor(`!document.getElementById("pane-sell").hidden`);
-    const metaAfter = await cdp.evalJs(`document.querySelector("#pos-list .pos-row-meta").textContent`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").hidden`), true, "badge clears after payment");
+    const metaAfter = await cdp.evalJs(`document.querySelector("#cat-list .pos-row-meta").textContent`);
     assert.match(metaAfter, /Stock 3/);
 
     // Sales tab + Recovery backup dismisses nudge
     await cdp.evalJs(`document.getElementById("nav-sales").click()`);
-    await waitFor(`!document.getElementById("pane-sales").hidden && document.querySelectorAll("#sales-list .sale-row").length === 1`);
-    await snap("05-sales-390x844");
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false && document.querySelectorAll("#sales-list .sale-row").length === 1`);
     await cdp.evalJs(`document.getElementById("btn-reminder-backup").click()`);
-    await waitFor(`!document.getElementById("view-backup").hidden && document.querySelectorAll("#backup-words .word-chip").length === 12`);
-    await snap("06-backup-390x844");
+    await waitFor(`document.getElementById("view-backup")?.hidden === false && document.querySelectorAll("#backup-words .word-chip").length === 12`);
     await cdp.evalJs(`document.getElementById("btn-words-saved").click(); document.getElementById("btn-backup-back").click();`);
-    await waitFor(`!document.getElementById("pane-sales").hidden`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
     const reminderGone = await cdp.evalJs(`document.getElementById("backup-reminder").hidden`);
     assert.equal(reminderGone, true, "backup reminder hides once owner confirms words saved");
 
-    // 2. Layout stress check with 30 items at 390x844 and short 390x560
+    // 2. Layout stress check with 30 items on Catalogue at 390x844 and short 390x560
     await cdp.evalJs(`
       const seeded = Array.from({ length: 30 }, (_, i) => ({ id: "p" + i, name: "Product " + (i + 1), price: 50 + i * 10, stock: 12, reserved: 0, code: "" }));
       localStorage.setItem("nd.items", JSON.stringify(seeded));
       location.reload();
     `);
-    await waitFor(`document.querySelectorAll("#pos-list .pos-row").length === 30`);
-    await cdp.evalJs(`document.querySelector("#pos-list .pos-row").click()`);
+    await waitFor(`document.querySelectorAll("#cat-list .pos-row").length === 30`);
+    assert.equal(await cdp.evalJs(`document.querySelectorAll("#cat-list .pos-edit-btn").length`), 0, "no edit buttons in 30-item Catalogue");
+    await cdp.evalJs(`
+      document.querySelectorAll("#cat-list .pos-row")[0].click();
+      document.querySelectorAll("#cat-list .pos-row")[1].click();
+      document.querySelectorAll("#cat-list .pos-row")[2].click();
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").textContent`), "3");
 
     for (const [w, h] of [[390, 844], [390, 560]]) {
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
       await new Promise((r) => setTimeout(r, 150));
       const m = await cdp.evalJs(`(() => {
-        const list = document.getElementById("pos-list").getBoundingClientRect();
-        const pay = document.getElementById("btn-pay-now").getBoundingClientRect();
+        const list = document.getElementById("cat-list").getBoundingClientRect();
+        const firstRow = document.querySelector("#cat-list .pos-row-wrap").getBoundingClientRect();
         const nav = document.getElementById("pos-nav").getBoundingClientRect();
         return {
           docScrollH: document.documentElement.scrollHeight,
@@ -291,18 +333,36 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
           innerH: window.innerHeight,
           innerW: window.innerWidth,
           listH: list.height,
-          listScrollH: document.getElementById("pos-list").scrollHeight,
-          payBottom: pay.bottom,
+          listScrollH: document.getElementById("cat-list").scrollHeight,
+          firstRowH: firstRow.height,
           navBottom: nav.bottom,
         };
       })()`);
       assert.ok(m.docScrollH <= m.innerH + 1, `${w}x${h}: shell must not scroll (${m.docScrollH} <= ${m.innerH})`);
       assert.ok(m.docScrollW <= m.innerW + 1, `${w}x${h}: no horizontal overflow (${m.docScrollW} <= ${m.innerW})`);
-      assert.ok(m.listH >= 100, `${w}x${h}: product list keeps usable height (${m.listH}px)`);
+      assert.ok(m.listH >= 150, `${w}x${h}: full-height catalogue list keeps ample scroll room (${m.listH}px)`);
+      assert.ok(m.firstRowH >= 54, `${w}x${h}: item rows never squish below touch height (${m.firstRowH}px)`);
       assert.ok(m.listScrollH > m.listH, `${w}x${h}: 30-item list scrolls internally`);
-      assert.ok(m.payBottom <= m.innerH + 1 && m.navBottom <= m.innerH + 1, `${w}x${h}: Pay bar and nav stay inside viewport`);
-      await snap(`07-30items-${w}x${h}`);
+      assert.ok(m.navBottom <= m.innerH + 1, `${w}x${h}: nav stays inside viewport`);
+      await snap(`06-catalogue-30-${w}x${h}`);
     }
+
+    // Check Sell checkout window layout on short 390x560 too
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
+    const cm = await cdp.evalJs(`(() => {
+      const pay = document.getElementById("btn-pay-now").getBoundingClientRect();
+      const nav = document.getElementById("pos-nav").getBoundingClientRect();
+      return {
+        docScrollH: document.documentElement.scrollHeight,
+        innerH: window.innerHeight,
+        payBottom: pay.bottom,
+        navBottom: nav.bottom,
+      };
+    })()`);
+    assert.ok(cm.docScrollH <= cm.innerH + 1, `390x560 checkout: shell must not scroll`);
+    assert.ok(cm.payBottom <= cm.innerH + 1 && cm.navBottom <= cm.innerH + 1, `390x560 checkout: Pay bar and nav stay inside viewport`);
+    await snap("07-sell-checkout-390x560");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {
