@@ -47,32 +47,30 @@ test("low stock flags itself, out stock says out, and the shelf value totals", (
   assert.deepEqual(SB.sanitize("not a list"), []);
 });
 
-test("the till page opens the book: basket, deni, lay-by, supplier, print", () => {
+test("the POS page wires stock core, silent Spark payments, exports, and offline shell", () => {
   const page = read("ndalashi/index.html");
-  assert.match(page, /id="view-items"/, "items view is on the till page");
+  assert.match(page, /id="pane-sell"/, "Sell pane is on the POS page");
   assert.ok(page.indexOf("/assets/stock-core.js") < page.indexOf("/ndalashi/app.js"), "stock core loads before the app");
-  for (const id of ["item-name", "item-price", "item-stock", "item-code", "btn-add-item", "items-list", "link-items", "link-back-items",
-    "shelf-value", "basket-line", "btn-pay-basket", "btn-scan", "d-name", "d-amount", "d-date", "d-add", "deni-list",
-    "lb-item", "lb-start", "layby-list", "btn-order", "order-text", "orders-list",
-    "btn-print-card", "btn-print-sheet", "btn-png", "print-sheet"]) {
+  for (const id of ["pos-search", "pos-list", "basket-tray", "pos-basket-lines", "btn-pay-now",
+    "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "items-list", "shelf-value",
+    "sales-list", "exp-csv", "exp-pdf", "btn-backup", "btn-restore", "btn-open-recovery",
+    "view-quick", "quick-amount", "btn-quick-pay", "view-pay", "pay-qr", "pay-kes", "pay-sats",
+    "view-paid", "btn-new-sale", "view-backup", "backup-words"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
   const app = read("ndalashi/app.js");
   assert.match(app, /StockBook\.addItem\(items/, "add goes through the stock core");
-  assert.doesNotMatch(app, /adjustStock\(items, it\.id, -1\)/, "no decrement before payment any more");
-  assert.match(app, /StockBook\.applySale\(items, pendingBasket\)/, "the basket settles only when payment lands");
-  assert.match(app, /Till\.wirePrint\(/, "print card and sheet are wired to the invoice view");
-  assert.match(app, /Till\.ding\(\)/, "a paid till dings");
+  assert.doesNotMatch(app, /adjustStock\(items, it\.id, -1\)/, "no decrement before payment");
+  assert.match(app, /StockBook\.applySale\(items, order\.basketSnapshot\)/, "the basket settles only when payment lands");
+  assert.match(app, /Till\.ding\(\)/, "a paid sale dings");
   assert.match(app, /"nd\.items"/, "the book persists on the shop phone");
-  assert.match(app, /head\.textContent/, "item rows render as text");
-  assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
+  assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v35/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v36/, "service worker cache bumped past the old shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
-  assert.match(page, /html\{background:#120e16\}/, "the page backdrop is the dark app colour, never white");
-  assert.match(page, /html,body\{height:100%\}/, "the height chain fills the viewport");
-  assert.match(page, /\.pos-footer\{[^}]*max\(calc\(\.6rem[^}]*calc\(\(100vw - 640px\) \/ 2\)\)/, "footer icons group inside the centred 640px column");
+  assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
+  assert.match(page, /html,body\{height:100%/, "the height chain fills the viewport");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -138,93 +136,32 @@ test("supplier draft lists only the low shelf, in sendable text", () => {
   assert.deepEqual(SB.supplierDraft([{ id: "c", name: "Soda", price: 100, stock: 9 }]).lines, []);
 });
 
-test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, history", () => {
+test("the POS shell is a clean 3-tab mobile layout with Pick, Buy, Pay", () => {
   const page = read("ndalashi/index.html");
-  for (const id of ["saleTotalBar", "saleTotalText", "saleCountText", "pos-search", "pos-list",
-    "pos-basket-lines", "pos-checkout-lines", "pos-checkout-total", "pos-pay-status",
-    "btn-new-item", "link-checkout-back", "sales-list", "sales-empty"]) {
-    assert.ok(page.includes(`id="${id}"`), `POS page carries #${id}`);
-  }
-  for (const pane of ["sell", "checkout", "manage", "deni", "layby", "supplier", "history"])
+  for (const pane of ["sell", "items", "sales"])
     assert.match(page, new RegExp(`data-pos-pane="${pane}"`), `POS pane ${pane} exists`);
-  for (const foot of ["till", "sell", "manage", "deni", "layby", "supplier", "history"])
-    assert.match(page, new RegExp(`data-pos-foot="${foot}"`), `POS footer button ${foot} exists`);
-  assert.doesNotMatch(page, /pos-tabs|data-pos-tab/, "the old POS tab row is gone");
-  assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple from Your Keys");
-  assert.match(page, /--nd-bg:#120e16/, "POS screen uses the Ye₿ente plum-black");
-  assert.doesNotMatch(page, /#0f1622|#e8c268|#d9a521/, "navy and gold reference colors are out");
-  assert.match(page, /prefers-color-scheme: light/, "light Ye₿ente theme rides along");
-  assert.match(page, /\.pos-footer\{position:fixed/, "sticky icon footer grounds the POS");
-  assert.match(page, /body\.nd-pos \.top\{max-width:none;width:100%/ , "Items header spans the whole screen width");
-  assert.match(page, /body\.nd-pos \.wrap\{max-width:none;width:100%;padding:0;background:none;overflow:hidden\}/, "Items open edge to edge and the wrap never scrolls");
-  assert.match(page, /#view-items\{[^}]*height:100%;min-height:0;overflow:hidden/, "Items shell is fixed to exactly the screen area");
-  assert.match(page, /#view-items>\[data-pos-pane\]:not\(\[hidden\]\)\{overflow:hidden\}/, "panes never scroll the shell");
-  assert.match(page, /\.face-body\{flex:1 1 0px;min-height:64px;overflow-y:auto/, "each face body scrolls inside the fixed shell");
-  assert.match(page, /\.face-action\{flex:none;width:100%;min-height:48px\}/, "primary actions pin above the footer at 48px");
-  assert.match(page, /\.pos-list\{[^}]*overflow-y:auto/, "the product list scrolls inside its own area");
-  assert.match(page, /body\.nd-pos #fatal\{display:none!important\}/, "the till-level banner never pushes the fixed POS down");
-  assert.match(page, /\.pos-footer\{position:fixed;left:0;right:0/, "footer spans the whole screen width");
-  assert.doesNotMatch(page, /width:min\(100vw,760px\)/, "footer is no longer capped at a centred column");
-  assert.match(page, /#view-items>\[data-pos-pane\]\{width:100%;max-width:640px;margin-inline:auto\}/, "content stacks in one centred 640px column");
-  assert.match(page, /\.face-title\{flex:none;margin:0;text-align:left\}/, "face titles are left-aligned, never centred");
-  assert.match(page, /\.face-body \.receive\{font-size:\.95rem;text-align:left\}/, "helper and empty-state text stays quiet body size");
-  assert.doesNotMatch(page, /id="items-title"/, "the global Items heading is gone; each face carries its own title");
-  assert.equal((page.match(/shop face-title/g) || []).length, 9, "exactly one face-title per pane (till, sell, manage, deni, lay-by, supplier, orders, history), plus the entry title");
-  assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
-  assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
-  assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:8px\}/, "Sell stacks vertically in DOM order");
-  assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
-  assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
-  assert.match(page, /\.face-list\{flex:1 1 0px;min-height:88px;overflow-y:auto/, "the Manage list alone scrolls and never collapses below a usable height");
-  assert.match(page, /\.face-form\{flex:0 1 auto;min-height:0;overflow-y:auto/, "the Manage form sits above the list and scrolls itself on short screens instead of crushing the list");
-  assert.match(page, /\.face-fixed\{flex:0 0 auto;min-height:0;overflow:visible/, "the Sell fixed stack keeps its natural height on short screens; only the product list shrinks and scrolls");
-  assert.match(page, /\.pos-list\{display:grid;flex:1 1 0px;min-height:56px;overflow-y:auto/, "the product list keeps a usable scroll height even on short screens, where the fixed stack above it never shrinks");
-  assert.doesNotMatch(page, /face-action" id="btn-add-item"/, "Add item submits from inside the form, not pinned over the list");
-  assert.match(page, /#items-list>p\{font-size:\.95rem/, "the empty state is compact muted body text");
-  assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
-  assert.match(page, /class="face-fixed"/, "the Sell top stack is one fixed block");
-  assert.match(page, /class="back-row"/, "Back to till sits in its own row directly above the footer");
+  for (const nav of ["sell", "items", "sales"])
+    assert.match(page, new RegExp(`data-nav="${nav}"`), `POS nav button ${nav} exists`);
+  assert.doesNotMatch(page, /data-pos-foot=|view-number|view-amount/, "old 8-icon footer and M-Pesa screens are gone");
+  assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple");
+  assert.match(page, /--nd-bg:#120e16/, "POS wears the Ye₿ente plum-black");
+  assert.match(page, /prefers-color-scheme: light/, "light theme rides along");
+  assert.match(page, /body\.nd-app\{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden\}/, "fixed viewport shell never scrolls");
+  assert.match(page, /\.nd-scroll\{flex:1 1 0;min-height:72px;overflow-y:auto/, "lists keep a usable scroll height inside the fixed shell");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");
-  assert.match(app, /posStep\(row\.getAttribute\("data-pos-add"\), "inc"\)/, "tapping a product adds one unit");
-  assert.match(app, /showPosPane\("checkout"\)/, "tapping the amount opens checkout");
-  assert.match(app, /recordSale\(StockBook\.basketTotal\(items, pendingBasket\), d\)/, "a paid basket sale is recorded before stock moves");
+  assert.match(app, /addToBasket\(row\.getAttribute\("data-pos-add"\)\)/, "tapping a product adds one unit");
+  assert.match(app, /startPayment\(\{ kes: total, lines, basketSnapshot: \{ \.\.\.basket \} \}\)/, "tapping Pay launches Lightning checkout directly");
   assert.match(app, /"nd\.sales"/, "sale history persists on the shop phone");
-  assert.match(app, /showPosPane\("manage"\)/, "new-item and unknown-scan paths land in Manage, off the selling surface");
-  assert.match(app, /data-pos-foot/, "footer clicks switch panes like the old tabs");
   assert.match(app, /ndScreenMode/, "screen detection names the current screen size");
   assert.match(app, /dataset\.ndScreen/, "detected screen is exposed on the document");
-  assert.match(app, /shelf-value"\)\.textContent = `\$\{t\("shelfValue"\)\}/, "Shelf value always shows, even on an empty shelf");
-  assert.match(app, /nd-till/, "the till entry screen joins the same shell styling");
-  assert.match(app, /function mpesaLocal/, "Open till normalises every accepted number spelling to one local form");
-  assert.match(app, /numError\(t\("badNumber"\)\)/, "bad numbers fail inline before any request");
-  assert.match(app, /e\.status === 501 \? t\("notOpen"\)/, "a closed till answers in the shopkeeper's language, inline");
-  assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan tag only appears where barcode reading actually exists");
-  assert.doesNotMatch(page, /<textarea id="order-text"/, "the draft order is a designed message block, not a raw textarea");
-  assert.match(page, /id="draft-rows"/, "draft rows render as a designed list");
-  assert.match(page, /\.sup-list\{flex:1 1 auto;min-height:88px;overflow-y:auto/, "Supplier rows scroll inside their own region");
-  assert.match(page, /id="exp-csv"/, "CSV export button exists");
-  assert.match(page, /id="exp-pdf"/, "PDF export button exists");
-  assert.match(app, /date,time,items,quantity,total_kes,mpesa_code/, "CSV carries the agreed columns");
-  assert.match(app, /text\/csv;charset=utf-8/, "CSV downloads as a text/csv blob, offline");
-  assert.match(app, /window\.print\(\)/, "PDF uses the browser print path, offline");
-  assert.match(app, /expRow\.hidden = sales\.length === 0/, "export buttons stay hidden while the shelf has no sales");
-  assert.match(app, /name: t\("amountSale"\), qty: 1, price: d\.kes/, "amount-view sales join History as one synthetic line");
-  assert.doesNotMatch(app, /slice\(0, 50\)/, "the sales book keeps full history for exports");
-  assert.match(app, /altradits-ndalashi-book/, "backups carry the app tag");
-  assert.match(app, /BOOK_VERSION = 1/, "backups are versioned");
+  assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan only appears where barcode reading exists");
+  assert.match(app, /text\/csv;charset=utf-8/, "CSV downloads offline");
+  assert.match(app, /window\.print\(\)/, "PDF uses browser print offline");
+  assert.doesNotMatch(app, /slice\(0, 50\)/, "sales history keeps all sales without a 50-sale cap");
+  assert.match(app, /altradits-ndalashi-book/, "book backups carry the app tag");
+  assert.match(app, /BOOK_VERSION = 1/, "book backups are versioned");
   assert.match(app, /restoreBookFile/, "restore exists beside backup");
-  assert.match(page, /id="btn-backup"/, "backup control lives on the entry screen");
-  assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
-  assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
-  assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");
-  assert.match(page, /#btn-open\{[^}]*min-height:48px/, "Open till matches the primary action height");
-  assert.doesNotMatch(page, /margin-top:auto|margin-bottom:auto/, "the entry form stacks from the title instead of floating mid-viewport");
-  assert.match(page, /#num-title\{margin-bottom:28px\}/, "the form starts a tight beat below the title band");
-  assert.match(page, /#phone\{display:block;width:100%/, "the M-Pesa input is block-level full width and cannot shrink to fit");
-  assert.match(page, /#view-number \.row\{display:block;width:100%/, "the input row is a plain full-width block");
-  assert.match(page, /#view-number>p\{margin:16px auto 0;text-align:center\}/, "Items, helper, and fine print centre on the column axis");
-  assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
 });
 
 describe("gap 2 stock policy: reserved, deni deduct, lay-by reserve", () => {

@@ -319,15 +319,12 @@ test("cross-face isolation: Ndalashi refuses kTown receipts, kTown refuses Ndala
   }
 });
 
-describe("gap 2 stock policy wiring in the till app", () => {
-  test("deni deducts at record, lay-by reserves and collects, basket guards available stock", () => {
+describe("phase 1 stock guard wiring in the POS app", () => {
+  test("basket guards available stock and settles only on payment", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /StockBook\.deduct\(items, it\.id, qty\)/);
-    assert.match(app, /StockBook\.reserve\(items, it\.id, 1\)/);
-    assert.match(app, /StockBook\.unreserve\(items, r\.itemId, r\.reservedQty\)/);
-    assert.match(app, /StockBook\.release\(items, r\.itemId, r\.reservedQty\)/);
     assert.match(app, /function addToBasket\(id\)/);
     assert.match(app, /posQty\(id\) \+ 1 > it\.stock/);
+    assert.match(app, /StockBook\.applySale\(items, order\.basketSnapshot\)/);
   });
 });
 
@@ -342,13 +339,14 @@ describe("shop-wallet checkout phase 1", () => {
     await assert.rejects(() => lib.walletSatsQuote(0), (e) => e.status === 400);
     delete process.env.NDALASHI_WALLET;
   });
-  test("till mints on-device with partner fallback; quote route rate-limited", () => {
+  test("POS mints on-device silently via Spark with no M-Pesa fallback; quote route rate-limited", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /async function tryWalletInvoice\(kes\)/);
-    assert.match(app, /post\("wallet-quote", \{ amount: kes \}\)/);
-    assert.match(app, /sp\.createInvoice\(q\.sats\)/);
+    assert.match(app, /async function ensureWalletReady\(/);
+    assert.match(app, /sp\.createWallet\(\)/);
+    assert.match(app, /postApi\("wallet-quote", \{ amount: order\.kes \}\)/);
+    assert.match(app, /sp\.createInvoice\(sats\)/);
     assert.match(app, /sp\.invoiceStatus\(inv\.id\)/);
-    assert.match(app, /nd\.walletReady/);
+    assert.doesNotMatch(app, /M-Pesa|mpesa|tando/i, "no M-Pesa or partner fallback in the POS");
     const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
     assert.match(api, /wallet-quote/);
     assert.ok(api.includes("rl:nd:wq:"), "wallet-quote rate limit in place");
@@ -417,9 +415,6 @@ describe("shop directory D1: publish, list, unpublish", () => {
     assert.ok(srv.includes("shops\\.html"), "server serves the shops page");
     const choose = fs.readFileSync(new URL("../yebente/choose.html", import.meta.url), "utf8");
     assert.ok(choose.includes('href="/ndalashi/shops"'), "wallet choice links to Shops");
-    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /post\("publish", \{ phone, name, town:/);
-    assert.ok(!/post\("publish"[^)]*payout/.test(app), "publish payload carries no payout number");
   });
 });
 
@@ -485,15 +480,10 @@ describe("remote orders D2/D3: accept-first lifecycle", () => {
     await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Lobster", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 400);
     await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "", customerPhone: "" }), (e) => e.status === 400);
   });
-  test("orders wiring: routes, rate limits, inbox reserve and settle", () => {
+  test("orders wiring: routes, rate limits, orders page", () => {
     const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
     for (const k of ["rl:nd:ord:", "rl:nd:ords:", "rl:nd:orda:", "rl:nd:ordget:"])
       assert.ok(api.includes(k), `api rate limit ${k}`);
-    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /async function acceptOrderRow\(order\)/);
-    assert.match(app, /StockBook\.reserve\(items, l\.item\.id, l\.qty\)/);
-    assert.match(app, /StockBook\.unreserve\(items, l\.item\.id, l\.qty\)/);
-    assert.match(app, /sp\.activityItems\(\)/);
     assert.ok(fs.existsSync(new URL("../ndalashi/orders.html", import.meta.url)), "orders page ships");
     const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
     assert.ok(srv.includes("orders\\.html"), "server serves the orders page");
@@ -555,51 +545,29 @@ describe("pre-merge clarifications: lock, expiry, invoice, rider estimate, void"
     const pub = await lib.getOrderPublic(order.id);
     assert.equal(pub.invoicePr, "lnbc1orderinvoice", "customer can pay the order invoice");
   });
-  test("till wiring: void writes a compensating entry, CSV carries status, detection keys on invoice", () => {
+  test("POS wiring: Bitcoin sales CSV, quiet recovery backup, and no em-dashes", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /kind: "void", source: "deni"/);
-    assert.match(app, /total: -\(r\.qty \* r\.unitPrice\)/);
-    assert.match(app, /date,time,items,quantity,total_kes,mpesa_code,status/);
-    assert.match(app, /sp\.invoiceStatus\(order\.invoiceId\)/, "detection keys on the order invoice first");
-    assert.match(app, /a\.note\.includes\(order\.pickupCode\)/, "memo match second");
-    assert.match(app, /nd\.orderLocks/, "sats lock mirrored on device");
-    assert.match(app, /nd\.orderReserved/, "local reservations tracked for restock on expiry");
-    assert.match(app, /createInvoice\(accepted\.sats, accepted\.pickupCode\)/, "shop mints the order invoice with the pickup code memo");
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(app, /date,time,items,quantity,total_kes,sats/);
+    assert.match(app, /nd\.wordsSaved/, "recovery backup confirmation persisted");
+    assert.match(app, /recoveryWords\(\)/, "quiet recovery words view wired");
+    assert.doesNotMatch(page, /\u2014/, "no em-dashes in public POS page");
+    assert.doesNotMatch(app, /\u2014/, "no em-dashes in POS strings");
   });
 });
 
-describe("simple POS loop: POS-first landing, chips, compact stacks", () => {
-  test("opening the till lands on the selling screen when the shelf exists", () => {
+describe("simple Bitcoin POS: 3-tab mobile shell, pick-buy-pay flow", () => {
+  test("opens directly on Sell with 3 bottom tabs, quick amount chips, and direct Pay screen", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /function landAfterOpen\(\) \{\s*if \(items\.length\) toItems\(\);\s*else toAmount\(\);/);
-    assert.match(app, /\$\("amount-chips"\)\.addEventListener\("click"/, "chips wired");
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(app, /showView\("sell"\)/, "boots straight onto Sell with no phone gate");
+    assert.match(app, /\$\("quick-chips"\)\.addEventListener\("click"/, "quick amount chips wired");
     assert.match(app, /e\.target\.closest\("\[data-kes\]"\)/, "chip tap sets the amount");
-    assert.match(app, /chips\.hidden = !!pendingBasket/, "chips never override a basket checkout total");
-    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
-    assert.match(page, /id="amount-chips"/);
-    assert.match(page, /\.face-fixed #btn-new-item,.face-fixed #btn-scan\{flex:1 1 0/, "Sell actions share one row");
-    assert.match(page, /class="shop-duo"/, "wallet box fields pair up instead of stacking full width");
-    assert.match(page, /data-pos-pane="deni"[^]*?<div class="face-form">[^]*?id="d-name"/, "deni form pinned above its records");
-    assert.match(page, /data-pos-pane="layby"[^]*?<div class="face-form">[^]*?id="lb-item"/, "lay-by picker pinned above its records");
-  });
-});
-
-describe("simple POS loop 2: wallet disclosure, lean sell stack", () => {
-  test("wallet box collapses to its heading until tapped, state remembered", () => {
-    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
-    assert.match(page, /id="wallet-toggle"[^>]*aria-expanded="false"/);
-    assert.match(page, /id="wallet-body" hidden/);
-    assert.match(page, /#wallet-body\[hidden\]\{display:none\}/);
-    assert.match(page, /\.face-fixed\{flex:0 0 auto/, "actions keep their height; only the list shrinks");
-    assert.match(page, /\.face-form\{flex:0 1 auto/, "an opened wallet box scrolls inside the form instead of crushing the list");
-    assert.match(page, /\.face-body\{flex:1 1 0px;min-height:64px/, "the list always keeps a visible scroll area");
-    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /nd\.walletOpen/);
-  });
-  test("basket text line hides when stepper rows already show the basket", () => {
-    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
-    assert.match(app, /bl\.hidden = lines\.length > 0/);
-    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
-    assert.match(page, /max-height:10dvh/, "basket lines cap trimmed");
+    assert.match(page, /id="quick-chips"/);
+    assert.equal((page.match(/data-nav="/g) || []).length, 3, "exactly 3 bottom tabs: Sell, Items, Sales");
+    assert.match(page, /id="view-pay"/, "direct Pay QR view");
+    assert.match(page, /id="view-paid"/, "Paid confirmation view");
+    assert.match(page, /id="view-backup"/, "quiet recovery backup view");
+    assert.match(page, /id="backup-reminder"/, "gentle post-sale backup reminder");
   });
 });
