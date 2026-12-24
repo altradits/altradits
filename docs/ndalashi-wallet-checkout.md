@@ -96,6 +96,87 @@ on the same rails make the sats useful without touching shillings,
 which is the adoption loop: each new shop raises the value of holding
 a balance for every other shop.
 
+## Discovery and remote ordering (shops inside every wallet)
+
+Once a shop's till runs on its own wallet, the same shop can be listed
+where wallet owners already look. Two surfaces, no new app to build:
+
+- **kTown** already registers shops server-side (shop name, town, PIN,
+  settle address; see `api/ktown.js`). An opt-in public listing of
+  Ndalashi shops belongs there first: a simple directory page and API
+  (`GET /api/ndalashi/shops`, `GET /api/ndalashi/shop/<tillId>`)
+  returning only what the shop chose to publish.
+- **Ye₿ente wallet home** gains one "Shops near you" entry linking to
+  that directory. Custodial wallet owners (and anyone with the link)
+  browse without installing anything; the wallet app bundle itself
+  does not need a new screen for v1.
+
+### What a listing publishes (opt-in, per shop)
+
+- Shop name and town/area text (the shop writes both).
+- The shop's Spark address (receive-public by design, like a Lightning
+  address) and its wallet-mode status.
+- A catalog snapshot: item name, price, and available flag (in stock /
+  low / out), with a published-at timestamp. The payout M-Pesa number
+  is never published. Stock in the snapshot is a promise only as fresh
+  as its timestamp; the page says so honestly.
+
+Publishing is a shop action: a Publish button in Manage pushes the
+current book snapshot to the server (one record per till id), and the
+shop can unpublish instantly. Auto-push on every stock change is
+possible later; manual publish keeps the shop in control of what
+leaves the phone and works when the shop is online at the till.
+
+### Ordering flow (accept first, pay second)
+
+1. Customer browses the shop page (from the Ye₿ente wallet link, kTown
+   directory, or a QR the shop prints), picks items, chooses
+   **Pickup** or **Home delivery**, and submits a **request**. No
+   payment yet. The request carries the cart, the price snapshot, the
+   chosen fulfilment, and a customer contact the shop can reach
+   (name + phone, entered for this order only).
+2. The shop phone, when online, sees the request in an Orders inbox
+   (new Ndalashi face or a Supplier-adjacent list). The shop
+   **accepts** (stock is reserved against the request and the price
+   snapshot locks) or declines. Nothing is charged before acceptance,
+   so fake requests cost the shop a glance, not money.
+3. On acceptance the customer gets a pay step: the shop's Spark
+   address with the exact sats amount (rate at acceptance), payable
+   from any Spark or Lightning wallet, including a Ye₿ente wallet
+   send. The customer's wallet prompts their own password, as usual.
+4. Payment lands in the shop wallet. The shop phone detects the
+   incoming transfer (amount + memo reference to the order id) and the
+   order completes the loop: History gains the sale (online-order
+   line), stock settles from reserved to sold, and the customer sees a
+   receipt in their wallet history plus an order page with a pickup
+   code.
+5. Fulfilment is a record, not a marketplace: shop marks **Ready for
+   pickup** (customer shows the pickup code) or **Out for delivery**
+   with the rider's name; the customer page shows the same status.
+   Paying the rider is a shop decision per delivery (cash, M-Pesa, or
+   sats from the admin wallet) and stays out of the order total in v1.
+
+Spam control: requests are unpaid and unreserved until accepted;
+acceptance is one tap on the shop phone; the directory and request
+endpoints get the same per-IP rate limits as the till endpoints. A
+shop that never accepts simply looks inactive (last published
+timestamp), and customers learn to prefer fresh listings.
+
+### Phases
+
+- **D1 (directory):** publish/unpublish in Manage, public shops list +
+  shop page on kTown, "Shops near you" link from Ye₿ente wallet home.
+  No ordering yet; the shop page shows the catalog and a
+  "call or visit" line. Small, server-only plus one Manage button.
+- **D2 (remote orders):** request -> accept -> pay-to-Spark-address ->
+  receipt, with the Orders inbox on the shop phone and stock
+  reservation on acceptance (needs the gap-2 stock policy decided:
+  reservations are the same `reserved` counter).
+- **D3 (delivery records):** fulfilment statuses and rider name on the
+  order; optional rider payout in sats from the admin wallet later.
+  No escrow in v1: fulfilment happens after payment, on the shop's
+  word, recorded in the order.
+
 ## Onboarding (phase 1)
 
 1. Admin opens Ndalashi wallet setup (or Your Keys directly): create a
@@ -151,3 +232,8 @@ origin's local storage, and Ndalashi only calls receive/read functions.
 4. Wallet-mode KES ceiling: server quote can refuse amounts whose
    sats exceed the wallet's own receive limits; confirm the ceiling
    policy (proposed: follow the partner quote range, no extra cap).
+5. Remote orders: accept-first (proposed) vs pay-first.
+6. Catalog publishing: manual Publish button (proposed for v1) vs
+   auto-push on every change.
+7. Delivery fee: inside the cart total (proposed, flat shop-set fee in
+   KES converted at acceptance) vs paid separately to the rider.
