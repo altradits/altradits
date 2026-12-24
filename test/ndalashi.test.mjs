@@ -567,3 +567,39 @@ describe("pre-merge clarifications: lock, expiry, invoice, rider estimate, void"
     assert.match(app, /createInvoice\(accepted\.sats, accepted\.pickupCode\)/, "shop mints the order invoice with the pickup code memo");
   });
 });
+
+describe("simple POS loop: POS-first landing, chips, compact stacks", () => {
+  test("opening the till lands on the selling screen when the shelf exists", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /function landAfterOpen\(\) \{\s*if \(items\.length\) toItems\(\);\s*else toAmount\(\);/);
+    assert.match(app, /\$\("amount-chips"\)\.addEventListener\("click"/, "chips wired");
+    assert.match(app, /e\.target\.closest\("\[data-kes\]"\)/, "chip tap sets the amount");
+    assert.match(app, /chips\.hidden = !!pendingBasket/, "chips never override a basket checkout total");
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(page, /id="amount-chips"/);
+    assert.match(page, /\.face-fixed #btn-new-item,.face-fixed #btn-scan\{flex:1 1 0/, "Sell actions share one row");
+    assert.match(page, /class="shop-duo"/, "wallet box fields pair up instead of stacking full width");
+    assert.match(page, /data-pos-pane="deni"[^]*?<div class="face-form">[^]*?id="d-name"/, "deni form pinned above its records");
+    assert.match(page, /data-pos-pane="layby"[^]*?<div class="face-form">[^]*?id="lb-item"/, "lay-by picker pinned above its records");
+  });
+});
+
+describe("simple POS loop 2: wallet disclosure, lean sell stack", () => {
+  test("wallet box collapses to its heading until tapped, state remembered", () => {
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(page, /id="wallet-toggle"[^>]*aria-expanded="false"/);
+    assert.match(page, /id="wallet-body" hidden/);
+    assert.match(page, /#wallet-body\[hidden\]\{display:none\}/);
+    assert.match(page, /\.face-fixed\{flex:0 0 auto/, "actions keep their height; only the list shrinks");
+    assert.match(page, /\.face-form\{flex:0 1 auto/, "an opened wallet box scrolls inside the form instead of crushing the list");
+    assert.match(page, /\.face-body\{flex:1 1 0px;min-height:64px/, "the list always keeps a visible scroll area");
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /nd\.walletOpen/);
+  });
+  test("basket text line hides when stepper rows already show the basket", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /bl\.hidden = lines\.length > 0/);
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(page, /max-height:10dvh/, "basket lines cap trimmed");
+  });
+});
