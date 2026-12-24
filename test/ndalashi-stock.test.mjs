@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v32/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v33/, "service worker cache bumped past the stale shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /html\{background:#120e16\}/, "the page backdrop is the dark app colour, never white");
   assert.match(page, /html,body\{height:100%\}/, "the height chain fills the viewport");
@@ -175,8 +175,10 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
   assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
   assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
-  assert.match(page, /\.face-list\{flex:1 1 auto;min-height:0;overflow-y:auto;padding-bottom:12px/, "the Manage list alone scrolls, with breathing room at its end");
-  assert.match(page, /\.face-form\{flex:none/, "the Manage form stays fixed above the list");
+  assert.match(page, /\.face-list\{flex:1 1 auto;min-height:88px;overflow-y:auto/, "the Manage list alone scrolls and never collapses below a usable height");
+  assert.match(page, /\.face-form\{flex:0 1 auto;min-height:0;overflow-y:auto/, "the Manage form sits above the list and scrolls itself on short screens instead of crushing the list");
+  assert.match(page, /\.face-fixed\{flex:0 1 auto;min-height:0;overflow-y:auto/, "the Sell fixed stack shrinks and scrolls itself on short screens instead of crushing the product list");
+  assert.match(page, /\.pos-list\{display:grid;flex:1 1 auto;min-height:88px;overflow-y:auto/, "the product list always keeps a usable scroll height");
   assert.doesNotMatch(page, /face-action" id="btn-add-item"/, "Add item submits from inside the form, not pinned over the list");
   assert.match(page, /#items-list>p\{font-size:\.95rem/, "the empty state is compact muted body text");
   assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
@@ -200,7 +202,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /typeof window\.BarcodeDetector === "function"/, "Scan tag only appears where barcode reading actually exists");
   assert.doesNotMatch(page, /<textarea id="order-text"/, "the draft order is a designed message block, not a raw textarea");
   assert.match(page, /id="draft-rows"/, "draft rows render as a designed list");
-  assert.match(page, /\.sup-list\{flex:1 1 auto;min-height:0;overflow-y:auto/, "Supplier rows scroll inside their own region");
+  assert.match(page, /\.sup-list\{flex:1 1 auto;min-height:88px;overflow-y:auto/, "Supplier rows scroll inside their own region");
   assert.match(page, /id="exp-csv"/, "CSV export button exists");
   assert.match(page, /id="exp-pdf"/, "PDF export button exists");
   assert.match(app, /date,time,items,quantity,total_kes,mpesa_code/, "CSV carries the agreed columns");
