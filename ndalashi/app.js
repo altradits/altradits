@@ -31,7 +31,7 @@ const FACE_STR = {
     items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
     addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
     lowStock: "Low stock", outStock: "Out of stock",
-    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", shopName: "Shop name", shopTown: "Town or area", shopPublish: "Publish shop page", shopUnpublish: "Unpublish", shopsPage: "Shops page", shopPublished: "Shop page published.", shopUnpublished: "Shop page unpublished.", shopNameErr: "Give your shop a name first.", shopNeedTill: "Open your till first, then publish.", orders: "Orders", ordersRefresh: "Refresh", orderAccept: "Accept", orderDecline: "Decline", orderRelease: "Release", orderCheckPay: "Check payment", orderMarkPaid: "Mark paid", orderReady: "Ready", orderOut: "Out for delivery", orderDone: "Done", ordersNoPay: "No matching payment yet.", ordersReservedErr: "Not enough stock to accept that order.", orderRiderLabel: "Rider name", ordersNone: "No orders yet.", delivery: "Delivery", stRequested: "Waiting", stAccepted: "Accepted", stDeclined: "Declined", stReleased: "Released", stPaid: "Paid", stReady: "Ready", stOut: "Out", stDone: "Done", voidSale: "Void", deniSale: "Deni", saleWord: "Sale", stExpired: "Expired", lockedWord: "locked", riderFeeLabel: "Delivery estimate (KSh)", backTill: "Back to till",
+    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", saveShort: "Save", shopName: "Shop name", shopTown: "Town or area", shopPublish: "Publish shop page", shopUnpublish: "Unpublish", shopsPage: "Shops page", shopPublished: "Shop page published.", shopUnpublished: "Shop page unpublished.", shopNameErr: "Give your shop a name first.", shopNeedTill: "Open your till first, then publish.", orders: "Orders", ordersRefresh: "Refresh", orderAccept: "Accept", orderDecline: "Decline", orderRelease: "Release", orderCheckPay: "Check payment", orderMarkPaid: "Mark paid", orderReady: "Ready", orderOut: "Out for delivery", orderDone: "Done", ordersNoPay: "No matching payment yet.", ordersReservedErr: "Not enough stock to accept that order.", orderRiderLabel: "Rider name", ordersNone: "No orders yet.", delivery: "Delivery", stRequested: "Waiting", stAccepted: "Accepted", stDeclined: "Declined", stReleased: "Released", stPaid: "Paid", stReady: "Ready", stOut: "Out", stDone: "Done", voidSale: "Void", deniSale: "Deni", saleWord: "Sale", stExpired: "Expired", lockedWord: "locked", riderFeeLabel: "Delivery estimate (KSh)", backTill: "Back to till",
     itemErr: "Enter a name, and a price and stock of 0 or more.",
     shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
     payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
@@ -73,7 +73,7 @@ const FACE_STR = {
     items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
     addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
     lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
-    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.", shopName: "Jina la duka", shopTown: "Mjini au eneo", shopPublish: "Chapisha ukurasa wa duka", shopUnpublish: "Futa ukurasa", shopsPage: "Ukurasa wa maduka", shopPublished: "Ukurasa wa duka umechapishwa.", shopUnpublished: "Ukurasa wa duka umefutwa.", shopNameErr: "Weka jina la duka kwanza.", shopNeedTill: "Fungua till yako kwanza, kisha uchapishe.", orders: "Oda", ordersRefresh: "Onyesha upya", orderAccept: "Kubali", orderDecline: "Kataa", orderRelease: "Achilia", orderCheckPay: "Kagua malipo", orderMarkPaid: "Weka imelipwa", orderReady: "Tayari", orderOut: "Imetoka dukani", orderDone: "Imekamilika", ordersNoPay: "Hakuna malipo yanayolingana bado.", ordersReservedErr: "Stoki haitoshi kukubali oda hiyo.", orderRiderLabel: "Jina la dereva", ordersNone: "Hakuna oda bado.", delivery: "Imetolewa", stRequested: "Inasubiri", stAccepted: "Imekubaliwa", stDeclined: "Imekataliwa", stReleased: "Imerejeshwa", stPaid: "Imelipwa", stReady: "Tayari", stOut: "Imetoka", stDone: "Imekamilika", voidSale: "Imeghairiwa", deniSale: "Deni", saleWord: "Mauzo", stExpired: "Imepitwa", lockedWord: "imefungwa", riderFeeLabel: "Makadirio ya usafirishaji (KSh)",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.", saveShort: "Hifadhi", shopName: "Jina la duka", shopTown: "Mjini au eneo", shopPublish: "Chapisha ukurasa wa duka", shopUnpublish: "Futa ukurasa", shopsPage: "Ukurasa wa maduka", shopPublished: "Ukurasa wa duka umechapishwa.", shopUnpublished: "Ukurasa wa duka umefutwa.", shopNameErr: "Weka jina la duka kwanza.", shopNeedTill: "Fungua till yako kwanza, kisha uchapishe.", orders: "Oda", ordersRefresh: "Onyesha upya", orderAccept: "Kubali", orderDecline: "Kataa", orderRelease: "Achilia", orderCheckPay: "Kagua malipo", orderMarkPaid: "Weka imelipwa", orderReady: "Tayari", orderOut: "Imetoka dukani", orderDone: "Imekamilika", ordersNoPay: "Hakuna malipo yanayolingana bado.", ordersReservedErr: "Stoki haitoshi kukubali oda hiyo.", orderRiderLabel: "Jina la dereva", ordersNone: "Hakuna oda bado.", delivery: "Imetolewa", stRequested: "Inasubiri", stAccepted: "Imekubaliwa", stDeclined: "Imekataliwa", stReleased: "Imerejeshwa", stPaid: "Imelipwa", stReady: "Tayari", stOut: "Imetoka", stDone: "Imekamilika", voidSale: "Imeghairiwa", deniSale: "Deni", saleWord: "Mauzo", stExpired: "Imepitwa", lockedWord: "imefungwa", riderFeeLabel: "Makadirio ya usafirishaji (KSh)",
     itemErr: "Weka jina, na bei na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
     payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
@@ -197,8 +197,18 @@ function refreshReceive() {
   }
 }
 
+// POS-first landing (the Wallet-of-Satoshi lesson): a shop with a
+// registered shelf opens straight on the selling screen; the manual
+// amount till is one tap away (Till icon, Back to till).
+function landAfterOpen() {
+  if (items.length) toItems();
+  else toAmount();
+}
+
 function toAmount() {
   stopPoll();
+  const chips = $("amount-chips");
+  if (chips) chips.hidden = !!pendingBasket;
   $("till-number").textContent = phone;
   $("limits").textContent = `${t("between")} ${kesFmt(terms.kesMin)} ${t("and")} ${kesFmt(terms.kesMax)}.`;
   show("view-amount");
@@ -235,7 +245,7 @@ async function openTill(number) {
     localStorage.setItem("nd.number", phone);
     $("phone").value = local;
     $("amount").value = "";
-    toAmount();
+    landAfterOpen();
   } catch (e) {
     numError(e.status === 501 ? t("notOpen") : e.status === 429 ? t("tryLater") : swErr(e.message || t("tryAgain")));
   }
@@ -479,12 +489,11 @@ function addToBasket(id) {
 function renderBasket() {
   const { lines, total } = StockBook.basketTotal(items, basket);
   const bl = $("basket-line");
-  if (sellErr) { bl.textContent = sellErr; bl.classList.add("err"); }
+  if (sellErr) { bl.hidden = false; bl.textContent = sellErr; bl.classList.add("err"); }
   else {
     bl.classList.remove("err");
-    bl.textContent = lines.length
-      ? `${t("basket")}: ${lines.map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(total)}`
-      : t("basketEmpty");
+    bl.hidden = lines.length > 0;
+    bl.textContent = lines.length ? "" : t("basketEmpty");
   }
   $("btn-pay-basket").disabled = total <= 0;
   renderPos();
@@ -1450,6 +1459,7 @@ async function boot() {
     Till.applyBase(lang, t);
     Till.paintPressed($("lang-en"), $("lang-sw"), lang);
     $("loading").textContent = t("loading");
+    $("pos-search").placeholder = t("searchItems");
     if (!$("fatal").hidden && fatalKey) fatal(t(fatalKey), fatalKey);
     if (terms) {
       $("limits").textContent = `${t("between")} ${kesFmt(terms.kesMin)} ${t("and")} ${kesFmt(terms.kesMax)}.`;
@@ -1494,6 +1504,17 @@ async function boot() {
   });
   $("btn-scan").addEventListener("click", startScan);
   $("d-add").addEventListener("click", addDeniFromForm);
+  $("wallet-toggle").addEventListener("click", () => {
+    const body = $("wallet-body");
+    const open = body.hidden;
+    body.hidden = !open;
+    $("wallet-toggle").setAttribute("aria-expanded", String(open));
+    localStorage.setItem("nd.walletOpen", open ? "1" : "0");
+  });
+  if (localStorage.getItem("nd.walletOpen") === "1") {
+    $("wallet-body").hidden = false;
+    $("wallet-toggle").setAttribute("aria-expanded", "true");
+  }
   $("wallet-confirm").addEventListener("click", async () => {
     localStorage.setItem("nd.walletReady", "1");
     try {
@@ -1565,7 +1586,7 @@ async function boot() {
       const q = await get(`quote?phone=${encodeURIComponent(phone)}`);
       if (!(q.kesMax >= q.kesMin) || !(q.kesMin > 0)) throw new Error("bad terms");
       terms = { kesMin: q.kesMin, kesMax: q.kesMax };
-      toAmount();
+      landAfterOpen();
     } catch {
       $("phone").value = phone;
       show("view-number");
@@ -1605,13 +1626,20 @@ async function boot() {
   });
 
   $("link-amount").addEventListener("click", () => { pendingBasket = null; toAmount(); });
+  $("amount-chips").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-kes]");
+    if (!btn) return;
+    $("amount").value = btn.getAttribute("data-kes");
+    refreshReceive();
+    $("amount").focus();
+  });
   $("link-paid-new").addEventListener("click", () => {
     stopPoll();
     pendingBasket = null;
     $("amount").value = "";
     hideErr("pay-err");
-    toAmount();
-    $("amount").focus();
+    if (items.length) toItems();
+    else { toAmount(); $("amount").focus(); }
   });
   $("link-paid-number").addEventListener("click", toNumber);
 }

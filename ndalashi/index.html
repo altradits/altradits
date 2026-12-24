@@ -71,9 +71,9 @@ body.nd-till .backup-row .link{color:var(--nd-blush);text-decoration:underline;f
 #view-items[hidden]{display:none!important}
 #view-items>[data-pos-pane]:not([hidden]){flex:1 1 auto;min-height:0}
 #view-items>[data-pos-pane]:not([hidden]){overflow:hidden}
-#view-items>[data-pos-pane]:not([hidden]):not([data-pos-pane="sell"]){display:flex;flex-direction:column;gap:12px}
+#view-items>[data-pos-pane]:not([hidden]):not([data-pos-pane="sell"]){display:flex;flex-direction:column;gap:8px}
 .face-title{flex:none;margin:0;text-align:left}
-.face-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:12px;display:flex;flex-direction:column;gap:12px;scrollbar-gutter:stable}
+.face-body{flex:1 1 0px;min-height:64px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:12px;display:flex;flex-direction:column;gap:12px;scrollbar-gutter:stable}
 .face-body label{margin:0}
 .face-body .receive{font-size:.95rem;text-align:left}
 .face-body>p{margin:0}
@@ -94,38 +94,47 @@ body.nd-till .backup-row .link{color:var(--nd-blush);text-decoration:underline;f
 .export-row[hidden]{display:none!important}
 .exp-btn{width:auto;min-height:36px;margin-top:0;padding:.35rem .9rem;font-size:.95rem}
 @media print{body>*{display:none!important}#sales-print{display:block!important;color:#000}#sales-print table{border-collapse:collapse;width:100%}#sales-print th,#sales-print td{border:1px solid #999;padding:4px 8px;text-align:left}}
-.face-fixed{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:12px}
-.back-row{flex:none;margin:0;padding-top:8px}
+.face-fixed{flex:0 0 auto;min-height:0;overflow:visible;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:8px}
+#view-items .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.back-row{flex:none;margin:0;padding-top:6px}
+.back-row .link{min-height:0;padding:.15rem .4rem;font-size:.95rem}
 #btn-new-item{width:100%;min-height:48px}
 .face-body .item-btns .btn{width:auto;padding:.4rem .65rem}
-.face-form{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px}
-#wallet-box{gap:10px}
-#wallet-box .shop{margin:0}
+.face-form{flex:0 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px}
+#wallet-box{gap:8px}
+.shop-toggle{font:inherit;font-weight:700;font-size:1rem;color:var(--nd-ivory);background:none;border:0;padding:0;text-align:left;cursor:pointer}
+.shop-toggle[aria-expanded="false"]::after{content:" ▸"}
+.shop-toggle[aria-expanded="true"]::after{content:" ▾"}
+#wallet-body{display:flex;flex-direction:column;gap:10px}
+#wallet-body[hidden]{display:none}
+.shop-duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.shop-duo label{display:block;margin-bottom:6px}
+#wallet-payout{flex:1 1 auto;min-width:0}
 #btn-add-item{width:100%;min-height:48px;margin-top:0}
 #items-list>p{font-size:.95rem;margin:0;text-align:left}
 .face-form label{margin:0}
 .list-head{flex:none;border-top:1px solid var(--nd-line);padding-top:10px}
 #shelf-value{font-size:.95rem;text-align:left;margin:0}
-.face-list{flex:1 1 auto;min-height:88px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:12px;scrollbar-gutter:stable}
+.face-list{flex:1 1 0px;min-height:88px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-bottom:12px;scrollbar-gutter:stable}
 #items-list .item-btns{gap:.25rem}
 #items-list .item-btns .btn{width:auto;padding:.35rem .5rem;font-size:.85rem}
 #items-list .item-btns input{width:3.2rem;min-width:0;font-size:.9rem;padding:.45rem .35rem}
 .face-body .item-btns input{width:5rem;min-width:0}
 #view-items>[data-pos-pane]{width:100%;max-width:640px;margin-inline:auto}
-[data-pos-pane="sell"]{display:flex;flex-direction:column;gap:12px}
+[data-pos-pane="sell"]{display:flex;flex-direction:column;gap:8px}
 #view-items [data-pos-pane][hidden]{display:none!important}
-#saleTotalBar{flex:none;min-height:58px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--nd-purple);color:var(--nd-ivory);border:0;border-radius:14px;padding:.8rem 1rem;font:inherit;font-size:1.3rem;font-weight:800;cursor:pointer}
+#saleTotalBar{flex:none;min-height:52px;width:100%;display:flex;justify-content:space-between;align-items:center;gap:.6rem;background:var(--nd-purple);color:var(--nd-ivory);border:0;border-radius:14px;padding:.65rem 1rem;font:inherit;font-size:1.2rem;font-weight:800;cursor:pointer}
 #saleTotalBar:active{background:var(--nd-purple-hover)}
 #saleTotalBar:disabled{background:var(--nd-field);color:var(--nd-lilac);cursor:default}
 #saleCountText{font-size:.85rem;font-weight:600}
-#pos-basket-lines{flex:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;max-height:20dvh;scrollbar-gutter:stable}
+#pos-basket-lines{flex:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;min-height:0;max-height:10dvh;scrollbar-gutter:stable}
 #basket-line{flex:none;font-size:.95rem;margin:0;text-align:left}
   #basket-line.err{color:#f0a3a3}
-[data-pos-pane="sell"] .item-btns{flex-direction:column;flex:none}
-#btn-new-item,#btn-scan{width:100%}
+[data-pos-pane="sell"] .item-btns{flex-direction:row;flex:none}
+.face-fixed #btn-new-item,.face-fixed #btn-scan{flex:1 1 0;width:auto;min-width:0}
 #scan-video{flex:none}
 [data-pos-pane="sell"] label{margin:0;flex:none}
-.pos-list{display:grid;flex:1 1 auto;min-height:88px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;align-content:start;gap:.4rem;padding-bottom:12px}
+.pos-list{display:grid;flex:1 1 0px;min-height:56px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;scrollbar-gutter:stable;align-content:start;gap:.4rem;padding-bottom:12px}
 .pos-list>p{font-size:.95rem;margin:0}
 #link-back-items{text-decoration:underline;font-size:.95rem}
 .pos-row{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;background:var(--nd-field);border:1px solid var(--nd-line);border-radius:12px;padding:.55rem .7rem;color:var(--nd-ivory);font:inherit;cursor:pointer}
@@ -188,6 +197,13 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       </select>
     </div>
     <p class="hint" id="limits"></p>
+    <p class="item-btns" id="amount-chips">
+      <button type="button" class="btn small ghost" data-kes="50">50</button>
+      <button type="button" class="btn small ghost" data-kes="100">100</button>
+      <button type="button" class="btn small ghost" data-kes="200">200</button>
+      <button type="button" class="btn small ghost" data-kes="500">500</button>
+      <button type="button" class="btn small ghost" data-kes="1000">1000</button>
+    </p>
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
@@ -214,8 +230,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" class="btn small ghost" id="btn-scan" data-i18n="scan" hidden>Scan tag</button>
       </div>
       <video id="scan-video" playsinline muted hidden style="width:100%"></video>
-      <label for="pos-search" data-i18n="searchItems">Search items</label>
-      <input id="pos-search" type="search" inputmode="search" autocomplete="off" data-i18n-aria="searchItems" aria-label="Search items">
+      <label for="pos-search" class="vh" data-i18n="searchItems">Search items</label>
+      <input id="pos-search" type="search" inputmode="search" autocomplete="off" placeholder="Search items" data-i18n-aria="searchItems" aria-label="Search items">
       </div>
       <div id="pos-list" class="pos-list"></div>
       <p class="back-row" style="text-align:center"><button type="button" class="link" id="link-back-items" data-i18n="backTill">Back to till</button></p>
@@ -245,28 +261,33 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
       </div>
       <div class="face-form" id="wallet-box">
-      <h4 class="shop" data-i18n="shopWallet">Shop wallet</h4>
+      <button type="button" class="shop-toggle" id="wallet-toggle" aria-expanded="false" data-i18n="shopWallet">Shop wallet</button>
+      <div id="wallet-body" hidden>
       <p class="receive" id="wallet-status"></p>
       <p class="receive" id="wallet-balance"></p>
-      <p><a class="btn small ghost" id="wallet-setup" href="/self-custody/" data-i18n="walletSetup">Set up in Your Keys</a></p>
+      <div class="item-btns">
+      <a class="btn small ghost" id="wallet-setup" href="/self-custody/" data-i18n="walletSetup">Set up in Your Keys</a>
       <button type="button" class="btn small ghost" id="wallet-confirm" data-i18n="walletConfirm" hidden>I wrote down my recovery words</button>
+      </div>
       <label for="wallet-payout" data-i18n="payoutNum">M-Pesa payout number</label>
-      <input id="wallet-payout" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
-      <button type="button" class="btn small ghost" id="wallet-save-payout" data-i18n="walletSavePayout">Save payout number</button>
-      <label for="shop-name" data-i18n="shopName">Shop name</label>
-      <input id="shop-name" autocomplete="organization" maxlength="60">
-      <label for="shop-town" data-i18n="shopTown">Town or area</label>
-      <input id="shop-town" autocomplete="off" maxlength="60">
+      <div class="item-btns"><input id="wallet-payout" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX"><button type="button" class="btn small ghost" id="wallet-save-payout" data-i18n="saveShort">Save</button></div>
+      <div class="shop-duo">
+      <div><label for="shop-name" data-i18n="shopName">Shop name</label><input id="shop-name" autocomplete="organization" maxlength="60"></div>
+      <div><label for="shop-town" data-i18n="shopTown">Town or area</label><input id="shop-town" autocomplete="off" maxlength="60"></div>
+      </div>
+      <div class="item-btns">
       <button type="button" class="btn small ghost" id="shop-publish" data-i18n="shopPublish">Publish shop page</button>
       <button type="button" class="btn small ghost" id="shop-unpublish" data-i18n="shopUnpublish">Unpublish</button>
-      <p><a class="btn small ghost" id="wallet-shops-link" href="/ndalashi/shops" data-i18n="shopsPage">Shops page</a></p>
+      </div>
+      <p><a class="link" id="wallet-shops-link" href="/ndalashi/shops" data-i18n="shopsPage">Shops page</a></p>
+      </div>
       </div>
       <div class="list-head"><p class="receive" id="shelf-value"></p></div>
       <div id="items-list" class="face-list"></div>
     </section>
     <section data-pos-pane="deni" hidden aria-label="Deni">
       <h3 class="shop face-title" data-i18n="deni">Deni</h3>
-      <div class="face-body">
+      <div class="face-form">
       <label for="d-name" data-i18n="deniName">Name</label>
       <input id="d-name" autocomplete="off" maxlength="60">
       <label for="d-phone" data-i18n="deniPhone">Phone</label>
@@ -281,6 +302,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <input id="d-date" type="date">
       <p class="err" id="d-err" role="alert" hidden></p>
       <p class="hint" id="deni-owed-line"></p>
+      </div>
+      <div class="face-body">
       <div id="deni-list"></div>
       <p class="hint" id="deni-paid-line"></p>
       </div>
@@ -288,9 +311,11 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </section>
     <section data-pos-pane="layby" hidden aria-label="Lay-by">
       <h3 class="shop face-title" data-i18n="layby">Lay-by</h3>
-      <div class="face-body">
+      <div class="face-form">
       <label for="lb-item" data-i18n="itemName">Item name</label>
       <select id="lb-item"></select>
+      </div>
+      <div class="face-body">
       <div id="layby-list"></div>
       </div>
       <button type="button" class="btn face-action" id="lb-start" data-i18n="laybyStart">Start lay-by</button>

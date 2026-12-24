@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v34/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v35/, "service worker cache bumped past the stale shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /html\{background:#120e16\}/, "the page backdrop is the dark app colour, never white");
   assert.match(page, /html,body\{height:100%\}/, "the height chain fills the viewport");
@@ -159,7 +159,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /body\.nd-pos \.wrap\{max-width:none;width:100%;padding:0;background:none;overflow:hidden\}/, "Items open edge to edge and the wrap never scrolls");
   assert.match(page, /#view-items\{[^}]*height:100%;min-height:0;overflow:hidden/, "Items shell is fixed to exactly the screen area");
   assert.match(page, /#view-items>\[data-pos-pane\]:not\(\[hidden\]\)\{overflow:hidden\}/, "panes never scroll the shell");
-  assert.match(page, /\.face-body\{flex:1 1 auto;min-height:0;overflow-y:auto/, "each face body scrolls inside the fixed shell");
+  assert.match(page, /\.face-body\{flex:1 1 0px;min-height:64px;overflow-y:auto/, "each face body scrolls inside the fixed shell");
   assert.match(page, /\.face-action\{flex:none;width:100%;min-height:48px\}/, "primary actions pin above the footer at 48px");
   assert.match(page, /\.pos-list\{[^}]*overflow-y:auto/, "the product list scrolls inside its own area");
   assert.match(page, /body\.nd-pos #fatal\{display:none!important\}/, "the till-level banner never pushes the fixed POS down");
@@ -172,13 +172,13 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.equal((page.match(/shop face-title/g) || []).length, 9, "exactly one face-title per pane (till, sell, manage, deni, lay-by, supplier, orders, history), plus the entry title");
   assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
   assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
-  assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");
+  assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:8px\}/, "Sell stacks vertically in DOM order");
   assert.match(page, /\.face-body \.item-btns \.btn\{width:auto/, "item row controls stay compact inline, not full-width pills");
   assert.match(page, /id="items-list" class="face-list"/, "Manage list is its own scroll region");
-  assert.match(page, /\.face-list\{flex:1 1 auto;min-height:88px;overflow-y:auto/, "the Manage list alone scrolls and never collapses below a usable height");
+  assert.match(page, /\.face-list\{flex:1 1 0px;min-height:88px;overflow-y:auto/, "the Manage list alone scrolls and never collapses below a usable height");
   assert.match(page, /\.face-form\{flex:0 1 auto;min-height:0;overflow-y:auto/, "the Manage form sits above the list and scrolls itself on short screens instead of crushing the list");
-  assert.match(page, /\.face-fixed\{flex:0 1 auto;min-height:0;overflow-y:auto/, "the Sell fixed stack shrinks and scrolls itself on short screens instead of crushing the product list");
-  assert.match(page, /\.pos-list\{display:grid;flex:1 1 auto;min-height:88px;overflow-y:auto/, "the product list always keeps a usable scroll height");
+  assert.match(page, /\.face-fixed\{flex:0 0 auto;min-height:0;overflow:visible/, "the Sell fixed stack keeps its natural height on short screens; only the product list shrinks and scrolls");
+  assert.match(page, /\.pos-list\{display:grid;flex:1 1 0px;min-height:56px;overflow-y:auto/, "the product list keeps a usable scroll height even on short screens, where the fixed stack above it never shrinks");
   assert.doesNotMatch(page, /face-action" id="btn-add-item"/, "Add item submits from inside the form, not pinned over the list");
   assert.match(page, /#items-list>p\{font-size:\.95rem/, "the empty state is compact muted body text");
   assert.doesNotMatch(page, /face-action" id="btn-new-item"/, "New item lives in the Sell stack, not pinned over the footer");
