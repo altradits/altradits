@@ -484,3 +484,13 @@ test("footer sticks active, groups partition settings, activity badge clears on 
   assert.match(page, /actOpen0/, "rendering while Activity is open marks entries seen");
   assert.match(page, /unseen0 \? /, "badge counts only unseen entries");
 });
+
+test("receive status mapper reads SDK receive-request shapes", () => {
+  assert.equal(_test.receiveStatusFrom({ status: "COMPLETED" }), "paid");
+  assert.equal(_test.receiveStatusFrom({ status: "LIGHTNING_RECEIVE_REQUEST_STATUS_COMPLETED" }), "paid");
+  assert.equal(_test.receiveStatusFrom({ receiveRequest: { status: "FAILED" } }), "failed");
+  assert.equal(_test.receiveStatusFrom({ status: "EXPIRED" }), "failed");
+  assert.equal(_test.receiveStatusFrom({ status: "CREATED" }), "pending");
+  assert.equal(_test.receiveStatusFrom(null), "unknown");
+  assert.equal(_test.receiveStatusFrom({}), "unknown");
+});

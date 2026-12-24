@@ -1,8 +1,9 @@
 # Ndalashi checkout on the shop's own wallet: integration design
 
-Status: direction proposal (Stanley's Option 1, 2026-12-23). Nothing in
-this document is switched on. The till keeps its partner flow until the
-build below lands behind its env switches.
+Status: phase 1 built behind NDALASHI_WALLET (2026-12-24, PR #994):
+on-device minting at checkout with PIN unlock, sats quote endpoint,
+partner fallback unchanged. Phase 2 payout and the directory/order
+phases below are not built yet.
 
 ## The model in one paragraph
 

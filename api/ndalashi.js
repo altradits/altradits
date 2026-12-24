@@ -72,6 +72,13 @@ export async function POST(request) {
         return json({ success: false, error: "Too many invoices. Try again later." }, 429);
       return json({ success: true, ...(await nd.tillInvoice(body.phone, body.amount)) });
     }
+    if (path === "wallet-quote") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:wq:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, ...(await nd.walletSatsQuote(body.amount)) });
+    }
     return json({ success: false, error: "Not found" }, 404);
   } catch (e) {
     if (e.status) return json({ success: false, error: e.message }, e.status);

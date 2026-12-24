@@ -96,6 +96,7 @@ function sendStatic(req, res, file, headers) {
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-o8SVJDnwJmXcoVocD0C/o7ugDlYg0yDEqW4YspaqxyQ='; worker-src 'self'; style-src 'self'  https://fonts.googleapis.com 'sha256-EZ6kAaNuT2hOKLnm4ij2JTOnHkmiz2MR2h4pTOCL9Gs='; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const NDALASHI_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
   // On the live server a visitor's Host headers must never decide the URL's
@@ -277,6 +278,8 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/yebente/app/index.html") Object.assign(headers, { "Content-Security-Policy": YEBENTE_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Self-Custody: same policy as selfcustody/.htaccess (Apache serves it in production).
     if (rel === "/selfcustody/index.html") Object.assign(headers, { "Content-Security-Policy": SELFCUSTODY_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
+    // Ndalashi: shop-wallet checkout calls only the pinned Spark hosts (same policy as ndalashi/.htaccess).
+    if (rel === "/ndalashi/index.html") Object.assign(headers, { "Content-Security-Policy": NDALASHI_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" });
     // BlueChat scans cards and codes with the camera; nothing else leaves the device.
     if (rel === "/bluechat.html") Object.assign(headers, { "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";

@@ -24,12 +24,23 @@ export function pagePolicy(html) {
   const marker = html.match(/<!-- csp-extra-connect: ([^>]+) -->/);
   if (marker) {
     const hosts = marker[1].trim().split(/\s+/);
-    if (!hosts.length || hosts.some((h) => !/^wss:\/\/[\w.-]+(\/[\w.-]*)*$/.test(h))) {
+    if (!hosts.length || hosts.some((h) => !/^(wss|https):\/\/[\w.-]+(\/[\w.-]*)*$/.test(h))) {
       throw new Error(`bad csp-extra-connect marker: ${marker[1]}`);
     }
     connect = `connect-src 'self' ${hosts.join(" ")}`;
   }
-  return [`default-src 'self'`, `script-src 'self'${hashes.length ? ` ${hashes.join(" ")}` : ""}`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
+  // A page running the Spark SDK declares its one script allowance in a
+  // marker comment; anything else in the marker refuses to build.
+  let scriptExtra = "";
+  const smarker = html.match(/<!-- csp-extra-script: ([^>]+) -->/);
+  if (smarker) {
+    const toks = smarker[1].trim().split(/\s+/);
+    if (!toks.length || toks.some((x) => x !== "'wasm-unsafe-eval'")) {
+      throw new Error(`bad csp-extra-script marker: ${smarker[1]}`);
+    }
+    scriptExtra = ` ${toks.join(" ")}`;
+  }
+  return [`default-src 'self'`, `script-src 'self'${scriptExtra}${hashes.length ? ` ${hashes.join(" ")}` : ""}`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
     `img-src 'self' data: https:`, ...(/<iframe\b/i.test(html) ? [`frame-src 'self' blob:`] : []), connect, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join("; ");
 }
 

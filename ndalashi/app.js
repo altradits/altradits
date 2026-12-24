@@ -31,7 +31,7 @@ const FACE_STR = {
     items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
     addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
     lowStock: "Low stock", outStock: "Out of stock",
-    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", backTill: "Back to till",
+    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", backTill: "Back to till",
     itemErr: "Enter a name, and a price and stock of 0 or more.",
     shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
     payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
@@ -73,7 +73,7 @@ const FACE_STR = {
     items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
     addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
     lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
-    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.",
     itemErr: "Weka jina, na bei na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
     payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
@@ -150,9 +150,15 @@ function fatal(msg, key) {
   fatalKey = key || null;
 }
 
+let sparkMod = null;
+let walletSession = false; // shop wallet unlocked in this page session
+let walletPoll = null;
+
 function stopPoll() {
   if (payCtl) payCtl.stop();
   payCtl = null;
+  if (walletPoll) clearInterval(walletPoll);
+  walletPoll = null;
 }
 
 function setLine(id, text) {
@@ -587,6 +593,7 @@ function showPosPane(name) {
 
 function renderItems() {
   $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
+  void renderWalletBox();
   const list = $("items-list");
   list.replaceChildren();
   if (!items.length) {
@@ -969,6 +976,155 @@ function toNumber() {
   $("phone").focus();
 }
 
+// Shop-wallet checkout (phase 1): when the owner confirmed their words
+// backup on this phone, the till mints the invoice on-device from the
+// shop's own Spark wallet and polls it here. Any miss (no wallet,
+// locked, quote off) falls back to the partner invoice unchanged.
+// Ndalashi only ever calls receive/read adapter functions.
+async function loadSpark() {
+  if (!sparkMod) sparkMod = await import("/selfcustody/assets/spark-wallet.js");
+  return sparkMod;
+}
+const walletReadyFlag = () => localStorage.getItem("nd.walletReady") === "1";
+
+function askWalletPin() {
+  return new Promise((resolve) => {
+    const row = $("wallet-pin-row");
+    const inp = $("wallet-pin");
+    const go = $("wallet-pin-go");
+    row.hidden = false;
+    inp.value = "";
+    inp.focus();
+    const done = (v) => {
+      row.hidden = true;
+      go.onclick = null;
+      inp.onkeydown = null;
+      resolve(v);
+    };
+    go.onclick = () => done(inp.value.trim());
+    inp.onkeydown = (e) => { if (e.key === "Enter") done(inp.value.trim()); };
+  });
+}
+
+async function unlockShopWallet(sp) {
+  if (walletSession) return true;
+  const pinFlow = async () => {
+    const pin = await askWalletPin();
+    if (!pin) return false;
+    try { await sp.unlockWithPin(pin); walletSession = true; return true; }
+    catch { return "badpin"; }
+  };
+  if (sp.hasPinWallet && sp.hasPinWallet()) return pinFlow();
+  try { await sp.openStoredWallet(); walletSession = true; return true; }
+  catch (e) { return e && e.code === "NEED_PIN" ? pinFlow() : false; }
+}
+
+function showWalletInvoice(sp, inv, kes, sats) {
+  stopPoll();
+  $("view-amount").hidden = true;
+  $("view-invoice").hidden = false;
+  const qr = $("inv-qr");
+  try {
+    const doc = new DOMParser().parseFromString(Till.framedQr(inv.invoice), "image/svg+xml");
+    qr.replaceChildren(doc.documentElement);
+  } catch {
+    qr.replaceChildren();
+    const e = $("inv-err");
+    e.textContent = t("tryAgain");
+    e.hidden = false;
+  }
+  $("btn-open-wallet").href = "lightning:" + inv.invoice;
+  $("wait-text").textContent = t("waitingPay");
+  $("copied").hidden = true;
+  $("inv-err").hidden = true;
+  $("btn-copy").onclick = async () => {
+    try { await navigator.clipboard.writeText(inv.invoice); } catch { /* clipboard unavailable */ }
+    const c = $("copied");
+    c.textContent = t("copied");
+    c.hidden = false;
+  };
+  toTop();
+  let count = 0;
+  const tick = async () => {
+    count++;
+    let st = "unknown";
+    try { st = await sp.invoiceStatus(inv.id); } catch { st = "unknown"; }
+    if (st === "paid") { stopPoll(); showPaid({ kes, sats }); return; }
+    if (st === "failed") {
+      stopPoll();
+      const e = $("inv-err");
+      e.textContent = t("failedPay");
+      e.hidden = false;
+      return;
+    }
+    if (count >= 100) {
+      stopPoll();
+      $("wait-text").textContent = t("stillWaiting");
+      const again = document.createElement("button");
+      again.type = "button";
+      again.className = "link";
+      again.textContent = t("checkAgain");
+      again.addEventListener("click", () => {
+        again.remove();
+        count = 0;
+        $("wait-text").textContent = t("waitingPay");
+        walletPoll = setInterval(tick, 3000);
+      });
+      $("inv-wait").append(again);
+    }
+  };
+  walletPoll = setInterval(tick, 3000);
+  tick();
+}
+
+// Returns true when the wallet path owns the screen, "handled" when it
+// stopped with an error shown, null when partner checkout should run.
+async function tryWalletInvoice(kes) {
+  if (!walletReadyFlag()) return null;
+  let sp;
+  try { sp = await loadSpark(); } catch { return null; }
+  if (!sp.hasStoredWallet()) return null;
+  const unlocked = await unlockShopWallet(sp);
+  if (unlocked === "badpin") {
+    const el = $("pay-err");
+    el.textContent = t("walletPinErr");
+    el.hidden = false;
+    return "handled";
+  }
+  if (!unlocked) return null;
+  let q;
+  try { q = await post("wallet-quote", { amount: kes }); } catch { return null; }
+  if (!q || !(Number(q.sats) > 0)) return null;
+  let inv;
+  try { inv = await sp.createInvoice(q.sats); } catch { return null; }
+  if (!inv || !inv.invoice || !inv.id) return null;
+  showWalletInvoice(sp, inv, kes, Number(q.sats));
+  return true;
+}
+
+async function renderWalletBox() {
+  const st = $("wallet-status");
+  if (!st) return;
+  const bs = $("wallet-balance");
+  bs.textContent = "";
+  const payout = $("wallet-payout");
+  if (payout && !payout.value) payout.value = localStorage.getItem("nd.payoutNumber") || "";
+  let sp = null;
+  try { sp = await loadSpark(); } catch { sp = null; }
+  const has = !!(sp && sp.hasStoredWallet && sp.hasStoredWallet());
+  $("wallet-setup").hidden = has;
+  $("wallet-confirm").hidden = !has || walletReadyFlag();
+  if (!has) { st.textContent = t("walletNone"); return; }
+  if (!walletReadyFlag()) { st.textContent = t("walletNeedConfirm"); return; }
+  st.textContent = t("walletReadyTxt");
+  if (walletSession && sp) {
+    try {
+      const b = await sp.balanceSats();
+      if (b != null) bs.textContent = `${t("walletBalance")}: ${Number(b).toLocaleString("en-US")} ${t("satsUnit")}`;
+    } catch { /* locked wallet: no balance shown */ }
+  }
+}
+
 function showPaid(d) {
   lastPaid = d;
   if (Till.ding) Till.ding();
@@ -1054,6 +1210,23 @@ async function boot() {
   });
   $("btn-scan").addEventListener("click", startScan);
   $("d-add").addEventListener("click", addDeniFromForm);
+  $("wallet-confirm").addEventListener("click", async () => {
+    localStorage.setItem("nd.walletReady", "1");
+    try {
+      const sp = await loadSpark();
+      await sp.openStoredWallet();
+      walletSession = true;
+    } catch { /* PIN wallets open at checkout */ }
+    renderWalletBox();
+  });
+  $("wallet-save-payout").addEventListener("click", () => {
+    const local = mpesaLocal($("wallet-payout").value);
+    const st = $("wallet-status");
+    if (!local) { st.textContent = t("walletPayoutErr"); return; }
+    localStorage.setItem("nd.payoutNumber", local);
+    $("wallet-payout").value = local;
+    st.textContent = t("walletSaved");
+  });
   $("lb-start").addEventListener("click", startLayby);
   $("btn-order").addEventListener("click", draftOrder);
   $("exp-csv").addEventListener("click", downloadHistoryCsv);
@@ -1119,6 +1292,9 @@ async function boot() {
     $("btn-pay").disabled = true;
     hideErr("pay-err");
     try {
+      const w = await tryWalletInvoice(kes);
+      if (w === true) return;
+      if (w === "handled") { $("btn-pay").disabled = false; return; }
       const inv = await post("invoice", { phone, amount: kes });
       const pr = String(inv.pr || "").toUpperCase();
       if (!pr) throw new Error(t("tryAgain"));

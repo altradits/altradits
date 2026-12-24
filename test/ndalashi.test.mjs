@@ -330,3 +330,30 @@ describe("gap 2 stock policy wiring in the till app", () => {
     assert.match(app, /posQty\(id\) \+ 1 > it\.stock/);
   });
 });
+
+describe("shop-wallet checkout phase 1", () => {
+  test("sats quote waits on NDALASHI_WALLET and refuses while off", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    delete process.env.NDALASHI_WALLET;
+    assert.equal(lib.ndWalletOn(), false);
+    await assert.rejects(() => lib.walletSatsQuote(100), (e) => e.status === 501);
+    process.env.NDALASHI_WALLET = "on";
+    assert.equal(lib.ndWalletOn(), true);
+    await assert.rejects(() => lib.walletSatsQuote(0), (e) => e.status === 400);
+    delete process.env.NDALASHI_WALLET;
+  });
+  test("till mints on-device with partner fallback; quote route rate-limited", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /async function tryWalletInvoice\(kes\)/);
+    assert.match(app, /post\("wallet-quote", \{ amount: kes \}\)/);
+    assert.match(app, /sp\.createInvoice\(q\.sats\)/);
+    assert.match(app, /sp\.invoiceStatus\(inv\.id\)/);
+    assert.match(app, /nd\.walletReady/);
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    assert.match(api, /wallet-quote/);
+    assert.ok(api.includes("rl:nd:wq:"), "wallet-quote rate limit in place");
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.match(srv, /NDALASHI_CSP/, "server carries the till CSP const");
+    assert.match(srv, /rel === "\/ndalashi\/index\.html"/, "server applies it to the till page");
+  });
+});

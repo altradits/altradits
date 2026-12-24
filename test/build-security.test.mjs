@@ -976,10 +976,13 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.match(lib, /switchOn\("NDALASHI"\)/, "lib/ndalashi.js: waits on the NDALASHI switch");
   assert.match(lib, /till\.face !== "ndalashi"/, "lib/ndalashi.js: receipt refuses non-Ndalashi entries");
   assert.match(read("api/ktown.js"), /m\.face === "ndalashi"/, "api/ktown.js: refuses Ndalashi tills and receipts");
-  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:"])
+  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:", "rl:nd:wq:"])
     assert.ok(api.includes(k), `api/ndalashi.js: rate limit ${k}... is in place`);
-  assert.match(html, /connect-src 'self'/, "ndalashi/index.html: calls only this site's API");
-  assert.doesNotMatch(html, /connect-src 'self' https?:/, "ndalashi/index.html: no API host beside this site");
+  assert.match(html, /connect-src 'self' https:\/\/0\.spark\.lightspark\.com https:\/\/2\.spark\.flashnet\.xyz https:\/\/api\.lightspark\.com https:\/\/spark-operator\.breez\.technology https:\/\/mempool\.space/, "ndalashi/index.html: wallet SDK may call only the pinned Spark hosts");
+  assert.doesNotMatch(html, /connect-src[^;]*\*/, "ndalashi/index.html: no wildcard connect host");
+  assert.match(html, /script-src 'self' 'wasm-unsafe-eval'/, "ndalashi/index.html: Spark SDK wasm allowed, eval still refused");
+  assert.ok(srv.includes("NDALASHI_CSP") && srv.includes("https://0.spark.lightspark.com"), "server.mjs: NDALASHI_CSP mirrors the meta policy");
+  assert.ok(read("ndalashi/.htaccess").includes("https://0.spark.lightspark.com"), "ndalashi/.htaccess: Apache carries the same pinned hosts");
   assert.doesNotMatch(html, /src="http/, "ndalashi/index.html: no outside scripts or images");
   assert.match(html, /window\.top !== window\.self/, "ndalashi/index.html: frame check in place");
   assert.match(html, /placeholder="07XX XXX XXX"/, "ndalashi/index.html: undialable phone placeholder");

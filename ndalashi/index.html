@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- csp-extra-connect: https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space -->
+<!-- csp-extra-script: 'wasm-unsafe-eval' -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Ndalashi · Phone-number till</title>
 <meta name="description" content="Ndalashi: your M-Pesa number is the till. Enter it, set an amount, get a Lightning invoice. Bitcoin in, M-Pesa out.">
@@ -183,6 +185,11 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="receive" id="receive"></p>
     <p class="err" id="pay-err" role="alert" hidden></p>
     <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
+    <p id="wallet-pin-row" hidden>
+      <label for="wallet-pin" data-i18n="walletPinAsk">Wallet PIN</label>
+      <input id="wallet-pin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="button" class="btn small ghost" id="wallet-pin-go" data-i18n="unlock">Unlock</button>
+    </p>
     <p style="text-align:center"><button type="button" class="link" id="link-items" data-i18n="items">Items</button></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
   </section>
@@ -230,6 +237,16 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <input id="item-code" autocomplete="off" maxlength="64">
       <p class="err" id="items-err" role="alert" hidden></p>
       <button type="button" class="btn" id="btn-add-item" data-i18n="addItem">Add item</button>
+      </div>
+      <div class="face-form" id="wallet-box">
+      <h4 class="shop" data-i18n="shopWallet">Shop wallet</h4>
+      <p class="receive" id="wallet-status"></p>
+      <p class="receive" id="wallet-balance"></p>
+      <p><a class="btn small ghost" id="wallet-setup" href="/self-custody/" data-i18n="walletSetup">Set up in Your Keys</a></p>
+      <button type="button" class="btn small ghost" id="wallet-confirm" data-i18n="walletConfirm" hidden>I wrote down my recovery words</button>
+      <label for="wallet-payout" data-i18n="payoutNum">M-Pesa payout number</label>
+      <input id="wallet-payout" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
+      <button type="button" class="btn small ghost" id="wallet-save-payout" data-i18n="walletSavePayout">Save payout number</button>
       </div>
       <div class="list-head"><p class="receive" id="shelf-value"></p></div>
       <div id="items-list" class="face-list"></div>
