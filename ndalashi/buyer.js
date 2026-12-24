@@ -49,8 +49,17 @@ const BUYER_STR = {
     pinFail: "Could not read GPS. Paste your Google Maps or WhatsApp pin instead.",
     addToCart: "Add to Cart",
     confirmFirst: "The shop confirms first. You pay only after they accept.",
-    sendOrder: "Send order",
-    sending: "Sending...",
+    payDirectNote: "Pay directly with Bitcoin Lightning. Your shop is notified the moment payment lands.",
+    sendOrder: "Pay now",
+    sending: "Preparing...",
+    downloadReceipt: "Download Receipt (PDF)",
+    trackPaid: "Payment received",
+    trackPreparing: "Shop preparing your order",
+    trackOut: "Out for delivery",
+    trackReady: "Ready for pickup",
+    trackDelivered: "Delivered",
+    trackCollected: "Collected",
+    callRider: "Call",
     needItems: "Pick at least one item first.",
     needContact: "Enter a phone number so the shop can coordinate delivery.",
     switchShopConfirm: "Your cart has items from another shop. Start a new cart for this shop?",
@@ -78,7 +87,7 @@ const BUYER_STR = {
     stDone: "Completed",
     stExpired: "Expired",
     descRequested: "Waiting for the shop to confirm stock. Nothing is charged yet.",
-    descAccepted: "Confirmed by the shop. Pay with Lightning to complete your order.",
+    descAccepted: "Pay this Lightning invoice to complete your order immediately.",
     descDeclined: "The shop declined this order.",
     descReleased: "The shop released its hold on this order.",
     descPaid: "Payment received. The shop is preparing your order.",
@@ -129,8 +138,17 @@ const BUYER_STR = {
     pinFail: "GPS haikupatikana. Bandika kiungo cha Google Maps au WhatsApp.",
     addToCart: "Ongeza kwenye Kikapu",
     confirmFirst: "Duka linathibitisha kwanza. Unalipa baada ya kukubaliwa.",
-    sendOrder: "Tuma oda",
-    sending: "Inatuma...",
+    payDirectNote: "Lipa moja kwa moja kwa Bitcoin Lightning. Duka linajulishwa mara tu malipo yakifika.",
+    sendOrder: "Lipa sasa",
+    sending: "Inaandaa...",
+    downloadReceipt: "Pakua Risiti (PDF)",
+    trackPaid: "Malipo yamepokelewa",
+    trackPreparing: "Duka linaandaa oda yako",
+    trackOut: "Njiani na dereva",
+    trackReady: "Tayari kuchukuliwa dukani",
+    trackDelivered: "Imefika",
+    trackCollected: "Imechukuliwa",
+    callRider: "Piga simu",
     needItems: "Chagua angalau bidhaa moja kwanza.",
     needContact: "Weka nambari ya simu ili duka liratibu uwasilishaji.",
     switchShopConfirm: "Kikapu chako kina bidhaa za duka jingine. Anza kikapu kipya kwa duka hili?",
@@ -158,7 +176,7 @@ const BUYER_STR = {
     stDone: "Imekamilika",
     stExpired: "Imepitwa",
     descRequested: "Inasubiri duka lithibitishe stoki. Hakuna malipo bado.",
-    descAccepted: "Imethibitishwa na duka. Lipa kwa Lightning kukamilisha oda yako.",
+    descAccepted: "Lipa ankara hii ya Lightning kukamilisha oda yako mara moja.",
     descDeclined: "Duka limekataa oda hii.",
     descReleased: "Duka limeachilia oda hii.",
     descPaid: "Malipo yamepokelewa. Duka linaandaa oda yako.",
@@ -197,6 +215,7 @@ let myOrders = loadJson("nd.buyerOrders", []);
 if (!Array.isArray(myOrders)) myOrders = [];
 let activeTab = "shops";
 let activeOrderId = null;
+let lastOrderData = null;
 let orderPoll = null;
 let lastBadgeCount = 0;
 
@@ -592,11 +611,14 @@ async function submitOrder() {
       throw new Error((x.d && x.d.error) || t("loadErr"));
     }
     const order = x.d.order;
-    upsertLocalOrder(order, cart.shopName);
+    const snapShop = cart.shopName;
+    upsertLocalOrder(order, snapShop);
     $("c-note").value = "";
     clearCart();
     activeOrderId = order.id;
+    lastOrderData = order;
     showTab("orders");
+    paintOrderDetail(order);
   } catch (e) {
     errEl.textContent = e && e.message ? e.message : t("loadErr");
     errEl.hidden = false;
@@ -700,18 +722,83 @@ function renderOrdersList() {
   }
 }
 
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function renderOrderTracker(order) {
+  const el = $("od-tracker");
+  el.replaceChildren();
+  const paidFlow = ["paid", "ready", "out", "done"].includes(order.status);
+  el.hidden = !paidFlow;
+  if (!paidFlow) return;
+
+  const isDelivery = order.fulfilment === "delivery";
+  const rank = { paid: 1, ready: 2, out: 2, done: 3 }[order.status] || 1;
+  const steps = isDelivery
+    ? [
+      { label: t("trackPaid"), time: fmtTime(order.paidAt), done: rank >= 1, now: false },
+      { label: t("trackPreparing"), time: "", done: rank >= 2, now: rank === 1 },
+      {
+        label: order.riderName ? `${t("trackOut")} · ${order.riderName}` : t("trackOut"),
+        time: fmtTime(order.dispatchedAt),
+        phone: order.riderPhone || "",
+        done: rank >= 2,
+        now: rank === 2,
+      },
+      { label: t("trackDelivered"), time: fmtTime(order.doneAt), done: rank >= 3, now: false },
+    ]
+    : [
+      { label: t("trackPaid"), time: fmtTime(order.paidAt), done: rank >= 1, now: false },
+      { label: t("trackPreparing"), time: "", done: rank >= 2, now: rank === 1 },
+      { label: t("trackReady"), time: fmtTime(order.readyAt), done: rank >= 2, now: rank === 2 },
+      { label: t("trackCollected"), time: fmtTime(order.doneAt), done: rank >= 3, now: false },
+    ];
+
+  for (const s of steps) {
+    const row = document.createElement("div");
+    row.className = s.done ? "track-step done" : s.now ? "track-step now" : "track-step";
+    const dot = document.createElement("span");
+    dot.className = "track-dot";
+    const meta = document.createElement("div");
+    meta.className = "track-meta";
+    const lbl = document.createElement("span");
+    lbl.textContent = s.label;
+    meta.append(lbl);
+    if (s.time) {
+      const tm = document.createElement("span");
+      tm.className = "track-time";
+      tm.textContent = s.time;
+      meta.append(tm);
+    }
+    if (s.phone && /^[0-9+\s-]{6,20}$/.test(s.phone)) {
+      const callA = document.createElement("a");
+      callA.className = "nd-link";
+      callA.href = `tel:${s.phone.replace(/\s+/g, "")}`;
+      callA.textContent = `${t("callRider")}: ${s.phone}`;
+      meta.append(callA);
+    }
+    row.append(dot, meta);
+    el.append(row);
+  }
+}
+
 function paintOrderDetail(order) {
+  lastOrderData = order;
   const rec = myOrders.find((x) => x.id === order.id);
-  upsertLocalOrder(order, rec && rec.shopName);
+  const shopName = order.shopName || (rec && rec.shopName) || t("orderWord");
+  upsertLocalOrder(order, shopName);
   const sm = statusMeta(order.status);
 
-  $("order-detail-title").textContent = (rec && rec.shopName) || t("orderWord");
+  $("order-detail-title").textContent = shopName;
   const pill = $("od-pill");
   pill.className = sm.tone ? `status-pill ${sm.tone}` : "status-pill";
   pill.textContent = sm.label;
   $("od-status-text").textContent = sm.desc;
 
-  // Pickup code once paid
+  // Pickup code + live tracking + Altradits confirmation receipt once paid
   const showCode = ["paid", "ready", "out", "done"].includes(order.status) && order.pickupCode;
   $("od-pickup-box").hidden = !showCode;
   if (showCode) {
@@ -719,6 +806,15 @@ function paintOrderDetail(order) {
       ? `${t("riderCodeLabel")}: ${order.riderName}`
       : t("pickupCodeLabel");
     $("od-pickup-code").textContent = order.pickupCode;
+  }
+  renderOrderTracker(order);
+  const rcWrap = $("od-receipt-wrap");
+  if (showCode && window.NdalashiReceipt) {
+    $("od-receipt").replaceChildren(window.NdalashiReceipt.buildCard(order, { lang, shopName }));
+    $("od-receipt-pdf").onclick = () => window.NdalashiReceipt.printReceipt(order, "receipt-print", { lang, shopName });
+    rcWrap.hidden = false;
+  } else {
+    rcWrap.hidden = true;
   }
 
   // Lightning QR payment when accepted

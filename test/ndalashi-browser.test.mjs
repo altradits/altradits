@@ -154,6 +154,9 @@ function startTestServer() {
           note: body.note || "",
           status: "requested",
           pickupCode: "B9X4K2",
+          receiptNo: "ALT-261225-B9X4K2",
+          shopName: "Othis Fish Rumours",
+          shopTown: "Kasarani",
           sats: null,
           invoiceId: "",
           invoicePr: "",
@@ -563,8 +566,16 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     // 2nd check (or auto-poll): stub invoiceStatus returns "paid" -> order settles automatically with invoiceId
     await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
+    // Verify unique Altradits confirmation receipt on Seller POS
+    await cdp.evalJs(`document.querySelector('[data-ord-receipt="no_e2e_1"]').click()`);
+    await waitFor(`document.getElementById("view-receipt")?.hidden === false && document.querySelector("#seller-receipt-host .alt-receipt") !== null`);
+    assert.equal(await cdp.evalJs(`document.querySelector("#seller-receipt-host .alt-receipt").dataset.receiptNo`), "ALT-261225-B9X4K2");
+    assert.ok(await cdp.evalJs(`!!document.querySelector('#seller-receipt-host img[src="/assets/logo.png"]')`), "Seller receipt carries Altradits logo letterhead");
+    await snap("09b-seller-receipt-390x844");
+    await cdp.evalJs(`document.getElementById("btn-receipt-back").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
     await cdp.evalJs(`document.querySelector('[data-ord-advance="no_e2e_1"]').click()`);
-    await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Complete"`);
+    await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Collected"`);
     await cdp.evalJs(`document.querySelector('[data-ord-advance="no_e2e_1"]').click()`);
     await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"] .order-pill')?.textContent === "Completed"`);
 

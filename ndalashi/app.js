@@ -137,9 +137,14 @@ const FACE_STR = {
     stockWordsNudge: "Write down your 12 recovery words to keep your shop keys safe.",
     viewWordsBtn: "View words",
     readyPickup: "Ready for pickup",
-    sendRider: "Send with rider",
-    completeOrder: "Complete",
-    riderPlaceholder: "Rider name",
+    sendRider: "Assign & ship",
+    completeOrder: "Mark delivered",
+    collectedOrder: "Collected",
+    riderPlaceholder: "Rider or courier name",
+    riderPhonePlaceholder: "Rider phone (optional)",
+    receiptTitle: "Receipt",
+    viewReceiptBtn: "Receipt",
+    newPaidAlert: "New paid order received",
     pickupWord: "Pickup",
     deliveryWord: "Delivery",
     pickupCodeShort: "Code",
@@ -290,9 +295,14 @@ const FACE_STR = {
     stockWordsNudge: "Andika maneno yako 12 ya kurejesha ili kulinda funguo za duka lako.",
     viewWordsBtn: "Ona maneno",
     readyPickup: "Tayari kuchukua",
-    sendRider: "Tuma na dereva",
-    completeOrder: "Kamilisha",
+    sendRider: "Panga na tuma",
+    completeOrder: "Imefika",
+    collectedOrder: "Imechukuliwa",
     riderPlaceholder: "Jina la dereva",
+    riderPhonePlaceholder: "Simu ya dereva (hiari)",
+    receiptTitle: "Risiti",
+    viewReceiptBtn: "Risiti",
+    newPaidAlert: "Oda mpya iliyolipwa imepokelewa",
     pickupWord: "Chukua dukani",
     deliveryWord: "Uwasilishaji",
     pickupCodeShort: "Msimbo",
@@ -343,16 +353,20 @@ let shopProfile = loadJson("nd.shop", { name: "", town: "", riderFee: 0, tillId:
 if (!shopProfile || typeof shopProfile !== "object") shopProfile = { name: "", town: "", riderFee: 0, tillId: "", lightningAddress: "", published: false };
 let orderLocks = loadJson("nd.orderLocks", {});
 if (!orderLocks || typeof orderLocks !== "object" || Array.isArray(orderLocks)) orderLocks = {};
+let seenPaidOrders = loadJson("nd.seenPaidOrders", []);
+if (!Array.isArray(seenPaidOrders)) seenPaidOrders = [];
 
 const saveItems = () => saveJson("nd.items", items);
 const saveBasket = () => saveJson("nd.basket", basket);
 const saveSales = () => saveJson("nd.sales", sales);
 const saveShop = () => saveJson("nd.shop", shopProfile);
 const saveOrderLocks = () => saveJson("nd.orderLocks", orderLocks);
+const saveSeenPaid = () => saveJson("nd.seenPaidOrders", seenPaidOrders.slice(0, 300));
 const wordsSaved = () => localStorage.getItem("nd.wordsSaved") === "1" || localStorage.getItem("ye-spark-words-saved") === "1";
 
 let activeTab = "catalogue";
-let activeView = "catalogue"; // catalogue | sell | items | sales | quick | pay | paid | backup | wallet
+let activeView = "catalogue"; // catalogue | sell | items | sales | quick | pay | paid | backup | wallet | receipt
+let viewingReceiptOrder = null;
 let editingItemId = null;
 let pendingOrder = null; // { kes, lines, basketSnapshot }
 let lastPaid = null; // { kes, sats, lines }
@@ -454,7 +468,7 @@ function stopPoll() {
   payPoll = null;
 }
 
-const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-wallet"];
+const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-wallet", "view-receipt"];
 const TAB_IDS = { catalogue: "pane-catalogue", sell: "pane-sell", items: "pane-items", sales: "pane-sales" };
 
 function showView(name) {
@@ -488,7 +502,7 @@ function basketCount() {
 }
 
 function pendingBuyerOrderCount() {
-  return buyerOrders.filter((o) => o && o.status === "requested").length;
+  return buyerOrders.filter((o) => o && (o.status === "requested" || o.status === "paid")).length;
 }
 
 function updateSellBadge(animate) {
@@ -1172,8 +1186,26 @@ async function syncBuyerOrders() {
       headers: { "X-Ndalashi-Auth": shopKey },
     });
     buyerOrders = Array.isArray(res.orders) ? res.orders : [];
+    let newlyPaid = null;
     for (const o of buyerOrders) {
       if (["expired", "declined", "released"].includes(o.status) && orderLocks[o.id]) releaseOrderLocally(o.id);
+      if (["paid", "ready", "out", "done"].includes(o.status) && !seenPaidOrders.includes(o.id)) {
+        seenPaidOrders = [o.id, ...seenPaidOrders];
+        saveSeenPaid();
+        settleOrderLocally(o);
+        if (o.status === "paid") newlyPaid = o;
+      }
+    }
+    if (newlyPaid) {
+      const alertEl = $("paid-order-alert");
+      const rcNo = newlyPaid.receiptNo || newlyPaid.pickupCode || "";
+      alertEl.textContent = `${t("newPaidAlert")}: ${kesFmt(newlyPaid.totalKes)}${rcNo ? ` · ${rcNo}` : ""}`;
+      alertEl.hidden = false;
+      try {
+        if (typeof window.Notification === "function" && window.Notification.permission === "granted") {
+          new window.Notification(shopProfile.name || "POS", { body: alertEl.textContent });
+        }
+      } catch {}
     }
     await checkAcceptedOrderPayments(sp);
     startBuyerOrdersPoll();
@@ -1185,7 +1217,7 @@ async function syncBuyerOrders() {
 function startBuyerOrdersPoll() {
   if (!shopProfile.published || !shopProfile.tillId) { stopBuyerOrdersPoll(); return; }
   const hasWaitingPay = buyerOrders.some((o) => o && o.status === "accepted");
-  const wantMs = hasWaitingPay ? 4000 : 15000;
+  const wantMs = hasWaitingPay ? 4000 : 6000;
   if (buyerOrdersPoll && buyerOrdersPollMs === wantMs) return;
   stopBuyerOrdersPoll();
   buyerOrdersPollMs = wantMs;
@@ -1239,6 +1271,18 @@ function buyerOrderPillMeta(st) {
   return { label: t(key), tone };
 }
 
+function openSellerReceipt(order) {
+  if (!order || !window.NdalashiReceipt) return;
+  viewingReceiptOrder = order;
+  const host = $("seller-receipt-host");
+  host.replaceChildren(window.NdalashiReceipt.buildCard(order, {
+    lang,
+    shopName: shopProfile.name || order.shopName || "POS",
+    shopTown: shopProfile.town || order.shopTown || "",
+  }));
+  showView("receipt");
+}
+
 function renderBuyerOrders() {
   const wrap = $("buyer-orders-wrap");
   const list = $("buyer-orders-list");
@@ -1272,10 +1316,19 @@ function renderBuyerOrders() {
     meta.className = "order-meta";
     const ful = o.fulfilment === "delivery" ? t("deliveryWord") : t("pickupWord");
     const amt = o.sats ? `${kesFmt(o.totalKes)} (${Number(o.sats).toLocaleString("en-US")} ${t("satsUnit")})` : kesFmt(o.totalKes);
-    const codePart = o.pickupCode && ["accepted", "paid", "ready", "out"].includes(o.status) ? `${t("pickupCodeShort")}: ${o.pickupCode}` : "";
-    meta.textContent = [amt, ful, codePart].filter(Boolean).join(" · ");
+    const codePart = o.pickupCode && ["accepted", "paid", "ready", "out", "done"].includes(o.status)
+      ? `${t("pickupCodeShort")}: ${o.pickupCode}`
+      : "";
+    const rcPart = o.receiptNo && ["paid", "ready", "out", "done"].includes(o.status) ? o.receiptNo : "";
+    meta.textContent = [amt, ful, codePart, rcPart].filter(Boolean).join(" · ");
 
     card.append(top, itemsLine, meta);
+    if (o.riderName && ["out", "done"].includes(o.status)) {
+      const rInfo = document.createElement("div");
+      rInfo.className = "order-meta";
+      rInfo.textContent = [o.riderName, o.riderPhone].filter(Boolean).join(" · ");
+      card.append(rInfo);
+    }
     if (o.note) {
       const note = document.createElement("div");
       note.className = "order-meta";
@@ -1320,17 +1373,26 @@ function renderBuyerOrders() {
       btns.append(chkBtn, relBtn);
     } else if (o.status === "paid") {
       if (o.fulfilment === "delivery") {
-        const rRow = document.createElement("div");
-        rRow.className = "rider-row";
+        const stack = document.createElement("div");
+        stack.className = "rider-stack";
         const rIn = document.createElement("input");
         rIn.placeholder = t("riderPlaceholder");
         rIn.maxLength = 60;
+        rIn.dataset.riderName = o.id;
+        const pRow = document.createElement("div");
+        pRow.className = "rider-row";
+        const pIn = document.createElement("input");
+        pIn.placeholder = t("riderPhonePlaceholder");
+        pIn.setAttribute("inputmode", "tel");
+        pIn.maxLength = 20;
+        pIn.dataset.riderPhone = o.id;
         const go = document.createElement("button");
         go.type = "button"; go.className = "nd-btn sm"; go.dataset.ordAdvance = o.id;
         go.textContent = t("sendRider");
-        go.addEventListener("click", () => actBuyerOrder(o, "advance", { riderName: rIn.value.trim() }));
-        rRow.append(rIn, go);
-        card.append(rRow);
+        go.addEventListener("click", () => actBuyerOrder(o, "advance", { riderName: rIn.value.trim(), riderPhone: pIn.value.trim() }));
+        pRow.append(pIn, go);
+        stack.append(rIn, pRow);
+        card.append(stack);
       } else {
         const rdy = document.createElement("button");
         rdy.type = "button"; rdy.className = "nd-btn"; rdy.dataset.ordAdvance = o.id;
@@ -1341,9 +1403,16 @@ function renderBuyerOrders() {
     } else if (o.status === "ready" || o.status === "out") {
       const doneBtn = document.createElement("button");
       doneBtn.type = "button"; doneBtn.className = "nd-btn"; doneBtn.dataset.ordAdvance = o.id;
-      doneBtn.textContent = t("completeOrder");
+      doneBtn.textContent = o.status === "ready" ? t("collectedOrder") : t("completeOrder");
       doneBtn.addEventListener("click", () => actBuyerOrder(o, "advance"));
       btns.append(doneBtn);
+    }
+    if (["paid", "ready", "out", "done"].includes(o.status) && window.NdalashiReceipt) {
+      const rcBtn = document.createElement("button");
+      rcBtn.type = "button"; rcBtn.className = "nd-btn ghost"; rcBtn.dataset.ordReceipt = o.id;
+      rcBtn.textContent = t("viewReceiptBtn");
+      rcBtn.addEventListener("click", () => openSellerReceipt(o));
+      btns.append(rcBtn);
     }
     if (btns.childNodes.length) card.append(btns);
     list.append(card);
@@ -2017,6 +2086,16 @@ function boot() {
   $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
   $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
   $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
+  $("btn-receipt-back").addEventListener("click", () => showView(activeTab));
+  $("btn-receipt-pdf").addEventListener("click", () => {
+    if (viewingReceiptOrder && window.NdalashiReceipt) {
+      window.NdalashiReceipt.printReceipt(viewingReceiptOrder, "sales-print", {
+        lang,
+        shopName: shopProfile.name || viewingReceiptOrder.shopName || "POS",
+        shopTown: shopProfile.town || viewingReceiptOrder.shopTown || "",
+      });
+    }
+  });
 
   // Simple Seller Wallet (isolated in ndalashi/wallet.js)
   if (window.NdalashiWallet) {
