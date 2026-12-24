@@ -51,7 +51,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   const page = read("ndalashi/index.html");
   assert.match(page, /id="pane-sell"/, "Sell pane is on the POS page");
   assert.ok(page.indexOf("/assets/stock-core.js") < page.indexOf("/ndalashi/app.js"), "stock core loads before the app");
-  for (const id of ["pos-search", "pos-list", "sell-badge", "pos-basket-lines", "checkout-total", "btn-pay-now",
+  for (const id of ["cat-search", "cat-list", "pos-search", "pos-list", "sell-badge", "pos-basket-lines", "checkout-total", "btn-pay-now",
     "item-name", "item-price", "item-stock", "item-code", "btn-add-item", "btn-toggle-add", "shelf-value",
     "sales-list", "exp-csv", "exp-pdf", "btn-backup", "btn-restore", "btn-open-recovery",
     "view-quick", "quick-amount", "btn-quick-pay", "view-pay", "pay-qr", "pay-kes", "pay-sats",
@@ -137,11 +137,11 @@ test("supplier draft lists only the low shelf, in sendable text", () => {
   assert.deepEqual(SB.supplierDraft([{ id: "c", name: "Soda", price: 100, stock: 9 }]).lines, []);
 });
 
-test("the POS shell is a clean 3-tab mobile layout with Pick, Buy, Pay", () => {
+test("the POS shell is a clean 4-tab mobile layout with Catalogue, Sell, Items, Sales", () => {
   const page = read("ndalashi/index.html");
-  for (const pane of ["sell", "items", "sales"])
+  for (const pane of ["catalogue", "sell", "items", "sales"])
     assert.match(page, new RegExp(`data-pos-pane="${pane}"`), `POS pane ${pane} exists`);
-  for (const nav of ["sell", "items", "sales"])
+  for (const nav of ["catalogue", "sell", "items", "sales"])
     assert.match(page, new RegExp(`data-nav="${nav}"`), `POS nav button ${nav} exists`);
   assert.doesNotMatch(page, /data-pos-foot=|view-number|view-amount/, "old 8-icon footer and M-Pesa screens are gone");
   assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple");
