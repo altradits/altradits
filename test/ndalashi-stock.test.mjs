@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v25/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v26/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -203,6 +203,12 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(app, /text\/csv;charset=utf-8/, "CSV downloads as a text/csv blob, offline");
   assert.match(app, /window\.print\(\)/, "PDF uses the browser print path, offline");
   assert.match(app, /expRow\.hidden = sales\.length === 0/, "export buttons stay hidden while the shelf has no sales");
+  assert.match(app, /name: t\("amountSale"\), qty: 1, price: d\.kes/, "amount-view sales join History as one synthetic line");
+  assert.doesNotMatch(app, /slice\(0, 50\)/, "the sales book keeps full history for exports");
+  assert.match(app, /altradits-ndalashi-book/, "backups carry the app tag");
+  assert.match(app, /BOOK_VERSION = 1/, "backups are versioned");
+  assert.match(app, /restoreBookFile/, "restore exists beside backup");
+  assert.match(page, /id="btn-backup"/, "backup control lives on the entry screen");
   assert.ok(page.indexOf('id="fatal"') > page.indexOf('id="btn-open"'), "the warning line sits below the Open till button, never above the title");
   assert.match(page, /class="shop face-title" id="num-title"/, "Ndalashi is the single left-aligned entry title");
   assert.match(page, /body\.nd-till \.top,body\.nd-pos \.top\{max-width:none/, "the top bar spans full width on the entry screen too");

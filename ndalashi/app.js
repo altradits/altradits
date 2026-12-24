@@ -21,7 +21,7 @@ const FACE_STR = {
     phone: "M-Pesa number",
     openTill: "Open till", badNumber: "Enter an M-Pesa number, like 07XX XXX XXX.",
     notOpen: "Ndalashi isn't open yet.",
-    amount: "Amount",
+    amount: "Amount", amountSale: "Amount sale",
     changeNumber: "New number",
     honest: "Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.",
     between: "Between", and: "and", receive: "Receives",
@@ -51,6 +51,9 @@ const FACE_STR = {
     pngFail: "Could not save the PNG. Try Print card.",
     sell: "Sell", manage: "Manage", history: "History", checkout: "Checkout",
     expCsv: "Export CSV", expPdf: "Export PDF",
+    backupBook: "Backup book", restoreBook: "Restore book",
+    restoreConfirm: "Replace the book on this phone with the file's book? This cannot be undone.",
+    backupBad: "That file is not a Ndalashi book backup.",
     searchItems: "Search items", newItem: "New item",
     noSales: "No sales yet. Paid basket sales appear here.",
     backSell: "Back to selling", waitingPay: "Waiting for payment\u2026",
@@ -60,7 +63,7 @@ const FACE_STR = {
     phone: "Nambari ya M-Pesa",
     openTill: "Fungua till", badNumber: "Weka namba ya M-Pesa, kama 07XX XXX XXX.",
     notOpen: "Ndalashi haijafunguliwa bado.",
-    amount: "Kiasi",
+    amount: "Kiasi", amountSale: "Uuzaji wa kiasi",
     changeNumber: "Nambari mpya",
     honest: "Ndalashi haishiki pesa. Mshirika wetu wa malipo hubadilisha sats kuwa M-Pesa kwa asilimia 1.",
     between: "Kati ya", and: "na", receive: "Atapokea",
@@ -90,6 +93,9 @@ const FACE_STR = {
     pngFail: "Imeshindwa kuhifadhi PNG. Jaribu Print card.",
     sell: "Uza", manage: "Dhibiti", history: "Historia", checkout: "Malipo",
     expCsv: "Hamisha CSV", expPdf: "Hamisha PDF",
+    backupBook: "Hifadhi kitabu", restoreBook: "Rejesha kitabu",
+    restoreConfirm: "Badili kitabu kilichopo kwenye simu hii na kitabu kilicho kwenye faili? Hii haiwezi kurudiwa.",
+    backupBad: "Faili hiyo si nakala ya kitabu cha Ndalashi.",
     searchItems: "Tafuta bidhaa", newItem: "Bidhaa mpya",
     noSales: "Hakuna mauzo bado. Mauzo ya kikapu yaliyolipiwa yanaonekana hapa.",
     backSell: "Rudi kuuza", waitingPay: "Inasubiri malipo\u2026",
@@ -255,7 +261,7 @@ try { sales = JSON.parse(localStorage.getItem("nd.sales") || "[]"); } catch { sa
 if (!Array.isArray(sales)) sales = [];
 const saveSales = () => saveBook("nd.sales", sales);
 function recordSale(bt, d) {
-  sales = [{ at: new Date().toISOString(), lines: bt.lines, total: bt.total, kes: d.kes ?? null, sats: d.sats ?? null, code: d.mpesaCode || "" }, ...sales].slice(0, 50);
+  sales = [{ at: new Date().toISOString(), lines: bt.lines, total: bt.total, kes: d.kes ?? null, sats: d.sats ?? null, code: d.mpesaCode || "" }, ...sales];
   saveSales();
 }
 function renderSales() {
@@ -305,6 +311,72 @@ function salesCsv(list) {
   });
   return [head, ...rows].join("\n") + "\n";
 }
+// Whole-book backup: one versioned JSON file holding every nd.* key, so a
+// shopkeeper can carry the book to a new phone or keep a copy at home.
+const BOOK_KEYS = ["nd.number", "nd.items", "nd.basket", "nd.deni", "nd.layby", "nd.orders", "nd.sales", "nd.lang"];
+const BOOK_APP = "altradits-ndalashi-book";
+const BOOK_VERSION = 1;
+function bookBackupData() {
+  const data = {};
+  for (const k of BOOK_KEYS) { try { data[k] = localStorage.getItem(k); } catch {} }
+  return { app: BOOK_APP, version: BOOK_VERSION, exportedAt: new Date().toISOString(), data };
+}
+function downloadBookBackup() {
+  const blob = new Blob([JSON.stringify(bookBackupData(), null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `ndalashi-backup-${localDateTime(new Date()).date}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function backupError(msg) {
+  const el = $("backup-err");
+  if (!el) return;
+  el.textContent = msg;
+  el.hidden = false;
+}
+async function restoreBookFile(file) {
+  const input = $("backup-file");
+  if (input) input.value = "";
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); } catch { backupError(t("backupBad")); return; }
+  const ver = Number(parsed && parsed.version);
+  if (!parsed || parsed.app !== BOOK_APP || !parsed.data || typeof parsed.data !== "object" || !(ver >= 1) || ver > BOOK_VERSION) {
+    backupError(t("backupBad"));
+    return;
+  }
+  const d = parsed.data;
+  const arr = (v) => { try { const x = JSON.parse(v || "[]"); return Array.isArray(x) ? x : null; } catch { return null; } };
+  const clean = {
+    items: arr(d["nd.items"]),
+    deni: arr(d["nd.deni"]),
+    layby: arr(d["nd.layby"]),
+    orders: arr(d["nd.orders"]),
+    sales: arr(d["nd.sales"]),
+  };
+  let basketX = null;
+  try { const b = JSON.parse(d["nd.basket"] || "{}"); if (b && typeof b === "object" && !Array.isArray(b)) basketX = b; } catch {}
+  if (!clean.items || !clean.deni || !clean.layby || !clean.orders || !clean.sales || !basketX) {
+    backupError(t("backupBad"));
+    return;
+  }
+  if (!window.confirm(t("restoreConfirm"))) return;
+  try {
+    localStorage.setItem("nd.number", typeof d["nd.number"] === "string" ? d["nd.number"] : "");
+    localStorage.setItem("nd.items", JSON.stringify(StockBook.sanitize(clean.items)));
+    localStorage.setItem("nd.basket", JSON.stringify(basketX));
+    localStorage.setItem("nd.deni", JSON.stringify(StockBook.sanitizeDeni(clean.deni)));
+    localStorage.setItem("nd.layby", JSON.stringify(StockBook.sanitizeLayby(clean.layby)));
+    localStorage.setItem("nd.orders", JSON.stringify(clean.orders.filter((o) => o && typeof o === "object")));
+    localStorage.setItem("nd.sales", JSON.stringify(clean.sales.filter((o) => o && typeof o === "object")));
+    localStorage.setItem("nd.lang", d["nd.lang"] === "sw" ? "sw" : "en");
+  } catch { backupError(t("backupBad")); return; }
+  location.reload();
+}
+
 function downloadHistoryCsv() {
   if (!sales.length) return;
   const blob = new Blob([salesCsv(sales)], { type: "text/csv;charset=utf-8" });
@@ -829,6 +901,10 @@ function showPaid(d) {
     saveBasket();
     renderItems();
     renderBasket();
+  } else if (d.kes != null) {
+    // Amount-view sale: no basket lines, one synthetic line carries it
+    // into the same History and exports the basket sales use.
+    recordSale({ lines: [{ id: "", name: t("amountSale"), qty: 1, price: d.kes }], total: d.kes }, d);
   }
   $("view-invoice").hidden = true;
   $("view-paid").hidden = false;
@@ -900,6 +976,12 @@ async function boot() {
   $("lb-start").addEventListener("click", startLayby);
   $("btn-order").addEventListener("click", draftOrder);
   $("exp-csv").addEventListener("click", downloadHistoryCsv);
+  $("btn-backup").addEventListener("click", downloadBookBackup);
+  $("btn-restore").addEventListener("click", () => $("backup-file").click());
+  $("backup-file").addEventListener("change", () => {
+    const f = $("backup-file").files && $("backup-file").files[0];
+    if (f) restoreBookFile(f);
+  });
   $("exp-pdf").addEventListener("click", printSales);
   $("btn-order-send").addEventListener("click", sendOrder);
   document.querySelectorAll("[data-pos-foot]").forEach((el) => el.addEventListener("click", () => {

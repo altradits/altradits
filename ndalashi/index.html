@@ -61,6 +61,8 @@ body.nd-till #view-number>p{margin:16px auto 0;text-align:center}
 body.nd-till #link-items-2{color:var(--nd-blush);text-decoration:underline;font-size:.95rem}
 body.nd-till #view-number .foot{color:var(--nd-lilac);font-size:.9rem;text-align:center;margin:8px 0 0}
 body.nd-till #fatal{color:var(--nd-lilac);font-size:.95rem;margin-top:12px}
+.backup-row{display:flex;gap:16px;justify-content:center}
+body.nd-till .backup-row .link{color:var(--nd-blush);text-decoration:underline;font-size:.95rem}
 #view-items[hidden]{display:none!important}
 #view-items>[data-pos-pane]:not([hidden]){flex:1 1 auto;min-height:0}
 #view-items>[data-pos-pane]:not([hidden]){overflow:hidden}
@@ -159,6 +161,12 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p style="text-align:center"><button type="button" class="link" id="link-items-2" data-i18n="items">Items</button></p>
     <p class="hint" id="fatal" role="alert" hidden style="text-align:center"></p>
     <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+    <p class="backup-row" style="text-align:center">
+      <button type="button" class="link" id="btn-backup" data-i18n="backupBook">Backup book</button>
+      <button type="button" class="link" id="btn-restore" data-i18n="restoreBook">Restore book</button>
+      <input type="file" id="backup-file" accept="application/json,.json" hidden>
+    </p>
+    <p class="err" id="backup-err" role="alert" hidden></p>
   </section>
   <section id="view-amount" hidden aria-labelledby="till-number">
     <h2 class="shop" id="till-number"></h2>
