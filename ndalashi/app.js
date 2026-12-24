@@ -31,7 +31,7 @@ const FACE_STR = {
     items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
     addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
     lowStock: "Low stock", outStock: "Out of stock",
-    noItems: "No items yet. Add the first one above.", backTill: "Back to till",
+    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", backTill: "Back to till",
     itemErr: "Enter a name, and a price and stock of 0 or more.",
     shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
     payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
@@ -73,7 +73,7 @@ const FACE_STR = {
     items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
     addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
     lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
-    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.",
     itemErr: "Weka jina, na bei na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
     payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
@@ -459,11 +459,26 @@ function mkInput(value, placeholder, aria) {
   return i;
 }
 
+let sellErr = "";
+function addToBasket(id) {
+  const it = items.find((x) => x.id === id);
+  if (!it) return;
+  if (posQty(id) + 1 > it.stock) { sellErr = t("basketStockErr"); renderBasket(); return; }
+  sellErr = "";
+  basket[id] = posQty(id) + 1;
+  saveBasket();
+  renderBasket();
+}
 function renderBasket() {
   const { lines, total } = StockBook.basketTotal(items, basket);
-  $("basket-line").textContent = lines.length
-    ? `${t("basket")}: ${lines.map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(total)}`
-    : t("basketEmpty");
+  const bl = $("basket-line");
+  if (sellErr) { bl.textContent = sellErr; bl.classList.add("err"); }
+  else {
+    bl.classList.remove("err");
+    bl.textContent = lines.length
+      ? `${t("basket")}: ${lines.map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(total)}`
+      : t("basketEmpty");
+  }
   $("btn-pay-basket").disabled = total <= 0;
   renderPos();
 }
@@ -472,7 +487,7 @@ function renderBasket() {
 function posQty(id) { return Math.max(0, Math.floor(Number(basket[id]) || 0)); }
 function posStep(id, action) {
   const q = posQty(id);
-  if (action === "inc") basket[id] = q + 1;
+  if (action === "inc") { addToBasket(id); return; }
   else if (action === "dec") { if (q <= 1) delete basket[id]; else basket[id] = q - 1; }
   else if (action === "del") delete basket[id];
   else return;
@@ -529,6 +544,7 @@ function renderPosList() {
     const meta = document.createElement("span");
     meta.className = "pos-row-meta";
     meta.textContent = `${kesFmt(it.price)} - ${t("stock")} ${it.stock}`
+      + (it.reserved > 0 ? ` - ${t("reserved")} ${it.reserved}` : "")
       + (state === "out" ? ` - ${t("outStock")}` : state === "low" ? ` - ${t("lowStock")}` : "");
     row.append(name, meta);
     if (qty > 0) {
@@ -587,13 +603,14 @@ function renderItems() {
     const head = document.createElement("p");
     const state = StockBook.lowState(it);
     head.textContent = `${it.name} - ${kesFmt(it.price)} - ${t("stock")} ${it.stock}`
+      + (it.reserved > 0 ? ` - ${t("reserved")} ${it.reserved}` : "")
       + (state === "out" ? ` - ${t("outStock")}` : state === "low" ? ` - ${t("lowStock")}` : "");
     const btns = document.createElement("div");
     btns.className = "item-btns";
     const priceIn = mkInput(it.price, "", t("price"));
     const qtyIn = mkInput("", t("qty"), t("qty"));
     btns.append(
-      mkBtn(t("addBasket"), () => { basket[it.id] = (basket[it.id] || 0) + 1; saveBasket(); renderBasket(); }),
+      mkBtn(t("addBasket"), () => addToBasket(it.id)),
       priceIn,
       mkBtn(t("setPrice"), () => { items = StockBook.setPrice(items, it.id, priceIn.value); saveItems(); renderItems(); renderBasket(); renderLayby(); }),
       qtyIn,
@@ -631,7 +648,25 @@ function addItemFromForm() {
   $("item-name").focus();
 }
 
+function populateDeniItems() {
+  const sel = $("d-item");
+  if (!sel) return;
+  const keep = sel.value;
+  sel.replaceChildren();
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "\u2014";
+  sel.append(none);
+  for (const it of items) {
+    const o = document.createElement("option");
+    o.value = it.id;
+    o.textContent = `${it.name} - ${kesFmt(it.price)} - ${t("stock")} ${it.stock}`;
+    sel.append(o);
+  }
+  sel.value = keep || "";
+}
 function renderDeni() {
+  populateDeniItems();
   const owed = StockBook.owedToday(deni, todayStr());
   const paidList = deni.filter((r) => r.paid);
   $("deni-owed-line").textContent = owed.length ? `${t("owedToday")}: ${owed.length} - ${kesFmt(owed.reduce((s, r) => s + r.amount, 0))}` : "";
@@ -646,6 +681,11 @@ function renderDeni() {
     const btns = document.createElement("div");
     btns.className = "item-btns";
     btns.append(mkBtn(t("deniPaidBtn"), () => { deni = StockBook.markDeniPaid(deni, r.id); saveDeni(); renderDeni(); }));
+    if (r.itemId && r.qty > 0) btns.append(mkBtn(t("voidDeni"), () => {
+      deni = StockBook.sanitizeDeni(deni).map((x) => (x.id === r.id ? { ...x, paid: true, voided: true } : x));
+      items = StockBook.adjustStock(items, r.itemId, r.qty);
+      saveItems(); saveDeni(); renderItems(); renderDeni();
+    }));
     row.append(head, btns);
     list.append(row);
   }
@@ -653,9 +693,19 @@ function renderDeni() {
 
 function addDeniFromForm() {
   const err = $("d-err");
+  const it = items.find((x) => x.id === $("d-item").value) || null;
+  const qty = Math.max(0, Math.floor(Number(String($("d-qty").value).replace(/[^0-9]/g, "")) || 0));
+  const amount = Number($("d-amount").value.replace(/[^0-9.]/g, ""));
+  if (it && (qty < 1 || qty > it.stock)) {
+    err.textContent = t("deniStockErr");
+    err.hidden = false;
+    return;
+  }
   const rec = StockBook.cleanDeni({
-    name: $("d-name").value, phone: $("d-phone").value, item: $("d-item").value,
-    amount: Number($("d-amount").value.replace(/[^0-9.]/g, "")), date: $("d-date").value,
+    name: $("d-name").value, phone: $("d-phone").value,
+    item: it ? it.name : "", itemId: it ? it.id : "", qty: it ? qty : 0,
+    unitPrice: it ? it.price : 0,
+    amount, date: $("d-date").value,
     createdAt: new Date().toISOString(),
   });
   if (!rec || rec.amount <= 0) {
@@ -665,8 +715,14 @@ function addDeniFromForm() {
   }
   err.hidden = true;
   deni = [...StockBook.sanitizeDeni(deni), rec];
+  if (it) {
+    items = StockBook.deduct(items, it.id, qty);
+    saveItems();
+    recordSale({ lines: [{ id: it.id, name: it.name, qty, price: it.price }], total: qty * it.price }, { kes: null, mpesaCode: "" });
+    renderItems(); renderLayby(); renderSales();
+  }
   saveDeni();
-  $("d-name").value = ""; $("d-phone").value = ""; $("d-item").value = ""; $("d-amount").value = "";
+  $("d-name").value = ""; $("d-phone").value = ""; $("d-item").value = ""; $("d-qty").value = "1"; $("d-amount").value = "";
   renderDeni();
   $("d-name").focus();
 }
@@ -691,7 +747,7 @@ function renderLayby() {
     row.className = "item-row";
     const head = document.createElement("p");
     head.textContent = `${r.name} - ${t("paidOf")} ${kesFmt(paid)} / ${kesFmt(r.total)} - ${t("remaining")} ${kesFmt(rem)}`
-      + (r.collected ? ` - ${t("collected")}` : rem === 0 ? ` - ${t("complete")}` : "");
+      + (r.collected ? ` - ${t("collected")}` : r.released ? ` - ${t("released")}` : rem === 0 ? ` - ${t("complete")}` : "");
     const btns = document.createElement("div");
     btns.className = "item-btns";
     const amtIn = mkInput("", "KSh", t("recordPay"));
@@ -704,12 +760,28 @@ function renderLayby() {
           ? { ...x, payments: [...x.payments, { amount: amt, at: new Date().toISOString() }] } : x));
         saveLayby();
         renderLayby();
-      }, r.collected),
+      }, r.collected || r.released),
       mkBtn(t("collect"), () => {
-        layby = StockBook.sanitizeLayby(layby).map((x) => (x.id === r.id ? { ...x, collected: true } : x));
+        if (r.reservedQty > 0 && r.itemId) {
+          items = StockBook.unreserve(items, r.itemId, r.reservedQty);
+          saveItems();
+          recordSale({ lines: [{ id: r.itemId, name: r.name, qty: r.reservedQty, price: r.total }], total: r.total }, { kes: null, mpesaCode: "" });
+          renderItems(); renderSales();
+        }
+        layby = StockBook.sanitizeLayby(layby).map((x) => (x.id === r.id ? { ...x, collected: true, reservedQty: 0 } : x));
         saveLayby();
         renderLayby();
       }, r.collected || rem > 0),
+      mkBtn(t("release"), () => {
+        if (r.reservedQty > 0 && r.itemId) {
+          items = StockBook.release(items, r.itemId, r.reservedQty);
+          saveItems();
+          renderItems();
+        }
+        layby = StockBook.sanitizeLayby(layby).map((x) => (x.id === r.id ? { ...x, released: true, reservedQty: 0 } : x));
+        saveLayby();
+        renderLayby();
+      }, r.collected || r.released || !(r.reservedQty > 0)),
     );
     row.append(head, btns);
     list.append(row);
@@ -719,10 +791,19 @@ function renderLayby() {
 function startLayby() {
   const it = items.find((x) => x.id === $("lb-item").value);
   if (!it || it.price <= 0) return;
-  const rec = StockBook.cleanLayby({ itemId: it.id, name: it.name, total: it.price });
+  const err = $("lb-err");
+  if (it.stock < 1) {
+    if (err) { err.textContent = t("laybyStockErr"); err.hidden = false; }
+    return;
+  }
+  if (err) err.hidden = true;
+  const rec = StockBook.cleanLayby({ itemId: it.id, name: it.name, total: it.price, reservedQty: 1 });
   if (!rec) return;
   layby = [...StockBook.sanitizeLayby(layby), rec];
+  items = StockBook.reserve(items, it.id, 1);
+  saveItems();
   saveLayby();
+  renderItems();
   renderLayby();
 }
 

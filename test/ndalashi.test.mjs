@@ -3,7 +3,7 @@
 // Tando is mocked here, never called for real: the mock mirrors the live
 // API (payRequest with LUD-21 KES terms, KES invoices, /api/payment receipts).
 // Run: npm test
-import { test } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -317,4 +317,16 @@ test("cross-face isolation: Ndalashi refuses kTown receipts, kTown refuses Ndala
   } finally {
     delete process.env.KTOWN;
   }
+});
+
+describe("gap 2 stock policy wiring in the till app", () => {
+  test("deni deducts at record, lay-by reserves and collects, basket guards available stock", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /StockBook\.deduct\(items, it\.id, qty\)/);
+    assert.match(app, /StockBook\.reserve\(items, it\.id, 1\)/);
+    assert.match(app, /StockBook\.unreserve\(items, r\.itemId, r\.reservedQty\)/);
+    assert.match(app, /StockBook\.release\(items, r\.itemId, r\.reservedQty\)/);
+    assert.match(app, /function addToBasket\(id\)/);
+    assert.match(app, /posQty\(id\) \+ 1 > it\.stock/);
+  });
 });

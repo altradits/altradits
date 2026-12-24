@@ -15,7 +15,7 @@ window.StockBook = (() => {
     const price = Math.max(0, Math.round(Number(raw.price) || 0));
     const stock = Math.max(0, Math.floor(Number(raw.stock) || 0));
     const itemId = String(id ?? raw.id ?? "").trim();
-    return { id: itemId || `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, name, price, stock, code: String(raw.code ?? "").trim().slice(0, 64) };
+    return { id: itemId || `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, name, price, stock, reserved: Math.max(0, Math.floor(Number(raw.reserved) || 0)), code: String(raw.code ?? "").trim().slice(0, 64) };
   }
 
   function sanitize(list) {
@@ -42,10 +42,30 @@ window.StockBook = (() => {
   }
 
   const removeItem = (list, id) => sanitize(list).filter((it) => it.id !== id);
+  // Reserved units sit off the shelf for lay-by: stock is what can still
+  // be sold today, reserved is already promised. Collect consumes the
+  // reservation; release puts it back on the shelf. Deni deducts from
+  // stock at record time (the goods have left the shelf).
+  function reserve(list, id, qty = 1) {
+    const q = Math.max(1, Math.floor(Number(qty) || 0));
+    return sanitize(list).map((it) => (it.id === id && it.stock >= q ? { ...it, stock: it.stock - q, reserved: it.reserved + q } : it));
+  }
+  function release(list, id, qty = 1) {
+    const q = Math.max(0, Math.floor(Number(qty) || 0));
+    return sanitize(list).map((it) => (it.id === id ? { ...it, stock: it.stock + Math.min(q, it.reserved), reserved: Math.max(0, it.reserved - q) } : it));
+  }
+  const unreserve = (list, id, qty = 1) => {
+    const q = Math.max(0, Math.floor(Number(qty) || 0));
+    return sanitize(list).map((it) => (it.id === id ? { ...it, reserved: Math.max(0, it.reserved - q) } : it));
+  };
+  const deduct = (list, id, qty = 1) => {
+    const q = Math.max(0, Math.floor(Number(qty) || 0));
+    return sanitize(list).map((it) => (it.id === id ? { ...it, stock: Math.max(0, it.stock - q) } : it));
+  };
 
   const lowState = (it) => (it.stock <= 0 ? "out" : it.stock <= LOW ? "low" : "ok");
 
-  const stockValue = (list) => sanitize(list).reduce((sum, it) => sum + it.price * it.stock, 0);
+  const stockValue = (list) => sanitize(list).reduce((sum, it) => sum + it.price * (it.stock + it.reserved), 0);
 
   function setPrice(list, id, price) {
     const p = Math.max(0, Math.round(Number(price) || 0));
@@ -81,12 +101,14 @@ window.StockBook = (() => {
     if (!name) return null;
     const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || "")) ? String(raw.date) : "";
     return { id: String(id ?? raw.id ?? "").trim() || `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
+      itemId: String(raw.itemId || ""), qty: Math.max(0, Math.floor(Number(raw.qty) || 0)),
+      unitPrice: Math.max(0, Math.round(Number(raw.unitPrice) || 0)), voided: raw.voided === true,
       name, phone: String(raw.phone ?? "").trim().slice(0, 20), item: String(raw.item ?? "").trim().slice(0, 60),
       amount: Math.max(0, Math.round(Number(raw.amount) || 0)), date, paid: raw.paid === true, createdAt: String(raw.createdAt || "") };
   }
   const sanitizeDeni = (list) => (Array.isArray(list) ? list.map((r) => cleanDeni(r)).filter(Boolean) : []);
   const owedToday = (list, today) => sanitizeDeni(list)
-    .filter((r) => !r.paid && (!r.date || r.date <= today))
+    .filter((r) => !r.paid && !r.voided && (!r.date || r.date <= today))
     .sort((a, b) => String(a.date || "9999-99-99").localeCompare(String(b.date || "9999-99-99")));
   const markDeniPaid = (list, id) => sanitizeDeni(list).map((r) => (r.id === id ? { ...r, paid: true } : r));
 
@@ -99,7 +121,8 @@ window.StockBook = (() => {
       .map((p) => ({ amount: Math.max(0, Math.round(Number(p?.amount) || 0)), at: String(p?.at || "") }))
       .filter((p) => p.amount > 0);
     return { id: String(id ?? raw.id ?? "").trim() || `l${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`,
-      itemId: String(raw.itemId || ""), name: String(raw.name || "").trim().slice(0, 60), total, payments, collected: raw.collected === true };
+      itemId: String(raw.itemId || ""), name: String(raw.name || "").trim().slice(0, 60), total, payments,
+      collected: raw.collected === true, reservedQty: Math.max(0, Math.floor(Number(raw.reservedQty) || 0)), released: raw.released === true };
   }
   const sanitizeLayby = (list) => (Array.isArray(list) ? list.map((r) => cleanLayby(r)).filter(Boolean) : []);
   const laybyPaid = (r) => (r.payments || []).reduce((sum, p) => sum + p.amount, 0);
@@ -116,5 +139,5 @@ window.StockBook = (() => {
   return { LOW, cleanItem, sanitize, addItem, adjustStock, removeItem, lowState, stockValue,
     setPrice, basketTotal, applySale, findByCode,
     cleanDeni, sanitizeDeni, owedToday, markDeniPaid,
-    cleanLayby, sanitizeLayby, laybyPaid, laybyRemaining, supplierDraft };
+    cleanLayby, sanitizeLayby, reserve, release, unreserve, deduct, laybyPaid, laybyRemaining, supplierDraft };
 })();

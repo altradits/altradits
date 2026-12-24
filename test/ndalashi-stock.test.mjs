@@ -3,7 +3,7 @@
 // phone's own list: add once, a sale decrements, restock adds back,
 // low counts flag themselves. No server copy, no money moves.
 // Run: npm test
-import { test } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
@@ -16,10 +16,10 @@ const SB = window.StockBook;
 
 test("registering an item keeps name, whole-shilling price and stock count", () => {
   const list = SB.addItem([], { name: "  Unga 2kg ", price: "120.6", stock: "7.9" }, "i1");
-  assert.deepEqual(list, [{ id: "i1", name: "Unga 2kg", price: 121, stock: 7, code: "" }]);
+  assert.deepEqual(list, [{ id: "i1", name: "Unga 2kg", price: 121, stock: 7, reserved: 0, code: "" }]);
   assert.deepEqual(SB.addItem(list, { name: "   ", price: 10, stock: 1 }, "i2"), list, "a nameless item never registers");
   assert.deepEqual(SB.addItem(list, { name: "Maziwa", price: -5, stock: -2 }, "i3").at(-1),
-    { id: "i3", name: "Maziwa", price: 0, stock: 0, code: "" }, "negative price and stock clamp to zero");
+    { id: "i3", name: "Maziwa", price: 0, stock: 0, reserved: 0, code: "" }, "negative price and stock clamp to zero");
 });
 
 test("a sale decrements and floors at zero; restock adds back; remove forgets", () => {
@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v26/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v27/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -219,4 +219,48 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /#view-number \.row\{display:block;width:100%/, "the input row is a plain full-width block");
   assert.match(page, /#view-number>p\{margin:16px auto 0;text-align:center\}/, "Items, helper, and fine print centre on the column axis");
   assert.doesNotMatch(app, /api\/ndalashi[",'].*pos|fetch\("[^"]*pos/, "no new payment endpoints were introduced");
+});
+
+describe("gap 2 stock policy: reserved, deni deduct, lay-by reserve", () => {
+  test("cleanItem keeps reserved; shelf value counts reserved units", () => {
+    const list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 4, reserved: 2 }]);
+    assert.equal(list[0].reserved, 2);
+    assert.equal(StockBook.stockValue(list), 30 * 6);
+    const legacy = StockBook.sanitize([{ id: "b", name: "Soda", price: 50, stock: 3 }]);
+    assert.equal(legacy[0].reserved, 0);
+  });
+  test("reserve moves shelf to reserved only when available; release returns it; unreserve consumes", () => {
+    let list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 2 }]);
+    list = StockBook.reserve(list, "a", 1);
+    assert.deepEqual([list[0].stock, list[0].reserved], [1, 1]);
+    const refused = StockBook.reserve(list, "a", 5);
+    assert.deepEqual([refused[0].stock, refused[0].reserved], [1, 1]);
+    const back = StockBook.release(list, "a", 1);
+    assert.deepEqual([back[0].stock, back[0].reserved], [2, 0]);
+    const consumed = StockBook.unreserve(list, "a", 1);
+    assert.deepEqual([consumed[0].stock, consumed[0].reserved], [1, 0]);
+  });
+  test("deduct takes shelf stock floored at zero (deni at record time)", () => {
+    let list = StockBook.sanitize([{ id: "a", name: "Eggs", price: 30, stock: 3 }]);
+    list = StockBook.deduct(list, "a", 2);
+    assert.equal(list[0].stock, 1);
+    assert.equal(StockBook.deduct(list, "a", 9)[0].stock, 0);
+  });
+  test("deni keeps item link and voided state; owed list skips voided", () => {
+    const list = StockBook.sanitizeDeni([
+      { id: "d1", name: "Amina", item: "Eggs", amount: 60, itemId: "a", qty: 2, unitPrice: 30 },
+      { id: "d2", name: "Baraka", item: "Eggs", amount: 30, itemId: "a", qty: 1, unitPrice: 30, voided: true },
+    ]);
+    assert.equal(list[0].itemId, "a");
+    assert.equal(list[0].qty, 2);
+    assert.equal(list[1].voided, true);
+    assert.deepEqual(StockBook.owedToday(list, "2099-01-01").map((r) => r.id), ["d1"]);
+  });
+  test("lay-by keeps reservedQty and released; legacy records default to no reservation", () => {
+    const fresh = StockBook.cleanLayby({ itemId: "a", name: "Eggs", total: 30, reservedQty: 1 });
+    assert.equal(fresh.reservedQty, 1);
+    assert.equal(fresh.released, false);
+    const legacy = StockBook.cleanLayby({ itemId: "a", name: "Eggs", total: 30, payments: [{ amount: 10 }] });
+    assert.equal(legacy.reservedQty, 0);
+  });
 });

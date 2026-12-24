@@ -112,6 +112,7 @@ body.nd-till .backup-row .link{color:var(--nd-blush);text-decoration:underline;f
 #saleCountText{font-size:.85rem;font-weight:600}
 #pos-basket-lines{flex:none;overflow-y:auto;min-height:0;max-height:20dvh;scrollbar-gutter:stable}
 #basket-line{flex:none;font-size:.95rem;margin:0;text-align:left}
+  #basket-line.err{color:#f0a3a3}
 [data-pos-pane="sell"] .item-btns{flex-direction:column;flex:none}
 #btn-new-item,#btn-scan{width:100%}
 #scan-video{flex:none}
@@ -241,7 +242,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <label for="d-phone" data-i18n="deniPhone">Phone</label>
       <input id="d-phone" inputmode="tel" autocomplete="off" maxlength="20">
       <label for="d-item" data-i18n="deniItem">Item</label>
-      <input id="d-item" autocomplete="off" maxlength="60">
+      <select id="d-item"></select>
+      <label for="d-qty">Qty</label>
+      <input id="d-qty" type="number" inputmode="numeric" min="0" value="1">
       <label for="d-amount" data-i18n="deniAmount">Amount (KSh)</label>
       <input id="d-amount" inputmode="numeric" autocomplete="off" placeholder="0">
       <label for="d-date" data-i18n="deniDate">Promised date</label>
@@ -261,6 +264,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <div id="layby-list"></div>
       </div>
       <button type="button" class="btn face-action" id="lb-start" data-i18n="laybyStart">Start lay-by</button>
+      <p class="err" id="lb-err" hidden></p>
     </section>
     <section data-pos-pane="supplier" hidden aria-label="Supplier">
       <h3 class="shop face-title" data-i18n="supplier">Supplier</h3>
