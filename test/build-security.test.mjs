@@ -986,7 +986,8 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.ok(read("ndalashi/.htaccess").includes(metaCsp), "ndalashi/.htaccess: Apache carries the same meta policy");
   assert.doesNotMatch(html, /src="http/, "ndalashi/index.html: no outside scripts or images");
   assert.match(html, /window\.top !== window\.self/, "ndalashi/index.html: frame check in place");
-  assert.match(html, /placeholder="07XX XXX XXX"/, "ndalashi/index.html: undialable phone placeholder");
+  assert.doesNotMatch(html, /M-Pesa|mpesa/i, "ndalashi/index.html: no M-Pesa inputs or copy on Bitcoin POS");
+  assert.doesNotMatch(js, /payLightning|sendSparkTransfer|withdraw\(|postApi\("invoice"/, "ndalashi/app.js: receive-only Spark POS, never sends or calls M-Pesa invoice");
   assert.equal((html.match(/<h1\b/g) || []).length, 1, "ndalashi/index.html: exactly one h1");
   assert.doesNotMatch(js, /innerHTML/, "ndalashi/app.js: renders page data as text, never innerHTML");
   for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))

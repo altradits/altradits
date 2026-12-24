@@ -1,13 +1,10 @@
-// Ndalashi service worker: the till page opens with no internet and no SIM.
+// Ndalashi service worker: the POS opens offline with no internet and no SIM.
 // Shell code (page, app, shared styles, till and stock cores) goes
-// network-first: a cached page mixed with a fresh script (or the
-// reverse) breaks the layout shell, dark column on white included.
+// network-first so a cached page never mixes with fresh script.
 // Offline, the last cached shell still opens. Fonts, icons and images
-// stay cache-first. API calls always go to the network, and the page
-// falls back to its saved number and history. Scope is /ndalashi, so the
-// kTown app keeps its own worker untouched. Bump CACHE when a cached
-// file changes.
-const CACHE = "ndalashi-v35";
+// stay cache-first. API calls always go to the network. Bump CACHE when
+// a cached file changes.
+const CACHE = "ndalashi-v36";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",
