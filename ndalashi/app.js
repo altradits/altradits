@@ -31,7 +31,7 @@ const FACE_STR = {
     items: "Items", itemName: "Item name", price: "Price (KSh)", stock: "Stock",
     addItem: "Add item", sold: "Sale", restock: "+ Stock", removeItem: "Remove",
     lowStock: "Low stock", outStock: "Out of stock",
-    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", shopName: "Shop name", shopTown: "Town or area", shopPublish: "Publish shop page", shopUnpublish: "Unpublish", shopsPage: "Shops page", shopPublished: "Shop page published.", shopUnpublished: "Shop page unpublished.", shopNameErr: "Give your shop a name first.", shopNeedTill: "Open your till first, then publish.", orders: "Orders", ordersRefresh: "Refresh", orderAccept: "Accept", orderDecline: "Decline", orderRelease: "Release", orderCheckPay: "Check payment", orderMarkPaid: "Mark paid", orderReady: "Ready", orderOut: "Out for delivery", orderDone: "Done", ordersNoPay: "No matching payment yet.", ordersReservedErr: "Not enough stock to accept that order.", orderRiderLabel: "Rider name", ordersNone: "No orders yet.", delivery: "Delivery", stRequested: "Waiting", stAccepted: "Accepted", stDeclined: "Declined", stReleased: "Released", stPaid: "Paid", stReady: "Ready", stOut: "Out", stDone: "Done", backTill: "Back to till",
+    noItems: "No items yet. Add the first one above.", reserved: "Reserved", released: "Released", release: "Release", voidDeni: "Void", deniStockErr: "Not enough in stock for that deni.", laybyStockErr: "That item is out of stock.", basketStockErr: "Not enough in stock.", walletPinAsk: "Wallet PIN", unlock: "Unlock", walletPinErr: "That PIN did not unlock the shop wallet.", shopWallet: "Shop wallet", walletNone: "No shop wallet on this device yet.", walletSetup: "Set up in Your Keys", walletConfirm: "I wrote down my recovery words", walletNeedConfirm: "Shop wallet found on this device. Confirm your words backup to use it at the till.", walletReadyTxt: "Shop wallet ready. Checkout mints on this phone.", walletBalance: "Balance", payoutNum: "M-Pesa payout number", walletSavePayout: "Save payout number", walletPayoutErr: "Enter a Kenyan mobile number, like 07XX XXX XXX.", walletSaved: "Payout number saved.", shopName: "Shop name", shopTown: "Town or area", shopPublish: "Publish shop page", shopUnpublish: "Unpublish", shopsPage: "Shops page", shopPublished: "Shop page published.", shopUnpublished: "Shop page unpublished.", shopNameErr: "Give your shop a name first.", shopNeedTill: "Open your till first, then publish.", orders: "Orders", ordersRefresh: "Refresh", orderAccept: "Accept", orderDecline: "Decline", orderRelease: "Release", orderCheckPay: "Check payment", orderMarkPaid: "Mark paid", orderReady: "Ready", orderOut: "Out for delivery", orderDone: "Done", ordersNoPay: "No matching payment yet.", ordersReservedErr: "Not enough stock to accept that order.", orderRiderLabel: "Rider name", ordersNone: "No orders yet.", delivery: "Delivery", stRequested: "Waiting", stAccepted: "Accepted", stDeclined: "Declined", stReleased: "Released", stPaid: "Paid", stReady: "Ready", stOut: "Out", stDone: "Done", voidSale: "Void", deniSale: "Deni", saleWord: "Sale", stExpired: "Expired", lockedWord: "locked", riderFeeLabel: "Delivery estimate (KSh)", backTill: "Back to till",
     itemErr: "Enter a name, and a price and stock of 0 or more.",
     shelfValue: "Shelf value", addBasket: "Basket", basketEmpty: "Basket empty. Tap Basket on an item.",
     payBasket: "Pay basket", setPrice: "Set", qty: "Qty", code: "Barcode (optional)",
@@ -73,7 +73,7 @@ const FACE_STR = {
     items: "Bidhaa", itemName: "Jina la bidhaa", price: "Bei (KSh)", stock: "Stoki",
     addItem: "Ongeza bidhaa", sold: "Uuzaji", restock: "+ Stoki", removeItem: "Ondoa",
     lowStock: "Stoki kidogo", outStock: "Stoki imeisha",
-    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.", shopName: "Jina la duka", shopTown: "Mjini au eneo", shopPublish: "Chapisha ukurasa wa duka", shopUnpublish: "Futa ukurasa", shopsPage: "Ukurasa wa maduka", shopPublished: "Ukurasa wa duka umechapishwa.", shopUnpublished: "Ukurasa wa duka umefutwa.", shopNameErr: "Weka jina la duka kwanza.", shopNeedTill: "Fungua till yako kwanza, kisha uchapishe.", orders: "Oda", ordersRefresh: "Onyesha upya", orderAccept: "Kubali", orderDecline: "Kataa", orderRelease: "Achilia", orderCheckPay: "Kagua malipo", orderMarkPaid: "Weka imelipwa", orderReady: "Tayari", orderOut: "Imetoka dukani", orderDone: "Imekamilika", ordersNoPay: "Hakuna malipo yanayolingana bado.", ordersReservedErr: "Stoki haitoshi kukubali oda hiyo.", orderRiderLabel: "Jina la dereva", ordersNone: "Hakuna oda bado.", delivery: "Imetolewa", stRequested: "Inasubiri", stAccepted: "Imekubaliwa", stDeclined: "Imekataliwa", stReleased: "Imerejeshwa", stPaid: "Imelipwa", stReady: "Tayari", stOut: "Imetoka", stDone: "Imekamilika",
+    noItems: "Hakuna bidhaa bado. Ongeza ya kwanza hapo juu.", backTill: "Rudi kwenye till", reserved: "Imehifadhiwa", released: "Imerejeshwa", release: "Achilia", voidDeni: "Ghairi", deniStockErr: "Stoki haitoshi kwa deni hiyo.", laybyStockErr: "Bidhaa hiyo imeisha stoki.", basketStockErr: "Stoki haitoshi.", walletPinAsk: "PIN ya pochi", unlock: "Fungua", walletPinErr: "PIN hiyo haikufungua pochi ya duka.", shopWallet: "Pochi ya duka", walletNone: "Hakuna pochi ya duka kwenye kifaa hiki bado.", walletSetup: "Weka katika Your Keys", walletConfirm: "Nimeandika maneno yangu ya kurejesha", walletNeedConfirm: "Pochi ya duka imepatikana. Thibitisha nakala ya maneno yako ili kuitumia dukani.", walletReadyTxt: "Pochi ya duka tayari. Malipo yanatengenezwa kwenye simu hii.", walletBalance: "Salio", payoutNum: "Nambari ya kulipwa ya M-Pesa", walletSavePayout: "Hifadhi nambari ya kulipwa", walletPayoutErr: "Weka namba ya simu ya Kenya, kama 07XX XXX XXX.", walletSaved: "Nambari ya kulipwa imehifadhiwa.", shopName: "Jina la duka", shopTown: "Mjini au eneo", shopPublish: "Chapisha ukurasa wa duka", shopUnpublish: "Futa ukurasa", shopsPage: "Ukurasa wa maduka", shopPublished: "Ukurasa wa duka umechapishwa.", shopUnpublished: "Ukurasa wa duka umefutwa.", shopNameErr: "Weka jina la duka kwanza.", shopNeedTill: "Fungua till yako kwanza, kisha uchapishe.", orders: "Oda", ordersRefresh: "Onyesha upya", orderAccept: "Kubali", orderDecline: "Kataa", orderRelease: "Achilia", orderCheckPay: "Kagua malipo", orderMarkPaid: "Weka imelipwa", orderReady: "Tayari", orderOut: "Imetoka dukani", orderDone: "Imekamilika", ordersNoPay: "Hakuna malipo yanayolingana bado.", ordersReservedErr: "Stoki haitoshi kukubali oda hiyo.", orderRiderLabel: "Jina la dereva", ordersNone: "Hakuna oda bado.", delivery: "Imetolewa", stRequested: "Inasubiri", stAccepted: "Imekubaliwa", stDeclined: "Imekataliwa", stReleased: "Imerejeshwa", stPaid: "Imelipwa", stReady: "Tayari", stOut: "Imetoka", stDone: "Imekamilika", voidSale: "Imeghairiwa", deniSale: "Deni", saleWord: "Mauzo", stExpired: "Imepitwa", lockedWord: "imefungwa", riderFeeLabel: "Makadirio ya usafirishaji (KSh)",
     itemErr: "Weka jina, na bei na stoki kuanzia 0.",
     shelfValue: "Thamani ya stoki", addBasket: "Kikapu", basketEmpty: "Kikapu kiko tupu. Gusa Kikapu kwenye bidhaa.",
     payBasket: "Lipa kikapu", setPrice: "Weka", qty: "Idadi", code: "Baa(kodi), hiari",
@@ -267,7 +267,7 @@ try { sales = JSON.parse(localStorage.getItem("nd.sales") || "[]"); } catch { sa
 if (!Array.isArray(sales)) sales = [];
 const saveSales = () => saveBook("nd.sales", sales);
 function recordSale(bt, d) {
-  sales = [{ at: new Date().toISOString(), lines: bt.lines, total: bt.total, kes: d.kes ?? null, sats: d.sats ?? null, code: d.mpesaCode || "" }, ...sales];
+  sales = [{ at: new Date().toISOString(), lines: bt.lines, total: bt.total, kes: d.kes ?? null, sats: d.sats ?? null, code: d.mpesaCode || "", ...(d.kind ? { kind: d.kind } : {}), ...(d.source ? { source: d.source } : {}) }, ...sales];
   saveSales();
 }
 function renderSales() {
@@ -283,7 +283,7 @@ function renderSales() {
     const head = document.createElement("p");
     const when = new Date(srec.at);
     const whenTxt = Number.isNaN(when.getTime()) ? "" : when.toLocaleString();
-    head.textContent = `${whenTxt} - ${kesFmt(srec.total)}` + (srec.code ? ` - ${srec.code}` : "");
+    head.textContent = `${whenTxt} - ${kesFmt(srec.total)}` + (srec.kind === "void" ? ` - ${t("voidSale")}` : srec.source === "deni" ? ` - ${t("deniSale")}` : "") + (srec.code ? ` - ${srec.code}` : "");
     const lines = document.createElement("p");
     lines.textContent = (srec.lines || []).map((l) => `${l.qty} x ${l.name}`).join(" - ");
     row.append(head, lines);
@@ -306,14 +306,15 @@ function localDateTime(d) {
   };
 }
 function salesCsv(list) {
-  const head = "date,time,items,quantity,total_kes,mpesa_code";
+  const head = "date,time,items,quantity,total_kes,mpesa_code,status";
   const rows = list.map((srec) => {
     const d = new Date(srec.at);
     const { date, time } = Number.isNaN(d.getTime()) ? { date: "", time: "" } : localDateTime(d);
     const lines = srec.lines || [];
     const itemsCell = lines.map((l) => `${l.qty} x ${l.name}`).join("; ");
     const qty = lines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
-    return [date, time, itemsCell, qty, srec.total ?? "", srec.code || ""].map(csvCell).join(",");
+    const status = srec.kind === "void" ? "void" : srec.source === "deni" ? "deni" : "sale";
+    return [date, time, itemsCell, qty, srec.total ?? "", srec.code || "", status].map(csvCell).join(",");
   });
   return [head, ...rows].join("\n") + "\n";
 }
@@ -409,7 +410,7 @@ function printSales() {
   const table = document.createElement("table");
   const thead = document.createElement("thead");
   const hrow = document.createElement("tr");
-  for (const label of ["Date", "Time", "Items", "Total", "M-Pesa code"]) {
+  for (const label of ["Date", "Time", "Items", "Total", "M-Pesa code", "Status"]) {
     const th = document.createElement("th");
     th.textContent = label;
     hrow.append(th);
@@ -420,7 +421,7 @@ function printSales() {
     const d = new Date(srec.at);
     const { date, time } = Number.isNaN(d.getTime()) ? { date: "", time: "" } : localDateTime(d);
     const tr = document.createElement("tr");
-    for (const cell of [date, time, (srec.lines || []).map((l) => `${l.qty} x ${l.name}`).join("; "), kesFmt(srec.total), srec.code || ""]) {
+    for (const cell of [date, time, (srec.lines || []).map((l) => `${l.qty} x ${l.name}`).join("; "), kesFmt(srec.total), srec.code || "", srec.kind === "void" ? t("voidSale") : srec.source === "deni" ? t("deniSale") : t("saleWord")]) {
       const td = document.createElement("td");
       td.textContent = cell;
       tr.append(td);
@@ -692,7 +693,8 @@ function renderDeni() {
     if (r.itemId && r.qty > 0) btns.append(mkBtn(t("voidDeni"), () => {
       deni = StockBook.sanitizeDeni(deni).map((x) => (x.id === r.id ? { ...x, paid: true, voided: true } : x));
       items = StockBook.adjustStock(items, r.itemId, r.qty);
-      saveItems(); saveDeni(); renderItems(); renderDeni();
+      recordSale({ lines: [{ id: r.itemId, name: r.item, qty: r.qty, price: r.unitPrice }], total: -(r.qty * r.unitPrice) }, { kes: null, mpesaCode: "", kind: "void", source: "deni" });
+      saveItems(); saveDeni(); renderItems(); renderDeni(); renderSales();
     }));
     row.append(head, btns);
     list.append(row);
@@ -726,7 +728,7 @@ function addDeniFromForm() {
   if (it) {
     items = StockBook.deduct(items, it.id, qty);
     saveItems();
-    recordSale({ lines: [{ id: it.id, name: it.name, qty, price: it.price }], total: qty * it.price }, { kes: null, mpesaCode: "" });
+    recordSale({ lines: [{ id: it.id, name: it.name, qty, price: it.price }], total: qty * it.price }, { kes: null, mpesaCode: "", source: "deni" });
     renderItems(); renderLayby(); renderSales();
   }
   saveDeni();
@@ -1130,7 +1132,7 @@ async function publishFromBox() {
     avail: it.stock > 0 ? (it.stock <= 2 ? "low" : "in") : "out",
   }));
   try {
-    await post("publish", { phone, name, town: $("shop-town").value.trim(), sparkAddress, catalog });
+    await post("publish", { phone, name, town: $("shop-town").value.trim(), sparkAddress, catalog, riderFee: Math.max(0, Math.round(Number(localStorage.getItem("nd.riderFee") || 0) || 0)) });
     st.textContent = t("shopPublished");
   } catch (e) {
     st.textContent = e.message || t("tryAgain");
@@ -1154,6 +1156,45 @@ async function unpublishFromBox() {
 // activity (or marked by the shop when collected outside it); only
 // then does stock settle and History gain the sale. Rider paid
 // separately by the shop, never part of the order total.
+const ORDERS_PIN = { row: "orders-pin-row", inp: "orders-pin", go: "orders-pin-go" };
+function trackedReservations() {
+  try { return JSON.parse(localStorage.getItem("nd.orderReserved") || "{}"); } catch { return {}; }
+}
+function trackReservation(orderId, lines) {
+  const m = trackedReservations();
+  m[orderId] = lines.map((l) => ({ itemId: l.item.id, qty: l.qty }));
+  localStorage.setItem("nd.orderReserved", JSON.stringify(m));
+}
+function clearReservation(orderId) {
+  const m = trackedReservations();
+  if (orderId in m) {
+    delete m[orderId];
+    localStorage.setItem("nd.orderReserved", JSON.stringify(m));
+  }
+}
+function restockTracked(orderId) {
+  const lines = trackedReservations()[orderId];
+  if (!lines) return;
+  for (const l of lines) items = StockBook.release(items, l.itemId, l.qty);
+  clearReservation(orderId);
+  saveItems();
+}
+function consumeTracked(orderId) {
+  const lines = trackedReservations()[orderId];
+  if (!lines) return;
+  for (const l of lines) items = StockBook.unreserve(items, l.itemId, l.qty);
+  clearReservation(orderId);
+  saveItems();
+}
+function orderLocks() {
+  try { return JSON.parse(localStorage.getItem("nd.orderLocks") || "{}"); } catch { return {}; }
+}
+function storeLock(o) {
+  if (!o || !o.sats) return;
+  const m = orderLocks();
+  m[o.id] = { sats: o.sats, rate: o.rate || null, at: o.satsLockedAt || new Date().toISOString() };
+  localStorage.setItem("nd.orderLocks", JSON.stringify(m));
+}
 function orderErr(msg) {
   const e = $("orders-err");
   e.textContent = msg || t("tryAgain");
@@ -1181,13 +1222,31 @@ async function acceptOrderRow(order) {
   if (!lines || lines.some((l) => l.item.stock < l.qty)) { orderErr(t("ordersReservedErr")); return; }
   for (const l of lines) items = StockBook.reserve(items, l.item.id, l.qty);
   saveItems();
+  let accepted = order;
   try {
-    await post(`order/${order.id}/accept`, { phone });
+    const res = await post(`order/${order.id}/accept`, { phone });
+    accepted = res.order || order;
   } catch (e) {
     for (const l of lines) items = StockBook.release(items, l.item.id, l.qty);
     saveItems(); renderItems();
     orderErr(e.message || t("tryAgain"));
     return;
+  }
+  trackReservation(order.id, lines);
+  storeLock(accepted);
+  // Best effort: mint this order's own invoice (memo = pickup code) so
+  // payment detection keys on the invoice itself. The Spark address
+  // plus locked sats amount remains the fallback when minting fails.
+  if (accepted.sats && accepted.sparkAddress) {
+    try {
+      const sp = await loadSpark();
+      if (sp.hasStoredWallet() && (await unlockShopWallet(sp, ORDERS_PIN))) {
+        const inv = await sp.createInvoice(accepted.sats, accepted.pickupCode);
+        if (inv && inv.id && inv.invoice) {
+          await post(`order/${order.id}/invoice`, { phone, invoiceId: inv.id, invoicePr: inv.invoice });
+        }
+      }
+    } catch { /* address fallback still stands */ }
   }
   renderItems();
   renderOrdersInbox();
@@ -1200,34 +1259,53 @@ async function releaseOrderRow(order) {
   }
   try { await post(`order/${order.id}/release`, { phone }); }
   catch (e) { orderErr(e.message || t("tryAgain")); return; }
+  clearReservation(order.id);
   renderOrdersInbox();
 }
-async function settleOrderPaid(order) {
-  const lines = resolveOrderLines(order);
-  if (lines) {
-    for (const l of lines) items = StockBook.unreserve(items, l.item.id, l.qty);
-    saveItems();
-  }
-  recordSale({ lines: (order.items || []).map((l) => ({ id: "", name: l.name, qty: l.qty, price: l.price })), total: order.totalKes }, { kes: null, mpesaCode: "" });
+async function settleOrderPaid(order, transferId) {
   try { await post(`order/${order.id}/paid`, { phone }); }
   catch (e) { orderErr(e.message || t("tryAgain")); return; }
+  if (transferId) markTransferUsed(order.id, transferId);
+  if (trackedReservations()[order.id]) consumeTracked(order.id);
+  else {
+    const lines = resolveOrderLines(order);
+    if (lines) {
+      for (const l of lines) items = StockBook.unreserve(items, l.item.id, l.qty);
+      saveItems();
+    }
+  }
+  recordSale({ lines: (order.items || []).map((l) => ({ id: "", name: l.name, qty: l.qty, price: l.price })), total: order.totalKes }, { kes: null, mpesaCode: "" });
   renderItems(); renderSales(); renderOrdersInbox();
 }
+// Detection keys on this order's own invoice first (exact), then on a
+// transfer whose memo carries the pickup code, and only then on the
+// locked amount inside the acceptance window, single-use per transfer.
+// The shop presses the button; nothing settles by itself.
 async function checkOrderPayment(order) {
   let sp;
   try { sp = await loadSpark(); } catch { orderErr(t("walletNone")); return; }
-  const unlocked = await unlockShopWallet(sp, { row: "orders-pin-row", inp: "orders-pin", go: "orders-pin-go" });
+  const unlocked = await unlockShopWallet(sp, ORDERS_PIN);
   if (unlocked === "badpin") { orderErr(t("walletPinErr")); return; }
   if (!unlocked) { orderErr(t("tryAgain")); return; }
+  if (order.invoiceId) {
+    let st = "unknown";
+    try { st = await sp.invoiceStatus(order.invoiceId); } catch { st = "unknown"; }
+    if (st === "paid") { await settleOrderPaid(order, null); return; }
+    if (st === "failed") { orderErr(t("failedPay")); return; }
+    orderErr(t("ordersNoPay"));
+    return;
+  }
   let acts = [];
   try { acts = await sp.activityItems(); } catch { acts = []; }
   const used = new Set(Object.values(matchedTransfers()));
   const since = Date.parse(order.acceptedAt || order.updatedAt || "") || 0;
-  const hit = (acts || []).find((a) => a && a.kind === "RECV" && Number(a.amount_sat) === Number(order.sats)
-    && (!a.id || !used.has(a.id)) && (!since || (a.created_at_unix || 0) * 1000 >= since - 60000));
+  const fresh = (a) => a && a.kind === "RECV" && (!a.id || !used.has(a.id));
+  const byMemo = (acts || []).find((a) => fresh(a) && a.note && order.pickupCode && a.note.includes(order.pickupCode));
+  const byAmount = (acts || []).find((a) => fresh(a) && Number(a.amount_sat) === Number(order.sats)
+    && (!since || (a.created_at_unix || 0) * 1000 >= since - 60000));
+  const hit = byMemo || byAmount;
   if (!hit) { orderErr(t("ordersNoPay")); return; }
-  if (hit.id) markTransferUsed(order.id, hit.id);
-  await settleOrderPaid(order);
+  await settleOrderPaid(order, hit.id || null);
 }
 async function advanceOrderRow(order, riderName) {
   try { await post(`order/${order.id}/advance`, { phone, riderName: riderName || "" }); }
@@ -1246,6 +1324,16 @@ async function renderOrdersInbox() {
     orderErr(e.message || t("tryAgain"));
     return;
   }
+  for (const o of orders) storeLock(o);
+  let reconciled = false;
+  for (const o of orders) {
+    if (!trackedReservations()[o.id]) continue;
+    if (["expired", "released", "declined"].includes(o.status)) { restockTracked(o.id); reconciled = true; }
+    else if (["paid", "ready", "out", "done"].includes(o.status)) { consumeTracked(o.id); reconciled = true; }
+  }
+  if (reconciled) renderItems();
+  const rf = $("rider-fee");
+  if (rf && !rf.value) rf.value = localStorage.getItem("nd.riderFee") || "";
   if (!orders.length) {
     const p = document.createElement("p");
     p.className = "receive";
@@ -1253,13 +1341,15 @@ async function renderOrdersInbox() {
     list.append(p);
     return;
   }
-  const statusWord = (s) => t({ requested: "stRequested", accepted: "stAccepted", declined: "stDeclined", released: "stReleased", paid: "stPaid", ready: "stReady", out: "stOut", done: "stDone" }[s] || "stRequested");
+  const statusWord = (s) => t({ requested: "stRequested", accepted: "stAccepted", declined: "stDeclined", released: "stReleased", paid: "stPaid", ready: "stReady", out: "stOut", done: "stDone", expired: "stExpired" }[s] || "stRequested");
   for (const o of orders) {
     const row = document.createElement("div");
     row.className = "item-row";
     const head = document.createElement("p");
     const showCode = ["paid", "ready", "out", "done"].includes(o.status);
+    const lock = orderLocks()[o.id];
     head.textContent = `${o.customerName} - ${o.customerPhone || ""} - ${(o.items || []).map((l) => `${l.qty} x ${l.name}`).join(" - ")} = ${kesFmt(o.totalKes)} - ${statusWord(o.status)}`
+      + (lock && o.sats ? ` - ${Number(lock.sats).toLocaleString("en-US")} ${t("satsUnit")} ${t("lockedWord")}` : "")
       + (o.fulfilment === "delivery" ? ` - ${t("delivery")}` : "")
       + (o.riderName ? ` - ${o.riderName}` : "")
       + (showCode && o.pickupCode ? ` - ${o.pickupCode}` : "");
@@ -1425,6 +1515,11 @@ async function boot() {
   $("shop-publish").addEventListener("click", publishFromBox);
   $("shop-unpublish").addEventListener("click", unpublishFromBox);
   $("orders-refresh").addEventListener("click", renderOrdersInbox);
+  $("rider-fee").addEventListener("change", () => {
+    const v = Math.max(0, Math.round(Number(String($("rider-fee").value).replace(/[^0-9]/g, "")) || 0));
+    localStorage.setItem("nd.riderFee", String(v));
+    $("rider-fee").value = v ? String(v) : "";
+  });
   $("btn-order").addEventListener("click", draftOrder);
   $("exp-csv").addEventListener("click", downloadHistoryCsv);
   $("btn-backup").addEventListener("click", downloadBookBackup);

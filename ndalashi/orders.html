@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-ANiFBX4cbzL+tnPynw4vnrUNO+tzgkVJrk/KCfIh7Eg='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-SOcr/r3Frzh1GuC9/jUDNu8YGh0LgtkM7e/AtVlEsos='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Order · Altradits</title>
 <meta name="description" content="Order ahead from a shop on the Ndalashi till. The shop confirms first, you pay after, then collect or receive delivery.">
@@ -70,7 +70,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     paid: "Paid. Thank you.",
     ready: "Ready for pickup.",
     out: "Out for delivery.",
-    done: "Done. Thank you."
+    done: "Done. Thank you.",
+    expired: "This order expired before payment. Please order again."
   };
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function fail(msg) { var e = document.getElementById("ord-err"); e.textContent = msg; e.hidden = false; }
@@ -98,9 +99,27 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       lines.append(t);
       if (o.fulfilment === "delivery") lines.append(el("p", null, "Delivery."));
       else lines.append(el("p", null, "Pickup at the shop."));
+      if (o.fulfilment === "delivery" && o.riderFee > 0) {
+        lines.append(el("p", null, "Delivery estimate KSh " + Number(o.riderFee).toLocaleString("en-US") + ". Paid separately to the rider; not included in the total."));
+      }
       var pay = document.getElementById("s-pay");
       pay.replaceChildren();
-      if (o.status === "accepted" && o.sparkAddress) {
+      if (o.status === "accepted" && o.invoicePr) {
+        pay.append(el("p", "big-amount", Number(o.sats).toLocaleString("en-US") + " sats"));
+        var irow = el("div", "addr-row");
+        irow.append(el("code", null, o.invoicePr));
+        var ib = el("button", "btn small ghost", "Copy");
+        ib.type = "button";
+        ib.addEventListener("click", function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(o.invoicePr).catch(function () {});
+          ib.textContent = "Copied";
+        });
+        var oa = el("a", "btn small ghost", "Open in wallet");
+        oa.href = "lightning:" + o.invoicePr;
+        irow.append(ib, oa);
+        pay.append(irow);
+        pay.append(el("p", null, "Pay this invoice from any Lightning or Spark wallet. It is this order's own invoice at the locked amount; pickup code " + o.pickupCode + " is in its memo."));
+      } else if (o.status === "accepted" && o.sparkAddress) {
         if (o.sats) {
           pay.append(el("p", "big-amount", Number(o.sats).toLocaleString("en-US") + " sats"));
           var row = el("div", "addr-row");
@@ -114,6 +133,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           row.append(b);
           pay.append(row);
           pay.append(el("p", null, "Pay from any Spark or Lightning wallet. Put this code in the payment note: " + o.pickupCode + ". The amount is locked at the confirmed rate."));
+        } else if (o.satsOpen === false) {
+          pay.append(el("p", null, "The shop confirmed. Their wallet checkout is not open yet, so they will confirm how to pay with you."));
         } else {
           pay.append(el("p", null, "The exact sats amount appears here in a moment. Refresh in a few seconds."));
         }

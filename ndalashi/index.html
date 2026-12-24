@@ -322,6 +322,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" class="btn small ghost" id="orders-pin-go" data-i18n="unlock">Unlock</button>
       </p>
       <div class="face-body">
+      <div class="field"><label for="rider-fee" data-i18n="riderFeeLabel">Delivery estimate (KSh)</label>
+      <input id="rider-fee" inputmode="numeric" autocomplete="off" placeholder="0"></div>
       <p><button type="button" class="btn small ghost" id="orders-refresh" data-i18n="ordersRefresh">Refresh</button></p>
       <div id="orders-inbox"></div>
       </div>

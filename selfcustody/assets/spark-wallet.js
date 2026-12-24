@@ -358,10 +358,11 @@ export async function invoiceStatus(id) {
   }
 }
 
-export async function createInvoice(amountSats) {
+export async function createInvoice(amountSats, memo) {
   const req = await wallet.createLightningInvoice({
     amountSats: Number(amountSats),
     expirySeconds: 3600,
+    ...(memo ? { memo: String(memo).slice(0, 80) } : {}),
   });
   return { invoice: req.invoice.encodedInvoice, id: req.id, paymentHash: req.invoice.paymentHash };
 }
@@ -489,6 +490,7 @@ export async function activityItems() {
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
+      request_id: String(t.userRequest?.id || t.userRequestId || ""),
     };
   });
 }

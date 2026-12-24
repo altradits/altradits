@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-dBDuIKbhoYOVpM9Dc8j6RrCDd5xEj/8uGtGbjX2gBd8='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g=' 'sha256-b/mpWkaHxg9mkJoIhCkT2/K3scf6epl0Ou4OZ+mDIOA='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Shops · Altradits</title>
 <meta name="description" content="Shops running the Ndalashi till that chose to publish their shelves. Prices in KES, stock as of the published time.">
@@ -43,6 +43,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <h2 id="d-name"></h2>
     <p id="d-sub"></p>
     <div id="d-addr"></div>
+    <p><a id="d-order" href="/ndalashi/shops">Order ahead</a></p>
+    <p id="d-rider" hidden></p>
     <table class="cat-table"><thead><tr><th>Item</th><th>Price</th><th>Stock</th></tr></thead><tbody id="d-cat"></tbody></table>
   </section>
   <p id="shops-err" role="alert" hidden></p>
@@ -62,6 +64,12 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         var s = x.d.shop;
         document.getElementById("shop-detail").hidden = false;
         document.getElementById("d-name").textContent = s.name;
+        document.getElementById("d-order").href = "/ndalashi/orders?tid=" + encodeURIComponent(s.tillId);
+        if (s.riderFee > 0) {
+          var dr = document.getElementById("d-rider");
+          dr.textContent = "Delivery estimate KSh " + Number(s.riderFee).toLocaleString("en-US") + ", paid separately to the rider.";
+          dr.hidden = false;
+        }
         document.getElementById("d-sub").textContent = (s.town ? s.town + " · " : "") + "Published " + when(s.publishedAt);
         if (s.sparkAddress) {
           var row = document.getElementById("d-addr");

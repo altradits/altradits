@@ -499,3 +499,71 @@ describe("remote orders D2/D3: accept-first lifecycle", () => {
     assert.ok(srv.includes("orders\\.html"), "server serves the orders page");
   });
 });
+
+describe("pre-merge clarifications: lock, expiry, invoice, rider estimate, void", () => {
+  test("accepted order without a locked quote expires after the quote window; requested after a week", async () => {
+    delete process.env.NDALASHI_WALLET;
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    const shop = await lib.publishShop({
+      phone: "0788888888", name: "Expiry Shop", town: "Thika",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      riderFee: 150,
+      catalog: [{ name: "Eggs", price: 30, avail: "in" }],
+    });
+    assert.equal(shop.riderFee, 150);
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }],
+      fulfilment: "delivery", customerName: "Expiry Buyer", customerPhone: "0799999999",
+    });
+    assert.equal(order.riderFee, 150, "estimate rides on the order, outside the total");
+    assert.equal(order.totalKes, 30, "rider estimate never enters the total");
+    assert.equal(order.satsOpen, false, "public order says wallet checkout state honestly");
+    await lib.acceptOrder(order.id, "0788888888");
+    // Backdate the stored record past every window, as time passing would.
+    const raw = await st.getJSON(`ndo:${order.id}`);
+    await st.setJSON(`ndo:${order.id}`, { ...raw, acceptedAt: new Date(Date.now() - 49 * 3600 * 1000).toISOString(), satsLockedAt: new Date(Date.now() - 49 * 3600 * 1000).toISOString() });
+    const expired = await lib.getOrderPublic(order.id);
+    assert.equal(expired.status, "expired", "accepted and unpaid past 48h expires");
+    await assert.rejects(() => lib.markOrderPaid(order.id, "0788888888"), (e) => e.status === 409);
+    // A fresh accepted order with a lock keeps its lock timestamp untouched.
+    const o2 = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "B", customerPhone: "0700000001" });
+    await lib.acceptOrder(o2.id, "0788888888");
+    const raw2 = await st.getJSON(`ndo:${o2.id}`);
+    const lockedAt = new Date(Date.now() - 3600 * 1000).toISOString();
+    await st.setJSON(`ndo:${o2.id}`, { ...raw2, sats: 461, rate: 6500000, satsLockedAt: lockedAt });
+    const still = await lib.getOrderPublic(o2.id);
+    assert.equal(still.status, "accepted");
+    assert.equal(still.satsLockedAt, lockedAt, "the lock timestamp persists; the amount never re-quotes");
+    assert.equal(still.sats, 461);
+    // Requested past a week expires too.
+    const o3 = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "C", customerPhone: "0700000002" });
+    const raw3 = await st.getJSON(`ndo:${o3.id}`);
+    await st.setJSON(`ndo:${o3.id}`, { ...raw3, createdAt: new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString() });
+    assert.equal((await lib.getOrderPublic(o3.id)).status, "expired");
+  });
+  test("shop invoice attaches once, shop-only, and is public for the customer to pay", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Expiry Shop"));
+    const order = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "D", customerPhone: "0700000003" });
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv1", invoicePr: "lnbc1x" }), (e) => e.status === 409, "not accepted yet");
+    await lib.acceptOrder(order.id, "0788888888");
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0700000000", { invoiceId: "inv1", invoicePr: "lnbc1x" }), (e) => e.status === 403);
+    const attached = await lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv1", invoicePr: "lnbc1orderinvoice" });
+    assert.equal(attached.invoicePr, "lnbc1orderinvoice");
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv2", invoicePr: "lnbc1other" }), (e) => e.status === 409);
+    const pub = await lib.getOrderPublic(order.id);
+    assert.equal(pub.invoicePr, "lnbc1orderinvoice", "customer can pay the order invoice");
+  });
+  test("till wiring: void writes a compensating entry, CSV carries status, detection keys on invoice", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /kind: "void", source: "deni"/);
+    assert.match(app, /total: -\(r\.qty \* r\.unitPrice\)/);
+    assert.match(app, /date,time,items,quantity,total_kes,mpesa_code,status/);
+    assert.match(app, /sp\.invoiceStatus\(order\.invoiceId\)/, "detection keys on the order invoice first");
+    assert.match(app, /a\.note\.includes\(order\.pickupCode\)/, "memo match second");
+    assert.match(app, /nd\.orderLocks/, "sats lock mirrored on device");
+    assert.match(app, /nd\.orderReserved/, "local reservations tracked for restock on expiry");
+    assert.match(app, /createInvoice\(accepted\.sats, accepted\.pickupCode\)/, "shop mints the order invoice with the pickup code memo");
+  });
+});
