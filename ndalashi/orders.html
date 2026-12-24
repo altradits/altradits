@@ -16,17 +16,41 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ktown/style.css">
 <style>
+html{background:#120e16}
+body{background:#120e16;color:#f8f0e7}
+.top{max-width:640px;margin:0 auto;padding:14px 16px 0}
+.wrap{max-width:640px;padding:10px 16px 44px}
+h1{font-size:1.35rem}
+.wrap>p{color:#a49fb0;max-width:52ch}
+a{color:#d1b9b3}
+.btn{background:#763698;color:#f8f0e7;border:1px solid #763698;border-radius:10px}
+.btn.ghost{background:transparent;color:#d1b9b3;border-color:#763698}
+.err{color:#f0a3a3}
+@media (prefers-color-scheme: light){
+html,body{background:#f7f2ea}
+body{color:#2a2035}
+.wrap>p{color:#595064}
+a{color:#96506f}
+.btn.ghost{color:#96506f}
+}
 .qty{display:inline-flex;gap:6px;align-items:center}
-.qty input{width:3.2rem;text-align:center}
-.cat-table{width:100%;border-collapse:collapse;margin:12px 0}
-.cat-table td,.cat-table th{padding:8px 6px;border-bottom:1px solid #26314a;text-align:left}
+.qty input{width:3.2rem;text-align:center;background:#1e1729;color:#f8f0e7;border:1px solid rgba(248,240,231,.09);border-radius:10px;padding:.55rem .4rem;font:inherit}
+.cat-table{width:100%;border-collapse:collapse;margin:8px 0}
+.cat-table td,.cat-table th{padding:9px 2px;border:0;border-bottom:1px solid rgba(248,240,231,.09);text-align:left}
+.cat-table th{color:#a49fb0;font-size:.85rem;font-weight:600}
 .addr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .addr-row code{word-break:break-all}
-.big-amount{font-size:1.5rem;font-weight:700;margin:8px 0}
-.pickup-code{font-size:1.4rem;font-weight:700;letter-spacing:.12em}
+.big-amount{font-size:1.35rem;font-weight:700;margin:8px 0}
+.pickup-code{font-size:1.25rem;font-weight:700;letter-spacing:.12em}
 .field{margin:12px 0}
-.field label{display:block;margin-bottom:6px}
-.field input,.field select,.field textarea{width:100%;box-sizing:border-box}
+.field label{display:block;margin-bottom:6px;color:#d1b9b3}
+.field input,.field select,.field textarea{width:100%;box-sizing:border-box;background:#1e1729;color:#f8f0e7;border:1px solid rgba(248,240,231,.09);border-radius:10px;padding:.55rem .7rem;font:inherit}
+@media (prefers-color-scheme: light){
+.cat-table th{color:#595064}
+.cat-table td,.cat-table th{border-bottom-color:rgba(42,32,53,.14)}
+.field label{color:#96506f}
+.field input,.field select,.field textarea,.qty input{background:#fffaf2;color:#2a2035;border-color:rgba(42,32,53,.14)}
+}
 </style>
 </head>
 <body>
