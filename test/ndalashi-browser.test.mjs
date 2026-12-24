@@ -38,6 +38,12 @@ const STUB_SPARK = `
 let stored = false;
 let invoiceCounter = 0;
 let pollCount = 0;
+let balSats = 2450;
+let claimedLn = "";
+const txs = [
+  { id: "tx1", kind: "RECV", status: "COMPLETE", amount_sat: 1850, fee_sat: 0, created_at_unix: 1766590000, note: "Counter sale" },
+  { id: "tx2", kind: "SEND", status: "COMPLETE", amount_sat: -400, fee_sat: 2, created_at_unix: 1766593600, note: "Supplier" },
+];
 const WORDS = "abandon ability able about above absent absorb abstract absurd abuse access accident";
 export function hasStoredWallet() { return stored || localStorage.getItem("ye-spark-wallet") === "stub"; }
 export function hasPinWallet() { return false; }
@@ -45,7 +51,23 @@ export async function createWallet() { stored = true; localStorage.setItem("ye-s
 export async function openStoredWallet() { if (!hasStoredWallet()) throw new Error("none"); return {}; }
 export async function unlockWithPin() { return {}; }
 export async function recoveryWords() { return WORDS; }
-export async function createInvoice(sats) {
+export async function sparkAddress() { return "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9"; }
+export function claimedLnName() { return claimedLn || localStorage.getItem("ye-spark-lnname") || ""; }
+export async function registerLightningAddress(name) {
+  const res = await fetch("/api/lnaddr/register", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ name, pubkey: "02" + "a".repeat(64) }),
+  });
+  const d = await res.json();
+  if (!res.ok) throw new Error(d.error || "failed");
+  claimedLn = d.name;
+  localStorage.setItem("ye-spark-lnname", d.name);
+  return d.address;
+}
+export async function balanceSats() { return balSats; }
+export async function activityItems() { return txs.slice(); }
+export async function createInvoice(sats, memo) {
   invoiceCounter++;
   pollCount = 0;
   return { id: "inv_" + invoiceCounter, invoice: "lnbc" + Number(sats) + "0n1pstubtestinvoice0000000000000000000000000000000" };
@@ -54,11 +76,36 @@ export async function invoiceStatus() {
   pollCount++;
   return pollCount >= 2 ? "paid" : "pending";
 }
+export async function previewLightning(inv, sats) { return { amount_sat: Number(sats), fee_sat: 3 }; }
+export async function payLightning(inv) {
+  balSats = Math.max(0, balSats - 500);
+  txs.unshift({ id: "tx_sent_" + Date.now(), kind: "SEND", status: "COMPLETE", amount_sat: -500, fee_sat: 3, created_at_unix: Math.floor(Date.now() / 1000), note: "Paid invoice" });
+  return { amount_sat: 500, fee_sat: 3, status: "COMPLETE" };
+}
+export function rememberSparkAmount() {}
+export async function previewSparkTransfer() { return { amount_sat: 100, fee_sat: 0 }; }
+export async function sendSparkTransfer() { return { amount_sat: 100, fee_sat: 0, status: "COMPLETE" }; }
+export async function resolveLightningAddress(addr, sats) { return "lnbc" + Number(sats) + "0n1pstublnaddrinvoice00000000000000000000000000"; }
 `;
 
 function startTestServer() {
+  let publishedShop = null;
+  let publishedKey = "";
+  const remoteOrders = [];
+
   const srv = http.createServer((req, res) => {
     const url = new URL(req.url, "http://127.0.0.1");
+    if (req.method === "POST" && url.pathname === "/api/lnaddr/register") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const name = String(body.name || "shop").toLowerCase();
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ name, address: `${name}@altradits.com`, pubkey: body.pubkey, created: true }));
+      });
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/wallet-quote") {
       let raw = "";
       req.on("data", (c) => { raw += c; });
@@ -68,6 +115,83 @@ function startTestServer() {
         const sats = Math.max(1, Math.round(kes * 15.4));
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true, kes, sats, rate: 6493500 }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/publish") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        publishedKey = String(req.headers["x-ndalashi-auth"] || "");
+        publishedShop = {
+          tillId: "ndssparktest1",
+          name: body.name,
+          town: body.town || "",
+          riderFee: body.riderFee || 0,
+          sparkAddress: body.sparkAddress || "",
+          lightningAddress: body.lightningAddress || "",
+          catalog: body.catalog || [],
+        };
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, shop: publishedShop }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/order") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const order = {
+          id: "no_e2e_1",
+          tillId: publishedShop ? publishedShop.tillId : body.tillId,
+          items: [{ name: "Unga 2kg", price: 120, qty: 2 }],
+          totalKes: 240,
+          fulfilment: body.fulfilment || "pickup",
+          customerName: body.customerName || "Wanjiku",
+          customerPhone: body.customerPhone || "0711000001",
+          note: body.note || "",
+          status: "requested",
+          pickupCode: "B9X4K2",
+          sats: null,
+          invoiceId: "",
+          invoicePr: "",
+        };
+        remoteOrders.unshift(order);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, order }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/orders") {
+      const auth = String(req.headers["x-ndalashi-auth"] || "");
+      if (!publishedKey || auth !== publishedKey) {
+        res.writeHead(403, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: false, error: "Forbidden" }));
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, orders: remoteOrders }));
+      return;
+    }
+    const actM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)\/(accept|decline|release|paid|advance|invoice)$/);
+    if (actM) {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const o = remoteOrders.find((x) => x.id === actM[1]);
+        if (!o) { res.writeHead(404).end("{}"); return; }
+        const act = actM[2];
+        if (act === "accept") { o.status = "accepted"; o.sats = Math.round(o.totalKes * 15.4); }
+        else if (act === "invoice") { o.invoiceId = body.invoiceId; o.invoicePr = body.invoicePr; }
+        else if (act === "paid") { o.status = "paid"; }
+        else if (act === "advance") { o.status = o.status === "paid" ? "ready" : "done"; }
+        else if (act === "decline") { o.status = "declined"; }
+        else if (act === "release") { o.status = "released"; }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, order: o }));
       });
       return;
     }
@@ -363,6 +487,83 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.ok(cm.docScrollH <= cm.innerH + 1, `390x560 checkout: shell must not scroll`);
     assert.ok(cm.payBottom <= cm.innerH + 1 && cm.navBottom <= cm.innerH + 1, `390x560 checkout: Pay bar and nav stay inside viewport`);
     await snap("07-sell-checkout-390x560");
+
+    // 3. End-to-end Seller Publish (silent @altradits.com address) -> Incoming Buyer Order -> Accept + Invoice -> Paid -> Fulfil
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-pub-toggle").click()`);
+    await waitFor(`document.getElementById("pub-form")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("pub-name").value = "Mama Njeri Duka";
+      document.getElementById("pub-town").value = "Kasarani";
+      document.getElementById("pub-rider").value = "150";
+      document.getElementById("btn-pub-save").click();
+    `);
+    await waitFor(`document.getElementById("pub-status-text")?.textContent.includes("Online")`);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-lnname")`), "mamanjeriduka", "silent @altradits.com Lightning address claimed");
+    await snap("08-seller-published-390x844");
+
+    // Simulate a buyer submitting an order to the published shop
+    await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/order`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tillId: "ndssparktest1", items: [{ name: "Unga 2kg", qty: 2 }], fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0711000001" }),
+    });
+
+    // Clear counter basket, open Orders tab -> buyer order appears -> Accept -> auto-mints invoice -> Mark paid -> Ready -> Complete
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"]') !== null`);
+    await cdp.evalJs(`if (!document.getElementById("btn-clear-basket").hidden) document.getElementById("btn-clear-basket").click()`);
+    await snap("09-seller-incoming-order-390x844");
+    await cdp.evalJs(`document.querySelector('[data-ord-accept="no_e2e_1"]').click()`);
+    await waitFor(`document.querySelector('[data-ord-paid="no_e2e_1"]') !== null`);
+    await cdp.evalJs(`document.querySelector('[data-ord-paid="no_e2e_1"]').click()`);
+    await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
+    await cdp.evalJs(`document.querySelector('[data-ord-advance="no_e2e_1"]').click()`);
+    await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Complete"`);
+    await cdp.evalJs(`document.querySelector('[data-ord-advance="no_e2e_1"]').click()`);
+    await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"] .order-pill')?.textContent === "Completed"`);
+
+    // 4. Simple Seller Wallet: Balance, @altradits.com address, History (CSV/PDF), Receive QR, Send invoice
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-sales-wallet").click()`);
+    await waitFor(`document.getElementById("view-wallet")?.hidden === false && document.querySelectorAll("#w-history-list .sale-row").length >= 2`);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-bal-sats").textContent`), "2,450 sats");
+    assert.equal(await cdp.evalJs(`document.getElementById("w-addr-btn").textContent`), "mamanjeriduka@altradits.com");
+    assert.equal(await cdp.evalJs(`document.getElementById("w-exp-csv").hidden`), false, "wallet CSV export visible");
+    assert.equal(await cdp.evalJs(`document.getElementById("w-exp-pdf").hidden`), false, "wallet PDF export visible");
+    await snap("10-seller-wallet-history-390x844");
+
+    // Receive tab renders scannable QR and supports custom-amount invoice
+    await cdp.evalJs(`document.getElementById("w-btn-receive").click()`);
+    await waitFor(`document.getElementById("w-panel-receive")?.hidden === false && document.querySelector("#w-recv-qr svg") !== null`);
+    await snap("11-seller-wallet-receive-390x844");
+    await cdp.evalJs(`document.getElementById("w-recv-sats").value = "500"; document.getElementById("w-recv-make").click();`);
+    await waitFor(`document.getElementById("w-recv-ok")?.hidden === false`);
+
+    // Send tab parses BOLT11 amount -> Review -> Confirm send -> updates balance & history
+    await cdp.evalJs(`document.getElementById("w-btn-send").click()`);
+    await waitFor(`document.getElementById("w-panel-send")?.hidden === false`);
+    await cdp.evalJs(`
+      const el = document.getElementById("w-send-to");
+      el.value = "lnbc5000n1pstubsendinvoice000000000000000000000000000000";
+      el.dispatchEvent(new Event("input"));
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-send-sats").value`), "500", "BOLT11 sats auto-filled");
+    await cdp.evalJs(`document.getElementById("w-send-review").click()`);
+    await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
+    await snap("12-seller-wallet-send-390x844");
+    await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
+    await waitFor(`document.getElementById("w-send-ok")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-bal-sats").textContent`), "1,950 sats");
+
+    // Wallet layout check at short 390x560
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 560, deviceScaleFactor: 2, mobile: true });
+    await new Promise((r) => setTimeout(r, 120));
+    const wm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
+    assert.ok(wm.docScrollH <= wm.innerH + 1, `390x560 wallet: shell must not scroll (${wm.docScrollH} <= ${wm.innerH})`);
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {
