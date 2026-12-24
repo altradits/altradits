@@ -976,7 +976,7 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.match(lib, /switchOn\("NDALASHI"\)/, "lib/ndalashi.js: waits on the NDALASHI switch");
   assert.match(lib, /till\.face !== "ndalashi"/, "lib/ndalashi.js: receipt refuses non-Ndalashi entries");
   assert.match(read("api/ktown.js"), /m\.face === "ndalashi"/, "api/ktown.js: refuses Ndalashi tills and receipts");
-  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:", "rl:nd:wq:", "rl:nd:list:", "rl:nd:shop:", "rl:nd:pub:", "rl:nd:pubp:", "rl:nd:unpub:", "rl:nd:unpubp:"])
+  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:", "rl:nd:wq:", "rl:nd:list:", "rl:nd:shop:", "rl:nd:pub:", "rl:nd:pubp:", "rl:nd:unpub:", "rl:nd:unpubp:", "rl:nd:ord:", "rl:nd:ords:", "rl:nd:orda:", "rl:nd:ordget:"])
     assert.ok(api.includes(k), `api/ndalashi.js: rate limit ${k}... is in place`);
   assert.match(html, /connect-src 'self' https:\/\/0\.spark\.lightspark\.com https:\/\/2\.spark\.flashnet\.xyz https:\/\/api\.lightspark\.com https:\/\/spark-operator\.breez\.technology https:\/\/mempool\.space/, "ndalashi/index.html: wallet SDK may call only the pinned Spark hosts");
   assert.doesNotMatch(html, /connect-src[^;]*\*/, "ndalashi/index.html: no wildcard connect host");
@@ -991,13 +991,14 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/app.js: #${id} is missing from ndalashi/index.html`);
   assert.ok(srv.includes('api[1] !== "ndalashi"'), "server.mjs: /api/ndalashi keeps its sub-paths");
-  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|shops\\.html|manifest\\.webmanifest|sw\\.js|[\\w.-]+\\.js|icons\\/[\\w.-]+\\.png)"), "server.mjs: ndalashi assets whitelisted");
+  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|shops\\.html|orders\\.html|manifest\\.webmanifest|sw\\.js|[\\w.-]+\\.js|icons\\/[\\w.-]+\\.png)"), "server.mjs: ndalashi assets whitelisted");
   assert.ok(fs.existsSync(path.join(root, "ndalashi/manifest.webmanifest")), "ndalashi: installable manifest ships");
   assert.ok(js.includes('navigator.serviceWorker.register("/ndalashi/sw.js")'), "ndalashi/app.js: registers its offline worker");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi\/shops<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi/shops is listed with a date");
   assert.ok(fs.existsSync(path.join(root, "ndalashi/shops.html")), "ndalashi/shops.html: public directory page ships");
+  assert.ok(fs.existsSync(path.join(root, "ndalashi/orders.html")), "ndalashi/orders.html: customer order page ships");
   assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
 });
 

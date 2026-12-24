@@ -313,6 +313,19 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <div id="sales-list"></div>
       </div>
     </section>
+    <section data-pos-pane="orders" hidden aria-label="Orders">
+      <h3 class="shop face-title" data-i18n="orders">Orders</h3>
+      <p class="err" id="orders-err" role="alert" hidden></p>
+      <p id="orders-pin-row" hidden>
+        <label for="orders-pin" data-i18n="walletPinAsk">Wallet PIN</label>
+        <input id="orders-pin" type="password" inputmode="numeric" autocomplete="off">
+        <button type="button" class="btn small ghost" id="orders-pin-go" data-i18n="unlock">Unlock</button>
+      </p>
+      <div class="face-body">
+      <p><button type="button" class="btn small ghost" id="orders-refresh" data-i18n="ordersRefresh">Refresh</button></p>
+      <div id="orders-inbox"></div>
+      </div>
+    </section>
     <nav class="pos-footer" aria-label="Shop">
       <button type="button" class="foot-btn" id="footTill" data-pos-foot="till" aria-label="Till"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
       <button type="button" class="foot-btn" id="footSell" data-pos-foot="sell" aria-label="Sell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="21" r="1.4"/><circle cx="19" cy="21" r="1.4"/><path d="M2 3h3l2.6 12.5a2 2 0 0 0 2 1.5h8.9a2 2 0 0 0 2-1.6L22 7H6"/></svg></button>
@@ -320,6 +333,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <button type="button" class="foot-btn" id="footDeni" data-pos-foot="deni" aria-label="Deni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></button>
       <button type="button" class="foot-btn" id="footLayby" data-pos-foot="layby" aria-label="Lay-by"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
       <button type="button" class="foot-btn" id="footSupplier" data-pos-foot="supplier" aria-label="Supplier"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M1 4h15v12H1z"/><path d="M16 9h4l3 3.2V16h-7z"/><circle cx="6" cy="19" r="1.8"/><circle cx="18" cy="19" r="1.8"/></svg></button>
+      <button type="button" class="foot-btn" id="footOrders" data-pos-foot="orders" aria-label="Orders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8h14l-1.2 12a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 10V6.5a3.5 3.5 0 0 1 7 0V10"/></svg></button>
       <button type="button" class="foot-btn" id="footHistory" data-pos-foot="history" aria-label="History"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
     </nav>
   </section>

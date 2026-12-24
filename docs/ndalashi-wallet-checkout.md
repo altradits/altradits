@@ -2,8 +2,11 @@
 
 Status: phase 1 built behind NDALASHI_WALLET (2026-12-24, PR #994):
 on-device minting at checkout with PIN unlock, sats quote endpoint,
-partner fallback unchanged. Phase 2 payout and the directory/order
-phases below are not built yet.
+partner fallback unchanged. D1 directory and D2/D3 accept-first
+remote orders (reservation, shop-wallet payment detection,
+pickup/delivery records, rider named outside the total) are built
+and probe-proven on the same branch. Phase 2 B2C payout is not
+built yet; it needs its own float-policy yes.
 
 ## The model in one paragraph
 

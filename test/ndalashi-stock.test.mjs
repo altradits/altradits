@@ -68,7 +68,7 @@ test("the till page opens the book: basket, deni, lay-by, supplier, print", () =
   assert.doesNotMatch(app.slice(app.lastIndexOf("if (phone) {")), /toNumber\(\)/, "a failed quote at boot never deletes the saved till number");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v29/, "service worker cache bumped past the stale shell");
+  assert.match(sw, /ndalashi-v30/, "service worker cache bumped past the stale shell");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
@@ -165,7 +165,7 @@ test("the Items screen is a tap-to-add POS: sale bar, search, footer, checkout, 
   assert.match(page, /\.face-title\{flex:none;margin:0;text-align:left\}/, "face titles are left-aligned, never centred");
   assert.match(page, /\.face-body \.receive\{font-size:\.95rem;text-align:left\}/, "helper and empty-state text stays quiet body size");
   assert.doesNotMatch(page, /id="items-title"/, "the global Items heading is gone; each face carries its own title");
-  assert.equal((page.match(/shop face-title/g) || []).length, 8, "exactly one face-title per pane, plus the entry title");
+  assert.equal((page.match(/shop face-title/g) || []).length, 9, "exactly one face-title per pane (till, sell, manage, deni, lay-by, supplier, orders, history), plus the entry title");
   assert.doesNotMatch(page, /pos-side|pos-main/, "the old two-column wrappers are gone");
   assert.doesNotMatch(page, /grid-template-columns:minmax\(0,1fr\) 330px|repeat\(auto-fill/, "no two-column product grid remains");
   assert.match(page, /\[data-pos-pane="sell"\]\{display:flex;flex-direction:column;gap:12px\}/, "Sell stacks vertically in DOM order");

@@ -422,3 +422,80 @@ describe("shop directory D1: publish, list, unpublish", () => {
     assert.ok(!/post\("publish"[^)]*payout/.test(app), "publish payload carries no payout number");
   });
 });
+
+describe("remote orders D2/D3: accept-first lifecycle", () => {
+  test("request reprices from the published catalog, accept locks, fulfilment follows payment", async () => {
+    delete process.env.NDALASHI_WALLET;
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.publishShop({
+      phone: "0733333333", name: "Order Shop", town: "Eldoret",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      catalog: [{ name: "Eggs", price: 30, avail: "in" }, { name: "Soda", price: 50, avail: "low" }],
+    });
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", price: 1, qty: 2 }],
+      fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0744444444",
+    });
+    assert.equal(order.totalKes, 60, "server reprices; client prices are ignored");
+    assert.equal(order.items[0].price, 30);
+    assert.equal(order.status, "requested");
+    assert.ok(order.pickupCode.length >= 6);
+    assert.ok(!("customerPhone" in order) && !JSON.stringify(order).includes("0744444444"), "public order never carries the customer phone");
+    const pub = await lib.getOrderPublic(order.id);
+    assert.equal(pub.status, "requested");
+    assert.ok(!("customerPhone" in pub));
+    await assert.rejects(() => lib.acceptOrder(order.id, "0700000000"), (e) => e.status === 403);
+    const accepted = await lib.acceptOrder(order.id, "0733333333");
+    assert.equal(accepted.status, "accepted");
+    assert.equal(accepted.sats, null, "wallet mode off: no sats amount yet");
+    assert.equal(accepted.customerPhone, "0744444444", "shop inbox view carries the contact");
+    await assert.rejects(() => lib.declineOrder(order.id, "0733333333"), (e) => e.status === 409);
+    const released = await lib.releaseOrder(order.id, "0733333333");
+    assert.equal(released.status, "released");
+    await lib.acceptOrder(order.id, "0733333333");
+    const paid = await lib.markOrderPaid(order.id, "0733333333");
+    assert.equal(paid.status, "paid");
+    const ready = await lib.advanceOrder(order.id, "0733333333");
+    assert.equal(ready.status, "ready");
+    const done = await lib.advanceOrder(order.id, "0733333333");
+    assert.equal(done.status, "done");
+    await assert.rejects(() => lib.advanceOrder(order.id, "0733333333"), (e) => e.status === 409);
+  });
+  test("delivery order goes out with the rider named, then done", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Order Shop"));
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Soda", qty: 1 }],
+      fulfilment: "delivery", customerName: "Otieno", customerPhone: "0755555555",
+    });
+    await lib.acceptOrder(order.id, "0733333333");
+    await lib.markOrderPaid(order.id, "0733333333");
+    const out = await lib.advanceOrder(order.id, "0733333333", "Otis the rider");
+    assert.equal(out.status, "out");
+    assert.equal(out.riderName, "Otis the rider");
+    assert.equal((await lib.advanceOrder(order.id, "0733333333")).status, "done");
+    const inbox = await lib.listShopOrders("0733333333");
+    assert.ok(inbox.some((o) => o.id === order.id && o.customerPhone === "0755555555"));
+    assert.deepEqual(await lib.listShopOrders("0700000000"), [], "another till sees no orders");
+  });
+  test("order creation refuses unpublished shops, unknown items and missing contact", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    await assert.rejects(() => lib.createOrder({ tillId: "ndnope", items: [{ name: "Eggs", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 404);
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Order Shop"));
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Lobster", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 400);
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "", customerPhone: "" }), (e) => e.status === 400);
+  });
+  test("orders wiring: routes, rate limits, inbox reserve and settle", () => {
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    for (const k of ["rl:nd:ord:", "rl:nd:ords:", "rl:nd:orda:", "rl:nd:ordget:"])
+      assert.ok(api.includes(k), `api rate limit ${k}`);
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /async function acceptOrderRow\(order\)/);
+    assert.match(app, /StockBook\.reserve\(items, l\.item\.id, l\.qty\)/);
+    assert.match(app, /StockBook\.unreserve\(items, l\.item\.id, l\.qty\)/);
+    assert.match(app, /sp\.activityItems\(\)/);
+    assert.ok(fs.existsSync(new URL("../ndalashi/orders.html", import.meta.url)), "orders page ships");
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.ok(srv.includes("orders\\.html"), "server serves the orders page");
+  });
+});

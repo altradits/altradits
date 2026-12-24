@@ -49,6 +49,22 @@ export async function GET(request) {
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, shops: await nd.listShops() });
     }
+    const orderOne = path && path.match(/^order\/([A-Za-z0-9_-]{1,60})$/);
+    if (orderOne) {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      if ((await hit(`rl:nd:ordget:${ipKey(request)}`, 600)) > 180)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const order = await nd.getOrderPublic(orderOne[1]);
+      if (!order) return json({ success: false, error: "That order isn't known." }, 404);
+      return json({ success: true, order });
+    }
+    if (path === "orders") {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      if ((await hit(`rl:nd:ords:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const phone = new URL(request.url).searchParams.get("phone");
+      return json({ success: true, orders: await nd.listShopOrders(phone) });
+    }
     const shopOne = path && path.match(/^shop\/([A-Za-z0-9_-]{1,40})$/);
     if (shopOne) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
@@ -100,6 +116,26 @@ export async function POST(request) {
       if ((await hit(`rl:nd:pub:${ipKey(request)}`, 600)) > 60 || (await hit(`rl:nd:pubp:${await phoneKeyOf(body.phone)}`, 600)) > 20)
         return json({ success: false, error: "Too many publishes. Try again later." }, 429);
       return json({ success: true, shop: await nd.publishShop(body) });
+    }
+    if (path === "order") {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:ord:${ipKey(request)}`, 600)) > 30)
+        return json({ success: false, error: "Too many orders. Try again later." }, 429);
+      return json({ success: true, order: await nd.createOrder(body) });
+    }
+    const ordAct = path && path.match(/^order\/([A-Za-z0-9_-]{1,60})\/(accept|decline|release|paid|advance)$/);
+    if (ordAct) {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:orda:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many changes. Try again later." }, 429);
+      const fn = { accept: () => nd.acceptOrder(ordAct[1], body.phone),
+        decline: () => nd.declineOrder(ordAct[1], body.phone),
+        release: () => nd.releaseOrder(ordAct[1], body.phone),
+        paid: () => nd.markOrderPaid(ordAct[1], body.phone),
+        advance: () => nd.advanceOrder(ordAct[1], body.phone, body.riderName) }[ordAct[2]];
+      return json({ success: true, order: await fn() });
     }
     if (path === "unpublish") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
