@@ -16,15 +16,40 @@
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/ktown/style.css">
 <style>
-.shop-grid{display:grid;gap:12px;margin:16px 0}
-.shop-card{border:1px solid #26314a;border-radius:14px;padding:14px 16px;background:#141d31}
-.shop-card h2{margin:0 0 4px;font-size:1.15rem}
-.shop-card p{margin:0;color:#9fb0cc}
-.shop-card a{color:#f8f0e7}
-.cat-table{width:100%;border-collapse:collapse;margin:12px 0}
-.cat-table td,.cat-table th{padding:8px 6px;border-bottom:1px solid #26314a;text-align:left}
-.addr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html{background:#120e16}
+body{background:#120e16;color:#f8f0e7}
+.top{max-width:640px;margin:0 auto;padding:14px 16px 0}
+.wrap{max-width:640px;padding:10px 16px 44px}
+h1{font-size:1.35rem}
+.wrap>p{color:#a49fb0;max-width:52ch}
+a{color:#d1b9b3}
+.btn{background:#763698;color:#f8f0e7;border:1px solid #763698;border-radius:10px}
+.btn.ghost{background:transparent;color:#d1b9b3;border-color:#763698}
+.err{color:#f0a3a3}
+@media (prefers-color-scheme: light){
+html,body{background:#f7f2ea}
+body{color:#2a2035}
+.wrap>p{color:#595064}
+a{color:#96506f}
+.btn.ghost{color:#96506f}
+}
+.shop-grid{display:block;margin-top:6px}
+.shop-card{background:transparent;border:0;border-bottom:1px solid rgba(248,240,231,.09);border-radius:0;padding:12px 2px}
+.shop-card h2{font-size:1.05rem;margin:0 0 2px}
+.shop-card h2 a{color:#f8f0e7;text-decoration:none}
+.shop-card h2 a:hover{text-decoration:underline}
+.shop-card p{margin:0;color:#a49fb0;font-size:.9rem}
+.cat-table{width:100%;border-collapse:collapse;margin:8px 0}
+.cat-table td,.cat-table th{padding:9px 2px;border:0;border-bottom:1px solid rgba(248,240,231,.09);text-align:left}
+.cat-table th{color:#a49fb0;font-size:.85rem;font-weight:600}
+.addr-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
 .addr-row code{word-break:break-all}
+@media (prefers-color-scheme: light){
+.shop-card{border-bottom-color:rgba(42,32,53,.14)}
+.shop-card h2 a{color:#2a2035}
+.shop-card p,.cat-table th{color:#595064}
+.cat-table td,.cat-table th{border-bottom-color:rgba(42,32,53,.14)}
+}
 </style>
 </head>
 <body>
