@@ -100,6 +100,18 @@ export async function GET(request) {
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, ...(await nd.getOwnerOpsDashboard(shopAuthFrom(request, null))) });
     }
+    if (path === "restock/list") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:pol:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const sp = new URL(request.url).searchParams;
+      const orders = await nd.listRestockOrders(shopAuthFrom(request, null), {
+        role: sp.get("role") || "buyer",
+        branchId: sp.get("branchId") || "",
+        lnName: sp.get("lnName") || "",
+      });
+      return json({ success: true, orders });
+    }
     if (path === "ops/roster") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       if ((await hit(`rl:nd:opsr:${ipKey(request)}`, 600)) > 120)
@@ -163,6 +175,27 @@ export async function POST(request) {
       if ((await hit(`rl:nd:opsc:${ipKey(request)}`, 600)) > 60)
         return json({ success: false, error: "Too many updates. Try again later." }, 429);
       return json({ success: true, config: await nd.saveShopOpsConfig(shopAuthFrom(request, body), body) });
+    }
+    if (path === "restock/request") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:po:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many restock requests. Try again later." }, 429);
+      return json({ success: true, order: await nd.createRestockRequest(shopAuthFrom(request, body), body) });
+    }
+    const poAct = path && path.match(/^restock\/([A-Za-z0-9_-]{4,60})\/(accept|decline|deliver)$/);
+    if (poAct) {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:poa:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many updates. Try again later." }, 429);
+      const auth = shopAuthFrom(request, body);
+      const fn = {
+        accept: () => nd.acceptRestockOrder(poAct[1], auth, body),
+        decline: () => nd.declineRestockOrder(poAct[1], auth, body),
+        deliver: () => nd.deliverRestockOrder(poAct[1], auth, body),
+      }[poAct[2]];
+      return json({ success: true, order: await fn() });
     }
     if (path === "ops/event") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);

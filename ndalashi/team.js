@@ -260,10 +260,12 @@ async function refreshDashboardRemote() {
 }
 
 function setDashTab(tab) {
-  dashTab = tab === "team" ? "team" : "overview";
+  dashTab = tab === "team" ? "team" : tab === "restock" ? "restock" : "overview";
   $("dash-panel-overview").hidden = dashTab !== "overview";
+  $("dash-panel-restock").hidden = dashTab !== "restock";
   $("dash-panel-team").hidden = dashTab !== "team";
   $("dash-tab-overview").classList.toggle("ghost", dashTab !== "overview");
+  $("dash-tab-restock").classList.toggle("ghost", dashTab !== "restock");
   $("dash-tab-team").classList.toggle("ghost", dashTab !== "team");
 }
 
@@ -485,6 +487,31 @@ function renderOverview() {
       badge.textContent = it.stock <= 0 ? t("outStock") : `${t("stock")} ${it.stock} / ${lim}`;
       top.append(nm, badge);
       row.append(top);
+      const linkedSup = it.supplierId && window.NdalashiRestock ? window.NdalashiRestock.supplierById(it.supplierId) : null;
+      if (linkedSup) {
+        const sub = document.createElement("div");
+        sub.className = "sale-row-top";
+        sub.style.marginTop = "4px";
+        const supLbl = document.createElement("span");
+        supLbl.className = "sale-row-sub";
+        supLbl.textContent = `${linkedSup.name} · +${it.reorderQty || 10}`;
+        const rBtn = document.createElement("button");
+        rBtn.type = "button";
+        rBtn.className = "nd-btn ghost sm";
+        rBtn.dataset.alarmRestock = it.id;
+        rBtn.textContent = t("restockNowBtn");
+        rBtn.addEventListener("click", async () => {
+          rBtn.disabled = true;
+          try {
+            await window.NdalashiRestock.sendRestockOrder(it, linkedSup, it.reorderQty || 10);
+            setDashTab("restock");
+          } finally {
+            rBtn.disabled = false;
+          }
+        });
+        sub.append(supLbl, rBtn);
+        row.append(sub);
+      }
       lowHost.append(row);
     }
   }
@@ -664,8 +691,19 @@ function init(options) {
   $("btn-owner-dash").addEventListener("click", () => openDashboard("overview"));
   $("btn-wallet-dash").addEventListener("click", () => openDashboard("overview"));
   $("btn-dash-back").addEventListener("click", () => ctx.showView(ctx.firstAllowedTab()));
-  $("btn-dash-refresh").addEventListener("click", () => { renderOverview(); refreshDashboardRemote(); });
+  $("btn-dash-refresh").addEventListener("click", () => {
+    renderOverview();
+    refreshDashboardRemote();
+    if (window.NdalashiRestock) window.NdalashiRestock.refreshOrders();
+  });
   $("dash-tab-overview").addEventListener("click", () => { setDashTab("overview"); renderOverview(); });
+  $("dash-tab-restock").addEventListener("click", () => {
+    setDashTab("restock");
+    if (window.NdalashiRestock) {
+      window.NdalashiRestock.renderPanel();
+      window.NdalashiRestock.refreshOrders();
+    }
+  });
   $("dash-tab-team").addEventListener("click", () => { setDashTab("team"); renderTeamList(); });
   $("dash-industry").addEventListener("change", () => {
     populateRoleSelect($("dash-industry").value);

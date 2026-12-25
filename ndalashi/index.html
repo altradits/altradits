@@ -351,7 +351,7 @@ body.nd-app select{
   background:var(--nd-field);color:var(--nd-ivory);font:600 .95rem Figtree,system-ui,sans-serif;
 }
 .orders-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dash-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dash-seg{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .dash-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
 .dash-scroll[hidden]{display:none!important}
 .dash-scroll>*{flex:none}
@@ -640,6 +640,16 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <div>
           <label for="item-reorder" data-i18n="reorderAtLabel">Restock alarm at</label>
           <input id="item-reorder" inputmode="numeric" autocomplete="off" placeholder="2">
+        </div>
+      </div>
+      <div class="form-duo" id="item-restock-sup-row" hidden>
+        <div>
+          <label for="item-supplier" data-i18n="supplierLabel">Supplier</label>
+          <select id="item-supplier"></select>
+        </div>
+        <div>
+          <label for="item-reorder-qty" data-i18n="reorderQtyLabel">Restock qty</label>
+          <input id="item-reorder-qty" inputmode="numeric" autocomplete="off" placeholder="10">
         </div>
       </div>
       <p class="nd-err" id="items-err" role="alert" hidden></p>
@@ -976,7 +986,8 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <div class="dash-seg">
       <button type="button" class="nd-btn sm" id="dash-tab-overview" data-i18n="dashOverviewTab">Overview</button>
-      <button type="button" class="nd-btn ghost sm" id="dash-tab-team" data-i18n="dashTeamTab">Team &amp; Roles</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-restock" data-i18n="dashRestockTab">Restock</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-team" data-i18n="dashTeamTab">Team</button>
     </div>
     <div class="dash-scroll" id="dash-panel-overview">
       <div class="summary-strip">
@@ -994,6 +1005,38 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <div class="dash-sec">
         <p class="section-label" data-i18n="recentActivityTitle">Recent activity</p>
         <div id="dash-activity-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-restock" hidden>
+      <p class="nd-err" id="restock-err" role="alert" hidden></p>
+      <p class="nd-ok" id="restock-ok" role="status" hidden></p>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="poOutTitle">Restock orders sent</p>
+        <div id="po-out-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="poInTitle">Supplier inbox (incoming requests)</p>
+        <div id="po-in-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="suppliersTitle">Suppliers</p>
+        <div>
+          <label for="sup-name" data-i18n="supNameLabel">Supplier name</label>
+          <input id="sup-name" autocomplete="off" maxlength="60" placeholder="Pembe Mills">
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="sup-email" data-i18n="supEmailLabel">Email (for alerts)</label>
+            <input id="sup-email" type="email" autocomplete="off" maxlength="120" placeholder="orders@supplier.com">
+          </div>
+          <div>
+            <label for="sup-ln" data-i18n="supLnLabel">Ndalashi handle</label>
+            <input id="sup-ln" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="pembemills">
+          </div>
+        </div>
+        <label class="right-chk"><input type="checkbox" id="sup-auto" checked><span data-i18n="supAutoLabel">Auto-notify supplier on low-stock alarm</span></label>
+        <button type="button" class="nd-btn full" id="btn-sup-add" data-i18n="addSupplierBtn">Add supplier</button>
+        <div id="sup-list" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
     </div>
     <div class="dash-scroll" id="dash-panel-team" hidden>
@@ -1078,6 +1121,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/assets/ndalashi-templates.js"></script>
 <script src="/ndalashi/receipt.js"></script>
 <script src="/ndalashi/wallet.js"></script>
+<script src="/ndalashi/restock.js"></script>
 <script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
