@@ -835,4 +835,71 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
       delete process.env.NDALASHI_WALLET;
     }
   });
+
+  test("Buyer POS sync: publish filters raw materials, enforces MOQ/bulk tiers up to 10,000, and tracks server Proof-of-Trade", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const key = "d".repeat(64);
+    const spark = "spark1pgssxwholesalebuyer000000000000000000000000000000000000000000";
+    const shop = await lib.publishShop({
+      shopKey: key,
+      sparkAddress: spark,
+      lightningAddress: "pembe@altradits.com",
+      name: "Pembe Wholesale",
+      town: "Nakuru",
+      industry: "wholesaler",
+      brandName: "Pembe Group",
+      completedOrders: 9999, // client-supplied count MUST be ignored
+      catalog: [
+        { name: "Maize Raw", price: 50, stock: 500, isRaw: true },
+        { name: "Flour Bale", price: 2000, stock: 200, moq: 5, tiers: [{ minQty: 10, price: 1800 }, { minQty: 100, price: 1650 }] },
+        { name: "Panadol", price: 150, stock: 20, generic: "Paracetamol 500mg", controlled: true },
+      ],
+    });
+    assert.equal(shop.industry, "wholesaler");
+    assert.equal(shop.brandName, "Pembe Group");
+    assert.equal(shop.catalog.some((c) => c.name === "Maize Raw"), false, "raw materials never publish to public buyer catalog");
+    const bale = shop.catalog.find((c) => c.name === "Flour Bale");
+    assert.equal(bale.moq, 5);
+    assert.equal(bale.tiers.length, 2);
+    const live = await lib.getShop(shop.tillId);
+    assert.equal(live.completedOrders, 0, "Proof-of-Trade completedOrders cannot be forged by client publish");
+
+    // Below MOQ refused
+    await assert.rejects(
+      () => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Flour Bale", qty: 3 }], fulfilment: "pickup" }),
+      (e) => e.status === 400 && /Minimum order/.test(e.message),
+      "orders below MOQ are refused server-side",
+    );
+
+    // Bulk B2B order qty 120 (> old 99 cap) prices at 100+ tier (1650)
+    const ord = await lib.createOrder({
+      tillId: shop.tillId,
+      items: [{ name: "Flour Bale", qty: 120 }],
+      fulfilment: "pickup",
+    });
+    assert.equal(ord.totalKes, 120 * 1650, "server applies matching 100+ bulk tier price");
+    assert.equal(ord.items[0].price, 1650);
+
+    // Settling order increments Proof-of-Trade counter
+    const auth = { tillId: shop.tillId, shopKey: key };
+    await lib.acceptOrder(ord.id, auth);
+    await lib.attachOrderInvoice(ord.id, auth, { invoiceId: "inv_pot_1", invoicePr: "lnbc10n1ppot" });
+    await lib.markOrderPaid(ord.id, auth, { invoiceId: "inv_pot_1" });
+    const after = await lib.getShop(shop.tillId);
+    assert.equal(after.completedOrders, 1, "settled Lightning order increments server Proof-of-Trade count");
+    const newerUnverified = await lib.publishShop({
+      shopKey: "e".repeat(64),
+      sparkAddress: "spark1pgssxunverifiedshop000000000000000000000000000000000000000000",
+      name: "Newer Unverified Shop",
+      town: "Nakuru",
+      catalog: [{ name: "Water", price: 50, stock: 10 }],
+    });
+    const dir = await lib.listShops();
+    assert.ok(
+      dir.findIndex((s) => s.tillId === shop.tillId) < dir.findIndex((s) => s.tillId === newerUnverified.tillId),
+      "merit ranking surfaces verified shops with settled orders ahead of newer unverified shops",
+    );
+    await lib.unpublishShop(auth);
+    await lib.unpublishShop({ tillId: newerUnverified.tillId, shopKey: "e".repeat(64) });
+  });
 });

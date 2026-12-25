@@ -290,12 +290,25 @@ const server = http.createServer(async (req, res) => {
           const esc = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
           const itemQ = String(url.searchParams.get("item") || "").trim().toLowerCase();
           const hit = itemQ ? (shop.catalog || []).find((c) => c.name.toLowerCase() === itemQ) : null;
+          const sectorNames = {
+            retail: "Retail", supermarket: "Supermarket", pharmacy: "Pharmacy", hardware: "Hardware",
+            restaurant: "Food & Dining", salon: "Salon & Spa", garage: "Garage & Auto",
+            supplier: "Supplier", wholesaler: "Wholesale", manufacturer: "Manufacturer", solo_service: "Services",
+          };
+          const sectorLbl = sectorNames[shop.industry] || "";
           const title = hit
             ? `${hit.name} · KSh ${Number(hit.price).toLocaleString("en-US")} · ${shop.name}`
-            : `${shop.name} · Ndalashi`;
-          const desc = hit
-            ? `Order ${hit.name} from ${shop.name} with Bitcoin Lightning.`
-            : `${shop.town ? `${shop.town} · ` : ""}${(shop.catalog || []).length} items ready to order with Bitcoin Lightning.`;
+            : `${shop.name}${shop.town ? ` (${shop.town})` : ""} · Ndalashi`;
+          const descParts = [];
+          if (hit) {
+            descParts.push(`Order ${hit.name} from ${shop.name} with Bitcoin Lightning.`);
+          } else {
+            if (sectorLbl) descParts.push(sectorLbl);
+            if (shop.town) descParts.push(shop.town);
+            descParts.push(`${(shop.catalog || []).length} items ready to order with Bitcoin Lightning`);
+            if (shop.completedOrders > 0) descParts.push(`${shop.completedOrders} verified orders`);
+          }
+          const desc = descParts.join(" · ");
           let html = fs.readFileSync(file, "utf8");
           html = html
             .replace(/<title>[^<]*<\/title>/, `<title>${esc(title)}</title>`)

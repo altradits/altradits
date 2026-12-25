@@ -100,6 +100,39 @@ const BUYER_STR = {
     loadErr: "Could not load right now. Try again.",
     shopMissing: "That shop is not published.",
     orderMissing: "That order could not be found.",
+    walletBtn: "Wallet",
+    saveShopBtn: "Save",
+    savedShopBtn: "Saved",
+    shareBtn: "Share",
+    shareCopied: "Shop link copied. Paste in WhatsApp.",
+    shareShopText: "Browse and order with Bitcoin Lightning:",
+    secAll: "All",
+    secFavs: "My Shops",
+    secRetail: "Retail",
+    secFood: "Food",
+    secPharmacy: "Pharmacy",
+    secSalon: "Salon",
+    secGarage: "Garage",
+    secWholesale: "Wholesale",
+    secServices: "Services",
+    allTownsOpt: "All towns",
+    instantLnBadge: "Instant Lightning",
+    verifiedOrdersWord: "verified orders",
+    verifiedOrderOne: "verified order",
+    rxTag: "Rx",
+    bulkTierTag: "Bulk tier",
+    minTag: "min",
+    salonNoteLbl: "Stylist or preferred time (optional)",
+    salonNotePh: "Grace · 2pm",
+    garageNoteLbl: "Vehicle plate / job note (optional)",
+    garageNotePh: "KDA 456B · Oil change",
+    foodNoteLbl: "Table # or modifiers (optional)",
+    foodNotePh: "No onions, takeaway",
+    addAsSupplierBtn: "Add as my supplier",
+    supplierAddedOk: "Added to your Seller POS suppliers for auto-restock.",
+    supplierAlreadyAdded: "Already in your Seller POS suppliers.",
+    orderAgainBtn: "Order again",
+    reorderLoaded: "Previous order loaded into cart.",
   },
   sw: {
     shopsTab: "Maduka",
@@ -191,6 +224,39 @@ const BUYER_STR = {
     loadErr: "Haikuweza kupakia sasa. Jaribu tena.",
     shopMissing: "Duka hilo halijachapishwa.",
     orderMissing: "Oda hiyo haikupatikana.",
+    walletBtn: "Pochi",
+    saveShopBtn: "Hifadhi",
+    savedShopBtn: "Imehifadhiwa",
+    shareBtn: "Shiriki",
+    shareCopied: "Kiungo cha duka kimenakiliwa.",
+    shareShopText: "Agiza na lipa kwa Bitcoin Lightning:",
+    secAll: "Yote",
+    secFavs: "Maduka Yangu",
+    secRetail: "Rejareja",
+    secFood: "Chakula",
+    secPharmacy: "Dawa",
+    secSalon: "Saluni",
+    secGarage: "Gereji",
+    secWholesale: "Jumla",
+    secServices: "Huduma",
+    allTownsOpt: "Miji yote",
+    instantLnBadge: "Lightning ya Papo Hapo",
+    verifiedOrdersWord: "oda zilizothibitishwa",
+    verifiedOrderOne: "oda iliyothibitishwa",
+    rxTag: "Rx",
+    bulkTierTag: "Bei ya jumla",
+    minTag: "dak",
+    salonNoteLbl: "Mhudumu au saa (hiari)",
+    salonNotePh: "Grace · Saa 8",
+    garageNoteLbl: "Nambari ya gari / maelezo (hiari)",
+    garageNotePh: "KDA 456B · Huduma",
+    foodNoteLbl: "Meza au maelekezo (hiari)",
+    foodNotePh: "Bila vitunguu, takeaway",
+    addAsSupplierBtn: "Ongeza kama msambazaji",
+    supplierAddedOk: "Imeongezwa kwa wasambazaji wako wa Seller POS.",
+    supplierAlreadyAdded: "Tayari yupo kwenye wasambazaji wako.",
+    orderAgainBtn: "Agiza tena",
+    reorderLoaded: "Oda iliyopita imerejeshwa kwenye kikapu.",
   },
 };
 
@@ -210,9 +276,62 @@ function saveJson(key, val) {
 let shops = [];
 let currentShop = null; // null = directory list, object = opened shop catalogue
 let spotlightItemName = "";
-let cart = loadJson("nd.buyerCart", { tillId: "", shopName: "", riderFee: 0, lines: {} });
+let activeSector = "all";
+let activeTown = "";
+let favShopIds = loadJson("nd.buyerFavs", []);
+if (!Array.isArray(favShopIds)) favShopIds = [];
+let cart = loadJson("nd.buyerCart", { tillId: "", shopName: "", industry: "retail", riderFee: 0, lines: {} });
 if (!cart || typeof cart !== "object" || !cart.lines || typeof cart.lines !== "object") {
-  cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+  cart = { tillId: "", shopName: "", industry: "retail", riderFee: 0, lines: {} };
+}
+const saveFavs = () => saveJson("nd.buyerFavs", favShopIds.slice(0, 100));
+
+function isFavShop(tillId) {
+  return Boolean(tillId && favShopIds.includes(tillId));
+}
+
+function pinFavShop(tillId) {
+  if (!tillId || favShopIds.includes(tillId)) return;
+  favShopIds = [tillId, ...favShopIds].slice(0, 100);
+  saveFavs();
+}
+
+function toggleFavShop(tillId) {
+  if (!tillId) return;
+  if (favShopIds.includes(tillId)) favShopIds = favShopIds.filter((id) => id !== tillId);
+  else favShopIds = [tillId, ...favShopIds].slice(0, 100);
+  saveFavs();
+  renderShopsPane();
+}
+
+function sectorGroupOf(industry) {
+  const ind = String(industry || "retail").toLowerCase();
+  if (ind === "restaurant") return "food";
+  if (ind === "pharmacy") return "pharmacy";
+  if (ind === "salon") return "salon";
+  if (ind === "garage") return "garage";
+  if (ind === "supplier" || ind === "wholesaler" || ind === "manufacturer") return "wholesale";
+  if (ind === "solo_service") return "services";
+  return "retail";
+}
+
+function sectorLabel(group) {
+  return t({
+    all: "secAll", favs: "secFavs", retail: "secRetail", food: "secFood",
+    pharmacy: "secPharmacy", salon: "secSalon", garage: "secGarage",
+    wholesale: "secWholesale", services: "secServices",
+  }[group] || "secRetail");
+}
+
+function lineUnitPrice(line) {
+  let p = Number(line?.price) || 0;
+  const q = Math.max(1, Math.floor(Number(line?.qty) || 1));
+  if (Array.isArray(line?.tiers)) {
+    for (const tier of line.tiers) {
+      if (q >= Number(tier.minQty)) p = Number(tier.price);
+    }
+  }
+  return p;
 }
 let fulfilment = "pickup";
 let myOrders = loadJson("nd.buyerOrders", []);
@@ -249,7 +368,7 @@ function cartCount() {
 }
 
 function cartTotalKes() {
-  return cartEntries().reduce((sum, l) => sum + (Number(l.price) || 0) * (Number(l.qty) || 0), 0);
+  return cartEntries().reduce((sum, l) => sum + lineUnitPrice(l) * (Number(l.qty) || 0), 0);
 }
 
 function updateCartBadge(animate) {
@@ -289,16 +408,24 @@ function addItemToCart(shop, item) {
   if (item.avail === "out") return;
   if (cart.tillId && cart.tillId !== shop.tillId && cartCount() > 0) {
     if (!window.confirm(t("switchShopConfirm"))) return;
-    cart = { tillId: shop.tillId, shopName: shop.name, riderFee: shop.riderFee || 0, lines: {} };
+    cart = { tillId: shop.tillId, shopName: shop.name, industry: shop.industry || "retail", riderFee: shop.riderFee || 0, lines: {} };
   }
   if (!cart.tillId || cart.tillId !== shop.tillId) {
     cart.tillId = shop.tillId;
     cart.shopName = shop.name;
+    cart.industry = shop.industry || "retail";
     cart.riderFee = shop.riderFee || 0;
   }
   const prev = cart.lines[item.name];
-  const nextQty = Math.min(99, (prev ? prev.qty : 0) + 1);
-  cart.lines[item.name] = { name: item.name, price: item.price, qty: nextQty };
+  const moq = Number.isInteger(item.moq) && item.moq >= 2 ? item.moq : 1;
+  const nextQty = prev ? Math.min(10000, prev.qty + 1) : moq;
+  cart.lines[item.name] = {
+    name: item.name,
+    price: item.price,
+    qty: nextQty,
+    moq,
+    tiers: Array.isArray(item.tiers) ? item.tiers : [],
+  };
   saveCart();
   updateCartBadge(true);
   renderShopsPane();
@@ -307,14 +434,15 @@ function addItemToCart(shop, item) {
 function stepCart(name, action) {
   const cur = cart.lines[name];
   if (!cur) return;
-  if (action === "inc") cur.qty = Math.min(99, cur.qty + 1);
+  const moq = Number.isInteger(cur.moq) && cur.moq >= 2 ? cur.moq : 1;
+  if (action === "inc") cur.qty = Math.min(10000, cur.qty + 1);
   else if (action === "dec") {
-    if (cur.qty <= 1) delete cart.lines[name];
+    if (cur.qty - 1 < moq) delete cart.lines[name];
     else cur.qty -= 1;
   } else if (action === "del") {
     delete cart.lines[name];
   }
-  if (cartCount() === 0) cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+  if (cartCount() === 0) cart = { tillId: "", shopName: "", industry: "retail", riderFee: 0, lines: {} };
   saveCart();
   updateCartBadge(false);
   renderCart();
@@ -322,7 +450,7 @@ function stepCart(name, action) {
 }
 
 function clearCart() {
-  cart = { tillId: "", shopName: "", riderFee: 0, lines: {} };
+  cart = { tillId: "", shopName: "", industry: "retail", riderFee: 0, lines: {} };
   saveCart();
   updateCartBadge(false);
   renderCart();
@@ -346,6 +474,112 @@ function renderSpotlight() {
   card.hidden = false;
 }
 
+function addCurrentShopAsSupplier() {
+  if (!currentShop || !currentShop.lightningAddress) return;
+  const lnName = String(currentShop.lightningAddress).split("@")[0].trim().toLowerCase();
+  if (!lnName) return;
+  const existing = loadJson("nd.suppliers", []);
+  const list = Array.isArray(existing) ? existing : [];
+  const okEl = $("shops-ok");
+  if (list.some((s) => s && String(s.lnName || "").toLowerCase() === lnName)) {
+    okEl.textContent = t("supplierAlreadyAdded");
+    okEl.hidden = false;
+    return;
+  }
+  list.push({
+    id: `sup_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    name: currentShop.name,
+    email: "",
+    lnName,
+    autoNotify: true,
+  });
+  saveJson("nd.suppliers", list);
+  okEl.textContent = t("supplierAddedOk");
+  okEl.hidden = false;
+}
+
+async function shareCurrentShop() {
+  if (!currentShop) return;
+  const url = `${location.origin}/ndalashi/shops?id=${encodeURIComponent(currentShop.tillId)}`;
+  const text = `${currentShop.name}${currentShop.town ? ` (${currentShop.town})` : ""}\n${t("shareShopText")}`;
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title: currentShop.name, text, url });
+      return;
+    } catch (e) {
+      if (e && e.name === "AbortError") return;
+    }
+  }
+  await Till.copyText(`${text}\n${url}`);
+  $("shops-ok").textContent = t("shareCopied");
+  $("shops-ok").hidden = false;
+}
+
+function renderSectorAndTownFilters() {
+  const bar = $("sector-bar");
+  const townSel = $("town-filter");
+  if (currentShop || !shops.length) {
+    bar.hidden = true;
+    townSel.hidden = true;
+    return;
+  }
+  const presentSectors = new Set(shops.map((s) => sectorGroupOf(s.industry)));
+  const ordered = ["all"];
+  if (favShopIds.some((id) => shops.some((s) => s.tillId === id))) ordered.push("favs");
+  for (const g of ["retail", "food", "pharmacy", "salon", "garage", "wholesale", "services"]) {
+    if (presentSectors.has(g) || activeSector === g) ordered.push(g);
+  }
+  bar.replaceChildren();
+  bar.hidden = ordered.length <= 1;
+  for (const key of ordered) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip-btn";
+    b.dataset.sectorChip = key;
+    b.setAttribute("aria-pressed", String(activeSector === key));
+    b.textContent = sectorLabel(key);
+    b.addEventListener("click", () => { activeSector = key; renderShopsPane(); });
+    bar.append(b);
+  }
+
+  const towns = [...new Set(shops.map((s) => String(s.town || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  townSel.hidden = towns.length < 2;
+  if (!townSel.hidden) {
+    townSel.replaceChildren();
+    const allOpt = document.createElement("option");
+    allOpt.value = "";
+    allOpt.textContent = t("allTownsOpt");
+    townSel.append(allOpt);
+    for (const tw of towns) {
+      const opt = document.createElement("option");
+      opt.value = tw;
+      opt.textContent = tw;
+      if (tw === activeTown) opt.selected = true;
+      townSel.append(opt);
+    }
+  } else {
+    activeTown = "";
+  }
+}
+
+function makeTrustBadges(s) {
+  const row = document.createElement("div");
+  row.className = "shop-badges";
+  const add = (txt, cls) => {
+    const sp = document.createElement("span");
+    sp.className = cls ? `trust-badge ${cls}` : "trust-badge";
+    sp.textContent = txt;
+    row.append(sp);
+  };
+  add(sectorLabel(sectorGroupOf(s.industry)), "");
+  if (s.brandName) add(s.brandName, "");
+  if (s.instantPay || s.lightningAddress) add(`⚡ ${t("instantLnBadge")}`, "pay");
+  if (s.completedOrders > 0) {
+    add(`✓ ${s.completedOrders} ${s.completedOrders === 1 ? t("verifiedOrderOne") : t("verifiedOrdersWord")}`, "ok");
+  }
+  return row;
+}
+
 function renderShopsPane() {
   const list = $("shops-list");
   list.replaceChildren();
@@ -355,12 +589,25 @@ function renderShopsPane() {
     $("shops-head").hidden = true;
     $("shop-view-head").hidden = false;
     $("shop-view-name").textContent = currentShop.name;
+    const favBtn = $("btn-shop-fav");
+    const saved = isFavShop(currentShop.tillId);
+    favBtn.setAttribute("aria-pressed", String(saved));
+    favBtn.textContent = saved ? `★ ${t("savedShopBtn")}` : t("saveShopBtn");
+
     $("shops-sub").textContent = [currentShop.town, t("shopShelfNote")].filter(Boolean).join(" · ");
+    $("shop-trust-bar").hidden = false;
+    $("shop-trust-badges").replaceChildren(...makeTrustBadges(currentShop).childNodes);
+    const isB2b = ["supplier", "wholesaler", "manufacturer"].includes(String(currentShop.industry || "").toLowerCase());
+    $("btn-add-as-supplier").hidden = !(isB2b && currentShop.lightningAddress);
+    $("sector-bar").hidden = true;
+    $("town-filter").hidden = true;
     $("buyer-search").placeholder = t("searchItems");
     $("shops-empty").hidden = true;
     renderSpotlight();
 
-    const catalog = (currentShop.catalog || []).filter((c) => !q || c.name.toLowerCase().includes(q));
+    const catalog = (currentShop.catalog || []).filter((c) => !q
+      || c.name.toLowerCase().includes(q)
+      || (c.generic && c.generic.toLowerCase().includes(q)));
     if (!catalog.length) {
       const p = document.createElement("p");
       p.className = "nd-sub";
@@ -383,7 +630,13 @@ function renderShopsPane() {
       name.textContent = item.name;
       const meta = document.createElement("span");
       meta.className = item.avail === "out" ? "row-meta out" : item.avail === "low" ? "row-meta warn" : "row-meta";
-      meta.textContent = item.avail === "out" ? t("outStock") : item.avail === "low" ? t("lowStock") : t("inStock");
+      const metaParts = [item.avail === "out" ? t("outStock") : item.avail === "low" ? t("lowStock") : t("inStock")];
+      if (item.generic) metaParts.push(item.generic);
+      if (item.controlled) metaParts.push(t("rxTag"));
+      if (item.durationMin >= 1) metaParts.push(`${item.durationMin} ${t("minTag")}`);
+      if (item.moq >= 2) metaParts.push(`MOQ ${item.moq}`);
+      if (Array.isArray(item.tiers) && item.tiers.length) metaParts.push(`${item.tiers[0].minQty}+: ${kesFmt(item.tiers[0].price)}`);
+      meta.textContent = metaParts.join(" · ");
       main.append(name, meta);
 
       const right = document.createElement("span");
@@ -407,11 +660,22 @@ function renderShopsPane() {
 
   $("shops-head").hidden = false;
   $("shop-view-head").hidden = true;
+  $("shop-trust-bar").hidden = true;
+  $("shops-ok").hidden = true;
   $("spotlight-card").hidden = true;
   $("shops-sub").textContent = t("shopsNote");
   $("buyer-search").placeholder = t("searchShops");
+  renderSectorAndTownFilters();
 
-  const hits = shops.filter((s) => !q || s.name.toLowerCase().includes(q) || (s.town && s.town.toLowerCase().includes(q)));
+  const hits = shops.filter((s) => {
+    if (activeSector === "favs" && !isFavShop(s.tillId)) return false;
+    if (activeSector !== "all" && activeSector !== "favs" && sectorGroupOf(s.industry) !== activeSector) return false;
+    if (activeTown && String(s.town || "").trim() !== activeTown) return false;
+    if (!q) return true;
+    return s.name.toLowerCase().includes(q)
+      || (s.town && s.town.toLowerCase().includes(q))
+      || (s.brandName && s.brandName.toLowerCase().includes(q));
+  });
   $("shops-empty").hidden = shops.length > 0;
   if (!shops.length) return;
   if (!hits.length) {
@@ -431,12 +695,12 @@ function renderShopsPane() {
     main.className = "row-main";
     const name = document.createElement("span");
     name.className = "row-name";
-    name.textContent = s.name;
+    name.textContent = isFavShop(s.tillId) ? `★ ${s.name}` : s.name;
     const count = (s.catalog || []).length;
     const meta = document.createElement("span");
     meta.className = "row-meta";
     meta.textContent = [s.town, `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" · ");
-    main.append(name, meta);
+    main.append(name, meta, makeTrustBadges(s));
 
     const chev = document.createElement("span");
     chev.className = "row-chev";
@@ -509,16 +773,19 @@ function renderCart() {
     const name = document.createElement("span");
     name.className = "row-name";
     name.textContent = l.name;
+    const effPrice = lineUnitPrice(l);
     const sub = document.createElement("span");
     sub.className = "row-meta";
-    sub.textContent = `${l.qty} x ${kesFmt(l.price)} ${t("eachWord")}`;
+    sub.textContent = effPrice < l.price
+      ? `${l.qty} x ${kesFmt(effPrice)} ${t("eachWord")} · ${t("bulkTierTag")}`
+      : `${l.qty} x ${kesFmt(effPrice)} ${t("eachWord")}`;
     main.append(name, sub);
 
     const ctrl = document.createElement("div");
     ctrl.className = "cart-ctrl";
     const amt = document.createElement("span");
     amt.className = "cart-amt";
-    amt.textContent = kesFmt(l.price * l.qty);
+    amt.textContent = kesFmt(effPrice * l.qty);
     const dec = document.createElement("button");
     dec.type = "button"; dec.className = "step-btn"; dec.textContent = "-";
     dec.addEventListener("click", () => stepCart(l.name, "dec"));
@@ -542,6 +809,21 @@ function renderCart() {
   const showRider = isDelivery && Number(cart.riderFee) > 0;
   $("cart-rider-note").hidden = !showRider;
   if (showRider) $("cart-rider-note").textContent = `${t("riderNote")} ${kesFmt(cart.riderFee)}`;
+
+  const ind = String(cart.industry || "retail").toLowerCase();
+  if (ind === "salon") {
+    $("c-note-label").textContent = t("salonNoteLbl");
+    $("c-note").placeholder = t("salonNotePh");
+  } else if (ind === "garage") {
+    $("c-note-label").textContent = t("garageNoteLbl");
+    $("c-note").placeholder = t("garageNotePh");
+  } else if (ind === "restaurant") {
+    $("c-note-label").textContent = t("foodNoteLbl");
+    $("c-note").placeholder = t("foodNotePh");
+  } else {
+    $("c-note-label").textContent = t("orderNote");
+    $("c-note").placeholder = "";
+  }
 
   $("send-order-text").textContent = `${t("sendOrder")} · ${kesFmt(total)}`;
   $("send-order-count").textContent = `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
@@ -847,6 +1129,7 @@ function paintOrderDetail(order) {
 
   // Pickup code + live tracking + Altradits confirmation receipt once paid
   const showCode = ["paid", "ready", "out", "done"].includes(order.status) && order.pickupCode;
+  if (showCode && order.tillId) pinFavShop(order.tillId);
   $("od-pickup-box").hidden = !showCode;
   if (showCode) {
     $("od-pickup-label").textContent = order.status === "out" && order.riderName
@@ -933,6 +1216,44 @@ function paintOrderDetail(order) {
     ? (order.riderFee > 0 ? `${t("delivery")} · ${t("riderNote")} ${kesFmt(order.riderFee)}` : t("delivery"))
     : t("pickup");
   linesCard.append(ful);
+
+  const reorderBtn = $("od-reorder");
+  const canReorder = Boolean(order.tillId && Array.isArray(order.items) && order.items.length
+    && ["paid", "ready", "out", "done", "expired", "declined"].includes(order.status));
+  reorderBtn.hidden = !canReorder;
+  if (canReorder) {
+    reorderBtn.onclick = async () => {
+      reorderBtn.disabled = true;
+      try {
+        const x = await apiJson(`/api/ndalashi/shop/${encodeURIComponent(order.tillId)}`);
+        const liveShop = x.ok && x.d && x.d.shop ? x.d.shop : null;
+        if (!liveShop) throw new Error(t("shopMissing"));
+        const nextLines = {};
+        for (const it of order.items) {
+          const cat = (liveShop.catalog || []).find((c) => c.name === it.name && c.avail !== "out");
+          if (!cat) continue;
+          const moq = Number.isInteger(cat.moq) && cat.moq >= 2 ? cat.moq : 1;
+          nextLines[cat.name] = {
+            name: cat.name,
+            price: cat.price,
+            qty: Math.max(moq, Math.min(10000, Math.floor(Number(it.qty) || 1))),
+            moq,
+            tiers: Array.isArray(cat.tiers) ? cat.tiers : [],
+          };
+        }
+        if (!Object.keys(nextLines).length) throw new Error(t("noMatch"));
+        cart = { tillId: liveShop.tillId, shopName: liveShop.name, industry: liveShop.industry || "retail", riderFee: liveShop.riderFee || 0, lines: nextLines };
+        saveCart();
+        updateCartBadge(true);
+        showTab("cart");
+      } catch (e) {
+        $("ord-err").textContent = e && e.message ? e.message : t("loadErr");
+        $("ord-err").hidden = false;
+      } finally {
+        reorderBtn.disabled = false;
+      }
+    };
+  }
 }
 
 async function fetchOrderDetail(id) {
@@ -1003,7 +1324,11 @@ function boot() {
   });
 
   $("buyer-search").addEventListener("input", renderShopsPane);
+  $("town-filter").addEventListener("change", () => { activeTown = $("town-filter").value; renderShopsPane(); });
   $("btn-shops-refresh").addEventListener("click", loadShopsList);
+  $("btn-shop-fav").addEventListener("click", () => { if (currentShop) toggleFavShop(currentShop.tillId); });
+  $("btn-shop-share").addEventListener("click", shareCurrentShop);
+  $("btn-add-as-supplier").addEventListener("click", addCurrentShopAsSupplier);
   $("btn-all-shops").addEventListener("click", () => {
     currentShop = null;
     spotlightItemName = "";

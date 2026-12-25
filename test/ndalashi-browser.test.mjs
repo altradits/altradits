@@ -470,6 +470,63 @@ function startTestServer() {
       res.end(JSON.stringify({ success: true }));
       return;
     }
+    const demoShops = [
+      {
+        tillId: "nds_pharma_1",
+        name: "GoodLife Pharmacy",
+        town: "Nairobi",
+        industry: "pharmacy",
+        brandName: "GoodLife",
+        riderFee: 150,
+        lightningAddress: "goodlife@altradits.com",
+        instantPay: true,
+        completedOrders: 14,
+        catalog: [
+          { name: "Panadol Extra", price: 150, avail: "in", generic: "Paracetamol 500mg", controlled: true },
+          { name: "Vitamin C", price: 250, avail: "in" },
+        ],
+      },
+      {
+        tillId: "nds_wh_1",
+        name: "Pembe Wholesale",
+        town: "Nakuru",
+        industry: "wholesaler",
+        brandName: "Pembe Group",
+        riderFee: 0,
+        lightningAddress: "pembe@altradits.com",
+        instantPay: true,
+        completedOrders: 6,
+        catalog: [
+          { name: "Flour Bale", price: 2000, avail: "in", moq: 5, tiers: [{ minQty: 10, price: 1800 }] },
+        ],
+      },
+      {
+        tillId: "nds_salon_1",
+        name: "Zuri Salon & Spa",
+        town: "Kisumu",
+        industry: "salon",
+        brandName: "",
+        riderFee: 0,
+        lightningAddress: "zurisalon@altradits.com",
+        instantPay: true,
+        completedOrders: 0,
+        catalog: [
+          { name: "Knotless Braids", price: 3000, avail: "in", durationMin: 90 },
+        ],
+      },
+    ];
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/shops") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, shops: demoShops }));
+      return;
+    }
+    const shopM = req.method === "GET" && url.pathname.match(/^\/api\/ndalashi\/shop\/([^/]+)$/);
+    if (shopM) {
+      const hit = demoShops.find((s) => s.tillId === shopM[1]);
+      res.writeHead(hit ? 200 : 404, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(hit ? { success: true, shop: hit } : { success: false, error: "Not found" }));
+      return;
+    }
     if (req.method === "GET" && url.pathname === "/api/ndalashi/orders") {
       const auth = String(req.headers["x-ndalashi-auth"] || "");
       if (!publishedKey || auth !== publishedKey) {
@@ -1603,6 +1660,45 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.getElementById("view-dashboard")?.hidden === false && document.getElementById("svc-dash-card")?.hidden === false`);
     assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /Amina \(1\)Comm KSh 900/, "Owner Dashboard tallies Salon stylist commission (30% of KSh 3,000 = KSh 900)");
     await snap("25-salon-commissions-390x844");
+
+    // 13. Buyer POS Discovery, Proof-of-Trade Trust Badges, Pharmacy Generic Search, Wholesale MOQ/Bulk Tiers & B2B Supplier Bridge
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops.html` });
+    await waitFor(`document.querySelectorAll("#shops-list .shop-row").length === 3`);
+    const bm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
+    assert.ok(bm.docScrollH <= bm.innerH + 1, `390x844 Buyer POS: shell must not scroll (${bm.docScrollH} <= ${bm.innerH})`);
+    assert.equal(await cdp.evalJs(`document.getElementById("town-filter").hidden`), false, "Town filter appears when multiple towns exist");
+    assert.match(await cdp.evalJs(`document.getElementById("shops-list").textContent`), /14 verified orders/, "Proof-of-Trade settled order count displays on shop card");
+    await snap("26-buyer-discovery-trust-390x844");
+
+    // Sector filter -> Pharmacy -> search by generic active ingredient inside pharmacy shelf
+    await cdp.evalJs(`document.querySelector('[data-sector-chip="pharmacy"]').click()`);
+    await waitFor(`document.querySelectorAll("#shops-list .shop-row").length === 1`);
+    await cdp.evalJs(`document.querySelector('[data-open-shop="nds_pharma_1"]').click()`);
+    await waitFor(`document.getElementById("shop-view-name")?.textContent === "GoodLife Pharmacy"`);
+    await cdp.evalJs(`(() => { const s = document.getElementById("buyer-search"); s.value = "paracetamol"; s.dispatchEvent(new Event("input")); })()`);
+    assert.equal(await cdp.evalJs(`document.querySelectorAll("#shops-list .shop-row").length`), 1, "Pharmacy buyer searches by generic active ingredient");
+    assert.match(await cdp.evalJs(`document.querySelector("#shops-list .shop-row").textContent`), /Paracetamol 500mg.*Rx/);
+
+    // Switch to Wholesale -> Save favorite + Add as my supplier (B2B bridge) + MOQ 5 & Bulk tier 10:1800 in Cart
+    await cdp.evalJs(`document.getElementById("btn-all-shops").click()`);
+    await waitFor(`document.getElementById("shops-head")?.hidden === false`);
+    await cdp.evalJs(`document.querySelector('[data-sector-chip="wholesale"]').click()`);
+    await waitFor(`document.querySelectorAll("#shops-list .shop-row").length === 1`);
+    await cdp.evalJs(`document.querySelector('[data-open-shop="nds_wh_1"]').click()`);
+    await waitFor(`document.getElementById("btn-add-as-supplier")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-shop-fav").click(); document.getElementById("btn-add-as-supplier").click();`);
+    await waitFor(`document.getElementById("shops-ok")?.hidden === false`);
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.suppliers") || "[]").some((s) => s.lnName === "pembe")`), "B2B 'Add as my supplier' saves Wholesaler into Seller POS suppliers");
+    await snap("27-buyer-wholesale-b2b-390x844");
+
+    // Tap Flour Bale once -> jumps to MOQ 5 (KSh 10,000); step to 10 in Cart -> Bulk tier KSh 18,000
+    await cdp.evalJs(`document.querySelector('[data-pick-item="Flour Bale"]').click()`);
+    await waitFor(`document.getElementById("cart-badge")?.textContent === "5"`);
+    await cdp.evalJs(`document.getElementById("nav-cart").click()`);
+    await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.getElementById("send-order-text")?.textContent.includes("KSh 10,000")`);
+    await cdp.evalJs(`(() => { for (let i = 0; i < 5; i++) document.querySelectorAll('#cart-lines .step-btn')[1].click(); })()`);
+    await waitFor(`document.getElementById("send-order-text")?.textContent.includes("KSh 18,000")`);
+    assert.match(await cdp.evalJs(`document.getElementById("cart-lines").textContent`), /Bulk tier/, "Buyer Cart displays active wholesale bulk tier");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

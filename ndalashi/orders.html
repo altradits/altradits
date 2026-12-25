@@ -275,6 +275,34 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   .pos-nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
   .nav-btn{min-height:46px}
 }
+.head-actions{display:flex;align-items:center;gap:6px;flex:none}
+.chip-bar{flex:none;display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chip-bar::-webkit-scrollbar{display:none}
+.chip-bar[hidden],.trust-row[hidden],.search-duo[hidden]{display:none!important}
+.chip-btn{
+  flex:none;min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--nd-line-strong);
+  background:var(--nd-surface);color:var(--nd-lilac);font:700 .8rem Figtree,system-ui,sans-serif;cursor:pointer;white-space:nowrap;
+}
+.chip-btn[aria-pressed="true"]{background:var(--nd-purple);border-color:var(--nd-purple);color:#f8f0e7}
+.search-duo{flex:none;display:flex;gap:6px;align-items:center}
+.search-duo input{flex:1 1 0;min-width:0}
+.search-duo select{
+  flex:0 0 auto;max-width:132px;min-height:44px;padding:8px 10px;border-radius:12px;
+  border:1px solid var(--nd-line-strong);background:var(--nd-field);color:var(--nd-ivory);
+  font:600 .86rem Figtree,system-ui,sans-serif;
+}
+.trust-row{flex:0 1 auto;min-width:0;max-width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+#shop-view-head{display:flex;align-items:center;gap:8px}
+#shop-view-head .nd-link{flex:none;white-space:nowrap}
+#shop-view-head .nd-title{flex:1 1 0;min-width:0;font-size:1.15rem;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#shop-view-head .head-actions .nd-btn{white-space:nowrap;padding:4px 9px}
+.trust-badge{
+  display:inline-flex;align-items:center;padding:3px 9px;border-radius:999px;font-size:.74rem;font-weight:700;
+  background:var(--nd-field);color:var(--nd-ivory);border:1px solid var(--nd-line-strong);white-space:nowrap;
+}
+.trust-badge.ok{background:rgba(52,211,153,.14);color:var(--nd-ok);border-color:rgba(52,211,153,.4)}
+.trust-badge.pay{background:rgba(118,54,152,.25);color:var(--nd-blush);border-color:rgba(118,54,152,.55)}
+.shop-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Orders · Ndalashi","url":"https://altradits.com/ndalashi/orders"}</script>
 </head>
@@ -293,19 +321,32 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <section class="nd-pane" id="pane-shops" data-buyer-pane="shops" hidden aria-label="Shops">
     <div class="nd-head" id="shops-head">
       <h2 class="nd-title" id="shops-title" data-i18n="shopsTab">Shops</h2>
-      <button type="button" class="nd-btn ghost sm" id="btn-shops-refresh" data-i18n="refresh">Refresh</button>
+      <div class="head-actions">
+        <a class="nd-btn ghost sm" id="btn-buyer-wallet" href="/self-custody/spark/" data-i18n="walletBtn">Wallet</a>
+        <button type="button" class="nd-btn ghost sm" id="btn-shops-refresh" data-i18n="refresh">Refresh</button>
+      </div>
     </div>
     <div class="nd-head centered" id="shop-view-head" hidden>
       <button type="button" class="nd-link" id="btn-all-shops" data-i18n="allShops">All shops</button>
       <h2 class="nd-title" id="shop-view-name"></h2>
-      <span></span>
+      <div class="head-actions" style="justify-self:end">
+        <button type="button" class="nd-btn ghost sm" id="btn-shop-fav" aria-pressed="false" data-i18n="saveShopBtn">Save</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-shop-share" data-i18n="shareBtn">Share</button>
+      </div>
     </div>
     <p class="nd-sub" id="shops-sub" data-i18n="shopsNote">Tap a shop to browse and pick items into your cart.</p>
-    <div>
+    <div class="trust-row" id="shop-trust-bar" hidden>
+      <div class="trust-row" id="shop-trust-badges"></div>
+      <button type="button" class="nd-btn ghost sm" id="btn-add-as-supplier" hidden data-i18n="addAsSupplierBtn">Add as my supplier</button>
+    </div>
+    <div class="chip-bar" id="sector-bar" role="group" aria-label="Business sector"></div>
+    <div class="search-duo">
       <label for="buyer-search" class="vh" data-i18n="searchShops">Search shops</label>
       <input id="buyer-search" type="search" inputmode="search" autocomplete="off" placeholder="Search shops">
+      <select id="town-filter" aria-label="Town" hidden></select>
     </div>
     <p class="nd-err" id="shops-err" role="alert" hidden></p>
+    <p class="nd-ok" id="shops-ok" role="status" hidden></p>
     <div class="spot-card" id="spotlight-card" hidden>
       <div class="spot-top">
         <span class="spot-name" id="spot-name"></span>
@@ -363,7 +404,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           </div>
         </div>
         <div>
-          <label for="c-note" data-i18n="orderNote">Note (optional)</label>
+          <label for="c-note" id="c-note-label" data-i18n="orderNote">Note (optional)</label>
           <input id="c-note" autocomplete="off" maxlength="200">
         </div>
       </div>
@@ -416,6 +457,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="nd-ok" id="od-copied" role="status" hidden></p>
       <p class="nd-sub" id="od-pay-hint" style="text-align:center;max-width:40ch" hidden></p>
       <div class="detail-card" id="od-lines"></div>
+      <button type="button" class="nd-btn ghost sm full" id="od-reorder" hidden data-i18n="orderAgainBtn">Order again</button>
       <button type="button" class="nd-btn ghost sm" id="od-refresh" data-i18n="refresh">Refresh</button>
     </div>
   </section>

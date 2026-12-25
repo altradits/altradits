@@ -1424,4 +1424,12 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   for (const [, id] of serviceJs.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/service.js: #${id} exists in ndalashi/index.html`);
   assert.match(lib, /export async function saveServiceTicket\(/, "lib/ndalashi.js persists service tickets cleanly");
+  assert.match(lib, /async function recordProofOfTrade\(/, "lib/ndalashi.js tracks server-verified Proof-of-Trade settled orders");
+  assert.ok(app.includes("function printCounterQrPoster()") && html.includes('id="btn-pub-poster"'), "Seller POS generates printable counter QR posters offline");
+  const shopsHtml = read("ndalashi/shops.html");
+  const ordersHtml = read("ndalashi/orders.html");
+  for (const id of ["btn-buyer-wallet", "btn-shop-fav", "btn-shop-share", "shop-trust-bar", "btn-add-as-supplier", "sector-bar", "town-filter", "od-reorder"]) {
+    assert.ok(shopsHtml.includes(`id="${id}"`), `ndalashi/shops.html carries #${id}`);
+    assert.ok(ordersHtml.includes(`id="${id}"`), `ndalashi/orders.html carries #${id}`);
+  }
 });
