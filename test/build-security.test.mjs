@@ -1354,4 +1354,6 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(clearFn, /nd\.sales|nd\.seenPaidOrders|saveSales|sales\s*=|ye-spark-wallet|localStorage\.clear/, "clearShopData never touches paid sales, paid orders, or wallet keys");
   assert.doesNotMatch(walletJs, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)/, "ndalashi/wallet.js never clears transaction records");
   assert.ok(app.includes("async function clearShopData(scope)") && html.includes('id="clear-data-box"'), "POS lets shops clear non-transaction shop data while keeping paid transactions immutable");
+  assert.ok(app.includes("function evalCalcExpr(raw)") && html.includes('id="quick-calc"'), "Quick sale includes safe inline calculator");
+  assert.doesNotMatch(app, /\beval\s*\(|new\s+Function\b/, "ndalashi/app.js never uses eval or Function");
 });

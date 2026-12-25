@@ -176,6 +176,11 @@ const FACE_STR = {
     clearAllOpt: "Clear all shop data",
     tapAgainConfirm: "Tap again to confirm",
     clearedOk: "Cleared. Paid sales and wallet transactions were kept.",
+    calcInsert: "Insert total",
+    calcAdd: "Add",
+    calcReplace: "Replace",
+    calcPromptMsg: "Quick sale has {cur}. Add {val} or replace?",
+    calcErr: "Check the calculation and try again.",
   },
   sw: {
     catalogue: "Orodha",
@@ -343,6 +348,11 @@ const FACE_STR = {
     clearAllOpt: "Futa data yote ya duka",
     tapAgainConfirm: "Gusa tena kuthibitisha",
     clearedOk: "Imefutwa. Mauzo yaliyolipwa na miamala ya pochi yamehifadhiwa.",
+    calcInsert: "Ingiza jumla",
+    calcAdd: "Ongeza",
+    calcReplace: "Badilisha",
+    calcPromptMsg: "Uuzaji wa haraka una {cur}. Ongeza {val} au ubadilishe?",
+    calcErr: "Angalia hesabu kisha jaribu tena.",
   },
 };
 
@@ -1456,12 +1466,166 @@ function refreshQuickPay() {
   $("btn-quick-pay").textContent = kes > 0 ? `${t("pay")} · ${kesFmt(kes)}` : t("pay");
 }
 
+let calcExpr = "";
+let calcPendingVal = 0;
+
+// Pure arithmetic evaluator for the Quick sale calculator (+, -, *, /, decimals).
+// Never uses eval or Function.
+function evalCalcExpr(raw) {
+  const cleaned = String(raw || "").replace(/\s+/g, "").replace(/[+\-*/.]+$/, "");
+  if (!cleaned) return null;
+  const tokens = cleaned.match(/\d+(?:\.\d+)?|[+\-*/]/g);
+  if (!tokens || tokens.join("") !== cleaned) return null;
+  const nums = [];
+  const ops = [];
+  let expectNum = true;
+  for (const tok of tokens) {
+    if (expectNum) {
+      const n = Number(tok);
+      if (!Number.isFinite(n)) return null;
+      nums.push(n);
+      expectNum = false;
+    } else {
+      if (!"+-*/".includes(tok)) return null;
+      ops.push(tok);
+      expectNum = true;
+    }
+  }
+  if (expectNum || nums.length !== ops.length + 1) return null;
+  // Pass 1: * and /
+  const n2 = [nums[0]];
+  const o2 = [];
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    const rhs = nums[i + 1];
+    if (op === "*") n2[n2.length - 1] = n2[n2.length - 1] * rhs;
+    else if (op === "/") {
+      if (rhs === 0) return null;
+      n2[n2.length - 1] = n2[n2.length - 1] / rhs;
+    } else {
+      o2.push(op);
+      n2.push(rhs);
+    }
+  }
+  // Pass 2: + and -
+  let total = n2[0];
+  for (let i = 0; i < o2.length; i++) {
+    total = o2[i] === "+" ? total + n2[i + 1] : total - n2[i + 1];
+  }
+  return Number.isFinite(total) ? total : null;
+}
+
+function prettyCalcExpr(raw) {
+  return String(raw || "").replace(/\*/g, " \u00d7 ").replace(/\//g, " \u00f7 ").replace(/\+/g, " + ").replace(/-/g, " - ");
+}
+
+function hideCalcPrompt() {
+  calcPendingVal = 0;
+  $("calc-prompt").hidden = true;
+}
+
+function renderCalc() {
+  $("calc-expr").textContent = prettyCalcExpr(calcExpr);
+  const res = evalCalcExpr(calcExpr);
+  const rounded = res !== null && res > 0 ? Math.round(res) : 0;
+  if (!calcExpr) {
+    $("calc-val").textContent = "0";
+  } else if (res === null) {
+    $("calc-val").textContent = calcExpr;
+  } else {
+    const disp = Number.isInteger(res) ? res.toLocaleString("en-US") : (Math.round(res * 100) / 100).toLocaleString("en-US");
+    $("calc-val").textContent = disp;
+  }
+  const useBtn = $("btn-calc-use");
+  useBtn.disabled = !(rounded > 0);
+  useBtn.textContent = rounded > 0 ? `${t("calcInsert")} · ${kesFmt(rounded)}` : t("calcInsert");
+}
+
+function resetCalc() {
+  calcExpr = "";
+  hideCalcPrompt();
+  renderCalc();
+}
+
+function pressCalcKey(key) {
+  $("quick-err").hidden = true;
+  hideCalcPrompt();
+  if (key === "C") {
+    calcExpr = "";
+    renderCalc();
+    return;
+  }
+  if (key === "BS") {
+    calcExpr = calcExpr.slice(0, -1);
+    renderCalc();
+    return;
+  }
+  if (key === "=") {
+    const res = evalCalcExpr(calcExpr);
+    if (res === null) {
+      $("quick-err").textContent = t("calcErr");
+      $("quick-err").hidden = false;
+      return;
+    }
+    const clean = Math.round(res * 100) / 100;
+    calcExpr = clean > 0 ? String(clean) : "";
+    renderCalc();
+    return;
+  }
+  if ("+-*/".includes(key)) {
+    if (!calcExpr) return;
+    if ("+-*/".includes(calcExpr.slice(-1))) calcExpr = calcExpr.slice(0, -1) + key;
+    else calcExpr += key;
+    renderCalc();
+    return;
+  }
+  if (key === ".") {
+    const curSeg = calcExpr.split(/[+\-*/]/).pop() || "";
+    if (curSeg.includes(".")) return;
+    calcExpr += curSeg ? "." : "0.";
+    renderCalc();
+    return;
+  }
+  if (/^(?:[0-9]|00)$/.test(key)) {
+    if (calcExpr.length >= 32) return;
+    const curSeg = calcExpr.split(/[+\-*/]/).pop() || "";
+    if (curSeg === "0") calcExpr = calcExpr.slice(0, -1) + (key === "00" ? "0" : key);
+    else if (!curSeg && key === "00") calcExpr += "0";
+    else calcExpr += key;
+    renderCalc();
+  }
+}
+
+function insertCalcTotal() {
+  const res = evalCalcExpr(calcExpr);
+  const rounded = res !== null && res > 0 ? Math.round(res) : 0;
+  if (!(rounded > 0)) {
+    $("quick-err").textContent = t("calcErr");
+    $("quick-err").hidden = false;
+    return;
+  }
+  const existing = kesOf($("quick-amount").value);
+  if (!(existing > 0)) {
+    $("quick-amount").value = String(rounded);
+    refreshQuickPay();
+    resetCalc();
+    return;
+  }
+  calcPendingVal = rounded;
+  $("calc-prompt-text").textContent = t("calcPromptMsg")
+    .replace("{cur}", kesFmt(existing))
+    .replace("{val}", kesFmt(rounded));
+  $("btn-calc-add").textContent = `${t("calcAdd")} (+${kesFmt(rounded)})`;
+  $("btn-calc-replace").textContent = `${t("calcReplace")} (${kesFmt(rounded)})`;
+  $("calc-prompt").hidden = false;
+}
+
 function openQuickSale() {
   $("quick-amount").value = "";
   $("quick-err").hidden = true;
+  resetCalc();
   refreshQuickPay();
   showView("quick");
-  $("quick-amount").focus();
 }
 
 function askPin(boxId, inputId, goId) {
@@ -1953,6 +2117,7 @@ function applyLang() {
   renderBasketCheckout();
   renderSales();
   refreshQuickPay();
+  renderCalc();
   if (activeView === "paid") renderPaid();
   if (activeView === "wallet" && window.NdalashiWallet) window.NdalashiWallet.renderHistory();
 }
@@ -2009,8 +2174,29 @@ function boot() {
     const btn = e.target.closest("[data-kes]");
     if (!btn) return;
     $("quick-amount").value = btn.getAttribute("data-kes");
+    hideCalcPrompt();
     refreshQuickPay();
   });
+  $("calc-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-calc]");
+    if (!btn) return;
+    pressCalcKey(btn.getAttribute("data-calc"));
+  });
+  $("btn-calc-use").addEventListener("click", insertCalcTotal);
+  $("btn-calc-add").addEventListener("click", () => {
+    if (!(calcPendingVal > 0)) return;
+    const existing = kesOf($("quick-amount").value) || 0;
+    $("quick-amount").value = String(existing + calcPendingVal);
+    refreshQuickPay();
+    resetCalc();
+  });
+  $("btn-calc-replace").addEventListener("click", () => {
+    if (!(calcPendingVal > 0)) return;
+    $("quick-amount").value = String(calcPendingVal);
+    refreshQuickPay();
+    resetCalc();
+  });
+  $("btn-calc-cancel").addEventListener("click", hideCalcPrompt);
   $("btn-quick-pay").addEventListener("click", () => {
     const kes = kesOf($("quick-amount").value);
     if (!(kes > 0)) {

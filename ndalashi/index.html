@@ -209,6 +209,35 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
 .chips button{flex:1 1 70px;min-height:42px;border-radius:12px;border:1px solid var(--nd-line-strong);background:var(--nd-surface);color:var(--nd-ivory);font:700 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
 .chips button:active{background:var(--nd-field)}
+/* Quick sale inline calculator */
+.calc-card{
+  width:100%;padding:10px;border-radius:16px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;gap:8px;
+}
+.calc-disp{
+  width:100%;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--nd-field);
+  border:1px solid var(--nd-line-strong);display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;
+}
+.calc-expr{font-size:.82rem;color:var(--nd-lilac);font-variant-numeric:tabular-nums;min-height:1.1em;word-break:break-all;text-align:right}
+.calc-val{font:800 1.45rem/1.1 "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:var(--nd-ivory);font-variant-numeric:tabular-nums}
+.calc-prompt{
+  padding:10px 12px;border-radius:12px;background:rgba(118,54,152,.18);border:1px solid rgba(118,54,152,.55);
+  display:flex;flex-direction:column;gap:8px;
+}
+.calc-prompt p{margin:0;font-size:.88rem;color:var(--nd-ivory);font-weight:600;line-height:1.35}
+.calc-prompt-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calc-prompt-btns .nd-btn{flex:1 1 0;min-height:40px;font-size:.86rem;padding:6px 10px}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.calc-key{
+  min-height:44px;border-radius:11px;border:1px solid var(--nd-line-strong);background:var(--nd-field);
+  color:var(--nd-ivory);font:800 1.08rem Figtree,system-ui,sans-serif;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.calc-key:active{background:var(--nd-purple);border-color:var(--nd-purple)}
+.calc-key.op{color:var(--nd-blush);background:rgba(118,54,152,.22);border-color:rgba(118,54,152,.45)}
+.calc-key.eq{grid-row:span 2;background:var(--nd-purple);border-color:var(--nd-purple);color:#f8f0e7;font-size:1.3rem}
+.calc-key.eq:active{background:var(--nd-purple-hover)}
+.calc-key.clr{color:var(--nd-err)}
 /* Pay / QR view */
 .pay-summary{margin:0;color:var(--nd-lilac);font-size:.92rem;text-align:center;max-width:40ch}
 .pay-hero{text-align:center;display:flex;flex-direction:column;gap:2px}
@@ -614,6 +643,42 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" data-kes="200">200</button>
         <button type="button" data-kes="500">500</button>
         <button type="button" data-kes="1000">1,000</button>
+      </div>
+      <div class="calc-card" id="quick-calc" aria-label="Calculator">
+        <div class="calc-disp">
+          <span class="calc-expr" id="calc-expr"></span>
+          <span class="calc-val" id="calc-val">0</span>
+        </div>
+        <div class="calc-prompt" id="calc-prompt" hidden role="region" aria-live="polite">
+          <p id="calc-prompt-text"></p>
+          <div class="calc-prompt-btns">
+            <button type="button" class="nd-btn sm" id="btn-calc-add" data-i18n="calcAdd">Add</button>
+            <button type="button" class="nd-btn ghost rm sm" id="btn-calc-replace" data-i18n="calcReplace">Replace</button>
+            <button type="button" class="nd-link" id="btn-calc-cancel" data-i18n="cancel">Cancel</button>
+          </div>
+        </div>
+        <div class="calc-grid" id="calc-grid">
+          <button type="button" class="calc-key clr" data-calc="C">C</button>
+          <button type="button" class="calc-key" data-calc="BS" aria-label="Backspace">&#9003;</button>
+          <button type="button" class="calc-key op" data-calc="/">&divide;</button>
+          <button type="button" class="calc-key op" data-calc="*">&times;</button>
+          <button type="button" class="calc-key" data-calc="7">7</button>
+          <button type="button" class="calc-key" data-calc="8">8</button>
+          <button type="button" class="calc-key" data-calc="9">9</button>
+          <button type="button" class="calc-key op" data-calc="-">-</button>
+          <button type="button" class="calc-key" data-calc="4">4</button>
+          <button type="button" class="calc-key" data-calc="5">5</button>
+          <button type="button" class="calc-key" data-calc="6">6</button>
+          <button type="button" class="calc-key op" data-calc="+">+</button>
+          <button type="button" class="calc-key" data-calc="1">1</button>
+          <button type="button" class="calc-key" data-calc="2">2</button>
+          <button type="button" class="calc-key" data-calc="3">3</button>
+          <button type="button" class="calc-key eq" data-calc="=">=</button>
+          <button type="button" class="calc-key" data-calc="0">0</button>
+          <button type="button" class="calc-key" data-calc="00">00</button>
+          <button type="button" class="calc-key" data-calc=".">.</button>
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-calc-use" disabled data-i18n="calcInsert">Insert total</button>
       </div>
       <p class="nd-err" id="quick-err" role="alert" hidden></p>
     </div>

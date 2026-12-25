@@ -666,6 +666,47 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("nav-sales").click()`);
     await waitFor(`document.getElementById("pane-sales")?.hidden === false && document.querySelectorAll("#sales-list .sale-row").length === ${salesCountBefore}`);
 
+    // 6. Quick sale inline calculator: insert directly when empty, prompt Add or Replace when Quick sale already has an amount
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-quick-open").click()`);
+    await waitFor(`document.getElementById("view-quick")?.hidden === false && document.getElementById("quick-calc") !== null`);
+    const qm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
+    assert.ok(qm.docScrollH <= qm.innerH + 1, `390x844 quick sale calculator: shell must not scroll (${qm.docScrollH} <= ${qm.innerH})`);
+
+    // Empty Quick sale: 120 * 3 + 50 = 410 -> Insert puts 410 straight into Quick sale
+    await cdp.evalJs(`
+      for (const k of ["1","2","0","*","3","+","5","0"]) {
+        document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      }
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-val").textContent`), "410");
+    await snap("13-quick-sale-calculator-390x844");
+    await cdp.evalJs(`document.getElementById("btn-calc-use").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "410", "inserts calculated total when Quick sale is empty");
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), true, "no conflict prompt when Quick sale was empty");
+
+    // Non-empty Quick sale (410): calculate 90 -> Insert prompts Add (+KSh 90 -> 500) or Replace
+    await cdp.evalJs(`
+      for (const k of ["9","0"]) document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      document.getElementById("btn-calc-use").click();
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), false, "prompts Add or Replace when Quick sale already has an amount");
+    await snap("14-quick-sale-calc-prompt-390x844");
+    await cdp.evalJs(`document.getElementById("btn-calc-add").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "500", "Add adds calculator total to existing Quick sale amount");
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), true);
+
+    // Non-empty Quick sale (500): calculate 250 -> Insert -> Replace overwrites with 250
+    await cdp.evalJs(`
+      for (const k of ["2","5","0"]) document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      document.getElementById("btn-calc-use").click();
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), false);
+    await cdp.evalJs(`document.getElementById("btn-calc-replace").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "250", "Replace deletes old Quick sale amount and inserts new total");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-quick-pay").textContent`), "Pay · KSh 250");
+
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {
     await cdp.close();
