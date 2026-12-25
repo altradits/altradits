@@ -654,8 +654,10 @@ test("buy with M-Pesa: the prompt goes out, the sats are credited once when Safa
     const id = r.checkoutRequestId;
     // Not paid yet: nothing credited.
     assert.equal((await yw.walletByHandle("buyer")).balance, 0);
-    // Safaricom's callback (with the secret): credited once, even if it comes twice.
-    const cb = { Body: { stkCallback: { CheckoutRequestID: id, ResultCode: 0, ResultDesc: "ok", CallbackMetadata: { Item: [{ Name: "MpesaReceiptNumber", Value: "QAB1234567" }, { Name: "PhoneNumber", Value: 254707172370 }] } } } };
+    // Safaricom's callback (with the secret) only triggers a Daraja check; the
+    // query now says paid, so the sats land once, even if the callback repeats.
+    queryResult = { ResultCode: "0", ResultDesc: "ok", MpesaReceiptNumber: "QAB1234567" };
+    const cb = { Body: { stkCallback: { CheckoutRequestID: id, ResultCode: 0, ResultDesc: "ok", CallbackMetadata: { Item: [{ Name: "MpesaReceiptNumber", Value: "QAB1234567" }, { Name: "Amount", Value: 1000 }, { Name: "PhoneNumber", Value: 254707172370 }] } } } };
     assert.equal((await call("POST", `mpesa/callback/${"c".repeat(32)}`, cb)).status, 200);
     assert.equal((await call("POST", `mpesa/callback/${"c".repeat(32)}`, cb)).status, 200);
     assert.equal((await yw.walletByHandle("buyer")).balance, 7692);
@@ -666,6 +668,7 @@ test("buy with M-Pesa: the prompt goes out, the sats are credited once when Safa
     // No callback: the status check asks Daraja. Cancelled -> nothing; paid -> credited.
     r = await (await call("POST", "wallet/buy", { kes: 500, phone: "0707172370" }, w.token)).json();
     assert.equal(r.success, true, JSON.stringify(r));
+    queryResult = { ResultCode: "1032", ResultDesc: "Cancelled" };
     const cancelled = await (await call("GET", `wallet/buy/${r.checkoutRequestId}`, null, w.token)).json();
     assert.equal(cancelled.state, "failed", JSON.stringify(cancelled));
     assert.equal((await yw.walletByHandle("buyer")).balance, 7692);

@@ -20,7 +20,7 @@ ErrorDocument 404 /404.html
   RewriteRule ^(products|templates)(\.html)?/?$ /library [R=301,L]
   RewriteRule ^(va|hunt|join|team|portal|proposal|collect|hourly|wallet)(\.html)?/?$ / [R=301,L]
   RewriteRule ^(r|h)/[a-z0-9]{4,12}/?$ / [R=301,L]
-  RewriteRule ^(bitcoin-setup|lightning)/?$ /bitcoin [R=301,L]
+  RewriteRule ^bitcoin-setup/?$ /bitcoin [R=301,L]
   RewriteRule ^(bio|captions|schedule|graphics|reel|newsletter|blog|product-copy|try|data-entry|pdf-sheet|sheet-cleanup|slides|sop|inbox-cleanup|meeting-notes|invoices|receipts|job-post|cv-screen|booking|trip|subscriptions|rsvp|leads|cold-email|reply-templates|faq|reviews|listings|competitors|suppliers|email-signature|site-fix|google-profile|business-email|automation|transcribe|translate|social-management|content-writing|short-video|inbox-calendar|data-docs|bookkeeping-prep|project-coordination|hr-recruiting|travel-life|executive-assist|events|customer-support|lead-generation|ecommerce-ops|host-assist|website|store-payments|automation-ai|translation|lite|core|partner)/?$ / [R=301,L]
   RewriteRule ^(admin|bitcoin|donate|bitcoin-core|contact|receipt|library|players|friends|portfolio|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|vuka|lightning|merchant-licensing)/?$ $1.html [L]
 
@@ -36,6 +36,7 @@ ErrorDocument 404 /404.html
   # Self-Custody: the Wavelength wallet lives in selfcustody/.
   RewriteRule ^self-custody$ /self-custody/ [R=301,L]
   RewriteRule ^self-custody/?$ selfcustody/index.html [L]
+  RewriteRule ^self-custody/spark/?$ selfcustody/index.html [L]
   RewriteRule ^self-custody/index\.html$ selfcustody/index.html [L]
   RewriteRule ^self-custody/((assets|fonts|icons)/[A-Za-z0-9._-]+)$ selfcustody/$1 [L]
   RewriteRule ^self-custody/manifest\.webmanifest$ selfcustody/manifest.webmanifest [L]
@@ -46,6 +47,8 @@ ErrorDocument 404 /404.html
   RewriteRule ^k/([A-Za-z0-9_-]+)/?$ ktown/pay.html [L]
   # Ndalashi: the phone-number till at /ndalashi.
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
+  RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
+  RewriteRule ^ndalashi/orders/?$ ndalashi/orders.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   # (Developer pages removed 2026-12-18: only the three apps remain as pages.)
   RewriteRule ^developer/openapi\.json$ docs/developer-openapi.json [L]
@@ -90,11 +93,25 @@ AddType audio/mpeg .mp3
   </IfModule>
 </FilesMatch>
 
+# Editor backups and OS junk are never web content either.
+<FilesMatch "(~|\.(bak|swp|swo|orig|save|tmp))$|^\.DS_Store$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 # Git metadata and local runtime state are never web content.
 RedirectMatch 404 ^/\.git(?:/|$)
 RedirectMatch 404 ^/\.data(?:/|$)
 RedirectMatch 404 ^/\.github(?:/|$)
 RedirectMatch 404 ^/\.claude(?:/|$)
+RedirectMatch 404 ^/\.agents(?:/|$)
+RedirectMatch 404 ^/\.githooks(?:/|$)
+RedirectMatch 404 ^/tmp(?:/|$)
 
 # Browser security for the pages Apache serves directly (Node adds the same to
 # its own responses): HTTPS only once visited, no MIME sniffing, no framing.
@@ -103,4 +120,21 @@ RedirectMatch 404 ^/\.claude(?:/|$)
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Cross-Origin-Opener-Policy "same-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
 </IfModule>
+
+# The admin page carries no inline script, so Apache serves the same policy
+# the Node stack sends it (frame-ancestors included).
+<Files admin.html>
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+  </IfModule>
+</Files>
+
+# BlueChat scans cards and codes with the camera on its own page only.
+<Files bluechat.html>
+  <IfModule mod_headers.c>
+    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
+  </IfModule>
+</Files>

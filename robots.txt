@@ -29,5 +29,7 @@ Disallow: /admin.html
 Disallow: /admin
 Disallow: /api/
 Disallow: /k/
+Disallow: /yebente/app/
+Disallow: /self-custody/
 
 Sitemap: https://altradits.com/sitemap.xml

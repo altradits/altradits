@@ -51,3 +51,30 @@ instead of only the twelve words on paper.
   password and the inbox can restore, and losing the words together
   with the backup password loses the backup too. That is the price of
   the server holding no key.
+
+## Recovery-time status and resend
+
+A confirmation link lives for 48 hours. A backup saved longer ago can
+therefore sit pending with an expired link, and a locked-out user
+cannot re-save it from Settings (that needs the wallet itself). To
+avoid that dead end, the restore form follows the pattern used by
+established wallets such as Muun, which send a fresh verification at
+recovery time:
+
+- `POST /api/email-backup/status` reports `none`, `pending` (with an
+  `expired` flag) or `confirmed` for an email, rate limited like
+  fetch. The form shows that state live as the email is typed.
+- `POST /api/email-backup/resend` rotates in a fresh 48-hour
+  confirmation token for a pending backup and emails it (per-address
+  and per-IP rate limits). Confirmed and unknown addresses answer
+  without mailing anything.
+- Fetch failures carry codes (`not_found`, `unconfirmed`,
+  `unconfirmed_expired`) so the form can show the resend action
+  instead of a bare error. The password field gains a show/hide
+  toggle and an inline 10-character check before any round trip.
+The restore form keeps the password field and the Recover button
+disabled until the status check reports the backup confirmed, shows
+the state with a coloured accent (confirmed, pending, none), and
+offers both Resend and an "I confirmed it, check again" action
+directly under the email field. Returning to the tab re-checks the
+state, so confirming in the inbox unlocks the form without retyping.

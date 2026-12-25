@@ -12,14 +12,14 @@
 <meta property="og:description" content="Bitcoin in. M-Pesa out. kTown is a free QR till for Kisumu shops. Customers pay in sats from any Lightning wallet. The shop gets shillings in M-Pesa.">
 <meta property="og:url" content="https://altradits.com/ktown">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://altradits.com/assets/ktown-card.png">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="kTown: a free QR till for Kisumu shops">
 <meta name="twitter:description" content="Bitcoin in. M-Pesa out. kTown is a free QR till for Kisumu shops. Customers pay in sats from any Lightning wallet. The shop gets shillings in M-Pesa.">
-<meta name="twitter:image" content="https://altradits.com/assets/ktown-card.png">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "kTown: a free QR till for Kisumu shops", "url": "https://altradits.com/ktown"}</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -67,7 +67,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <div class="field"><label for="r-shop" data-i18n="shop">Shop name</label>
         <input id="r-shop" name="shop" autocomplete="organization" maxlength="60" required></div>
         <div class="field"><label for="r-mpesa" data-i18n="mpesaName">M-Pesa name, exactly as M-Pesa shows it</label>
-        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60" required></div>
+        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60"></div>
+        <div class="field"><label for="r-settle" data-i18n="settle">Settlement</label>
+          <select class="input" id="r-settle" name="settle">
+            <option value="mpesa" data-i18n="settleMpesa">M-Pesa</option>
+            <option value="sats" data-i18n="settleSats">Sats to my wallet</option>
+          </select></div>
+        <div class="field" id="r-lnwrap" hidden><label for="r-lnaddr" data-i18n="lnaddr">Lightning address</label>
+          <input class="input" id="r-lnaddr" name="lnaddr" autocomplete="email" inputmode="email" placeholder="shop@example.com" /></div>
         <div class="field"><label for="r-pin" data-i18n="pin">6-digit PIN</label>
         <input id="r-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required></div>
         <p class="agree"><input type="checkbox" id="r-agree"> <span><label for="r-agree" data-i18n="agree1">I agree to the</label> <a href="/ktown/terms" target="_blank" rel="noopener" data-i18n="agree2">terms</a></span></p>
@@ -105,10 +112,24 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <option value="KES">KES</option><option value="USD">USD</option><option value="EUR">EUR</option>
           <option value="UGX">UGX</option><option value="TZS">TZS</option>
         </select>
+        <label for="s-settle" data-i18n="settle">Settlement</label>
+        <select id="s-settle">
+          <option value="mpesa" data-i18n="settleMpesa">M-Pesa</option><option value="sats" data-i18n="settleSats">Sats to my wallet</option>
+        </select>
+        <span id="s-lnwrap" hidden><label for="s-lnaddr" data-i18n="lnaddr">Lightning address</label>
+        <input id="s-lnaddr" inputmode="email" placeholder="shop@example.com" /></span>
         <label for="s-lang" data-i18n="language">Language</label>
         <select id="s-lang">
           <option value="en">English</option><option value="sw">Kiswahili</option>
         </select>
+      </div>
+      <div class="card">
+        <h2 data-i18n="tillTitle">Till subscription</h2>
+        <p class="hint" id="till-status"></p>
+        <div id="till-qr" hidden></div>
+        <p class="err" id="till-err" role="alert" hidden></p>
+        <p class="ok-line" id="till-ok" role="status" hidden></p>
+        <button type="button" class="btn" id="btn-till" data-i18n="tillPay">Pay for a month</button>
       </div>
       <form id="f-pin" class="card" novalidate>
         <h2 data-i18n="newPin">New PIN</h2>

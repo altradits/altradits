@@ -3,31 +3,478 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<!-- csp-extra-connect: https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space -->
+<!-- csp-extra-script: 'wasm-unsafe-eval' -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
-<title>Ndalashi · Phone-number till</title>
-<meta name="description" content="Ndalashi: your M-Pesa number is the till. Enter it, set an amount, get a Lightning invoice. Bitcoin in, M-Pesa out.">
+<title>POS · Ndalashi</title>
+<meta name="description" content="POS by Ndalashi: simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <link rel="canonical" href="https://altradits.com/ndalashi">
-<meta property="og:title" content="Ndalashi · Phone-number till">
-<meta property="og:description" content="Your M-Pesa number is the till. Bitcoin in, M-Pesa out.">
+<meta property="og:title" content="POS · Ndalashi">
+<meta property="og:description" content="Simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://altradits.com/ndalashi">
 <meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Ndalashi. Your number is the till. altradits.com/ndalashi">
+<meta property="og:image:alt" content="POS · Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ndalashi · Phone-number till">
-<meta name="twitter:description" content="Your M-Pesa number is the till. Bitcoin in, M-Pesa out.">
+<meta name="twitter:title" content="POS · Ndalashi">
+<meta name="twitter:description" content="Simple mobile Bitcoin point of sale. Pick items, tap Pay, accept Lightning on your phone.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
-<meta name="twitter:image:alt" content="Ndalashi. Your number is the till. altradits.com/ndalashi">
+<meta name="twitter:image:alt" content="POS · Ndalashi Bitcoin point of sale. altradits.com/ndalashi">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
-<meta name="theme-color" content="#0f1b2d">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="/ndalashi/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/ndalashi/icons/icon-192.png">
 <link rel="stylesheet" href="/ktown/style.css">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Ndalashi · Phone-number till","url":"https://altradits.com/ndalashi"}</script>
+<style>
+:root{
+  --nd-bg:#120e16;
+  --nd-surface:#1b1424;
+  --nd-field:#22192e;
+  --nd-purple:#763698;
+  --nd-purple-hover:#8d43b5;
+  --nd-ivory:#f8f0e7;
+  --nd-blush:#d1b9b3;
+  --nd-lilac:#a49fb0;
+  --nd-line:rgba(248,240,231,.1);
+  --nd-line-strong:rgba(248,240,231,.18);
+  --nd-ok:#34d399;
+  --nd-err:#f0a3a3;
+  --nd-warn:#f6c177;
+  --nd-badge:#F7931A;
+  --nd-badge-ink:#0f1b2d;
+}
+@media (prefers-color-scheme: light){
+  :root{
+    --nd-bg:#f7f2ea;
+    --nd-surface:#fffaf2;
+    --nd-field:#efe5d6;
+    --nd-ivory:#2a2035;
+    --nd-blush:#7a3e5b;
+    --nd-lilac:#5d536a;
+    --nd-line:rgba(42,32,53,.12);
+    --nd-line-strong:rgba(42,32,53,.22);
+    --nd-ok:#12784f;
+    --nd-err:#b42318;
+    --nd-warn:#9a5b13;
+  }
+}
+html,body{height:100%;min-height:0;margin:0;background:var(--nd-bg);color:var(--nd-ivory);overflow:hidden}
+body.nd-app{position:fixed;inset:0;width:100%;height:var(--nd-vvh,100dvh);min-height:0;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+body.nd-app :focus-visible{outline:2px solid var(--nd-blush);outline-offset:2px}
+/* Top bar: white so the Altradits logo reads cleanly */
+body.nd-app .top{
+  flex:none;width:100%;max-width:none;margin:0;min-height:0;
+  padding:calc(10px + env(safe-area-inset-top)) max(calc(16px + env(safe-area-inset-right)),calc((100vw - 560px)/2 + 16px)) 8px max(calc(16px + env(safe-area-inset-left)),calc((100vw - 560px)/2 + 16px));
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:#fff;border-bottom:1px solid rgba(42,32,53,.12);
+}
+body.nd-app .brand{height:24px;width:auto}
+body.nd-app .lang{background:#f1edf5;padding:3px;border:1px solid rgba(42,32,53,.14)}
+body.nd-app .lang button{min-width:38px;min-height:32px;padding:4px 10px;font-size:.82rem;color:#4a4058}
+body.nd-app .lang button[aria-pressed="true"]{background:var(--nd-purple);color:#f8f0e7}
+/* Main fixed viewport shell */
+body.nd-app .wrap{
+  flex:1 1 0;min-height:0;width:100%;max-width:560px;margin:0 auto;
+  padding:10px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+  background:none;overflow:hidden;display:flex;flex-direction:column;
+}
+.nd-pane{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:10px;overflow:hidden;padding-bottom:10px}
+.nd-pane[hidden]{display:none!important}
+.nd-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.nd-head.centered{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.nd-head.centered>:first-child{justify-self:start}
+.nd-head.centered>.nd-title{text-align:center}
+.nd-head-actions{display:flex;align-items:center;gap:8px;flex:none}
+.nd-title{margin:0;font-size:1.35rem;font-weight:800;letter-spacing:-.01em;color:var(--nd-ivory);text-align:left}
+.nd-sub{margin:0;color:var(--nd-lilac);font-size:.9rem}
+.nd-scroll{flex:1 1 0;min-height:72px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:8px;padding-bottom:8px}
+.nd-scroll>*{flex:none}
+.nd-center-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 0 12px}
+/* Controls */
+body.nd-app input,body.nd-app select{
+  width:100%;min-height:44px;padding:10px 12px;border-radius:12px;
+  background:var(--nd-field);color:var(--nd-ivory);border:1px solid var(--nd-line);
+  font:500 1rem Figtree,system-ui,sans-serif;
+}
+body.nd-app input:focus{border-color:var(--nd-purple-hover);box-shadow:0 0 0 2px rgba(118,54,152,.35)}
+body.nd-app input::placeholder{color:var(--nd-lilac);opacity:.8}
+body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd-blush)}
+.nd-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:10px 16px;border-radius:14px;border:1px solid var(--nd-purple);
+  background:var(--nd-purple);color:#f8f0e7;font:700 1rem Figtree,system-ui,sans-serif;
+  cursor:pointer;text-decoration:none;transition:background-color .12s ease,opacity .12s ease;
+}
+.nd-btn:active{background:var(--nd-purple-hover)}
+.nd-btn:disabled{background:var(--nd-field);border-color:var(--nd-line);color:var(--nd-lilac);cursor:default;opacity:.85}
+.nd-btn.ghost{background:transparent;color:var(--nd-ivory);border-color:var(--nd-line-strong)}
+.nd-btn.ghost:active{background:var(--nd-field)}
+.nd-btn.sm{min-height:38px;padding:6px 12px;border-radius:10px;font-size:.88rem}
+.nd-btn.full{width:100%}
+.nd-link{background:none;border:0;padding:6px 4px;color:var(--nd-blush);font:700 .92rem Figtree,system-ui,sans-serif;cursor:pointer;text-decoration:underline;min-height:36px}
+.nd-err{margin:0;color:var(--nd-err);font-size:.9rem;font-weight:700}
+.nd-ok{margin:0;color:var(--nd-ok);font-size:.9rem;font-weight:700}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* Items (Pick + Manage) */
+.search-row{flex:none;display:flex;gap:8px;align-items:center}
+.search-row input{flex:1 1 auto;min-width:0}
+#scan-video{flex:none;width:100%;max-height:180px;object-fit:cover;border-radius:12px;background:#000}
+.empty-card{
+  margin:auto 0;padding:24px 18px;border-radius:18px;background:var(--nd-surface);
+  border:1px solid var(--nd-line);display:flex;flex-direction:column;gap:12px;text-align:center;
+}
+.empty-card h2{margin:0;font-size:1.25rem;color:var(--nd-ivory)}
+.empty-card p{margin:0;color:var(--nd-lilac);font-size:.95rem}
+.pos-row-wrap{
+  display:flex;align-items:stretch;gap:0;width:100%;border-radius:14px;overflow:hidden;
+  background:var(--nd-surface);border:1px solid var(--nd-line);
+}
+.pos-row-wrap.has-qty{border-color:var(--nd-purple-hover);background:var(--nd-field)}
+.pos-row{
+  flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:56px;padding:10px 12px 10px 14px;border:0;text-align:left;
+  background:transparent;color:var(--nd-ivory);font:inherit;cursor:pointer;
+}
+.pos-row:active{background:rgba(255,255,255,.04)}
+.pos-edit-btn,.pos-share-btn{
+  flex:none;width:44px;min-height:56px;border:0;border-left:1px solid var(--nd-line);
+  background:transparent;color:var(--nd-lilac);display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;
+}
+.pos-edit-btn:active,.pos-share-btn:active{background:rgba(255,255,255,.06);color:var(--nd-ivory)}
+.pos-edit-btn svg,.pos-share-btn svg{width:17px;height:17px}
+.pos-row-main{display:flex;flex-direction:column;min-width:0;gap:2px}
+.pos-row-name{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.pos-row-meta{color:var(--nd-lilac);font-size:.84rem}
+.pos-row-meta.warn{color:var(--nd-warn)}
+.pos-row-meta.out{color:var(--nd-err)}
+.pos-row-right{display:flex;align-items:center;gap:8px;flex:none}
+.pos-price{font-weight:800;font-size:1rem;font-variant-numeric:tabular-nums}
+.pos-qty{
+  background:var(--nd-purple);color:#f8f0e7;border-radius:999px;
+  padding:2px 9px;font-size:.82rem;font-weight:800;font-variant-numeric:tabular-nums;
+}
+.item-form{
+  flex:0 1 auto;max-height:48dvh;overflow-y:auto;padding:12px;border-radius:14px;
+  background:var(--nd-surface);border:1px solid var(--nd-line);display:flex;flex-direction:column;gap:8px;
+}
+.form-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.edit-card{
+  padding:12px 14px;border-radius:14px;background:var(--nd-field);border:1px solid var(--nd-purple-hover);
+  display:flex;flex-direction:column;gap:10px;
+}
+.edit-card-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.edit-card-name{font-weight:800;font-size:1rem;overflow-wrap:anywhere}
+.edit-card-actions{display:flex;gap:8px;align-items:center}
+.edit-card-actions .nd-btn{flex:1 1 0;min-height:40px;padding:6px 12px;font-size:.9rem}
+.edit-card-actions .nd-btn.rm{flex:0 0 auto;color:var(--nd-err);border-color:rgba(240,163,163,.35)}
+/* Sell (Basket / Checkout window only) */
+.basket-card{
+  padding:12px 14px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.basket-card-main{display:flex;flex-direction:column;min-width:0;gap:2px}
+.basket-card-name{font-weight:700;font-size:1rem;overflow-wrap:anywhere}
+.basket-card-sub{color:var(--nd-lilac);font-size:.85rem;font-variant-numeric:tabular-nums}
+.basket-card-ctrl{display:flex;align-items:center;gap:6px;flex:none}
+.basket-card-amt{font-weight:800;font-size:.96rem;color:var(--nd-blush);font-variant-numeric:tabular-nums;margin-right:4px}
+.step-btn{
+  min-width:34px;min-height:34px;padding:0;border-radius:9px;border:1px solid var(--nd-line-strong);
+  background:var(--nd-field);color:var(--nd-ivory);font:800 1rem Figtree,system-ui,sans-serif;cursor:pointer;
+}
+.step-btn:active{background:var(--nd-purple)}
+.checkout-total{
+  flex:none;padding:12px 14px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.checkout-total-label{color:var(--nd-lilac);font-size:.92rem;font-weight:700}
+.checkout-total-val{font:800 1.35rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pay-bar{
+  flex:none;width:100%;min-height:54px;padding:12px 18px;border-radius:16px;border:0;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:var(--nd-purple);color:#f8f0e7;font:800 1.15rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;
+  cursor:pointer;font-variant-numeric:tabular-nums;
+}
+.pay-bar:active{background:var(--nd-purple-hover)}
+.pay-bar:disabled{background:var(--nd-field);color:var(--nd-lilac);cursor:default}
+.pay-bar-count{font:600 .88rem Figtree,system-ui,sans-serif;opacity:.9}
+/* Quick amount view */
+.quick-input-wrap{width:100%;display:flex;align-items:center;gap:10px;background:var(--nd-surface);border:1px solid var(--nd-line-strong);border-radius:16px;padding:8px 14px}
+.quick-cur{font:800 1.2rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:var(--nd-lilac)}
+#quick-amount{border:0;background:transparent;padding:6px 0;min-height:52px;font:800 2rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.chips button{flex:1 1 70px;min-height:42px;border-radius:12px;border:1px solid var(--nd-line-strong);background:var(--nd-surface);color:var(--nd-ivory);font:700 .95rem Figtree,system-ui,sans-serif;cursor:pointer}
+.chips button:active{background:var(--nd-field)}
+/* Quick sale inline calculator */
+.calc-card{
+  width:100%;padding:10px;border-radius:16px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;gap:8px;
+}
+.calc-disp{
+  width:100%;min-height:52px;padding:8px 12px;border-radius:12px;background:var(--nd-field);
+  border:1px solid var(--nd-line-strong);display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:2px;
+}
+.calc-expr{font-size:.82rem;color:var(--nd-lilac);font-variant-numeric:tabular-nums;min-height:1.1em;word-break:break-all;text-align:right}
+.calc-val{font:800 1.45rem/1.1 "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:var(--nd-ivory);font-variant-numeric:tabular-nums}
+.calc-prompt{
+  padding:10px 12px;border-radius:12px;background:rgba(118,54,152,.18);border:1px solid rgba(118,54,152,.55);
+  display:flex;flex-direction:column;gap:8px;
+}
+.calc-prompt p{margin:0;font-size:.88rem;color:var(--nd-ivory);font-weight:600;line-height:1.35}
+.calc-prompt-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.calc-prompt-btns .nd-btn{flex:1 1 0;min-height:40px;font-size:.86rem;padding:6px 10px}
+.calc-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%}
+.calc-key{
+  min-height:44px;border-radius:11px;border:1px solid var(--nd-line-strong);background:var(--nd-field);
+  color:var(--nd-ivory);font:800 1.08rem Figtree,system-ui,sans-serif;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;padding:0;
+}
+.calc-key:active{background:var(--nd-purple);border-color:var(--nd-purple)}
+.calc-key.op{color:var(--nd-blush);background:rgba(118,54,152,.22);border-color:rgba(118,54,152,.45)}
+.calc-key.eq{grid-row:span 2;background:var(--nd-purple);border-color:var(--nd-purple);color:#f8f0e7;font-size:1.3rem}
+.calc-key.eq:active{background:var(--nd-purple-hover)}
+.calc-key.clr{color:var(--nd-err)}
+/* Pay / QR view */
+.pay-summary{margin:0;color:var(--nd-lilac);font-size:.92rem;text-align:center;max-width:40ch}
+.pay-hero{text-align:center;display:flex;flex-direction:column;gap:2px}
+.pay-kes{margin:0;font:800 2rem/1.1 "Bricolage Grotesque",Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pay-sats{margin:0;color:var(--nd-blush);font:700 1rem Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pay-qr-card{
+  background:#fff;border:4px solid #F7931A;border-radius:20px;padding:12px;
+  width:min(100%,260px,calc(100dvh - 300px));min-width:180px;
+  box-shadow:0 8px 28px rgba(0,0,0,.35);
+}
+.pay-qr-card svg{display:block;width:100%;height:auto}
+.pay-actions{display:flex;gap:10px;width:100%;max-width:320px}
+.pay-actions .nd-btn{flex:1 1 0;min-height:44px;font-size:.92rem}
+.pay-status{margin:0;color:var(--nd-lilac);font-size:.92rem;text-align:center}
+.pin-card{
+  width:100%;max-width:320px;padding:14px;border-radius:14px;background:var(--nd-surface);
+  border:1px solid var(--nd-line-strong);display:flex;flex-direction:column;gap:8px;
+}
+/* Paid view */
+.paid-badge{
+  width:72px;height:72px;border-radius:999px;background:rgba(52,211,153,.16);
+  border:2px solid var(--nd-ok);color:var(--nd-ok);
+  display:flex;align-items:center;justify-content:center;font-size:2.2rem;font-weight:800;margin-top:12px;
+}
+.paid-title{margin:4px 0 0;font:800 1.75rem "Bricolage Grotesque",Figtree,system-ui,sans-serif}
+.backup-nudge{
+  width:100%;padding:10px 12px;border-radius:12px;background:var(--nd-surface);
+  border:1px solid var(--nd-line-strong);display:flex;align-items:center;justify-content:space-between;gap:10px;
+  font-size:.88rem;color:var(--nd-blush);
+}
+.backup-nudge .nd-btn{flex:none;white-space:nowrap}
+/* Sales face */
+.summary-strip{
+  flex:none;padding:12px 14px;border-radius:14px;background:var(--nd-surface);
+  border:1px solid var(--nd-line);display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+}
+.summary-val{font:800 1.2rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.summary-meta{color:var(--nd-lilac);font-size:.86rem;font-variant-numeric:tabular-nums}
+.sale-row{
+  padding:10px 12px;border-radius:12px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;gap:3px;
+}
+.sale-row-top{display:flex;justify-content:space-between;gap:8px;font-weight:700;font-variant-numeric:tabular-nums}
+.sale-row-sub{color:var(--nd-lilac);font-size:.86rem}
+.tools-bar{
+  flex:none;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;
+  padding-top:6px;border-top:1px solid var(--nd-line);
+}
+/* Publish bar & incoming buyer orders */
+.pub-bar{
+  flex:none;padding:9px 12px;border-radius:12px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.pub-stat{display:flex;align-items:center;gap:7px;min-width:0;font-size:.86rem;font-weight:700;color:var(--nd-ivory)}
+.pub-stat span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pub-dot{width:8px;height:8px;border-radius:999px;background:var(--nd-lilac);flex:none}
+.pub-dot.live{background:var(--nd-ok)}
+.pub-actions{display:flex;gap:6px;flex:none}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px}
+.section-label{margin:0;font-size:.84rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--nd-lilac)}
+.order-card{
+  padding:12px 14px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;gap:8px;
+}
+.order-card.new{border-color:var(--nd-badge)}
+.order-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.order-buyer{font-weight:800;font-size:.98rem;overflow-wrap:anywhere}
+.order-pill{
+  display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;
+  font:700 .75rem Figtree,system-ui,sans-serif;background:var(--nd-field);color:var(--nd-blush);
+  border:1px solid var(--nd-line-strong);flex:none;
+}
+.order-pill.new{background:rgba(247,147,26,.16);color:#F7931A;border-color:rgba(247,147,26,.45)}
+.order-pill.ok{background:rgba(52,211,153,.15);color:var(--nd-ok);border-color:rgba(52,211,153,.4)}
+.order-pill.bad{background:rgba(240,163,163,.14);color:var(--nd-err);border-color:rgba(240,163,163,.35)}
+.order-meta{color:var(--nd-lilac);font-size:.84rem;font-variant-numeric:tabular-nums}
+.order-btns{display:flex;gap:8px;flex-wrap:wrap}
+.order-btns .nd-btn{flex:1 1 0;min-height:40px;font-size:.88rem;padding:6px 10px}
+.rider-row{display:flex;gap:8px;align-items:center}
+.rider-row input{min-height:40px;padding:6px 10px;font-size:.9rem}
+.rider-stack{display:flex;flex-direction:column;gap:6px}
+.paid-alert{
+  flex:none;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
+  border:1px solid rgba(52,211,153,.45);color:var(--nd-ok);font:700 .88rem Figtree,system-ui,sans-serif;
+}
+.clear-opts{display:flex;flex-direction:column;gap:8px}
+.ln-claim-card{
+  width:100%;max-width:360px;padding:14px;border-radius:14px;background:var(--nd-surface);
+  border:1px solid var(--nd-line-strong);display:flex;flex-direction:column;gap:10px;text-align:left;
+}
+.ln-claim-title{margin:0;font:800 1rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:var(--nd-ivory)}
+.ln-input-row{
+  display:flex;align-items:center;gap:0;border-radius:12px;background:var(--nd-field);
+  border:1px solid var(--nd-line-strong);overflow:hidden;
+}
+.ln-input-row input{border:0;border-radius:0;background:transparent;min-width:0;flex:1 1 auto}
+.ln-input-row input:focus{box-shadow:none}
+.ln-suffix{padding:0 12px 0 4px;font:700 .88rem Figtree,system-ui,sans-serif;color:var(--nd-lilac);white-space:nowrap;flex:none}
+.send-label-row{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:4px}
+.send-label-row label{margin:0}
+.send-avail{font-size:.82rem;color:var(--nd-lilac);font-weight:700;font-variant-numeric:tabular-nums}
+.send-recent{display:flex;flex-wrap:wrap;gap:6px}
+.send-chip{
+  padding:5px 10px;border-radius:999px;border:1px solid var(--nd-line-strong);background:var(--nd-field);
+  color:var(--nd-blush);font:700 .8rem Figtree,system-ui,sans-serif;cursor:pointer;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.send-chip:active{background:var(--nd-purple);color:#f8f0e7}
+body.nd-app select{
+  width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--nd-line-strong);
+  background:var(--nd-field);color:var(--nd-ivory);font:600 .95rem Figtree,system-ui,sans-serif;
+}
+.orders-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dash-seg{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.dash-seg .nd-btn{padding:6px 4px;font-size:.78rem}
+.dash-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.dash-scroll[hidden]{display:none!important}
+.dash-scroll>*{flex:none}
+.dash-sec{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line)}
+.right-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.right-chk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--nd-field);border:1px solid var(--nd-line);font:600 .82rem/1.2 Figtree,system-ui,sans-serif;color:var(--nd-ivory);cursor:pointer;margin:0}
+body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:18px;padding:0;flex:none;margin:0;accent-color:var(--nd-purple);border-radius:4px}
+.icon-sm-btn{min-width:38px;padding:6px 9px}
+.staff-pill{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Altradits letterhead confirmation receipt */
+.alt-receipt{
+  width:100%;padding:16px;border-radius:16px;background:#fff;color:#1d1d1f;
+  border:1px solid rgba(29,29,31,.15);box-shadow:0 8px 24px rgba(0,0,0,.22);
+  display:flex;flex-direction:column;gap:10px;text-align:left;
+}
+.alt-rc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:2px solid #763698}
+.alt-rc-logo{height:24px;width:auto}
+.alt-rc-stamp{padding:3px 8px;border-radius:999px;background:rgba(18,120,79,.12);color:#12784f;font:800 .68rem Figtree,system-ui,sans-serif;letter-spacing:.03em}
+.alt-rc-title{margin:0;font:800 1.02rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;color:#1d1d1f}
+.alt-rc-codes{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:#f7f2ea}
+.alt-rc-lbl{display:block;font-size:.7rem;color:#5d536a;font-weight:700;text-transform:uppercase}
+.alt-rc-val{font-size:.86rem;color:#1d1d1f;font-variant-numeric:tabular-nums}
+.alt-rc-code{font:800 1.08rem "Bricolage Grotesque",Figtree,system-ui,sans-serif;letter-spacing:.12em;color:#12784f}
+.alt-rc-meta{display:flex;flex-direction:column;gap:4px;font-size:.84rem;color:#4a4058}
+.alt-rc-mline{display:flex;justify-content:space-between;gap:8px}
+.alt-rc-mline strong{color:#1d1d1f;text-align:right}
+.alt-rc-table{width:100%;border-collapse:collapse;font-size:.86rem}
+.alt-rc-table th,.alt-rc-table td{padding:5px 0;border-bottom:1px solid rgba(29,29,31,.1);text-align:left}
+.alt-rc-table th{color:#5d536a;font-size:.76rem;text-transform:uppercase}
+.alt-rc-totals{display:flex;flex-direction:column;gap:3px;padding-top:4px}
+.alt-rc-trow{display:flex;justify-content:space-between;font-size:.86rem;color:#4a4058;font-variant-numeric:tabular-nums}
+.alt-rc-trow.main{font-weight:800;font-size:1rem;color:#1d1d1f}
+.alt-rc-foot{margin:4px 0 0;font-size:.72rem;color:#5d536a;text-align:center}
+/* Simple Seller Wallet view */
+.wallet-hero{
+  flex:none;padding:12px 14px;border-radius:16px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;
+}
+.bal-pill{
+  justify-self:end;padding:4px 10px;border-radius:999px;background:var(--nd-surface);
+  border:1px solid var(--nd-line-strong);color:var(--nd-ivory);
+  font:700 .78rem Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.wallet-sats{margin:0;font:800 1.85rem/1.1 "Bricolage Grotesque",Figtree,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.wallet-kes{margin:0;color:var(--nd-lilac);font-size:.9rem;font-variant-numeric:tabular-nums}
+.wallet-addr{
+  margin-top:4px;padding:4px 10px;border-radius:999px;border:1px solid var(--nd-line-strong);
+  background:var(--nd-field);color:var(--nd-blush);font:700 .8rem Figtree,system-ui,sans-serif;cursor:pointer;
+}
+.wallet-seg{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.wallet-panel{
+  flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;
+  padding:14px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  display:flex;flex-direction:column;gap:10px;align-items:center;
+}
+.wallet-panel[hidden]{display:none!important}
+.wallet-panel>*{flex:none}
+.wallet-panel .form-stack{width:100%;display:flex;flex-direction:column;gap:8px}
+.wallet-qr{
+  background:#fff;border:4px solid #F7931A;border-radius:16px;padding:10px;
+  width:min(100%,210px);
+}
+.wallet-qr svg{display:block;width:100%;height:auto}
+.wallet-hist-wrap{flex:1 1 0;min-height:0;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.wallet-hist-wrap[hidden]{display:none!important}
+.tx-amt-in{color:var(--nd-ok);font-weight:800}
+.tx-amt-out{color:var(--nd-blush);font-weight:800}
+/* Recovery backup view */
+.words-grid{
+  width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+}
+.word-chip{
+  padding:8px 10px;border-radius:10px;background:var(--nd-surface);border:1px solid var(--nd-line);
+  font:700 .92rem Figtree,system-ui,sans-serif;display:flex;gap:6px;align-items:baseline;
+}
+.word-num{color:var(--nd-lilac);font-size:.76rem;font-variant-numeric:tabular-nums}
+/* Bottom navigation: 3 tabs + live basket notification badge on Sell */
+.pos-nav{
+  flex:0 0 auto;width:100%;background:var(--nd-surface);border-top:1px solid var(--nd-line);
+  padding:6px max(10px,calc((100vw - 560px)/2)) calc(10px + env(safe-area-inset-bottom)) max(10px,calc((100vw - 560px)/2));
+  display:flex;gap:6px;
+}
+.pos-nav[hidden]{display:none!important}
+.nav-btn{
+  flex:1 1 0;min-width:0;min-height:52px;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:var(--nd-lilac);
+  font:700 .76rem Figtree,system-ui,sans-serif;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.nav-ic{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.nav-btn svg{width:21px;height:21px}
+.nav-btn.active{background:var(--nd-field);color:var(--nd-ivory);box-shadow:inset 0 0 0 1.5px var(--nd-purple-hover)}
+.nav-badge{
+  position:absolute;top:-6px;right:-12px;min-width:19px;height:19px;padding:0 5px;
+  border-radius:999px;background:var(--nd-badge);color:var(--nd-badge-ink);
+  font:800 .72rem/19px Figtree,system-ui,sans-serif;text-align:center;
+  font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--nd-surface);
+}
+.nav-badge.pop{animation:ndPop .22s ease}
+@keyframes ndPop{0%{transform:scale(.75)}55%{transform:scale(1.22)}100%{transform:scale(1)}}
+@media (prefers-reduced-motion: reduce){.nav-badge.pop{animation:none}}
+@media (max-height:600px){
+  .pay-qr-card{width:min(100%,210px,calc(100dvh - 250px));min-width:160px;padding:8px}
+  .pay-kes{font-size:1.65rem}
+  .wallet-hero{padding:8px 12px;gap:2px}
+  .wallet-sats{font-size:1.45rem}
+  .pos-nav{padding-top:4px;padding-bottom:calc(4px + env(safe-area-inset-bottom))}
+  .nav-btn{min-height:46px}
+}
+@media print{
+  html,body.nd-app{position:static!important;inset:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
+  body>*{display:none!important}
+  #sales-print{display:block!important;color:#000;background:#fff;padding:12px}
+  #sales-print table{border-collapse:collapse;width:100%;margin-top:8px}
+  #sales-print th,#sales-print td{border:1px solid #999;padding:5px 8px;text-align:left}
+}
+.tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
+.tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden],.item-form[hidden],.form-duo[hidden]{display:none!important}
+.col-stack{display:flex;flex-direction:column;gap:8px}
+</style>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
-<body class="pay">
+<body class="nd-app">
 <script>
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
 </script>
@@ -39,62 +486,861 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </div>
 </header>
 <main class="wrap">
-  <p class="receive" id="loading" role="status">Loading…</p>
-  <p class="err" id="fatal" role="alert" hidden style="text-align:center"></p>
-  <section id="view-number" hidden aria-labelledby="num-title">
-    <h1 class="shop" id="num-title">Ndalashi</h1>
-    <p class="mpesa-name" data-i18n="tagline">Your number is the till.</p>
-    <label for="phone" data-i18n="phone">M-Pesa number</label>
-    <div class="row">
-      <input id="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX">
+  <section class="nd-pane" id="pane-catalogue" data-pos-pane="catalogue" aria-label="Catalogue">
+    <div class="nd-head">
+      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+        <h1 class="nd-title">POS</h1>
+        <span class="tier-pill" id="cat-tier-pill" hidden></span>
+      </div>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm staff-pill" id="btn-staff-switch" hidden data-i18n="staffSwitchBtn">Staff</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-top-wallet" hidden data-i18n="walletBtn">Wallet</button>
+        <button type="button" class="nd-btn ghost sm icon-sm-btn" id="btn-cat-share" hidden aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
+        <button type="button" class="nd-btn ghost sm" id="btn-cat-amount" data-i18n="quickAmount">+ Amount</button>
+      </div>
     </div>
-    <p class="err" id="num-err" role="alert" hidden></p>
-    <button type="button" class="btn" id="btn-open" data-i18n="openTill">Open till</button>
-    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
-    <p class="help-line"><span data-i18n="learnAsk">New to Bitcoin?</span> <a href="/wallet-guide" data-i18n="learnLink">Learn more</a></p>
-  </section>
-  <section id="view-amount" hidden aria-labelledby="till-number">
-    <h2 class="shop" id="till-number"></h2>
-    <p style="text-align:center"><button type="button" class="link" id="link-change" data-i18n="changeNumber">New number</button></p>
-    <label for="amount" data-i18n="amount">Amount</label>
-    <div class="row">
-      <input id="amount" inputmode="decimal" autocomplete="off" placeholder="100">
-      <select id="pay-currency" aria-label="Currency" disabled>
-        <option value="KES">KES</option>
-      </select>
+    <div class="search-row" id="cat-search-row" hidden>
+      <label for="cat-search" class="vh" data-i18n="searchItems">Search items</label>
+      <input id="cat-search" type="search" inputmode="search" autocomplete="off" placeholder="Search items">
+      <button type="button" class="nd-btn ghost sm" id="btn-scan" data-i18n="scan" hidden>Scan</button>
     </div>
-    <p class="hint" id="limits"></p>
-    <p class="receive" id="receive"></p>
-    <p class="err" id="pay-err" role="alert" hidden></p>
-    <button type="button" class="btn" id="btn-pay" data-i18n="pay">Pay</button>
-    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
-  </section>
-  <section id="view-invoice" hidden aria-labelledby="inv-title">
-    <h2 class="shop" id="inv-title" data-i18n="scanWith">Scan with your wallet</h2>
-    <div class="qr-card inv-qr" id="inv-qr" role="img" aria-label="Lightning invoice"></div>
-    <div class="copy-row">
-      <button type="button" class="btn small ghost" id="btn-copy" data-i18n="copy">Copy</button>
-      <a class="btn small" id="btn-open-wallet" href="#" data-i18n="openWallet">Open in wallet</a>
+    <video id="scan-video" playsinline muted hidden></video>
+    <p class="nd-err" id="cat-err" role="alert" hidden></p>
+    <p class="nd-ok" id="cat-ok" role="status" hidden></p>
+    <div class="empty-card" id="cat-empty" hidden>
+      <h2 data-i18n="emptyTitle">Ready to sell</h2>
+      <p data-i18n="emptySub">Add items to tap into your basket, or charge an amount right away.</p>
+      <button type="button" class="nd-btn full" id="btn-empty-add" data-i18n="addFirstItem">Add your first item</button>
+      <button type="button" class="nd-btn ghost full" id="btn-empty-amount" data-i18n="chargeAmount">Charge an amount</button>
     </div>
-    <p class="ok-line" id="copied" role="status" hidden style="text-align:center"></p>
-    <p class="receive" id="inv-wait"><small id="wait-text"></small></p>
-    <p class="err" id="inv-err" role="alert" hidden style="text-align:center"></p>
-    <p style="text-align:center"><button type="button" class="link" id="link-amount" data-i18n="newAmount">New amount</button></p>
+    <div class="nd-scroll" id="cat-list"></div>
   </section>
-  <section id="view-paid" hidden aria-labelledby="paid-title" role="status">
-    <p class="paid" id="paid-title">✓</p>
-    <p class="mpesa-code" id="paid-code"></p>
-    <p class="receive"><small id="paid-sub"></small></p>
-    <p class="receive"><small id="paid-fee"></small></p>
-    <p class="receive"><small id="paid-sats"></small></p>
-    <p style="text-align:center"><button type="button" class="btn ghost small" id="link-paid-new" data-i18n="newPayment">New payment</button></p>
-    <p style="text-align:center"><button type="button" class="link" id="link-paid-number" data-i18n="changeNumber">New number</button></p>
-    <p class="foot" data-i18n="honest">Ndalashi holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
+
+  <section class="nd-pane" id="pane-sell" data-pos-pane="sell" hidden aria-label="Orders">
+    <div class="nd-head">
+      <h2 class="nd-title" data-i18n="ordersTab">Orders</h2>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-clear-basket" hidden data-i18n="clear">Clear</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-orders-sync" hidden data-i18n="refresh">Refresh</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-quick-open" data-i18n="quickAmount">+ Amount</button>
+      </div>
+    </div>
+    <p class="nd-err" id="basket-err" role="alert" hidden></p>
+    <p class="nd-sub" id="basket-status" role="status" hidden></p>
+    <div class="paid-alert" id="paid-order-alert" role="status" hidden></div>
+    <div class="orders-seg" id="orders-seg" hidden>
+      <button type="button" class="nd-btn sm" id="btn-orders-seg-basket" data-i18n="basketSegLabel">Basket</button>
+      <button type="button" class="nd-btn ghost sm" id="btn-orders-seg-online" data-i18n="onlineSegLabel">Online</button>
+    </div>
+    <div class="empty-card" id="basket-empty" hidden>
+      <h2 data-i18n="basketEmptyTitle">No active order</h2>
+      <p data-i18n="basketEmptySub">Tap items in Catalogue to build an order, or charge a quick amount.</p>
+      <button type="button" class="nd-btn full" id="btn-go-pick" data-i18n="pickItems">Pick items</button>
+      <button type="button" class="nd-btn ghost full" id="btn-basket-amount" data-i18n="chargeAmount">Charge an amount</button>
+    </div>
+    <div class="nd-scroll" id="orders-scroll" hidden>
+      <div id="pos-basket-lines" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="item-form" id="svc-basket-bar" hidden>
+        <div>
+          <label for="svc-ref-input" id="svc-ref-label">Reference</label>
+          <input id="svc-ref-input" autocomplete="off" maxlength="60" placeholder="">
+        </div>
+        <div id="svc-note-wrap" hidden>
+          <label for="svc-note-input" id="svc-note-label">Note</label>
+          <input id="svc-note-input" autocomplete="off" maxlength="200" placeholder="">
+        </div>
+        <div class="form-duo" id="svc-staff-wrap" hidden>
+          <div>
+            <label for="svc-staff-select" id="svc-staff-label">Staff</label>
+            <select id="svc-staff-select"></select>
+          </div>
+          <div id="svc-comm-wrap" hidden>
+            <label for="svc-comm-pct" data-i18n="commPctLabel">Commission (%)</label>
+            <input id="svc-comm-pct" inputmode="decimal" autocomplete="off" placeholder="30">
+          </div>
+        </div>
+        <p class="nd-err" id="svc-bar-msg" role="alert" hidden></p>
+        <button type="button" class="nd-btn ghost sm full" id="btn-svc-ticket" hidden>Save ticket</button>
+      </div>
+      <div id="svc-tickets-wrap" class="col-stack" hidden>
+        <p class="section-label" id="svc-tickets-title">Active tickets</p>
+        <div id="svc-tickets-list" class="col-stack"></div>
+      </div>
+      <div id="buyer-orders-wrap" hidden style="display:flex;flex-direction:column;gap:8px">
+        <div class="section-head">
+          <p class="section-label" data-i18n="buyerOrdersTitle">Buyer orders</p>
+          <span class="nd-sub" id="buyer-orders-count"></span>
+        </div>
+        <div id="buyer-orders-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+    <div class="checkout-total" id="checkout-total" hidden>
+      <span class="checkout-total-label" id="checkout-total-label">Total</span>
+      <span class="checkout-total-val" id="checkout-total-val">KSh 0</span>
+    </div>
+    <button type="button" class="pay-bar" id="btn-pay-now" hidden>
+      <span id="pay-bar-text">Pay</span>
+      <span class="pay-bar-count" id="pay-bar-count"></span>
+    </button>
+  </section>
+
+  <section class="nd-pane" id="pane-items" data-pos-pane="items" hidden aria-label="Add Stock">
+    <div class="nd-head">
+      <h2 class="nd-title" data-i18n="addStockTitle">Add Stock</h2>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-clear-data" hidden data-i18n="clearDataBtn">Clear data</button>
+        <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
+      </div>
+    </div>
+    <div class="pub-bar" id="pub-bar">
+      <div class="pub-stat">
+        <span class="pub-dot" id="pub-dot"></span>
+        <span id="pub-status-text" data-i18n="shopOffline">Shop offline</span>
+      </div>
+      <div class="pub-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-pub-share" hidden data-i18n="shareBtn">Share</button>
+        <button type="button" class="nd-btn ghost sm" id="btn-pub-toggle" data-i18n="publishBtn">Publish</button>
+      </div>
+    </div>
+    <div class="backup-nudge" id="stock-words-nudge" hidden>
+      <span data-i18n="stockWordsNudge">Write down your 12 recovery words to keep your shop keys safe.</span>
+      <button type="button" class="nd-btn sm" id="btn-stock-words" data-i18n="viewWordsBtn">View words</button>
+    </div>
+    <div class="item-form" id="pub-form" hidden>
+      <div>
+        <label for="pub-name" data-i18n="shopNameLabel">Shop name</label>
+        <input id="pub-name" autocomplete="organization" maxlength="60" placeholder="Mama Njeri Duka">
+      </div>
+      <div class="form-duo">
+        <div>
+          <label for="pub-town" data-i18n="shopTownLabel">Town (optional)</label>
+          <input id="pub-town" autocomplete="address-level2" maxlength="60" placeholder="Nairobi">
+        </div>
+        <div>
+          <label for="pub-rider" data-i18n="riderFeeLabel">Delivery est. (KSh)</label>
+          <input id="pub-rider" inputmode="numeric" autocomplete="off" placeholder="0">
+        </div>
+      </div>
+      <div class="pin-card" id="pub-pin-box" hidden>
+        <label for="pub-pin" data-i18n="pinAsk">Enter PIN to continue</label>
+        <input id="pub-pin" type="password" inputmode="numeric" autocomplete="off">
+        <button type="button" class="nd-btn full" id="pub-pin-go" data-i18n="unlock">Unlock</button>
+      </div>
+      <p class="nd-err" id="pub-err" role="alert" hidden></p>
+      <p class="nd-ok" id="pub-ok" role="status" hidden></p>
+      <div class="edit-card-actions">
+        <button type="button" class="nd-btn" id="btn-pub-save" data-i18n="publishCatalogue">Publish Catalogue</button>
+        <button type="button" class="nd-btn ghost rm" id="btn-pub-off" hidden data-i18n="takeOffline">Take offline</button>
+      </div>
+      <a class="nd-btn ghost sm full" id="btn-pub-wa" hidden href="#" target="_blank" rel="noopener noreferrer" data-i18n="shareWhatsApp">Share catalogue on WhatsApp</a>
+      <button type="button" class="nd-btn ghost sm full" id="btn-pub-poster" hidden data-i18n="qrPosterBtn">Print counter QR poster (PDF)</button>
+    </div>
+    <div class="item-form" id="clear-data-box" hidden>
+      <div class="edit-card-head">
+        <span class="edit-card-name" data-i18n="clearDataTitle">Clear shop data</span>
+        <button type="button" class="nd-link" id="btn-clear-close" data-i18n="closeForm">Done</button>
+      </div>
+      <p class="nd-sub" data-i18n="clearDataProtected">Paid sales and wallet transactions cannot be cleared.</p>
+      <p class="nd-err" id="clear-err" role="alert" hidden></p>
+      <p class="nd-ok" id="clear-ok" role="status" hidden></p>
+      <div class="clear-opts">
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-basket-data" hidden data-clear-scope="basket" data-i18n="clearBasketOpt">Clear active basket</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-stock-data" hidden data-clear-scope="stock" data-i18n="clearStockOpt">Clear all stock items</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-shop-data" hidden data-clear-scope="shop" data-i18n="clearShopOpt">Clear shop details &amp; listing</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-all-data" hidden data-clear-scope="all" data-i18n="clearAllOpt">Clear all shop data</button>
+      </div>
+    </div>
+    <p class="nd-sub" id="shelf-value" hidden></p>
+    <div class="item-form" id="add-item-box" hidden>
+      <div>
+        <label for="item-name" data-i18n="itemName">Item name</label>
+        <input id="item-name" autocomplete="off" maxlength="60" placeholder="Unga 2kg">
+      </div>
+      <div class="form-duo">
+        <div>
+          <label for="item-price" data-i18n="price">Price (KSh)</label>
+          <input id="item-price" inputmode="numeric" autocomplete="off" placeholder="120">
+        </div>
+        <div>
+          <label for="item-stock" data-i18n="stock">Stock</label>
+          <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="10">
+        </div>
+      </div>
+      <div class="form-duo">
+        <div>
+          <label for="item-code" data-i18n="code">Barcode (optional)</label>
+          <input id="item-code" autocomplete="off" maxlength="64">
+        </div>
+        <div>
+          <label for="item-reorder" data-i18n="reorderAtLabel">Restock alarm at</label>
+          <input id="item-reorder" inputmode="numeric" autocomplete="off" placeholder="2">
+        </div>
+      </div>
+      <div class="form-duo" id="item-restock-sup-row" hidden>
+        <div>
+          <label for="item-supplier" data-i18n="supplierLabel">Supplier</label>
+          <select id="item-supplier"></select>
+        </div>
+        <div>
+          <label for="item-reorder-qty" data-i18n="reorderQtyLabel">Restock qty</label>
+          <input id="item-reorder-qty" inputmode="numeric" autocomplete="off" placeholder="10">
+        </div>
+      </div>
+      <div id="item-b2b-fields" class="col-stack" hidden>
+        <div class="form-duo">
+          <div>
+            <label for="item-moq" data-i18n="moqLabel">Min order qty (MOQ)</label>
+            <input id="item-moq" inputmode="numeric" autocomplete="off" placeholder="1">
+          </div>
+          <div>
+            <label for="item-tiers" data-i18n="tiersLabel">Bulk tiers (qty:KSh)</label>
+            <input id="item-tiers" autocomplete="off" maxlength="100" placeholder="10:900, 50:820">
+          </div>
+        </div>
+        <div id="item-route-wrap" hidden>
+          <label for="item-route" data-i18n="routeZoneLabel">Route / Zone</label>
+          <input id="item-route" autocomplete="off" maxlength="40" placeholder="Westlands">
+        </div>
+        <div id="item-batch-wrap" hidden>
+          <label for="item-batch" data-i18n="batchNoLabel">Batch / Lot #</label>
+          <input id="item-batch" autocomplete="off" maxlength="32" placeholder="LOT-2026-01">
+        </div>
+        <label class="right-chk" id="item-raw-wrap" hidden><input type="checkbox" id="item-is-raw"><span data-i18n="rawMaterialLbl">Raw material (BOM ingredient)</span></label>
+      </div>
+      <div id="item-svc-fields" class="col-stack" hidden>
+        <div id="item-pharma-fields" class="col-stack" hidden>
+          <div>
+            <label for="item-generic" data-i18n="genericLabel">Active ingredient / Generic</label>
+            <input id="item-generic" autocomplete="off" maxlength="60" placeholder="Paracetamol 500mg">
+          </div>
+          <div class="form-duo">
+            <div>
+              <label for="item-expiry" data-i18n="expiryLabel">Expiry (YYYY-MM)</label>
+              <input id="item-expiry" autocomplete="off" maxlength="10" placeholder="2027-06">
+            </div>
+            <div>
+              <label for="item-pharma-batch" data-i18n="batchNoLabel">Batch / Lot #</label>
+              <input id="item-pharma-batch" autocomplete="off" maxlength="32" placeholder="B2026-09">
+            </div>
+          </div>
+          <label class="right-chk"><input type="checkbox" id="item-controlled"><span data-i18n="controlledLbl">Controlled / Rx item</span></label>
+        </div>
+        <div id="item-dur-wrap" hidden>
+          <label for="item-duration" data-i18n="durationLabel">Duration (min)</label>
+          <input id="item-duration" inputmode="numeric" autocomplete="off" placeholder="45">
+        </div>
+      </div>
+      <p class="nd-err" id="items-err" role="alert" hidden></p>
+      <button type="button" class="nd-btn full" id="btn-add-item" data-i18n="saveItem">Save item</button>
+    </div>
+    <div class="search-row" id="sell-search-row" hidden>
+      <label for="pos-search" class="vh" data-i18n="searchItems">Search items</label>
+      <input id="pos-search" type="search" inputmode="search" autocomplete="off" placeholder="Search items">
+    </div>
+    <p class="nd-err" id="sell-err" role="alert" hidden></p>
+    <div class="nd-scroll" id="pos-list"></div>
+  </section>
+
+  <section class="nd-pane" id="pane-sales" data-pos-pane="sales" hidden aria-label="Total Sales">
+    <div class="nd-head">
+      <h2 class="nd-title" data-i18n="totalSalesTitle">Total Sales</h2>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-owner-dash" data-i18n="dashboardBtn">Dashboard</button>
+        <button type="button" class="nd-btn sm" id="btn-sales-wallet" data-i18n="walletBtn">Wallet</button>
+        <div id="export-row" hidden style="display:flex;gap:6px">
+          <button type="button" class="nd-btn ghost sm" id="exp-csv" data-i18n="expCsv">CSV</button>
+          <button type="button" class="nd-btn ghost sm" id="exp-pdf" data-i18n="expPdf">PDF</button>
+        </div>
+      </div>
+    </div>
+    <div class="summary-strip">
+      <span class="summary-val" id="sales-today-kes">KSh 0</span>
+      <span class="summary-meta" id="sales-today-meta"></span>
+    </div>
+    <div class="backup-nudge" id="backup-reminder" hidden>
+      <span data-i18n="backupNudge">Back up your till so you never lose received funds.</span>
+      <button type="button" class="nd-btn sm" id="btn-reminder-backup" data-i18n="backupShort">Back up</button>
+    </div>
+    <div class="nd-scroll" id="sales-list"></div>
+    <p class="nd-err" id="backup-err" role="alert" hidden></p>
+    <div class="tools-bar">
+      <button type="button" class="nd-link" id="btn-open-recovery" data-i18n="recoveryBackup">Recovery backup</button>
+      <button type="button" class="nd-link" id="btn-owner-unlock" hidden data-i18n="ownerWalletBtn">Owner wallet</button>
+      <button type="button" class="nd-link" id="btn-backup" data-i18n="backupBook">Export book</button>
+      <button type="button" class="nd-link" id="btn-restore" data-i18n="restoreBook">Restore book</button>
+      <input type="file" id="backup-file" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-quick" hidden aria-label="Quick sale">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-quick-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="quickSale">Quick sale</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <div class="quick-input-wrap">
+        <span class="quick-cur">KSh</span>
+        <label for="quick-amount" class="vh" data-i18n="amount">Amount</label>
+        <input id="quick-amount" inputmode="decimal" autocomplete="off" placeholder="0">
+      </div>
+      <div class="chips" id="quick-chips">
+        <button type="button" data-kes="50">50</button>
+        <button type="button" data-kes="100">100</button>
+        <button type="button" data-kes="200">200</button>
+        <button type="button" data-kes="500">500</button>
+        <button type="button" data-kes="1000">1,000</button>
+      </div>
+      <div class="calc-card" id="quick-calc" aria-label="Calculator">
+        <div class="calc-disp">
+          <span class="calc-expr" id="calc-expr"></span>
+          <span class="calc-val" id="calc-val">0</span>
+        </div>
+        <div class="calc-prompt" id="calc-prompt" hidden role="region" aria-live="polite">
+          <p id="calc-prompt-text"></p>
+          <div class="calc-prompt-btns">
+            <button type="button" class="nd-btn sm" id="btn-calc-add" data-i18n="calcAdd">Add</button>
+            <button type="button" class="nd-btn ghost rm sm" id="btn-calc-replace" data-i18n="calcReplace">Replace</button>
+            <button type="button" class="nd-link" id="btn-calc-cancel" data-i18n="cancel">Cancel</button>
+          </div>
+        </div>
+        <div class="calc-grid" id="calc-grid">
+          <button type="button" class="calc-key clr" data-calc="C">C</button>
+          <button type="button" class="calc-key" data-calc="BS" aria-label="Backspace">&#9003;</button>
+          <button type="button" class="calc-key op" data-calc="/">&divide;</button>
+          <button type="button" class="calc-key op" data-calc="*">&times;</button>
+          <button type="button" class="calc-key" data-calc="7">7</button>
+          <button type="button" class="calc-key" data-calc="8">8</button>
+          <button type="button" class="calc-key" data-calc="9">9</button>
+          <button type="button" class="calc-key op" data-calc="-">-</button>
+          <button type="button" class="calc-key" data-calc="4">4</button>
+          <button type="button" class="calc-key" data-calc="5">5</button>
+          <button type="button" class="calc-key" data-calc="6">6</button>
+          <button type="button" class="calc-key op" data-calc="+">+</button>
+          <button type="button" class="calc-key" data-calc="1">1</button>
+          <button type="button" class="calc-key" data-calc="2">2</button>
+          <button type="button" class="calc-key" data-calc="3">3</button>
+          <button type="button" class="calc-key eq" data-calc="=">=</button>
+          <button type="button" class="calc-key" data-calc="0">0</button>
+          <button type="button" class="calc-key" data-calc="00">00</button>
+          <button type="button" class="calc-key" data-calc=".">.</button>
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-calc-use" disabled data-i18n="calcInsert">Insert total</button>
+      </div>
+      <p class="nd-err" id="quick-err" role="alert" hidden></p>
+    </div>
+    <button type="button" class="nd-btn full" id="btn-quick-pay" disabled data-i18n="pay">Pay</button>
+  </section>
+
+  <section class="nd-pane" id="view-pay" hidden aria-label="Pay">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-pay-back" data-i18n="edit">Edit</button>
+      <h2 class="nd-title" data-i18n="pay">Pay</h2>
+      <span class="bal-pill" id="pay-bal" aria-live="polite" hidden></span>
+    </div>
+    <div class="nd-center-scroll">
+      <p class="pay-summary" id="pay-summary"></p>
+      <div class="pay-hero">
+        <p class="pay-kes" id="pay-kes">KSh 0</p>
+        <p class="pay-sats" id="pay-sats"></p>
+      </div>
+      <div class="pin-card" id="pay-pin-box" hidden>
+        <label for="pay-pin" data-i18n="pinAsk">Enter PIN to continue</label>
+        <input id="pay-pin" type="password" inputmode="numeric" autocomplete="off">
+        <button type="button" class="nd-btn full" id="pay-pin-go" data-i18n="unlock">Unlock</button>
+      </div>
+      <div class="pay-qr-card" id="pay-qr" role="img" aria-label="Lightning invoice" hidden></div>
+      <div class="pay-actions" id="pay-actions" hidden>
+        <button type="button" class="nd-btn ghost sm" id="btn-copy" data-i18n="copy">Copy</button>
+        <a class="nd-btn sm" id="btn-open-wallet" href="#" data-i18n="openWallet">Open wallet</a>
+      </div>
+      <p class="nd-ok" id="pay-copied" role="status" hidden></p>
+      <p class="pay-status" id="pay-wait" role="status"></p>
+      <p class="nd-err" id="pay-err" role="alert" hidden></p>
+      <button type="button" class="nd-btn ghost sm" id="btn-pay-retry" hidden data-i18n="tryAgainBtn">Try again</button>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-paid" hidden aria-label="Paid" role="status">
+    <div class="nd-center-scroll">
+      <div class="paid-badge" aria-hidden="true">✓</div>
+      <h2 class="paid-title" id="paid-title" data-i18n="paid">Paid</h2>
+      <p class="pay-kes" id="paid-kes"></p>
+      <p class="pay-sats" id="paid-sats"></p>
+      <p class="pay-summary" id="paid-summary"></p>
+      <p class="bal-pill" id="paid-bal" aria-live="polite" hidden></p>
+      <div class="backup-nudge" id="paid-backup-hint" hidden>
+        <span data-i18n="backupNudge">Back up your till so you never lose received funds.</span>
+        <button type="button" class="nd-btn sm" id="btn-paid-backup" data-i18n="backupShort">Back up</button>
+      </div>
+    </div>
+    <button type="button" class="nd-btn full" id="btn-new-sale" data-i18n="newSale">New sale</button>
+  </section>
+
+  <section class="nd-pane" id="view-backup" hidden aria-label="Recovery backup">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-backup-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="recoveryBackup">Recovery backup</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <p class="pay-summary" id="backup-intro" data-i18n="backupIntro">Write these 12 words on paper and store them safely. Anyone with these words can move received funds.</p>
+      <div class="pin-card" id="backup-pin-box" hidden>
+        <label for="backup-pin" data-i18n="pinAsk">Enter PIN to continue</label>
+        <input id="backup-pin" type="password" inputmode="numeric" autocomplete="off">
+        <button type="button" class="nd-btn full" id="backup-pin-go" data-i18n="unlock">Unlock</button>
+      </div>
+      <div class="words-grid" id="backup-words" hidden></div>
+      <div class="pay-actions" id="backup-actions" hidden>
+        <button type="button" class="nd-btn ghost sm" id="btn-copy-words" data-i18n="copy">Copy</button>
+        <button type="button" class="nd-btn sm" id="btn-words-saved" data-i18n="wordsSavedBtn">I wrote them down</button>
+      </div>
+      <button type="button" class="nd-btn full" id="btn-prepare-backup" hidden data-i18n="prepareBackup">Create backup now</button>
+      <p class="nd-ok" id="backup-status" role="status" hidden></p>
+      <p class="nd-err" id="recovery-err" role="alert" hidden></p>
+      <div class="ln-claim-card" id="backup-ln-box" hidden>
+        <h3 class="ln-claim-title" data-i18n="chooseLnTitle">Choose your Lightning address</h3>
+        <p class="nd-sub" data-i18n="chooseLnSub">Pick a name for your address to receive and send sats easily.</p>
+        <div class="ln-input-row">
+          <label for="backup-ln-name" class="vh" data-i18n="chooseLnTitle">Lightning address name</label>
+          <input id="backup-ln-name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" placeholder="myshop">
+          <span class="ln-suffix">@altradits.com</span>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-backup-ln-save" data-i18n="confirmAddrBtn">Confirm address</button>
+        <p class="nd-ok" id="backup-ln-ok" role="status" hidden></p>
+        <p class="nd-err" id="backup-ln-err" role="alert" hidden></p>
+        <div class="order-btns" id="backup-next-actions" hidden>
+          <button type="button" class="nd-btn" id="btn-backup-send" data-i18n="sendSatsBtn">Send sats</button>
+          <button type="button" class="nd-btn ghost" id="btn-backup-wallet" data-i18n="openWalletBtn">Open wallet</button>
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-backup-hide" hidden data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-owner-unlock" hidden aria-label="Owner unlock">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-owner-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="ownerUnlockTitle">Owner unlock</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <div class="ln-claim-card">
+        <p class="nd-sub" id="owner-unlock-intro" data-i18n="ownerUnlockIntro">Enter your 12 recovery words to unlock the shop wallet and switch between Wallet and POS.</p>
+        <div>
+          <label for="owner-words" data-i18n="ownerWordsLabel">12 recovery words</label>
+          <div class="rider-row">
+            <input id="owner-words" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="word1 word2 ...">
+            <button type="button" class="nd-btn ghost sm" id="btn-owner-words-eye" data-i18n="showBtn">Show</button>
+          </div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-owner-unlock-go" data-i18n="unlockWalletBtn">Unlock wallet</button>
+        <p class="nd-err" id="owner-unlock-err" role="alert" hidden></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-wallet" hidden aria-label="Wallet">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-wallet-back" data-i18n="posBtn">POS</button>
+      <h2 class="nd-title" data-i18n="walletBtn">Wallet</h2>
+      <button type="button" class="nd-link" id="btn-wallet-words" style="justify-self:end" data-i18n="wordsShort">Words</button>
+    </div>
+    <div class="pin-card" id="w-pin-box" hidden style="align-self:center">
+      <label for="w-pin" data-i18n="pinAsk">Enter PIN to continue</label>
+      <input id="w-pin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="button" class="nd-btn full" id="w-pin-go" data-i18n="unlock">Unlock</button>
+    </div>
+    <div class="wallet-hero" id="w-hero">
+      <p class="wallet-sats" id="w-bal-sats">0 sats</p>
+      <p class="wallet-kes" id="w-bal-kes"></p>
+      <button type="button" class="wallet-addr" id="w-addr-btn" hidden></button>
+      <p class="nd-ok" id="w-addr-copied" role="status" hidden></p>
+      <div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="nd-link" id="btn-wallet-dash" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="dashboardBtn">Dashboard</button>
+        <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      </div>
+      <div id="w-hide-box" hidden style="width:100%;margin-top:6px;padding:10px;border-radius:10px;background:var(--nd-field);display:flex;flex-direction:column;gap:8px;text-align:left">
+        <p class="nd-sub" data-i18n="hideWalletNote">Staff can keep taking payments into your wallet, but cannot open it or send sats. Only your 12 words unlock it again.</p>
+        <div class="order-btns">
+          <button type="button" class="nd-btn" id="btn-wallet-hide-confirm" data-i18n="confirmHideWallet">Hide wallet</button>
+          <button type="button" class="nd-btn ghost" id="btn-wallet-hide-cancel" data-i18n="cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+    <div class="wallet-seg">
+      <button type="button" class="nd-btn ghost sm" id="w-btn-receive" data-i18n="receiveBtn">Receive</button>
+      <button type="button" class="nd-btn ghost sm" id="w-btn-send" data-i18n="sendBtn">Send</button>
+      <button type="button" class="nd-btn sm" id="w-btn-history" data-i18n="historyTitle">History</button>
+    </div>
+    <p class="nd-err" id="w-err" role="alert" hidden></p>
+    <div class="wallet-panel" id="w-panel-receive" hidden>
+      <div class="wallet-qr" id="w-recv-qr" role="img" aria-label="Receive QR"></div>
+      <div class="form-stack">
+        <div class="rider-row">
+          <label for="w-recv-sats" class="vh" data-i18n="amountSats">Amount (sats)</label>
+          <input id="w-recv-sats" inputmode="numeric" autocomplete="off" placeholder="Optional sats">
+          <button type="button" class="nd-btn ghost sm" id="w-recv-make" data-i18n="makeInvoice">Invoice</button>
+          <button type="button" class="nd-btn ghost sm" id="w-recv-copy" data-i18n="copy">Copy</button>
+        </div>
+        <p class="nd-ok" id="w-recv-ok" role="status" hidden></p>
+        <p class="nd-err" id="w-recv-err" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="wallet-panel" id="w-panel-send" hidden>
+      <div class="form-stack">
+        <div>
+          <label for="w-send-to" data-i18n="sendToLabel">Invoice or address</label>
+          <div class="rider-row">
+            <input id="w-send-to" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="lnbc... or name@altradits.com">
+            <button type="button" class="nd-btn ghost sm" id="w-send-paste" data-i18n="pasteBtn">Paste</button>
+          </div>
+        </div>
+        <div id="w-recent-wrap" hidden>
+          <p class="nd-sub" style="margin-bottom:4px" data-i18n="recentLabel">Recent</p>
+          <div class="send-recent" id="w-recent-list"></div>
+        </div>
+        <div id="w-send-amt-row">
+          <div class="send-label-row">
+            <label for="w-send-sats" data-i18n="amountSats">Amount (sats)</label>
+            <span class="send-avail" id="w-send-avail"></span>
+          </div>
+          <div class="rider-row">
+            <input id="w-send-sats" inputmode="numeric" autocomplete="off" placeholder="0">
+            <button type="button" class="nd-btn ghost sm" id="w-send-max" data-i18n="maxBtn">Max</button>
+          </div>
+          <p class="nd-sub" id="w-send-kes" hidden style="margin-top:4px"></p>
+        </div>
+        <div id="w-send-preview" hidden style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--nd-field)">
+          <p class="nd-sub" id="w-send-summary" style="color:var(--nd-ivory);font-weight:700"></p>
+          <div class="order-btns">
+            <button type="button" class="nd-btn" id="w-send-confirm" data-i18n="confirmSend">Confirm send</button>
+            <button type="button" class="nd-btn ghost" id="w-send-cancel" data-i18n="cancel">Cancel</button>
+          </div>
+        </div>
+        <button type="button" class="nd-btn full" id="w-send-review" data-i18n="reviewSend">Review</button>
+        <p class="nd-ok" id="w-send-ok" role="status" hidden></p>
+        <p class="nd-err" id="w-send-err" role="alert" hidden></p>
+      </div>
+    </div>
+    <div class="wallet-hist-wrap" id="w-panel-history">
+      <div class="section-head">
+        <p class="section-label" data-i18n="historyTitle">History</p>
+        <div class="pub-actions">
+          <button type="button" class="nd-btn ghost sm" id="w-exp-csv" hidden data-i18n="expCsv">CSV</button>
+          <button type="button" class="nd-btn ghost sm" id="w-exp-pdf" hidden data-i18n="expPdf">PDF</button>
+          <button type="button" class="nd-btn ghost sm" id="w-refresh" data-i18n="refresh">Refresh</button>
+        </div>
+      </div>
+      <div class="nd-scroll" id="w-history-list"></div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-staff-pin" hidden aria-label="Staff sign in">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-staff-pin-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="staffPinTitle">Staff PIN</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <div class="ln-claim-card">
+        <p class="nd-sub" data-i18n="staffPinSub">Enter your 4 to 6 digit employee PIN to open your assigned POS duties.</p>
+        <div>
+          <label for="staff-pin-input" data-i18n="staffPinLabel">Employee PIN</label>
+          <input id="staff-pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••">
+        </div>
+        <button type="button" class="nd-btn full" id="btn-staff-pin-go" data-i18n="unlock">Unlock</button>
+        <p class="nd-err" id="staff-pin-err" role="alert" hidden></p>
+        <button type="button" class="nd-link" id="btn-staff-pin-owner" data-i18n="ownerWalletBtn">Owner wallet</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-dashboard" hidden aria-label="Owner Dashboard">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-dash-back" data-i18n="posBtn">POS</button>
+      <h2 class="nd-title" data-i18n="dashboardTitle">Owner Dashboard</h2>
+      <button type="button" class="nd-link" id="btn-dash-refresh" style="justify-self:end" data-i18n="refresh">Refresh</button>
+    </div>
+    <div class="dash-seg">
+      <button type="button" class="nd-btn sm" id="dash-tab-overview" data-i18n="dashOverviewTab">Overview</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-restock" data-i18n="dashRestockTab">Restock</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-branches" data-i18n="dashBranchesTab">Branches</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-team" data-i18n="dashTeamTab">Team</button>
+    </div>
+    <div class="dash-scroll" id="dash-panel-overview">
+      <div class="summary-strip">
+        <span class="summary-val" id="dash-today-kes">KSh 0</span>
+        <span class="summary-meta" id="dash-today-meta"></span>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="lowAlarmsTitle">Low-stock alarms</p>
+        <div id="dash-alarms-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="dash-sec" id="svc-dash-card" hidden>
+        <p class="section-label" id="svc-dash-title">Service overview</p>
+        <div id="svc-dash-list" class="col-stack"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="salesByEmpTitle">Sales by employee</p>
+        <div id="dash-emp-sales" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="recentActivityTitle">Recent activity</p>
+        <div id="dash-activity-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-restock" hidden>
+      <p class="nd-err" id="restock-err" role="alert" hidden></p>
+      <p class="nd-ok" id="restock-ok" role="status" hidden></p>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="poOutTitle">Restock orders sent</p>
+        <div id="po-out-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="poInTitle">Supplier inbox (incoming requests)</p>
+        <div id="po-in-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec" id="supply-ops-card" hidden>
+        <p class="section-label" id="supply-tier-title">Supply chain</p>
+        <p class="nd-err" id="supply-err" role="alert" hidden></p>
+        <p class="nd-ok" id="supply-ok" role="status" hidden></p>
+        <div id="supply-routes-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="routeSheetTitle">Route dispatch sheet</p>
+          <div id="supply-routes-list" class="col-stack"></div>
+        </div>
+        <div id="supply-pick-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="pickListTitle">Warehouse pick-list (paid orders)</p>
+          <div id="supply-pick-list" class="col-stack"></div>
+        </div>
+        <div id="supply-mfg-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="bomTitle">Bill of materials (raw ingredients per unit)</p>
+          <div class="form-duo">
+            <div>
+              <label for="bom-finished" data-i18n="finishedItemLabel">Finished product</label>
+              <select id="bom-finished"></select>
+            </div>
+            <div>
+              <label for="bom-raw" data-i18n="rawItemLabel">Raw material</label>
+              <select id="bom-raw"></select>
+            </div>
+          </div>
+          <div class="rider-row">
+            <label for="bom-qty" class="vh" data-i18n="qtyPerUnitLabel">Qty per unit</label>
+            <input id="bom-qty" inputmode="numeric" autocomplete="off" placeholder="Qty per unit">
+            <button type="button" class="nd-btn ghost sm" id="btn-bom-add" data-i18n="addBomBtn">Add ingredient</button>
+          </div>
+          <div id="bom-list" style="display:flex;flex-direction:column;gap:6px"></div>
+          <p class="nd-sub" data-i18n="runBatchTitle">Run production batch</p>
+          <div class="form-duo">
+            <div>
+              <label for="bat-finished" data-i18n="finishedItemLabel">Finished product</label>
+              <select id="bat-finished"></select>
+            </div>
+            <div>
+              <label for="bat-qty" data-i18n="batchQtyLabel">Units produced</label>
+              <input id="bat-qty" inputmode="numeric" autocomplete="off" placeholder="20">
+            </div>
+          </div>
+          <div>
+            <label for="bat-no" data-i18n="batchNoLabel">Batch / Lot #</label>
+            <input id="bat-no" autocomplete="off" maxlength="32" placeholder="Auto or LOT-...">
+          </div>
+          <button type="button" class="nd-btn full" id="btn-bat-run" data-i18n="runBatchBtn">Record production batch</button>
+          <div id="bat-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="suppliersTitle">Suppliers</p>
+        <div>
+          <label for="sup-name" data-i18n="supNameLabel">Supplier name</label>
+          <input id="sup-name" autocomplete="off" maxlength="60" placeholder="Pembe Mills">
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="sup-email" data-i18n="supEmailLabel">Email (for alerts)</label>
+            <input id="sup-email" type="email" autocomplete="off" maxlength="120" placeholder="orders@supplier.com">
+          </div>
+          <div>
+            <label for="sup-ln" data-i18n="supLnLabel">Ndalashi handle</label>
+            <input id="sup-ln" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="40" placeholder="pembemills">
+          </div>
+        </div>
+        <label class="right-chk"><input type="checkbox" id="sup-auto" checked><span data-i18n="supAutoLabel">Auto-notify supplier on low-stock alarm</span></label>
+        <button type="button" class="nd-btn full" id="btn-sup-add" data-i18n="addSupplierBtn">Add supplier</button>
+        <div id="sup-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-branches" hidden>
+      <p class="nd-err" id="brand-err" role="alert" hidden></p>
+      <p class="nd-ok" id="brand-ok" role="status" hidden></p>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="brandHqTitle">Brand HQ &amp; master catalog</p>
+        <div class="form-duo">
+          <div>
+            <label for="brand-name" data-i18n="brandNameLabel">Brand name</label>
+            <input id="brand-name" autocomplete="off" maxlength="60" placeholder="Othis Group">
+          </div>
+          <div>
+            <label for="brand-royalty" data-i18n="royaltyPctLabel">Royalty (%)</label>
+            <input id="brand-royalty" inputmode="decimal" autocomplete="off" placeholder="5">
+          </div>
+        </div>
+        <label class="right-chk"><input type="checkbox" id="brand-price-lock" checked><span data-i18n="allowPriceOverrideLbl">Allow branches to override prices</span></label>
+        <p class="nd-sub" id="brand-cat-meta"></p>
+        <div class="order-btns">
+          <button type="button" class="nd-btn sm" id="btn-brand-save" data-i18n="saveBrandBtn">Save brand</button>
+          <button type="button" class="nd-btn ghost sm" id="btn-brand-sync-cat" data-i18n="syncMasterCatBtn">Sync HQ catalog</button>
+        </div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="newBranchTitle">Create branch from template</p>
+        <div class="form-duo">
+          <div>
+            <label for="br-new-name" data-i18n="branchNameLabel">Branch name</label>
+            <input id="br-new-name" autocomplete="off" maxlength="60" placeholder="Kilimani Branch">
+          </div>
+          <div>
+            <label for="br-new-town" data-i18n="shopTownLabel">Town (optional)</label>
+            <input id="br-new-town" autocomplete="off" maxlength="60" placeholder="Nairobi">
+          </div>
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="br-new-industry" data-i18n="industryLabel">Industry template</label>
+            <select id="br-new-industry"></select>
+          </div>
+          <div>
+            <label for="br-new-ownership" data-i18n="ownershipLabel">Ownership</label>
+            <select id="br-new-ownership">
+              <option value="company" data-i18n="companyOwnedOpt">Company-owned</option>
+              <option value="franchisee" data-i18n="franchiseeOpt">Franchisee (own keys)</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-br-create" data-i18n="createBranchBtn">Create branch</button>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="branchesListTitle">Branches</p>
+        <div id="br-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec" id="roy-wrap" hidden>
+        <p class="section-label" data-i18n="royaltiesTitle">Franchise royalties</p>
+        <div id="roy-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec" id="tr-box" hidden>
+        <p class="section-label" data-i18n="transfersTitle">Inter-branch stock transfer</p>
+        <div class="form-duo">
+          <div>
+            <label for="tr-from" data-i18n="fromBranchLabel">From branch</label>
+            <select id="tr-from"></select>
+          </div>
+          <div>
+            <label for="tr-to" data-i18n="toBranchLabel">To branch</label>
+            <select id="tr-to"></select>
+          </div>
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="tr-item" data-i18n="itemName">Item name</label>
+            <input id="tr-item" autocomplete="off" maxlength="60" placeholder="Sugar 1kg">
+          </div>
+          <div>
+            <label for="tr-qty" data-i18n="qtyLabel">Qty</label>
+            <input id="tr-qty" inputmode="numeric" autocomplete="off" placeholder="5">
+          </div>
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-tr-send" data-i18n="transferBtn">Transfer stock</button>
+        <div id="tr-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-team" hidden>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="branchSetupTitle">Industry template &amp; branch</p>
+        <div>
+          <label for="dash-industry" data-i18n="industryLabel">Industry template</label>
+          <select id="dash-industry"></select>
+        </div>
+        <div>
+          <label for="dash-branch-name" data-i18n="branchNameLabel">Branch name</label>
+          <input id="dash-branch-name" autocomplete="off" maxlength="60" placeholder="Main Branch">
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-dash-save-setup" data-i18n="saveSetupBtn">Save setup</button>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="addEmpTitle">Add employee</p>
+        <div class="form-duo">
+          <div>
+            <label for="emp-name" data-i18n="empNameLabel">Name</label>
+            <input id="emp-name" autocomplete="off" maxlength="60" placeholder="Amina">
+          </div>
+          <div>
+            <label for="emp-pin" data-i18n="empPinLabel">PIN (4 to 6 digits)</label>
+            <input id="emp-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="1234">
+          </div>
+        </div>
+        <div>
+          <label for="emp-role" data-i18n="empRoleLabel">Role</label>
+          <select id="emp-role"></select>
+        </div>
+        <div>
+          <p class="nd-sub" style="margin-bottom:4px" data-i18n="empRightsLabel">Allowed duties</p>
+          <div class="right-grid" id="emp-rights"></div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-emp-add" data-i18n="addEmpBtn">Add employee</button>
+        <p class="nd-err" id="dash-team-err" role="alert" hidden></p>
+        <p class="nd-ok" id="dash-team-ok" role="status" hidden></p>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="teamListTitle">Employees</p>
+        <div id="dash-team-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-receipt" hidden aria-label="Confirmation receipt">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-receipt-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="receiptTitle">Receipt</h2>
+      <button type="button" class="nd-btn ghost sm" id="btn-receipt-pdf" style="justify-self:end" data-i18n="expPdf">PDF</button>
+    </div>
+    <div class="nd-center-scroll" id="seller-receipt-host"></div>
   </section>
 </main>
-<noscript><p style="text-align:center">The till needs JavaScript.</p></noscript>
+<nav class="pos-nav" id="pos-nav" aria-label="Navigation">
+  <button type="button" class="nav-btn active" id="nav-catalogue" data-nav="catalogue" aria-current="page">
+    <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span>
+    <span data-i18n="catalogue">Catalogue</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-sell" data-nav="sell">
+    <span class="nav-ic">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+      <span class="nav-badge" id="sell-badge" hidden aria-live="polite">0</span>
+    </span>
+    <span data-i18n="ordersTab">Orders</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-items" data-nav="items">
+    <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></span>
+    <span data-i18n="stockTab">Stock</span>
+  </button>
+  <button type="button" class="nav-btn" id="nav-sales" data-nav="sales">
+    <span class="nav-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l3-2 3 2 2-2 2 2 3-2 3 2V2H4z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span>
+    <span data-i18n="sales">Sales</span>
+  </button>
+</nav>
+<noscript><p style="text-align:center;padding:16px">Ndalashi needs JavaScript.</p></noscript>
+<div id="sales-print" hidden></div>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
+<script src="/assets/stock-core.js"></script>
+<script src="/assets/ndalashi-templates.js"></script>
+<script src="/ndalashi/receipt.js"></script>
+<script src="/ndalashi/wallet.js"></script>
+<script src="/ndalashi/restock.js"></script>
+<script src="/ndalashi/supply.js"></script>
+<script src="/ndalashi/service.js"></script>
+<script src="/ndalashi/brand.js"></script>
+<script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>

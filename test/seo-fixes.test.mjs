@@ -12,7 +12,7 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const LOC2FILE = {
   "https://altradits.com/": "index.html",
-  "https://altradits.com/yebente": "yebente/app/index.html",
+  "https://altradits.com/yebente/": "yebente/choose.html",
   "https://altradits.com/ktown": "ktown/index.html",
   "https://altradits.com/ktown/terms": "ktown/terms.html",
   "https://altradits.com/ndalashi": "ndalashi/index.html",
@@ -96,12 +96,13 @@ test("T10: WebPage data parses with name and url only", () => {
     const wp = blocks.find((b) => b["@type"] === "WebPage");
     assert.ok(wp, `${f}: WebPage present`);
     assert.deepEqual(Object.keys(wp).sort(), ["@context", "@type", "name", "url"].sort(), `${f}: name and url only`);
-    const canon = html.match(/rel="canonical" href="([^"]*)"/)[1];
-    assert.equal(wp.url, canon, `${f}: url matches canonical`);
+    const canonM = html.match(/rel="canonical" href="([^"]*)"/);
+    if (canonM) assert.equal(wp.url, canonM[1], `${f}: url matches canonical`);
+    else assert.ok(html.includes('content="noindex"'), `${f}: no canonical only because the page is noindex (SEO-05)`);
   }
 });
 
-test("T11: keyword links exist, footer stays 12, topnav stays 5", () => {
+test("T11: keyword links exist, footer stays 12, topnav stays 8", () => {
   assert.ok(read("wallet-guide.html").includes('<a href="/bitcoin">See how receiving works</a>'), "wallet-guide links /bitcoin");
   assert.ok(read("bitcoin.html").includes('<a href="/wallet-guide">'), "bitcoin links /wallet-guide");
   assert.ok(read("bitcoin.html").includes('<a href="/bitcoin-core">'), "bitcoin links /bitcoin-core");
@@ -111,7 +112,7 @@ test("T11: keyword links exist, footer stays 12, topnav stays 5", () => {
     const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
     assert.equal([...foot.matchAll(/<a\b/g)].length, 12, `${f}: footer 12`);
     const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-    assert.equal([...nav.matchAll(/<a\b/g)].length, 5, `${f}: topnav 5`);
+    assert.equal([...nav.matchAll(/<a\b/g)].length, 8, `${f}: topnav 8`);
   }
 });
 
@@ -122,10 +123,10 @@ test("T12: wallet-guide and bitcoin FAQ data match visible text", () => {
   }
 });
 
-test("T13: ktown/terms keeps both language h1s with lang scoping", () => {
+test("T13: ktown/terms keeps one h1, Kiswahili heading demoted with lang scoping (SEO-10)", () => {
   const html = read("ktown/terms.html");
-  assert.equal((html.match(/<h1/g) || []).length, 2, "terms keeps two h1s");
+  assert.equal((html.match(/<h1/g) || []).length, 1, "terms keeps one h1");
   assert.ok(html.includes("<h1>Merchant terms (pilot)</h1>"), "English h1 kept");
   const sw = html.match(/<section lang="sw">[\s\S]*?<\/section>/)[0];
-  assert.ok(sw.includes("<h1>Masharti ya mfanyabiashara (majaribio)</h1>"), "Kiswahili h1 scoped to lang=sw");
+  assert.ok(sw.includes("<h2>Masharti ya mfanyabiashara (majaribio)</h2>"), "Kiswahili heading demoted to h2, lang=sw scoping kept");
 });

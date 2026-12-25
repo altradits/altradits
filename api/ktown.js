@@ -13,6 +13,8 @@
 //   POST settings {shop?, mpesaName?, currency?, lang?}  (signed in)
 //   POST pin {pin}                   a new PIN (signed in: the session proves ownership)
 //   POST lock                        sign out on this phone (signed in)
+//   POST subscribe                   (signed in) nodeOnly invoice for one month of the till fee
+//   POST subscribe/check {hash}        (signed in) activates only when the node invoice reports paid
 //   POST check                       asks Tando about this merchant's own newest pending
 //                                    payments (at most 5, picked by the server) -> {merchant, entries}
 //   GET  lnurlp/<id> (= /.well-known/lnurlp/k-<id>)  the merchant as LNURL-pay
@@ -152,7 +154,7 @@ export async function POST(request) {
         || (await hit(`rl:kt:regp:${phoneKey}`, 3600)) > 5
         || (await hit(`rl:kt:reg:all:${new Date().toISOString().slice(0, 13)}`, 3600)) > 100)
         return json({ success: false, error: "Too many sign-ups. Try again later." }, 429);
-      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang, ref: body.ref, utm_source: body.utm_source, utm_medium: body.utm_medium, utm_campaign: body.utm_campaign });
+      const r = await kt.registerMerchant({ phone: body.phone, shop: body.shop, mpesaName: body.mpesaName, pin: body.pin, agree: body.agree, lang: body.lang, settle: body.settle, lnaddr: body.lnaddr, ref: body.ref, utm_source: body.utm_source, utm_medium: body.utm_medium, utm_campaign: body.utm_campaign });
       return json({ success: true, merchant: kt.publicMerchant(r.merchant, site()), session: r.session });
     }
     if (path === "login") {
@@ -171,7 +173,7 @@ export async function POST(request) {
       if ((await hit(`rl:kt:set:${m.id}`, 600)) > 30) return json({ success: false, error: "Too many changes. Try again later." }, 429);
       const body = await readBody(request);
       const next = path === "settings"
-        ? await kt.updateSettings(m, { shop: body.shop, mpesaName: body.mpesaName, currency: body.currency, lang: body.lang })
+        ? await kt.updateSettings(m, { shop: body.shop, mpesaName: body.mpesaName, currency: body.currency, lang: body.lang, settle: body.settle, lnaddr: body.lnaddr })
         : await kt.changePin(m, body.pin);
       return json({ success: true, merchant: kt.publicMerchant(next, site()) });
     }
@@ -187,6 +189,21 @@ export async function POST(request) {
       const { getJSON } = await import("../lib/store.js");
       const fresh = (await getJSON(`kt:${m.id}`)) || m;
       return json({ success: true, checked: r.checked, merchant: kt.publicMerchant(fresh, site()), entries: await kt.history(m.id) });
+    }
+    if (path === "subscribe" || path === "subscribe/check") {
+      if (!kt.ktownOn()) return json({ success: false, error: "kTown isn't open yet." }, 501);
+      const m = await me(request);
+      if ((await hit(`rl:kt:sub:${m.id}`, 600)) > (path === "subscribe" ? 30 : 120))
+        return json({ success: false, error: "Too many requests. Try again later." }, 429);
+      if (path === "subscribe") {
+        const r = await kt.startTillSubscription(m);
+        return json({ success: true, ...r });
+      }
+      const body = await readBody(request);
+      const r = await kt.confirmTillSubscription(m.id, body.hash);
+      const { getJSON } = await import("../lib/store.js");
+      const fresh = (await getJSON(`kt:${m.id}`)) || m;
+      return json({ success: true, paid: r.paid, already: r.already, till: r.till, merchant: kt.publicMerchant(fresh, site()) });
     }
     if (path === "lock") {
       if (!kt.ktownOn()) return json({ success: false, error: "kTown isn't open yet." }, 501);

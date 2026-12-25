@@ -63,6 +63,7 @@ const PAY_STR = {
     waitingPay: "Waiting for payment…", stillWaiting: "Still waiting.",
     checkAgain: "Check again",
     paid: "Paid",
+    sent: "Sent", settle: "Settlement", settleMpesa: "M-Pesa", settleSats: "Sats to my wallet", lnaddr: "Lightning address",
     tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
     youPaid: "You paid", satsUnit: "sats",
     unknownQr: "This QR code is unknown.",
@@ -78,6 +79,7 @@ const PAY_STR = {
     waitingPay: "Inasubiri malipo…", stillWaiting: "Bado inasubiri.",
     checkAgain: "Angalia tena",
     paid: "Imelipwa",
+    sent: "Imetumwa", settle: "Malipo", settleMpesa: "M-Pesa", settleSats: "Sats kwenye pochi yangu", lnaddr: "Anwani ya Lightning",
     tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
     youPaid: "Umelipa", satsUnit: "sats",
     unknownQr: "Msimbo huu haujulikani.",
@@ -194,6 +196,50 @@ function framedQr(text) {
 // onSent }. els: { pay, inv, qr, open, wait, copied, err, copy, waitWrap }.
 // onSent is for sellers who settle outside us; without it there is no sent
 // state. Returns { hash, stop }.
+// The payment hash inside a BOLT11 invoice (tag "p"), read locally so the
+// shop's ding and receipt poll work when the invoice response carried no
+// hash field. Bech32 checksum verified; anything malformed returns null.
+function bolt11Hash(pr) {
+  try {
+    const str = String(pr || "").toLowerCase();
+    const sep = str.lastIndexOf("1");
+    if (sep < 1) return null;
+    const hrp = str.slice(0, sep);
+    if (!/^ln(bc|tb|bcrt)/.test(hrp)) return null;
+    const charset = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+    const data = [];
+    for (const ch of str.slice(sep + 1)) { const v = charset.indexOf(ch); if (v < 0) return null; data.push(v); }
+    const hrpExpand = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+    let polymod = 1;
+    for (const v of hrpExpand.concat(data)) {
+      const top = polymod >> 25;
+      polymod = ((polymod & 0x1ffffff) << 5) ^ v;
+      for (let i = 0; i < 5; i++) if ((top >> i) & 1) polymod ^= [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3][i];
+    }
+    if (polymod !== 1) return null;
+    const words = data.slice(0, -6);
+    if (words.length < 7 + 3) return null;
+    let i = 7; // skip the 35-bit timestamp
+    while (i + 2 < words.length) {
+      const tag = words[i];
+      const len = (words[i + 1] << 5) | words[i + 2];
+      i += 3;
+      if (i + len > words.length) return null;
+      if (tag === 1) {
+        if (len !== 52) return null;
+        let acc = 0, bits = 0; const out = [];
+        for (const v of words.slice(i, i + len)) {
+          acc = (acc << 5) | v; bits += 5;
+          while (bits >= 8) { bits -= 8; out.push(((acc >> bits) & 255).toString(16).padStart(2, "0")); }
+        }
+        return out.length === 32 ? out.join("") : null;
+      }
+      i += len;
+    }
+    return null;
+  } catch { return null; }
+}
+
 function showInvoice(o) {
   o.els.pay.hidden = true;
   o.els.inv.hidden = false;
@@ -203,7 +249,9 @@ function showInvoice(o) {
   o.els.copied.hidden = true;
   o.els.err.hidden = true;
   scrollTop();
-  const h = (String(o.url || "").split("/").pop() || "").toLowerCase();
+  const seg = (String(o.url || "").split("/").pop() || "").toLowerCase();
+  const h = (/^[0-9a-fA-F]{64}$/.test(o.paymentHash || "") ? String(o.paymentHash)
+    : /^[0-9a-f]{64}$/.test(seg) ? seg : bolt11Hash(o.pr) || "").toLowerCase();
   const ok = /^[0-9a-f]{64}$/.test(h);
   let stop = () => {};
   if (ok) {
@@ -271,6 +319,25 @@ function startReceiptPoll(o) {
   return { stop };
 }
 
+// A soft ding and a buzz when money lands, so the shopkeeper need not watch
+// the screen. Sound may need one earlier tap before browsers allow it; the
+// buzz and the history update carry the moment either way.
+function ding() {
+  try { navigator.vibrate?.(180); } catch {}
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = ding.ctx || (ding.ctx = new Ctx());
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = "sine"; osc.frequency.value = 880;
+    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.4);
+  } catch {}
+}
+
 // Pending payments on the merchant app. A customer who scans the printed QR
 // straight from a wallet never opens the pay page, so nothing else asks
 // whether that payment landed. While the app is open and on screen, it asks
@@ -278,7 +345,7 @@ function startReceiptPoll(o) {
 // most 5) and History updates in place. o: { historyKey, sessionKey,
 // merchantKey, getMerchant, takeMerchant, check, onEntries, renderAll,
 // onAuthDead }. Returns { checkPending } for refreshes after a load.
-const CHECK_EVERY = 20e3;
+const CHECK_EVERY = 5e3; // while a payment is pending, ask again in seconds; idle ticks no-op below
 const RECENT_MS = 3 * 864e5; // the server only asks about the last three days
 function startPendingWatch(o) {
   function hasPending() {
@@ -293,9 +360,13 @@ function startPendingWatch(o) {
     if (document.visibilityState !== "visible" || !navigator.onLine || !hasPending()) return;
     checking = true;
     try {
+      const before = new Map();
+      try { for (const e of JSON.parse(localStorage.getItem(o.historyKey) || "[]")) if (e?.id) before.set(e.id, e.status); } catch {}
       const d = await o.check();
+      const landed = (d.entries || []).some((e) => e?.id && e.status === "completed" && before.get(e.id) === "pending");
       localStorage.setItem(o.historyKey, JSON.stringify(d.entries));
       o.onEntries(d.entries);
+      if (landed) ding();
       const m = o.getMerchant();
       if (d.merchant && (d.merchant.verified !== m.verified || d.merchant.claimed !== m.claimed)) {
         o.takeMerchant(d.merchant);
@@ -445,5 +516,5 @@ async function savePng(o) {
 return { $, hideErr, setBusy, scrollTop, keepFocusedVisible, copyText,
   kesFmt, kesApprox, money, fmtDate, slugShop,
   PAY_STR, APP_STR, SW_ERR_SHARED, mergeStr, makeT, applyBase, paintPressed, wireLangButtons, makeSwErr,
-  framedQr, showInvoice, startPendingWatch, buildCard, wirePrint, savePng };
+  framedQr, bolt11Hash, showInvoice, ding, startPendingWatch, buildCard, wirePrint, savePng };
 })();

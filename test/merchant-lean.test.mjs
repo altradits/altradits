@@ -44,7 +44,7 @@ test("pinned page facts still hold", () => {
   assert.ok(html.includes('"@type":"FAQPage"'), "FAQPage data kept");
   assert.ok(!html.includes("noindex"), "stays indexable");
   const nav = (html.match(/<nav class="topnav"[^>]*>[\s\S]*?<\/nav>/) || [""])[0];
-  assert.equal([...nav.matchAll(/<a\b/g)].length, 5, "topnav stays 5 (3 faces + Vuka + Donate)");
+  assert.equal([...nav.matchAll(/<a\b/g)].length, 8, "topnav stays 8 (kTown, Ndalashi, Ye₿ente, Your keys, Roam, BlueChat, Vuka, Donate)");
   const foot = (html.match(/<footer class="sitefoot">[\s\S]*?<\/footer>/) || [""])[0];
   assert.equal([...foot.matchAll(/<a\b/g)].length, 12, "footer stays 12");
   assert.ok(!html.includes("\u2014"), "no em-dashes in copy");

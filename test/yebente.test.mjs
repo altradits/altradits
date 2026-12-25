@@ -26,8 +26,8 @@ test("health says what is on; every payout path refuses", async () => {
   }
   // Buying and node deposits stay off until switched on.
   assert.equal((await call("POST", "mpesa/stkpush", { phone: "0707172370", amount: 100 })).status, 501);
-  assert.equal((await call("POST", "lightning/create-invoice", { satsAmount: 1000 })).status, 501);
-  assert.equal((await call("GET", "lightning/invoice-status/" + "a".repeat(64))).status, 501);
+  assert.equal((await call("POST", "lightning/create-invoice", { satsAmount: 1000 })).status, 401);
+  assert.equal((await call("GET", "lightning/invoice-status/" + "a".repeat(64))).status, 401);
 });
 
 test("the M-Pesa callback needs the secret, and keeps the result without the phone number", async () => {
@@ -46,7 +46,16 @@ test("the M-Pesa callback needs the secret, and keeps the result without the pho
 
 test("routes that use the node or Daraja quota need a signed-in wallet", async () => {
   process.env.YEBENTE_NODE_DEPOSITS = "on";
-  assert.equal((await call("POST", "lightning/create-invoice", { satsAmount: 1000 })).status, 501); // off for good, whatever the switch says
+  assert.equal((await call("POST", "lightning/create-invoice", { satsAmount: 1000 })).status, 401); // off for good, whatever the switch says
   delete process.env.YEBENTE_NODE_DEPOSITS;
   assert.equal((await call("POST", "mpesa/hakikisha/c2b", { shortCode: "174379" })).status, 401);
+});
+
+test("signed-out Receive gates to wallet sign-in instead of the dead legacy invoice path", () => {
+  const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
+  const bundle = fs.readFileSync(path.join(ROOT, "yebente/app/assets/index-RecvGate01.js"), "utf8");
+  assert.match(bundle, /else if\(_t\(\)&&yt\(\)\)e=await Vn\(/, "the invoice call needs a token; without one the sheet opens wallet settings");
+  assert.doesNotMatch(fs.readFileSync(path.join(ROOT, "yebente/app/index.html"), "utf8"), /index-D411TxQN/, "the immutable-cached old bundle name is retired");
+  assert.match(fs.readFileSync(path.join(ROOT, "yebente/app/index.html"), "utf8"), /assets\/index-RecvGate01\.js/, "the page loads the gated bundle");
+  assert.match(fs.readFileSync(path.join(ROOT, "yebente/app/sw.js"), "utf8"), /yebente-custodial-v12/, "service worker cache bumped past the old bundle");
 });

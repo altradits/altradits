@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ye-lnaddr-"));
 process.env.LIGHTNING_ADDR_FILE = path.join(dir, "addrs.json");
@@ -61,4 +63,33 @@ test("adapter lightning address shape", () => {
   assert.ok(adapter._test.isLightningAddress("a.b-c_d@altradits.com"));
   assert.ok(!adapter._test.isLightningAddress("ab@altradits.com"));
   assert.ok(!adapter._test.isLightningAddress("not-an-address"));
+});
+
+test("registration fails closed when the custodial check is unavailable (UNI-06)", () => {
+  // Subprocess with a corrupt custodial store: walletByHandle throws, and the
+  // name must NOT register (never shadow a custodial wallet by accident).
+  const corrupt = fs.mkdtempSync(path.join(os.tmpdir(), "ye-failclosed-"));
+  fs.writeFileSync(path.join(corrupt, "db.json"), "not json");
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const script = `
+    const { Readable } = await import("node:stream");
+    const ln = await import(${JSON.stringify(path.join(root, "lib/lightning-address.mjs"))});
+    const body = JSON.stringify({ name: "failclosed9", pubkey: "02" + "ab".repeat(32) });
+    const req = Readable.from([Buffer.from(body)]);
+    req.method = "POST"; req.headers = {}; req.socket = { remoteAddress: "127.0.0.1" };
+    let status = 0, payload = "";
+    const res = { writeHead(c) { status = c; }, end(b) { payload = String(b || ""); } };
+    await ln.handleLightningAddress(req, res, new URL("https://altradits.test/api/lnaddr/register"));
+    console.log(JSON.stringify({ status, payload, lookup: ln.lookupName("failclosed9") }));
+  `;
+  const out = execFileSync(process.execPath, ["--input-type=module", "-e", script], {
+    cwd: root, encoding: "utf8", timeout: 60000,
+    env: { ...process.env, YEBENTE_WALLETS: "on", DATA_DIR: corrupt,
+      LIGHTNING_ADDR_FILE: path.join(corrupt, "addrs.json"),
+      SPARK_MINTER_FILE: path.join(corrupt, "minter.json") },
+  });
+  const got = JSON.parse(out.trim().split("\n").pop());
+  assert.equal(got.status, 503);
+  assert.match(got.payload, /Name check unavailable/);
+  assert.equal(got.lookup, null);
 });

@@ -15,6 +15,7 @@ export const CONTACT = { sats: 1000, nameMax: 80, emailMax: 120, messageMin: 10,
 // external-facing departments; paused and internal teams stay out.
 export const TOPICS = {
   yebente: { dept: "growth", label: "Ye₿ente wallet help" },
+  yourkeys: { dept: "growth", label: "Your keys wallet help" },
   learn: { dept: "office", label: "Learning Bitcoin and students" },
   partner: { dept: "office", label: "Partnerships" },
   funding: { dept: "admin", label: "Grants, donations and funding" },

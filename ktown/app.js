@@ -14,11 +14,23 @@ const fmtDate = (iso) => Till.fmtDate(iso, lang);
 const FACE_STR = {
   en: {
     honest: "kTown holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.",
+    tillTitle: "Till subscription",
+    tillNone: "Not active. One month costs",
+    tillActive: "Active until",
+    tillPay: "Pay for a month",
+    tillWaiting: "Waiting for payment. Pay the invoice, then this updates by itself.",
+    tillPaid: "Paid. The till is active for a month.",
     shop: "Shop name",
     forgotPin: "Forgot your PIN? Ask kTown help to reset it.",
   },
   sw: {
     honest: "kTown haishiki pesa. Mshirika wetu wa malipo hubadilisha sats kuwa M-Pesa kwa asilimia 1.",
+    tillTitle: "Usajili wa duka",
+    tillNone: "Hujasajiliwa. Mwezi mmoja ni",
+    tillActive: "Inaendelea hadi",
+    tillPay: "Lipa mwezi mmoja",
+    tillWaiting: "Inasubiri malipo. Lipa ankara, kisha hii itajisasisha.",
+    tillPaid: "Imelipwa. Duka linaendelea kwa mwezi mmoja.",
     shop: "Jina la duka",
     forgotPin: "Umesahau PIN? Omba msaada wa kTown uiweke upya.",
   },
@@ -99,7 +111,14 @@ function renderSettings() {
   if (document.activeElement !== $("s-mpesa")) $("s-mpesa").value = merchant.mpesaName;
   $("s-currency").value = merchant.currency;
   $("s-lang").value = merchant.lang;
+  $("s-settle").value = merchant.settle === "sats" ? "sats" : "mpesa";
+  $("s-lnwrap").hidden = merchant.settle !== "sats";
+  if (document.activeElement !== $("s-lnaddr")) $("s-lnaddr").value = merchant.lnaddr || "";
   $("verify-hint").textContent = merchant.verified ? "✓ " + t("confirmed") : t("verifyHint");
+  const till = merchant.till || {};
+  $("till-status").textContent = till.active
+    ? `${t("tillActive")} ${fmtDate(till.until)}.`
+    : `${t("tillNone")} KSh ${Number(till.feeKes || 1500).toLocaleString("en-US")}.`;
 }
 
 function renderHistory(entries) {
@@ -113,13 +132,13 @@ function renderHistory(entries) {
     const amt = document.createElement("div");
     amt.className = "amt";
     const kes = e.status === "completed" && e.kesReceived != null ? e.kesReceived : e.kesExpected;
-    let line = money(kes, "KES");
-    if (merchant.currency !== "KES" && rates && rates[merchant.currency])
+    let line = e.status === "sent" ? `${Number(e.sats || 0).toLocaleString("en-US")} ${t("satsUnit")}` : money(kes, "KES");
+    if (e.status !== "sent" && merchant.currency !== "KES" && rates && rates[merchant.currency])
       line += `  ≈ ${money(Math.round(kes * rates[merchant.currency] * 100) / 100, merchant.currency)}`;
     amt.textContent = line;
     const sub = document.createElement("div");
     sub.className = "sub";
-    sub.textContent = e.mpesaCode ? `${e.mpesaCode} · ${fmtDate(e.confirmedAt || e.at)}` : fmtDate(e.at);
+    sub.textContent = e.status === "sent" ? [e.address || "", fmtDate(e.at)].filter(Boolean).join(" · ") : e.mpesaCode ? `${e.mpesaCode} · ${fmtDate(e.confirmedAt || e.at)}` : fmtDate(e.at);
     left.append(amt, sub);
     // What landed and why: the fee the payer covered, quoted vs received
     // when they differ, or the wallet's own conversion that absorbed the fee.
@@ -137,8 +156,8 @@ function renderHistory(entries) {
       if (det.textContent) left.append(det);
     }
     const st = document.createElement("div");
-    st.className = "st " + (e.status === "completed" ? "done" : e.status === "failed" ? "fail" : "wait");
-    st.textContent = e.status === "completed" ? t("received") : e.status === "failed" ? t("failed") : t("waiting");
+    st.className = "st " + ((e.status === "completed" || e.status === "sent") ? "done" : e.status === "failed" ? "fail" : "wait");
+    st.textContent = e.status === "completed" ? t("received") : e.status === "sent" ? t("sent") : e.status === "failed" ? t("failed") : t("waiting");
     li.append(left, st);
     ul.append(li);
   }
@@ -240,7 +259,7 @@ async function boot() {
     try {
       const q = new URLSearchParams(location.search);
       const d = await api("register", { method: "POST", body: {
-        phone: $("r-phone").value, shop: $("r-shop").value, mpesaName: $("r-mpesa").value, pin: $("r-pin").value, agree: true, lang,
+        phone: $("r-phone").value, shop: $("r-shop").value, mpesaName: $("r-mpesa").value, settle: $("r-settle").value, lnaddr: $("r-lnaddr").value, pin: $("r-pin").value, agree: true, lang,
         ref: q.get("ref") || undefined, utm_source: q.get("utm_source") || undefined, utm_medium: q.get("utm_medium") || undefined, utm_campaign: q.get("utm_campaign") || undefined,
       } });
       localStorage.setItem("kt.session", d.session);
@@ -274,7 +293,7 @@ async function boot() {
     setBusy($("btn-save"), true);
     try {
       const d = await api("settings", { method: "POST", auth: true,
-        body: { shop: $("s-shop").value, mpesaName: $("s-mpesa").value } });
+        body: { shop: $("s-shop").value, mpesaName: $("s-mpesa").value, settle: $("s-settle").value, lnaddr: $("s-lnaddr").value } });
       setMerchant(d.merchant);
       showOk("set-ok");
     } catch (e) {
@@ -296,6 +315,8 @@ async function boot() {
   };
   $("s-currency").addEventListener("change", () => savePref({ currency: $("s-currency").value }));
   $("s-lang").addEventListener("change", () => savePref({ lang: $("s-lang").value }));
+  $("s-settle").addEventListener("change", () => { $("s-lnwrap").hidden = $("s-settle").value !== "sats"; savePref({ settle: $("s-settle").value, lnaddr: $("s-lnaddr").value }); });
+  $("r-settle").addEventListener("change", () => { $("r-lnwrap").hidden = $("r-settle").value !== "sats"; });
 
   $("f-pin").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -312,6 +333,40 @@ async function boot() {
     }
     setBusy($("btn-pin"), false);
   });
+
+let tillPoll = null;
+async function pollTill(hash, expiresAt) {
+  clearTimeout(tillPoll);
+  const until = expiresAt ? Date.parse(expiresAt) : Date.now() + 50 * 60e3;
+  const step = async () => {
+    if (Date.now() > until) { $("till-qr").hidden = true; return; }
+    try {
+      const d = await api("subscribe/check", { method: "POST", auth: true, body: { hash } });
+      if (d.merchant) merchant = d.merchant;
+      if (d.paid) {
+        $("till-qr").hidden = true;
+        const ok = $("till-ok"); ok.hidden = false; ok.textContent = t("tillPaid");
+        renderSettings();
+        return;
+      }
+    } catch { /* keep waiting while the screen is open */ }
+    tillPoll = setTimeout(step, 4000);
+  };
+  step();
+}
+
+$("btn-till").addEventListener("click", async () => {
+  hideErr("till-err");
+  $("till-ok").hidden = true;
+  try {
+    const d = await api("subscribe", { method: "POST", auth: true });
+    const box = $("till-qr");
+    box.hidden = false;
+    box.innerHTML = Till.framedQr(d.bolt11);
+    $("till-status").textContent = t("tillWaiting");
+    pollTill(d.hash, d.expiresAt);
+  } catch (e) { showErr("till-err", e); }
+});
 
   $("btn-signout").addEventListener("click", async () => {
     try {

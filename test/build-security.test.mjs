@@ -24,6 +24,25 @@ test("every page carries its own up-to-date Content-Security-Policy (nginx sends
   assert.match(fs.readdirSync(path.join(root, "yebente/app/assets")).filter((f) => f.endsWith(".js")).map((f) => read(`yebente/app/assets/${f}`)).join("\n"), /window\.top\s*!==\s*window\.self/, "Ye₿ente refuses to load inside a frame (built bundle)");
 });
 
+test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored pins", () => {
+  const htaccess = read(".htaccess");
+  const adminCsp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  assert.ok(htaccess.includes(`Header always set Content-Security-Policy "${adminCsp}"`), "admin.html gets the Node policy on Apache too (frame-ancestors included)");
+  const stripFrame = (x) => x.replace(/frame-ancestors 'none';?/, "").replace(/;\s*$/, "").trim();
+  const srv = read("server.mjs").match(/const YEBENTE_CSP = "([^"]+)"/)[1];
+  const ht = read("yebente/app/.htaccess").match(/Content-Security-Policy "([^"]+)"/)[1];
+  const meta = read("yebente/app/index.html").match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.equal(stripFrame(ht), stripFrame(srv), "Ye₿ente CSP: yebente/app/.htaccess copy drifted from server.mjs");
+  assert.equal(stripFrame(meta), stripFrame(srv), "Ye₿ente CSP: built page meta copy drifted from server.mjs");
+  assert.ok(read("server.mjs").includes("if (adminAuthed(req.headers.authorization)) dueJobs();"), "healthz runs due jobs only for the authenticated cron ping");
+  assert.ok(read("deploy/cron.sh").includes("Authorization: Bearer $ADMIN_TOKEN"), "cron ping carries the admin token so due jobs still run");
+  const sha256 = (f) => createHash("sha256").update(fs.readFileSync(path.join(root, f))).digest("hex");
+  assert.equal(sha256("selfcustody/assets/spark-sdk.js"), "6def8bbbeff5cd656a604c448be83acd10c879604e9d03cba124717553a354d0", "vendored spark-sdk.js changed: update this pin in the same PR as the bundle (docs/spark-browser-wallet.md)");
+  assert.equal(sha256("selfcustody/assets/qr-encoder.js"), "48f1b5041f46a814e3d0d7410c7ee2c67ddf72387a31cf199aa2453e59528525", "vendored qr-encoder.js changed: update this pin in the same PR as the bundle");
+  assert.equal((read("selfcustody/index.html").match(/Anyone with that link can spend from the paired wallet\. Keep the link secret\./g) || []).length, 2, "auto-pair copy warns that anyone with the link can spend");
+  assert.ok(htaccess.includes('Header always set Cross-Origin-Opener-Policy "same-origin"') && htaccess.includes('Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"'), "root Apache headers mirror the Node stack (wallet subfolders keep their camera override)");
+});
+
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
   for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
@@ -167,9 +186,12 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
   const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
-  const DOT = /^\./; // nginx refuses dot-folders (.git, .github, .claude); .htaccess adds 404s
+  const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
+  const htaccess = read(".htaccess");
+  for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
+  assert.ok(htaccess.includes("RedirectMatch 404 ^/tmp(?:/|$)"), "tmp/: cron runtime folder must 404 on Apache");
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
-    if (PUBLIC.has(d) || DOT.test(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
+    if (PUBLIC.has(d) || DOTDENIED.includes(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
     const ht = path.join(root, d, ".htaccess");
     assert.ok(fs.existsSync(ht) && /Require all denied/.test(fs.readFileSync(ht, "utf8")), `${d}/: add an .htaccess that denies the web server (copy deploy/deny.htaccess), or list it as public here`);
   }
@@ -249,7 +271,7 @@ test("publicity: money keywords in the homepage title, large-image cards with th
   const app = JSON.parse(home.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"SoftwareApplication".*?\})<\/script>/)[1]);
   assert.ok(app.screenshot && app.featureList && app.sameAs.includes("https://github.com/altradits/yebente"), "app schema carries screenshot, featureList and the repo");
   const sm = read("sitemap.xml");
-  assert.match(sm, /<loc>https:\/\/altradits\.com\/yebente<\/loc>/, "sitemap lists the wallet");
+  assert.match(sm, /<loc>https:\/\/altradits\.com\/yebente\/<\/loc>/, "sitemap lists the wallet (slashed canonical)");
   for (const loc of [...sm.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1])) {
     assert.match(sm, new RegExp(`<loc>${loc}<\\/loc><lastmod>20\\d\\d-\\d\\d-\\d\\d<\\/lastmod>`), `sitemap dates ${loc}`);
   }
@@ -263,7 +285,7 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(head, /theme-color" content="#141117"/, "app theme color matches its surface");
   assert.match(head, /apple-touch-icon" href="\/yebente\/icons\/icon-192\.png"/, "app has an iOS icon");
   const man = JSON.parse(read("yebente/app/manifest.webmanifest"));
-  assert.equal(man.start_url, "/yebente/");
+  assert.equal(man.start_url, "/yebente/app/");
   for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, "yebente/app", icon.src)), `manifest icon ships: ${icon.src}`);
   assert.ok(fs.existsSync(path.join(root, "yebente/app/manifest.webmanifest")), "rebuilt app ships the manifest (rebuild: cd yebente && npm run build)");
   const srv = read("server.mjs"), ht = read(".htaccess");
@@ -272,6 +294,19 @@ test("Ye₿ente installs as an app: manifest linked and served with icons on bot
   assert.match(ht, /\^yebente\/\(\(assets\|fonts\|icons\)\//, "Apache maps the icons path too");
   assert.match(ht, /\^yebente\/manifest\\.webmanifest\$/, "Apache maps the manifest too");
   assert.match(read("yebente/app/.htaccess"), /AddType application\/manifest\+json \.webmanifest/, "Apache serves the manifest MIME type");
+});
+
+test("Wavelength restore: localhost endpoint, relay-excluded, output never echoed", () => {
+  const bridge = read("lib/yebente-bridge.mjs");
+  assert.ok(bridge.includes("/^\\/bridge\\/[a-z0-9_-]+\\/restore$/"), "relay guard drops restore paths before forwarding");
+  assert.ok(bridge.includes('if (req.yeSealed) return json(res, 403'), "sealed relay envelopes can never restore");
+  const seg = bridge.slice(bridge.indexOf('action === "restore"'), bridge.indexOf('action === "balance"'));
+  assert.ok(seg.includes('"--mnemonic-file"') && seg.includes('"--recover"') && seg.includes('"--password-stdin"'), "restore runs wavecli create from a mnemonic file with the password on stdin");
+  assert.ok(!seg.includes("waveJson("), "restore never returns raw wavecli output (it can carry the mnemonic)");
+  assert.ok(seg.includes("WALLET_STATE_READY"), "restore refuses when the wallet already exists");
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('id="restoreBtn"') && page.includes('id="restoreBlock"'), "local page carries restore controls");
+  assert.ok(page.includes("rb2.hidden = false"), "restore controls appear only after a local bridge session");
 });
 
 test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served, bridge stays loopback-only", () => {
@@ -338,14 +373,14 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(read(".htaccess").includes('Header set Cache-Control "public, max-age=31536000, immutable"') && read(".htaccess").includes("max-age=2592000"), "Apache stack mirrors the font/image cache tiers");
   assert.ok(head.includes("/self-custody/fonts/BananaYeti-Extrabold.woff2") && custodialShell.includes("/yebente/fonts/BananaYeti-Extrabold.woff2"), "both wallets preload the subset WOFF2 brand font");
   assert.ok(bridge.includes("s-maxage=30"), "rates feed is edge-cacheable for 30s (success only; errors stay no-store)");
-  assert.ok(head.includes('logoEl.setAttribute("href", "/self-custody/assets/altradits-wordmark.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes("/self-custody/assets/altradits-wordmark.png"), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph");
+  assert.ok(head.includes('logoEl.setAttribute("href", "/assets/logo.png")') && head.includes("qrModules * 0.58") && read("selfcustody/sw.js").includes('"/assets/logo.png"'), "QR centre plate carries the full Altradits wordmark logo at the same occlusion area as the old glyph (shared logo file, CODE-05)");
   const sparkOriginRes = [/connect-src[^;]*0\.spark\.lightspark\.com/, /connect-src[^;]*2\.spark\.flashnet\.xyz/, /connect-src[^;]*api\.lightspark\.com/, /connect-src[^;]*spark-operator\.breez\.technology/, /connect-src[^;]*mempool\.space/];
   assert.ok(sparkOriginRes.every((re) => re.test(srv)) && srv.includes("'wasm-unsafe-eval'") && srv.includes("script-src 'self'"), "self-custody CSP admits only the pinned Spark origins plus same-origin scripts and WASM (Node stack)");
   assert.ok(sparkOriginRes.slice(0, 2).every((re) => re.test(read("selfcustody/.htaccess"))) && read("selfcustody/.htaccess").includes("'wasm-unsafe-eval'"), "Apache stack mirrors the Spark CSP origins and WASM allowance");
   assert.ok(head.includes('id="sparkCreateBtn"') && head.includes('id="screen-spark-create"') && head.includes('id="screen-spark-restore"') && head.includes('S.backend === "spark"') && head.includes('id="sparkSettings"') && head.includes('id="feesBlock"'), "browser Spark wallet screens and backend switch are wired into Your Keys");
   assert.ok(head.includes('id="activityClose"') && head.includes('id="activityHandle"') && head.includes("backdrop-filter: blur(16px)") && !head.includes("#screen-home.activity-open .actions { display: none; }"), "Activity is a glass sheet over home; Receive and Send stay visible");
   assert.match(head, /function enterSparkMode\(\) \{[\s\S]*?setActivityOpen\(false\)/, "entering the browser wallet lands on home with Activity closed");
-  assert.ok(head.includes('if (!boardText) boardText = text;') && head.includes("text = S.sparkAddr;") && head.includes("sparkAddress: await a.sparkAddress()"), "browser wallet Receive reveals the Spark address under the QR while the bc1 pill stays below");
+  assert.ok(head.includes('boardText = lnurlForName(claimedLn) || boardText || text') && head.includes('recvKind !== "onchain"') && head.includes('text = claimedLn ? claimedLn + "@altradits.com" : S.sparkAddr;') && head.includes("sparkAddress: await a.sparkAddress()"), "browser wallet Receive reveals the claimed Lightning address under the QR (the Spark address when no name is claimed) while the pill below stays");
   assert.ok(srv.includes('url.pathname.startsWith("/api/lnaddr/")') && srv.includes('url.pathname.startsWith("/.well-known/lnurlp/")') && read("lib/lightning-address.mjs").includes("receiverIdentityPubkey") && read("package.json").includes('"@buildonspark/spark-sdk": "0.17.0"'), "Lightning address routes mint delegated Spark invoices for registered pubkeys");
   assert.ok(head.includes('id="sparkLnClaim"') && head.includes('id="sparkLnName"') && head.includes("registerLightningAddress"), "browser wallet Settings can claim a Lightning address");
   assert.ok(read("lib/lightning-address.mjs").includes("walletByHandle") && read("lib/lightning-address.mjs").includes("if (!pubkey) return false;"), "Spark names never shadow custodial or kTown Lightning addresses");
@@ -370,9 +405,11 @@ test("Self-Custody wallet: hashed CSP on both stacks, manifest and worker served
   assert.ok(bridge.includes("/bridge/relay-pair"), "bridge pairing endpoint stays");
   assert.ok(head.includes("ye-relay1"), "self-custody page carries the relay pairing path");
   assert.ok(head.includes('if (!relayState && S.backend !== "spark")'), "boot skips the localhost session gate when paired or in browser wallet mode");
-  assert.ok(head.includes('id="networkBadge"'), "page carries a visible network badge");
-  assert.ok(head.includes("networkMainnet"), "badge has a mainnet label");
-  assert.ok(head.includes("networkSignet"), "badge has a signet label");
+  assert.ok(head.includes('id="networkBadge"'), "page carries a network badge element");
+  assert.ok(!head.includes("networkMainnet"), "no mainnet badge line (removed at Stanley's direction)");
+  assert.ok(head.includes("networkSignet") && head.includes('S.network !== "mainnet"'), "badge warns on Signet test coins only");
+  assert.ok(head.includes(".home-activity > * { width: min(calc(100% - 0.5rem), 26.5rem); margin-inline: auto; }"), "activity sheet content uses the same centered column as the app shell");
+  assert.equal((head.match(/scrollbar-gutter: stable/g) || []).length, 3, "every scrolling area (screens, activity sheet, settings rail) reserves the scrollbar gutter so it never covers text");
   assert.ok(!bridge.includes('"--network=signet"'), "no hardcoded Signet network remains in the bridge");
   assert.ok(!bridge.includes('x-ye-bridge-token"] !== TOKEN'), "no plain token equality remains in the bridge");
   assert.ok(head.includes("New to self-custody"), "wallet screen names the newcomer join path");
@@ -682,7 +719,7 @@ test("link audit: the guide target, favicons and offline terms stay fixed", () =
 
 test("Ye₿ente worker: versioned shell, served on both stacks, never cached long, API never cached", () => {
   const yb = read("yebente/app/sw.js");
-  assert.match(yb, /const CACHE = "yebente-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
+  assert.match(yb, /const CACHE = "yebente-custodial-v\d+"/, "yebente/app/sw.js: a versioned cache (bump it when cached files change)");
   const disk = { "/yebente/": "yebente/choose.html", "/yebente/app/": "yebente/app/index.html", "/yebente/manifest.webmanifest": "yebente/app/manifest.webmanifest",
     "/yebente/icons/icon-192.png": "yebente/app/icons/icon-192.png", "/yebente/icons/icon-512.png": "yebente/app/icons/icon-512.png",
     "/yebente/fonts/BananaYeti-Extrabold.woff2": "yebente/app/fonts/BananaYeti-Extrabold.woff2" };
@@ -690,7 +727,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
     assert.ok(disk[m[1]] && fs.existsSync(path.join(root, disk[m[1]])), `yebente/app/sw.js: precached ${m[1]} exists (one 404 breaks the whole install)`);
   assert.match(yb, /u\.origin !== self\.location\.origin/, "yebente/app/sw.js: same-site reads only");
   assert.match(yb, /startsWith\("\/api\/"/, "yebente/app/sw.js: live API data is never cached");
-  assert.match(yb, /caches\.match\("\/yebente\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
+  assert.match(yb, /caches\.match\("\/yebente\/app\/"\)/, "yebente/app/sw.js: failed reads fall back to the shell");
   assert.ok(read("server.mjs").includes("manifest\\.webmanifest|sw\\.js|"), "server.mjs: /yebente/sw.js reaches the built worker");
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
@@ -701,8 +738,8 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
-  assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
-  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the unified nav");
+  assert.ok(home.includes('<a href="/yebente/app/">Ye₿ente</a>'), "home: the nav links Ye₿ente straight to the custodial app");
+  assert.ok(read("wallet-guide.html").includes('<a href="/yebente/app/">Ye₿ente</a>'), "wallet-guide: nav links Ye₿ente straight to the custodial app");
   assert.ok(home.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "home: the footer links the wallet with the trailing slash (never the redirecting no-slash URL)");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
@@ -897,7 +934,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Vuka and Donate, Wallet current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam, BlueChat, Vuka and Donate");
   assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
@@ -939,22 +976,32 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
   assert.match(lib, /switchOn\("NDALASHI"\)/, "lib/ndalashi.js: waits on the NDALASHI switch");
   assert.match(lib, /till\.face !== "ndalashi"/, "lib/ndalashi.js: receipt refuses non-Ndalashi entries");
   assert.match(read("api/ktown.js"), /m\.face === "ndalashi"/, "api/ktown.js: refuses Ndalashi tills and receipts");
-  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:"])
+  for (const k of ["rl:nd:q:", "rl:nd:qp:", "rl:nd:inv:", "rl:nd:invp:", "rl:nd:rc:", "rl:nd:rch:", "rl:nd:wq:", "rl:nd:list:", "rl:nd:shop:", "rl:nd:pub:", "rl:nd:pubp:", "rl:nd:unpub:", "rl:nd:unpubp:", "rl:nd:ord:", "rl:nd:ords:", "rl:nd:orda:", "rl:nd:ordget:"])
     assert.ok(api.includes(k), `api/ndalashi.js: rate limit ${k}... is in place`);
-  assert.match(html, /connect-src 'self'/, "ndalashi/index.html: calls only this site's API");
-  assert.doesNotMatch(html, /connect-src 'self' https?:/, "ndalashi/index.html: no API host beside this site");
+  assert.match(html, /connect-src 'self' https:\/\/0\.spark\.lightspark\.com https:\/\/2\.spark\.flashnet\.xyz https:\/\/api\.lightspark\.com https:\/\/spark-operator\.breez\.technology https:\/\/mempool\.space/, "ndalashi/index.html: wallet SDK may call only the pinned Spark hosts");
+  assert.doesNotMatch(html, /connect-src[^;]*\*/, "ndalashi/index.html: no wildcard connect host");
+  assert.match(html, /script-src 'self' 'wasm-unsafe-eval'/, "ndalashi/index.html: Spark SDK wasm allowed, eval still refused");
+  const metaCsp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] || "";
+  assert.ok(srv.includes("NDALASHI_CSP") && srv.includes(metaCsp), "server.mjs: NDALASHI_CSP mirrors the meta policy");
+  assert.ok(read("ndalashi/.htaccess").includes(metaCsp), "ndalashi/.htaccess: Apache carries the same meta policy");
   assert.doesNotMatch(html, /src="http/, "ndalashi/index.html: no outside scripts or images");
   assert.match(html, /window\.top !== window\.self/, "ndalashi/index.html: frame check in place");
-  assert.match(html, /placeholder="07XX XXX XXX"/, "ndalashi/index.html: undialable phone placeholder");
+  assert.doesNotMatch(html, /M-Pesa|mpesa/i, "ndalashi/index.html: no M-Pesa inputs or copy on Bitcoin POS");
+  assert.doesNotMatch(js, /payLightning|sendSparkTransfer|withdraw\(|postApi\("invoice"/, "ndalashi/app.js: receive-only Spark POS, never sends or calls M-Pesa invoice");
   assert.equal((html.match(/<h1\b/g) || []).length, 1, "ndalashi/index.html: exactly one h1");
   assert.doesNotMatch(js, /innerHTML/, "ndalashi/app.js: renders page data as text, never innerHTML");
   for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/app.js: #${id} is missing from ndalashi/index.html`);
   assert.ok(srv.includes('api[1] !== "ndalashi"'), "server.mjs: /api/ndalashi keeps its sub-paths");
-  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|[\\w.-]+\\.js)"), "server.mjs: ndalashi assets whitelisted");
+  assert.ok(srv.includes("ndalashi\\/(?:index\\.html|shops\\.html|orders\\.html|manifest\\.webmanifest|sw\\.js|[\\w.-]+\\.js|icons\\/[\\w.-]+\\.png)"), "server.mjs: ndalashi assets whitelisted");
+  assert.ok(fs.existsSync(path.join(root, "ndalashi/manifest.webmanifest")), "ndalashi: installable manifest ships");
+  assert.ok(js.includes('navigator.serviceWorker.register("/ndalashi/sw.js")'), "ndalashi/app.js: registers its offline worker");
   assert.match(read(".htaccess"), /RewriteRule \^ndalashi\/\?\$ ndalashi\/index\.html \[L\]/, ".htaccess: /ndalashi works on Apache too");
   assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi is listed with a date");
-  assert.ok(read("index.html").includes('<a href="/ndalashi">Till</a>'), "index.html: homepage top nav links Till (Ndalashi)");
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/ndalashi\/shops<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml: /ndalashi/shops is listed with a date");
+  assert.ok(fs.existsSync(path.join(root, "ndalashi/shops.html")), "ndalashi/shops.html: public directory page ships");
+  assert.ok(fs.existsSync(path.join(root, "ndalashi/orders.html")), "ndalashi/orders.html: customer order page ships");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">Ndalashi</a>'), "index.html: homepage top nav links Ndalashi");
 });
 
 test("clicking the Altradits logo on any page or application returns home", () => {
@@ -977,7 +1024,9 @@ test("clicking the Altradits logo on any page or application returns home", () =
 
 test("selfcustody worker: relay and API traffic never cached, offline fallback is the shell", () => {
   const sw = read("selfcustody/sw.js");
-  assert.match(sw, /CACHE_NAME = "yebente-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  assert.match(sw, /CACHE_NAME = "wavelength-v\d+"/, "selfcustody/sw.js: a versioned cache (bump it when fetch behaviour changes)");
+  const swSelf = read("selfcustody/sw.js");
+  assert.ok(swSelf.includes('url.pathname.indexOf("/self-custody/assets/") === 0 && url.pathname.endsWith(".js")'), "wallet adapter JS is network-first in the worker, never stranded by cache (a.pin / registerLightningAddress)");
   assert.ok(sw.includes('url.pathname.indexOf("/relay/") === 0'), "selfcustody/sw.js: relay polls bypass the worker (a cached poll reply would freeze the hosted wallet)");
   assert.ok(sw.includes('url.pathname.indexOf("/api/") === 0'), "selfcustody/sw.js: live API data is never cached");
   assert.ok(sw.includes('caches.match("/self-custody/")'), "selfcustody/sw.js: failed loads fall back to the precached shell");
@@ -1007,7 +1056,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/ndalashi/shops", "/ndalashi/orders", "/yebente/app/", "/roam", "/bluechat", "/self-custody/spark/"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));
@@ -1070,7 +1119,7 @@ test("one Settings screen holds every global choice; Receive/Send modes are visi
   assert.ok(!page.includes('id="screen-wallet"') && !page.includes('id="screen-fees"') && !page.includes('id="screen-language"'), "no separate wallet/fees/language screens remain");
   assert.ok(!page.includes('data-go="wallet"') && !page.includes('data-go="fees"') && !page.includes('data-go="language"'), "drawer: one Settings entry, no scattered wallet/fees/language entries");
   assert.ok(page.includes('data-go="settings"'), "drawer opens the unified Settings screen");
-  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-pin"];'), "screen list matches the unified layout plus browser wallet creation and login screens");
+  assert.ok(page.includes('var YE_SCREENS = ["home", "receive", "send", "questions", "settings", "spark-create", "spark-restore", "spark-recover", "spark-pin"];'), "screen list matches the unified layout plus browser wallet creation, recovery and login screens");
   assert.ok(!settings.includes('join-paths') && !settings.includes('id="feesAccrued"') && !settings.includes('id="feesCollectAt"') && !settings.includes('id="feesServiceVal"'), "Settings holds controls only: join-paths and fee information live on Questions");
   assert.ok(!settings.includes('data-i18n="settingsLanguage"') && !settings.includes('data-i18n="currency">Currency</h3>') && !settings.includes('data-i18n="amountFormat">Amount format</h3>') && !settings.includes('data-i18n="textSizeTitle">Text size</h3>') && !settings.includes('data-i18n="hideDigits">Hide balance</h3>'), "self-evident controls carry no repeated title heading (Language over EN/SW/AM, Amount format over sats/BTC, Currency over its select, Text size over A, Hide digits over the eye)");
   assert.ok(settings.includes('data-i18n="fees">Fees</h3>') && settings.includes('id="walletHeading"'), "Fees and Wallet headings stay: their controls do not say what they mean on their own");
@@ -1108,20 +1157,29 @@ test("locked wallet lands focus on Unlock; successful unlock lands on Receive", 
   const custPage = read("yebente/app/index.html");
   assert.ok(custPage.includes('id="holdChoice"') && custPage.includes("You are here") && custPage.includes("Two balances. They never merge."), "custodial hold-choice card badges the current pocket and states balances never merge");
   assert.ok(custPage.includes('href="/self-custody/?amt=1000"') && custPage.includes('id="holdChoiceDismiss"'), "hold-choice keeps the first-move deep link and its dismiss button");
+  const ywSrc = read("lib/ywallet.js");
+  const capOf = (name) => Number((ywSrc.match(new RegExp(`${name}: num\\("[A-Z_]+",\\s*([\\d_]+)\\)`)) || [])[1]?.replace(/_/g, ""));
+  assert.ok(!custPage.includes("Needs your bridge today"), "stale bridge wording is gone from the hold-choice card (browser Spark runs in-page)");
+  assert.ok(custPage.includes(`${capOf("maxPayment").toLocaleString("en-US")} sats per payment`) && custPage.includes(`${capOf("dailySend").toLocaleString("en-US")} sats per day`), "card caps match the enforced limits() defaults (UNI-05 guidance drift check)");
+  assert.ok(custPage.includes("We charge nothing for the move"), "card states the zero Altradits fee on the first move");
+  assert.ok(read("selfcustody/README.md").includes("are never summed"), "the never-blended invariant is written where wallet builders read it");
+  const walletSrc = [read("lib/ywallet.js"), read("api/yebente.js"), read("selfcustody/assets/spark-wallet.js")].join("\n");
+  assert.ok(!/totalBalance|combinedBalance|total_balance/i.test(walletSrc), "no combined-balance field: the two pockets are never summed (UNI-08)");
 });
 
 test("Receive shows the balance above the QR; amount entry lives on its own Create invoice page", () => {
   const page = read("selfcustody/index.html");
   const recvStart = page.indexOf('id="screen-receive"');
   const recv = page.slice(recvStart, page.indexOf('id="screen-send"', recvStart));
-  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitSatsBtn", "recvUnitUsdBtn", "recvReqAmt"])
+  for (const id of ["recvBalConv", "recvAmtSuffix", "recvBalText", "recvAmtView", "recvCreateBtn", "recvCreateOpen", "recvPaid", "recvPaidDone", "recvWaiting", "recvLoadError", "recvAddrStart", "recvCopyWrap", "recvUnitSatsBtn", "recvUnitUsdBtn", "recvReqAmt", "recvExpectCredit"])
     assert.ok(recv.includes(`id="${id}"`), `Receive carries #${id} (conversion visible where the amount is typed)`);
   assert.ok(recv.indexOf('id="recvBalConv"') > recv.indexOf('id="recvAmtView"'), "available conversion sits on the amount page under the input");
+  assert.ok(page.includes("function syncRecvExpectCredit(") && page.includes('S.backend === "spark" && recvKind === "ln"') && page.includes("youReceive"), "amount page surfaces the expected Spark Lightning credit next to Create invoice");
   assert.ok(recv.includes('id="recvUnitSatsBtn"') && recv.includes('id="recvUnitUsdBtn"') && page.includes("function syncRecvUnitSeg("), "receive amount toggle carries sats and USD alternatives (amount defaults to the Settings currency)");
   assert.ok(page.includes('id="recvCreateBtn"') && page.includes("function showRecvPaid(") && page.includes("function startRecvWatch(") && page.includes("window.yeShowRecvQrView = showRecvQrView"), "Create invoice regenerates the QR; a payment collapses it to the paid check; the back handler reaches the QR view through the window hook");
   assert.ok(page.includes('class="mini-btn wide nav-btn" id="recvCreateOpen"') && page.includes('class="mini-btn wide nav-btn" id="recvCreateBtn"') && page.includes('class="mini-btn wide nav-btn" id="recvPaidDone"'), "journey buttons carry navigation icons beside their labels");
   assert.ok(page.includes("createAnotherInvoice") && page.includes("function syncRecvCreateLabel(") && !page.includes("feeRecvNote"), "opener switches to Create another invoice after an amount exists; amount page carries no fee note");
-  assert.ok(page.includes("async function copyTextAggressive(text)") && page.includes("document.execCommand(\"copy\")") && page.indexOf('flashCheck(document.getElementById("recvCopy"), ".ic-copy")') < page.indexOf('copyTextAggressive((wantSpark && S.backend === "spark" && S.sparkAddr) ? S.sparkAddr : recvQrTextFor(copySrc))') && page.includes('a.setAttribute("hidden", "")') && !page.includes("unflashCheck(out,"), "the tick shows on copy tap via the hidden attribute (SVG property toggle does not paint); the copy itself runs clipboard API then execCommand");
+  assert.ok(page.includes("async function copyTextAggressive(text)") && page.includes("document.execCommand(\"copy\")") && page.indexOf('flashCheck(document.getElementById("recvCopy"), ".ic-copy")') < page.indexOf('copyTextAggressive(sparkCopyText || ((!wantSpark && S.recvBoardText') && page.includes('a.setAttribute("hidden", "")') && !page.includes("unflashCheck(out,"), "the tick shows on copy tap via the hidden attribute (SVG property toggle does not paint); the copy itself runs clipboard API then execCommand");
   assert.ok(page.includes("min(84vw, 58vh, 480px)"), "QR code uses the min(84vw,58vh) frame capped at 480px");
   assert.ok(page.includes(".mode-segments .big-choice { flex: 1; white-space: nowrap; }") && page.includes("#recvAmtView .field > .mode-segments { width: min(100%, 384px); }"), "segment choices never wrap and the Receive ones share one width");
   assert.ok(page.includes("#recvAmtView .amount-wrap .mode-segments { width: 7rem; }"), "sats and dollar toggle halves share one fixed width");
@@ -1168,12 +1226,210 @@ test("home conversion stays visible at zero balance, Receive balances are sats-o
   assert.ok(page.includes('el.textContent = t("rateUnavailable")'), "home conversion failure is shown, not silently hidden");
   assert.ok(!page.includes('balEl.textContent = t("rateUnavailable")'), "Receive balances carry no fiat conversion that could fail (sats only, no equivalent)");
   const initAt = page.indexOf("async function initBridge()");
-  const buildAt = page.indexOf("(function buildCurrencySelects()", initAt);
+  const buildAt = page.indexOf("function buildCurrencySelects()");
+  const callAt = page.indexOf("buildCurrencySelects();", initAt);
   const sessAt = page.indexOf('await fetch("/bridge/session")', initAt);
-  assert.ok(initAt > -1 && buildAt > initAt && sessAt > buildAt, "currency selects build before the session gate (hosted page shows them before pairing)");
+  assert.ok(buildAt > -1 && callAt > initAt && sessAt > callAt, "currency selects build before the session gate (hosted page shows them before pairing)");
   assert.ok(page.includes('host.innerHTML = ""'), "currency builder is idempotent across boot retries");
   assert.ok(page.includes('id="cfConv"'), "confirm box carries the transaction conversion line");
   assert.ok(page.includes("function updateSendConv()"), "send review conversion updates live");
   assert.ok(!page.includes('yeFmtInCurrency'), "invoice echo formatter removed with invoice receive");
   assert.ok(page.indexOf("var CUR_SYMBOLS = ") < page.indexOf("async function initBridge()"), "currency list lives in outer scope so the invoice echo can convert before boot completes");
+});
+
+test("a stale cached Spark adapter can never break PIN set or Lightning-address claim (#948)", () => {
+  // A pre-fix service worker once served an old spark-wallet.js from cache, so
+  // a.pinValid and a.registerLightningAddress were missing and setting a PIN
+  // or claiming a name failed with "is not a function". The versioned import
+  // bypasses any stale copy, the v18 cache drops the old one, and the page
+  // now says "reload" instead of surfacing the raw error.
+  const page = read("selfcustody/index.html");
+  assert.match(page, /spark-wallet\.js\?v=16/, "adapter import carries the cache-busting version");
+  assert.match(page, /typeof a\.pinValid !== "function"/, "PIN set/change guard the stale-adapter case");
+  assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
+  assert.match(page, /sparkStale:/, "stale-page message exists");
+  assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v39"/, "service worker cache bumped past the stale copy");
+  const setRecvAt = page.indexOf("function setRecvOut");
+  const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
+  assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
+  assert.match(setRecvBlock, /"@altradits\.com"/, "claimed name is shown as name@altradits.com");
+  assert.match(setRecvBlock, /lnurlForName\(claimedLn\)/, "second line shows the LNURL equivalent of the claimed address");
+  assert.match(page, /S\.recvBoardText/, "pill copy target is tracked for the LNURL line");
+});
+
+test("settings are grouped controls: display group, wallet actions, danger last, fees heading scoped", () => {
+  const page = read("selfcustody/index.html");
+  assert.ok(page.includes('data-i18n="settingsDisplay"'), "display group heading groups the global display controls");
+  assert.ok(page.includes('class="set-action danger" id="sparkForgetBtn"'), "forget wallet is a separated danger action");
+  assert.ok(!page.includes('data-i18n="sparkEmailText"'), "email explanation paragraph left Settings for the guide");
+  assert.ok(page.includes("self-custody-quickstart.md#email-backup"), "email backup text links to the guide section");
+  assert.ok(page.includes("CUR_NAMES") && page.includes("Uganda"), "currency options keep country names so East African currencies stay findable");
+  const feesAt = page.indexOf('id="feesBlock"');
+  assert.ok(page.indexOf('data-i18n="fees"', feesAt) > feesAt && page.indexOf('data-i18n="fees"', feesAt) < page.indexOf('id="collectAtSelect"', feesAt), "fees heading hides with its block in Spark mode");
+  assert.ok(page.includes('btn.querySelector("span")'), "PIN button label updates without wiping its icon");
+});
+
+test("collapsed activity rows show only sats and date/time; details keep fee and currency", () => {
+  const page = read("selfcustody/index.html");
+  const renderAt = page.indexOf("function renderActivity()");
+  const renderBlock = page.slice(renderAt, page.indexOf("function renderRecent()", renderAt));
+  assert.ok(!renderBlock.includes('eqSpan.className = "tx-equiv"'), "collapsed row carries no currency equivalent span");
+  assert.match(renderBlock, /day \+ /, "collapsed sub-line shows the day label with the time");
+  assert.equal((renderBlock.match(/data-equiv-sat/g) || []).length, 1, "exactly one equivalent span remains, in the expanded detail");
+  const fillAt = page.indexOf("function fillEquivSpans()");
+  const fillBlock = page.slice(fillAt, page.indexOf("window.yeFillEquivSpans", fillAt));
+  assert.match(fillBlock, /if \(S\.hidden\)/, "hidden digits mask activity equivalents too");
+});
+
+test("Ndalashi Buyer App keeps DOM-only rendering, Bitcoin-only copy, and matching IDs across shops and orders", () => {
+  const js = read("ndalashi/buyer.js");
+  assert.doesNotMatch(js, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "buyer.js renders via DOM nodes only");
+  assert.doesNotMatch(js, /m-?pesa/i, "buyer.js stays Bitcoin-only");
+  assert.doesNotMatch(js, /\u2014/, "buyer.js has no em-dashes");
+  const ids = [...new Set([...js.matchAll(/\$\("([^"]+)"\)/g)].map((m) => m[1]))];
+  assert.ok(ids.length >= 25, "buyer.js references its page elements");
+  for (const file of ["ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const html = read(file);
+    assert.doesNotMatch(html, /m-?pesa/i, `${file} stays Bitcoin-only`);
+    assert.doesNotMatch(html, /\u2014/, `${file} has no em-dashes`);
+    assert.equal((html.match(/data-nav="/g) || []).length, 3, `${file} has 3 buyer tabs (Shops, Cart, My Orders)`);
+    assert.ok(html.includes('id="cart-badge"'), `${file} carries live cart count badge`);
+    for (const id of ids) {
+      assert.ok(html.includes(`id="${id}"`), `${file} defines #${id} used by buyer.js`);
+    }
+  }
+});
+
+test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Seller Wallet neutralizes CSV exports", () => {
+  const lib = read("lib/ndalashi.js");
+  assert.match(lib, /crypto\.timingSafeEqual/, "lib/ndalashi.js compares Spark shop auth hashes in constant time");
+  assert.match(lib, /ndauth:\$\{till\}/, "lib/ndalashi.js stores only hashed shop auth under ndauth:");
+  const api = read("api/ndalashi.js");
+  assert.match(api, /x-ndalashi-auth/, "api/ndalashi.js reads shop auth key from header");
+  assert.doesNotMatch(api, /searchParams\.get\("shopKey"\)/, "api/ndalashi.js never reads shopKey from URL query strings");
+  const app = read("ndalashi/app.js");
+  assert.doesNotMatch(app, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/app.js renders via DOM nodes only");
+  assert.match(app, /if \(\/\^\\s\*\[=\+\\-@\]\/\.test\(str\)/, "ndalashi/app.js neutralizes CSV spreadsheet formula prefixes");
+  const walletJs = read("ndalashi/wallet.js");
+  const html = read("ndalashi/index.html");
+  assert.doesNotMatch(walletJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/wallet.js renders via DOM nodes only");
+  assert.doesNotMatch(walletJs, /m-?pesa|withdraw\(/i, "ndalashi/wallet.js stays Lightning/Spark receive-and-send only");
+  assert.match(walletJs, /date,time,type,amount_sats,fee_sats,status,note/, "Seller Wallet exports wallet history CSV");
+  assert.match(walletJs, /w-send-preview[\s\S]*w-send-confirm/, "Seller Wallet enforces two-step review before confirm send");
+  for (const [, id] of walletJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/wallet.js: #${id} exists in ndalashi/index.html`);
+  assert.doesNotMatch(app, /data-ord-paid|ordPaidButton|markPaid:/, "ndalashi/app.js: no manual Mark paid button; buyer orders settle only from paid Lightning invoice");
+  assert.match(lib, /Order can only be settled by its paid invoice/, "lib/ndalashi.js: Spark/invoiced orders require matching invoiceId to mark paid");
+  assert.match(app, /if \(!wordsSaved\(\)\) \{\s*await openRecoveryBackup\(/, "ndalashi/app.js: opens 12 recovery words immediately after shop signup/publish");
+  assert.match(read("ndalashi/index.html"), /<h1 class="nd-title">POS<\/h1>/, "Seller app heading is labeled POS");
+  assert.ok(read("index.html").includes('<a href="/ndalashi">POS</a>'), "homepage top nav links /ndalashi as POS");
+  assert.ok(read("selfcustody/index.html").includes('href="/ndalashi/shops"'), "Self-Custody wallet links to Buyer Shops");
+  assert.ok(read("yebente/app/index.html").includes('href="/ndalashi/shops"'), "Custodial wallet links to Buyer Shops");
+  assert.match(lib, /SAFE_MAP_HOSTS/, "lib/ndalashi.js validates delivery location pins against safe map hosts");
+  assert.match(read("server.mjs"), /rel === "\/ndalashi\/shops\.html" && req\.method === "GET" && url\.searchParams\.get\("id"\)/, "server.mjs renders HTML-escaped OG previews for shared shop/item links");
+  const rcJs = read("ndalashi/receipt.js");
+  assert.doesNotMatch(rcJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/receipt.js renders via DOM nodes only");
+  assert.doesNotMatch(rcJs, /\u2014/, "ndalashi/receipt.js has no em-dashes");
+  assert.ok(rcJs.includes("/assets/logo.png"), "ndalashi/receipt.js includes Altradits logo letterhead");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    assert.ok(read(p).includes("/ndalashi/receipt.js"), `${p} loads shared confirmation receipt renderer`);
+  }
+  const lnMod = read("lib/lightning-address.mjs");
+  assert.match(lnMod, /export async function mintOrderInvoiceFor\(/, "lib/lightning-address.mjs supports instant non-custodial order invoice minting");
+  assert.match(lnMod, /export async function invoiceStatusFor\(/, "lib/lightning-address.mjs supports automated settlement checks");
+  assert.doesNotMatch(app, /data-ord-accept|data-ord-decline|data-ord-release/, "ndalashi/app.js eliminates seller confirmation UI (paid-only orders)");
+  assert.ok(app.includes("&paidOnly=1"), "ndalashi/app.js fetches paid-only orders so unpaid/fake clients never reach seller inbox");
+  const buyerJs = read("ndalashi/buyer.js");
+  assert.ok(buyerJs.includes('localStorage.getItem("ye-spark-wallet")') && buyerJs.includes("/self-custody/spark/#pay="), "ndalashi/buyer.js routes same-device Spark wallet buyers straight to wallet Send");
+  const cpJs = read("selfcustody/assets/checkout-pay.js");
+  assert.ok(read("selfcustody/index.html").includes("/self-custody/assets/checkout-pay.js"), "selfcustody/index.html loads checkout-pay handoff script");
+  assert.match(cpJs, /BOLT11_RE/, "checkout-pay.js strictly validates BOLT11 invoice format");
+  assert.match(cpJs, /history\.replaceState/, "checkout-pay.js scrubs the #pay fragment after reading");
+  assert.doesNotMatch(cpJs, /sendConfirmBtn/, "checkout-pay.js never auto-confirms payments (user must review and confirm)");
+  assert.ok(cpJs.includes("payBtn.click()"), "checkout-pay.js skips redundant Review click to open final Confirm & Pay directly");
+  assert.ok(buyerJs.includes("Till.copyText(order.invoicePr)"), "ndalashi/buyer.js auto-copies invoice when opening QR screen");
+  assert.ok(cpJs.includes("/ndalashi/orders?order="), "checkout-pay.js returns buyer to their Altradits order receipt once paid");
+  assert.doesNotMatch(app, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)|removeItem\(["']nd\.seenPaidOrders["']\)/, "ndalashi/app.js never clears paid sales or paid order records");
+  const clearFn = app.slice(app.indexOf("async function clearShopData(scope)"), app.indexOf("function orderBasketMap"));
+  assert.ok(clearFn.length > 50, "clearShopData helper exists");
+  assert.doesNotMatch(clearFn, /nd\.sales|nd\.seenPaidOrders|saveSales|sales\s*=|ye-spark-wallet|localStorage\.clear/, "clearShopData never touches paid sales, paid orders, or wallet keys");
+  assert.doesNotMatch(walletJs, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)/, "ndalashi/wallet.js never clears transaction records");
+  assert.ok(app.includes("async function clearShopData(scope)") && html.includes('id="clear-data-box"'), "POS lets shops clear non-transaction shop data while keeping paid transactions immutable");
+  assert.ok(app.includes("function evalCalcExpr(raw)") && html.includes('id="quick-calc"'), "Quick sale includes safe inline calculator");
+  assert.doesNotMatch(app, /\beval\s*\(|new\s+Function\b/, "ndalashi/app.js never uses eval or Function");
+  assert.ok(rcJs.includes("paidToLabel") && rcJs.includes("paidFromLabel"), "ndalashi/receipt.js displays Paid to and Paid from payment addresses");
+  assert.match(lib, /function cleanPayerAddress\(/, "lib/ndalashi.js strictly validates payerAddress");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const h = read(p);
+    assert.ok(h.includes("min-height:0") && h.includes("position:fixed;inset:0"), `${p}: shell overrides ktown 100vh min-height and pins cleanly to the live mobile viewport`);
+  }
+  const scSw = read("selfcustody/sw.js");
+  assert.ok(scSw.indexOf('url.pathname === "/self-custody/assets/spark-sdk.js"') < scSw.indexOf('url.pathname.indexOf("/self-custody/assets/") === 0'), "6.7 MB versioned spark-sdk.js is served cache-first ahead of network-first adapter scripts");
+  assert.doesNotMatch(read("selfcustody/.htaccess"), /FilesMatch[^>\n]*spark-sdk/, "selfcustody/.htaccess allows immutable caching of versioned spark-sdk.js?v=10");
+  assert.ok(html.includes('id="backup-ln-box"') && app.includes("async function confirmBackupLightningAddress()"), "after confirming 12 recovery words, shopkeeper chooses and confirms a Lightning address");
+  assert.ok(html.includes('id="btn-backup-send"') && app.includes('NdalashiWallet.open("send")'), "confirming the Lightning address offers direct handoff to Send sats");
+  assert.ok(walletJs.includes("w-send-paste") && walletJs.includes("w-send-max") && walletJs.includes("w-recent-list"), "Seller Wallet Send includes 1-tap Paste, Max, and recent recipient chips");
+  assert.match(walletJs, /if \(!clean \|\| \/\^lnbc\/i\.test\(clean\)\) return;/, "recent recipients skip one-time BOLT11 invoices");
+  assert.ok(html.includes('id="pay-bal"') && html.includes('id="paid-bal"'), "POS counter-sale Receive and Paid screens show live wallet balance");
+  const scPage = read("selfcustody/index.html");
+  assert.ok(scPage.includes('id="recvTopBal"') && scPage.includes('id="sendTopBal"'), "Self-Custody wallet pins live balance in the top bar across Receive and Send");
+  assert.doesNotMatch(scPage, /#sendAvail\s*\{\s*display:\s*none/, "Send balance is never hidden on short mobile screens");
+  assert.ok(api.includes("rl:nd:ti:") && api.includes("rl:nd:tis:"), "api/ndalashi.js rate-limits delegated Staff-mode till invoices and status checks");
+  assert.match(lib, /TILL_INV_KEY\(id\)/, "lib/ndalashi.js checks delegated till invoice ownership before polling status");
+  assert.ok(app.includes("async function hideWalletForStaff(") && app.includes("sp.forgetWallet()") && app.includes("nd.ownerSparkHash"), "hiding the wallet for staff wipes on-device spending keys and binds owner unlock to the shop's owner Spark hash");
+  assert.doesNotMatch(app, /staffShopKey/, "Staff mode never stores any shop auth secret in localStorage");
+  assert.match(html, /id="owner-words" type="password"/, "owner 12-word unlock input is masked by default");
+  assert.ok(walletJs.includes("ctx.isStaffMode && ctx.isStaffMode()"), "Seller Wallet refuses to open or send when in Staff mode");
+  const teamJs = read("ndalashi/team.js");
+  const tplJs = read("assets/ndalashi-templates.js");
+  assert.doesNotMatch(teamJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/team.js renders via DOM nodes only");
+  assert.doesNotMatch(teamJs, /\u2014/, "ndalashi/team.js has no em-dashes");
+  assert.doesNotMatch(tplJs, /\u2014/, "assets/ndalashi-templates.js has no em-dashes");
+  assert.doesNotMatch(tplJs, /wallet_send|recovery_words|clear_data/, "industry templates never grant wallet/send/clear rights to employees");
+  assert.match(teamJs, /PBKDF2[\s\S]*AES-GCM/, "employee PINs are sealed with PBKDF2 + AES-GCM badges");
+  assert.ok(teamJs.includes("if (ctx.isStaffMode() || getActiveStaff())"), "Owner Dashboard refuses Staff mode and employee sessions");
+  assert.match(html, /id="staff-pin-input" type="password"/, "staff PIN entry input is masked");
+  assert.match(html, /id="emp-pin" type="password"/, "employee PIN creation input is masked");
+  for (const [, id] of teamJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/team.js: #${id} exists in ndalashi/index.html`);
+  for (const k of ["rl:nd:opsd:", "rl:nd:opsr:", "rl:nd:opsc:", "rl:nd:opse:", "rl:nd:po:", "rl:nd:pol:", "rl:nd:poa:"])
+    assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
+  const restockJs = read("ndalashi/restock.js");
+  assert.doesNotMatch(restockJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/restock.js renders via DOM nodes only");
+  assert.doesNotMatch(restockJs, /\u2014/, "ndalashi/restock.js has no em-dashes");
+  for (const [, id] of restockJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/restock.js: #${id} exists in ndalashi/index.html`);
+  assert.match(lib, /Pay the supplier invoice before confirming delivery/, "lib/ndalashi.js requires Lightning payment confirmation before marking a restock delivered");
+  assert.match(lib, /import\("\.\/email\.js"\)/, "lib/ndalashi.js emails suppliers on restock requests via lib/email.js");
+  const brandJs = read("ndalashi/brand.js");
+  assert.doesNotMatch(brandJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/brand.js renders via DOM nodes only");
+  assert.doesNotMatch(brandJs, /\u2014/, "ndalashi/brand.js has no em-dashes");
+  for (const [, id] of brandJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/brand.js: #${id} exists in ndalashi/index.html`);
+  for (const k of ["rl:nd:brg:", "rl:nd:brs:", "rl:nd:brb:", "rl:nd:brt:", "rl:nd:brr:", "rl:nd:bat:", "rl:nd:batg:", "rl:nd:svcs:", "rl:nd:svcg:"])
+    assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
+  assert.match(lib, /export async function createRoyaltyInvoice\(/, "lib/ndalashi.js supports non-custodial Spark franchise royalty invoicing");
+  const supplyJs = read("ndalashi/supply.js");
+  assert.doesNotMatch(supplyJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/supply.js renders via DOM nodes only");
+  assert.doesNotMatch(supplyJs, /\u2014/, "ndalashi/supply.js has no em-dashes");
+  for (const [, id] of supplyJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/supply.js: #${id} exists in ndalashi/index.html`);
+  assert.match(lib, /Wait for the buyer to pay the invoice before dispatching/, "lib/ndalashi.js refuses B2B dispatch before Lightning invoice payment");
+  assert.match(lib, /export async function recordProductionBatch\(/, "lib/ndalashi.js records owner-authenticated manufacturer batches");
+  const serviceJs = read("ndalashi/service.js");
+  assert.doesNotMatch(serviceJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/service.js renders via DOM nodes only");
+  assert.doesNotMatch(serviceJs, /\u2014/, "ndalashi/service.js has no em-dashes");
+  assert.match(serviceJs, /SAFE_MAP_URL/, "ndalashi/service.js validates map pin links against trusted Google Maps hosts only");
+  for (const [, id] of serviceJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/service.js: #${id} exists in ndalashi/index.html`);
+  assert.match(lib, /export async function saveServiceTicket\(/, "lib/ndalashi.js persists service tickets cleanly");
+  assert.match(lib, /async function recordProofOfTrade\(/, "lib/ndalashi.js tracks server-verified Proof-of-Trade settled orders");
+  assert.ok(app.includes("function printCounterQrPoster()") && html.includes('id="btn-pub-poster"'), "Seller POS generates printable counter QR posters offline");
+  const shopsHtml = read("ndalashi/shops.html");
+  const ordersHtml = read("ndalashi/orders.html");
+  for (const id of ["btn-buyer-wallet", "btn-shop-fav", "btn-shop-share", "shop-trust-bar", "btn-add-as-supplier", "sector-bar", "town-filter", "od-reorder"]) {
+    assert.ok(shopsHtml.includes(`id="${id}"`), `ndalashi/shops.html carries #${id}`);
+    assert.ok(ordersHtml.includes(`id="${id}"`), `ndalashi/orders.html carries #${id}`);
+  }
 });

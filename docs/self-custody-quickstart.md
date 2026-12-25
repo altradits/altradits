@@ -121,6 +121,13 @@ Leaving the wallet to on-chain (an exit) costs network fees that change
 with congestion. For large amounts, check the exit cost at the current
 fee rate before depositing.
 
+## Email backup
+
+The browser wallet can save an encrypted copy of your recovery words under your email address and a backup password you choose.
+Confirm the email address first. The password is only used on this device to encrypt the copy.
+To recover on a new device, use the email backup with your email address and your backup password. You get your words back, then restore the wallet with them.
+Lose both your words and this password and recovery is impossible.
+
 ## If something looks wrong
 
 - Page says connect the wallet first: the bridge is not running, or you

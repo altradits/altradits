@@ -3,7 +3,7 @@
 // Tando is mocked here, never called for real: the mock mirrors the live
 // API (payRequest with LUD-21 KES terms, KES invoices, /api/payment receipts).
 // Run: npm test
-import { test } from "node:test";
+import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -317,4 +317,589 @@ test("cross-face isolation: Ndalashi refuses kTown receipts, kTown refuses Ndala
   } finally {
     delete process.env.KTOWN;
   }
+});
+
+describe("phase 1 stock guard wiring in the POS app", () => {
+  test("basket guards available stock and settles only on payment", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /function addToBasket\(id\)/);
+    assert.match(app, /nextQty > it\.stock/);
+    assert.match(app, /StockBook\.applySale\(items, order\.basketSnapshot\)/);
+  });
+});
+
+describe("shop-wallet checkout phase 1", () => {
+  test("sats quote waits on NDALASHI_WALLET and refuses while off", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    delete process.env.NDALASHI_WALLET;
+    assert.equal(lib.ndWalletOn(), false);
+    await assert.rejects(() => lib.walletSatsQuote(100), (e) => e.status === 501);
+    process.env.NDALASHI_WALLET = "on";
+    assert.equal(lib.ndWalletOn(), true);
+    await assert.rejects(() => lib.walletSatsQuote(0), (e) => e.status === 400);
+    delete process.env.NDALASHI_WALLET;
+  });
+  test("POS mints on-device silently via Spark with no M-Pesa fallback; quote route rate-limited", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    assert.match(app, /async function ensureWalletReady\(/);
+    assert.match(app, /sp\.createWallet\(\)/);
+    assert.match(app, /postApi\("wallet-quote", \{ amount: order\.kes \}\)/);
+    assert.match(app, /sp\.createInvoice\(sats\)/);
+    assert.match(app, /sp\.invoiceStatus\(inv\.id\)/);
+    assert.doesNotMatch(app, /M-Pesa|mpesa|tando/i, "no M-Pesa or partner fallback in the POS");
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    assert.match(api, /wallet-quote/);
+    assert.ok(api.includes("rl:nd:wq:"), "wallet-quote rate limit in place");
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.match(srv, /NDALASHI_CSP/, "server carries the till CSP const");
+    assert.match(srv, /rel === "\/ndalashi\/index\.html"/, "server applies it to the till page");
+  });
+});
+
+describe("shop directory D1: publish, list, unpublish", () => {
+  test("publish stores only the public snapshot; phone and payout never stored or answered", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    const rec = await lib.publishShop({
+      phone: "0712345678", name: "  Mama Njoroge Shop ", town: "Kisumu",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      payoutNumber: "0712345678",
+      catalog: [
+        { name: "Eggs", price: 30.6, stock: 9 },
+        { name: "Soda", price: 50, stock: 1 },
+        { name: "Unga", price: 120, stock: 0 },
+        { name: "   ", price: 10, stock: 5 },
+        { name: "Mkate", price: -2, avail: "in" },
+      ],
+    });
+    assert.equal(rec.name, "Mama Njoroge Shop");
+    assert.equal(rec.walletOn, true);
+    assert.deepEqual(rec.catalog, [
+      { name: "Eggs", price: 31, avail: "in" },
+      { name: "Soda", price: 50, avail: "low" },
+      { name: "Unga", price: 120, avail: "out" },
+      { name: "Mkate", price: 0, avail: "in" },
+    ]);
+    const raw = await st.getJSON(`ndpub:${rec.tillId}`);
+    assert.ok(!("phone" in raw) && !("payoutNumber" in raw), "no phone or payout in the stored record");
+    const listed = await lib.listShops();
+    assert.ok(listed.some((s) => s.tillId === rec.tillId && s.name === "Mama Njoroge Shop"));
+    const got = await lib.getShop(rec.tillId);
+    assert.equal(got.town, "Kisumu");
+    assert.ok(!("phone" in got) && !("payoutNumber" in got));
+    await lib.unpublishShop("0712345678");
+    assert.equal(await lib.getShop(rec.tillId), null);
+    assert.ok(!(await lib.listShops()).some((s) => s.tillId === rec.tillId));
+  });
+  test("publish refuses a nameless shop and a malformed Spark address", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    await assert.rejects(() => lib.publishShop({ phone: "0712345678", name: "  " }), (e) => e.status === 400);
+    await assert.rejects(() => lib.publishShop({ phone: "0712345678", name: "Shop", sparkAddress: "lnbc1xxx" }), (e) => e.status === 400);
+  });
+  test("a corrupted stored record is stripped to the public shape", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    await st.setJSON("ndpub:ndcorrupt", { tillId: "ndcorrupt", name: "Bad Shop", phone: "0712345678", payoutNumber: "0712345678", sparkAddress: "not-an-address", catalog: "junk" });
+    const got = await lib.getShop("ndcorrupt");
+    assert.equal(got.name, "Bad Shop");
+    assert.equal(got.sparkAddress, "");
+    assert.deepEqual(got.catalog, []);
+    assert.ok(!("phone" in got) && !("payoutNumber" in got));
+    await st.deleteKeys(["ndpub:ndcorrupt"]);
+  });
+  test("directory wiring: routes, rate limits, shops page, wallet link", () => {
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    for (const k of ["rl:nd:list:", "rl:nd:shop:", "rl:nd:pub:", "rl:nd:pubp:", "rl:nd:unpub:", "rl:nd:unpubp:"])
+      assert.ok(api.includes(k), `api rate limit ${k}`);
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.ok(srv.includes("shops\\.html"), "server serves the shops page");
+    const choose = fs.readFileSync(new URL("../yebente/choose.html", import.meta.url), "utf8");
+    assert.ok(choose.includes('href="/ndalashi/shops"'), "wallet choice links to Shops");
+  });
+});
+
+describe("remote orders D2/D3: accept-first lifecycle", () => {
+  test("request reprices from the published catalog, accept locks, fulfilment follows payment", async () => {
+    delete process.env.NDALASHI_WALLET;
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.publishShop({
+      phone: "0733333333", name: "Order Shop", town: "Eldoret",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      catalog: [{ name: "Eggs", price: 30, avail: "in" }, { name: "Soda", price: 50, avail: "low" }],
+    });
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", price: 1, qty: 2 }],
+      fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0744444444",
+    });
+    assert.equal(order.totalKes, 60, "server reprices; client prices are ignored");
+    assert.equal(order.items[0].price, 30);
+    assert.equal(order.status, "requested");
+    assert.ok(order.pickupCode.length >= 6);
+    assert.ok(!("customerPhone" in order) && !JSON.stringify(order).includes("0744444444"), "public order never carries the customer phone");
+    const pub = await lib.getOrderPublic(order.id);
+    assert.equal(pub.status, "requested");
+    assert.ok(!("customerPhone" in pub));
+    await assert.rejects(() => lib.acceptOrder(order.id, "0700000000"), (e) => e.status === 403);
+    const accepted = await lib.acceptOrder(order.id, "0733333333");
+    assert.equal(accepted.status, "accepted");
+    assert.equal(accepted.sats, null, "wallet mode off: no sats amount yet");
+    assert.equal(accepted.customerPhone, "0744444444", "shop inbox view carries the contact");
+    await assert.rejects(() => lib.declineOrder(order.id, "0733333333"), (e) => e.status === 409);
+    const released = await lib.releaseOrder(order.id, "0733333333");
+    assert.equal(released.status, "released");
+    await lib.acceptOrder(order.id, "0733333333");
+    const paid = await lib.markOrderPaid(order.id, "0733333333");
+    assert.equal(paid.status, "paid");
+    const ready = await lib.advanceOrder(order.id, "0733333333");
+    assert.equal(ready.status, "ready");
+    const done = await lib.advanceOrder(order.id, "0733333333");
+    assert.equal(done.status, "done");
+    await assert.rejects(() => lib.advanceOrder(order.id, "0733333333"), (e) => e.status === 409);
+  });
+  test("delivery order goes out with the rider named, then done", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Order Shop"));
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Soda", qty: 1 }],
+      fulfilment: "delivery", customerName: "Otieno", customerPhone: "0755555555",
+    });
+    await lib.acceptOrder(order.id, "0733333333");
+    await lib.markOrderPaid(order.id, "0733333333");
+    const out = await lib.advanceOrder(order.id, "0733333333", "Otis the rider");
+    assert.equal(out.status, "out");
+    assert.equal(out.riderName, "Otis the rider");
+    assert.equal((await lib.advanceOrder(order.id, "0733333333")).status, "done");
+    const inbox = await lib.listShopOrders("0733333333");
+    assert.ok(inbox.some((o) => o.id === order.id && o.customerPhone === "0755555555"));
+    assert.deepEqual(await lib.listShopOrders("0700000000"), [], "another till sees no orders");
+  });
+  test("order creation refuses unpublished shops, unknown items, missing delivery phone, and unsafe pins; pickup needs zero PII", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    await assert.rejects(() => lib.createOrder({ tillId: "ndnope", items: [{ name: "Eggs", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 404);
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Order Shop"));
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Lobster", qty: 1 }], customerName: "A", customerPhone: "0700000000" }), (e) => e.status === 400);
+    // Delivery requires phone and rejects unsafe pins
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerName: "", customerPhone: "" }), (e) => e.status === 400);
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerPhone: "0711000001", deliveryPin: "javascript:alert(1)" }), (e) => e.status === 400);
+    await assert.rejects(() => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery", customerPhone: "0711000001", deliveryPin: "https://evil.example/pin" }), (e) => e.status === 400);
+    // Zero-KYC pickup succeeds with no name or phone
+    const pickup = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "pickup" });
+    assert.equal(pickup.status, "requested");
+    assert.equal(pickup.customerName, "Pickup");
+    assert.ok(pickup.pickupCode.length >= 6);
+    // Delivery pin stays private to shop inbox, never on public order
+    const deliv = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], fulfilment: "delivery",
+      customerPhone: "0711000009", deliveryPin: "-1.286389, 36.817223",
+    });
+    assert.ok(!("deliveryPin" in deliv), "public order never exposes deliveryPin");
+    const inbox = await lib.listShopOrders("0733333333");
+    const hit = inbox.find((o) => o.id === deliv.id);
+    assert.equal(hit.deliveryPin, "https://maps.google.com/?q=-1.286389,36.817223");
+  });
+  test("orders wiring: routes, rate limits, orders page", () => {
+    const api = fs.readFileSync(new URL("../api/ndalashi.js", import.meta.url), "utf8");
+    for (const k of ["rl:nd:ord:", "rl:nd:ords:", "rl:nd:orda:", "rl:nd:ordget:"])
+      assert.ok(api.includes(k), `api rate limit ${k}`);
+    assert.ok(fs.existsSync(new URL("../ndalashi/orders.html", import.meta.url)), "orders page ships");
+    const srv = fs.readFileSync(new URL("../server.mjs", import.meta.url), "utf8");
+    assert.ok(srv.includes("orders\\.html"), "server serves the orders page");
+  });
+});
+
+describe("pre-merge clarifications: lock, expiry, invoice, rider estimate, void", () => {
+  test("accepted order without a locked quote expires after the quote window; requested after a week", async () => {
+    delete process.env.NDALASHI_WALLET;
+    const lib = await import("../lib/ndalashi.js");
+    const st = await import("../lib/store.js");
+    const shop = await lib.publishShop({
+      phone: "0788888888", name: "Expiry Shop", town: "Thika",
+      sparkAddress: "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9",
+      riderFee: 150,
+      catalog: [{ name: "Eggs", price: 30, avail: "in" }],
+    });
+    assert.equal(shop.riderFee, 150);
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }],
+      fulfilment: "delivery", customerName: "Expiry Buyer", customerPhone: "0799999999",
+    });
+    assert.equal(order.riderFee, 150, "estimate rides on the order, outside the total");
+    assert.equal(order.totalKes, 30, "rider estimate never enters the total");
+    assert.equal(order.satsOpen, false, "public order says wallet checkout state honestly");
+    await lib.acceptOrder(order.id, "0788888888");
+    // Backdate the stored record past every window, as time passing would.
+    const raw = await st.getJSON(`ndo:${order.id}`);
+    await st.setJSON(`ndo:${order.id}`, { ...raw, acceptedAt: new Date(Date.now() - 49 * 3600 * 1000).toISOString(), satsLockedAt: new Date(Date.now() - 49 * 3600 * 1000).toISOString() });
+    const expired = await lib.getOrderPublic(order.id);
+    assert.equal(expired.status, "expired", "accepted and unpaid past 48h expires");
+    await assert.rejects(() => lib.markOrderPaid(order.id, "0788888888"), (e) => e.status === 409);
+    // A fresh accepted order with a lock keeps its lock timestamp untouched.
+    const o2 = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "B", customerPhone: "0700000001" });
+    await lib.acceptOrder(o2.id, "0788888888");
+    const raw2 = await st.getJSON(`ndo:${o2.id}`);
+    const lockedAt = new Date(Date.now() - 3600 * 1000).toISOString();
+    await st.setJSON(`ndo:${o2.id}`, { ...raw2, sats: 461, rate: 6500000, satsLockedAt: lockedAt });
+    const still = await lib.getOrderPublic(o2.id);
+    assert.equal(still.status, "accepted");
+    assert.equal(still.satsLockedAt, lockedAt, "the lock timestamp persists; the amount never re-quotes");
+    assert.equal(still.sats, 461);
+    // Requested past a week expires too.
+    const o3 = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "C", customerPhone: "0700000002" });
+    const raw3 = await st.getJSON(`ndo:${o3.id}`);
+    await st.setJSON(`ndo:${o3.id}`, { ...raw3, createdAt: new Date(Date.now() - 8 * 24 * 3600 * 1000).toISOString() });
+    assert.equal((await lib.getOrderPublic(o3.id)).status, "expired");
+  });
+  test("shop invoice attaches once, shop-only, and is public for the customer to pay", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const shop = await lib.listShops().then((l) => l.find((s) => s.name === "Expiry Shop"));
+    const order = await lib.createOrder({ tillId: shop.tillId, items: [{ name: "Eggs", qty: 1 }], customerName: "D", customerPhone: "0700000003" });
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv1", invoicePr: "lnbc1x" }), (e) => e.status === 409, "not accepted yet");
+    await lib.acceptOrder(order.id, "0788888888");
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0700000000", { invoiceId: "inv1", invoicePr: "lnbc1x" }), (e) => e.status === 403);
+    const attached = await lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv1", invoicePr: "lnbc1orderinvoice" });
+    assert.equal(attached.invoicePr, "lnbc1orderinvoice");
+    await assert.rejects(() => lib.attachOrderInvoice(order.id, "0788888888", { invoiceId: "inv2", invoicePr: "lnbc1other" }), (e) => e.status === 409);
+    const pub = await lib.getOrderPublic(order.id);
+    assert.equal(pub.invoicePr, "lnbc1orderinvoice", "customer can pay the order invoice");
+  });
+  test("POS wiring: Bitcoin sales CSV, quiet recovery backup, and no em-dashes", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(app, /date,time,items,quantity,total_kes,sats/);
+    assert.match(app, /nd\.wordsSaved/, "recovery backup confirmation persisted");
+    assert.match(app, /recoveryWords\(\)/, "quiet recovery words view wired");
+    assert.doesNotMatch(page, /\u2014/, "no em-dashes in public POS page");
+    assert.doesNotMatch(app, /\u2014/, "no em-dashes in POS strings");
+  });
+});
+
+describe("simple Bitcoin POS: 4-tab mobile shell, pick-buy-pay flow", () => {
+  test("opens on Catalogue for picking, Sell badge counts additions, Sell opens basket checkout", () => {
+    const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
+    const page = fs.readFileSync(new URL("../ndalashi/index.html", import.meta.url), "utf8");
+    assert.match(app, /showView\("catalogue"\)/, "boots straight onto Catalogue for picking with no phone gate");
+    assert.match(app, /function updateSellBadge\(/, "live notification count badge on Sell button");
+    assert.match(app, /\$\("quick-chips"\)\.addEventListener\("click"/, "quick amount chips wired");
+    assert.match(app, /e\.target\.closest\("\[data-kes\]"\)/, "chip tap sets the amount");
+    assert.match(page, /id="sell-badge"/, "Sell nav button carries notification count badge");
+    assert.match(page, /id="cat-list"/, "Catalogue carries dedicated tap-to-add list");
+    assert.match(page, /id="quick-chips"/);
+    assert.equal((page.match(/data-nav="/g) || []).length, 4, "4 bottom tabs: Catalogue, Orders, Stock, Sales");
+    assert.match(page, /data-i18n="ordersTab">Orders</, "Orders tab label in place on seller side");
+    assert.match(page, /data-i18n="addStockTitle">Add Stock</, "Add Stock heading in place");
+    assert.match(page, /data-i18n="totalSalesTitle">Total Sales</, "Total Sales heading in place");
+    assert.match(page, /data-i18n="stockTab">Stock</, "Stock tab label in place");
+    assert.match(page, /id="view-pay"/, "direct Pay QR view");
+    assert.match(page, /id="view-paid"/, "Paid confirmation view");
+    assert.match(page, /id="view-backup"/, "quiet recovery backup view");
+    assert.match(page, /id="backup-reminder"/, "gentle post-sale backup reminder");
+  });
+});
+
+describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phone", () => {
+  test("shop authenticates via constant-time hashed shopKey and rejects mismatched keys", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9";
+    const keyA = "a".repeat(64);
+    const keyB = "b".repeat(64);
+
+    const shop = await lib.publishShop({
+      sparkAddress: sparkAddr,
+      shopKey: keyA,
+      lightningAddress: "mamanjeri@altradits.com",
+      name: "Spark Duka",
+      town: "Kasarani",
+      riderFee: 120,
+      catalog: [{ name: "Unga 2kg", price: 120, avail: "in" }],
+    });
+    assert.match(shop.tillId, /^nds[A-Za-z0-9_-]{12}$/);
+    assert.equal(shop.lightningAddress, "mamanjeri@altradits.com");
+
+    // Public listing never leaks shopKey or auth hash
+    const listed = await lib.getShop(shop.tillId);
+    assert.equal(listed.name, "Spark Duka");
+    assert.equal(listed.lightningAddress, "mamanjeri@altradits.com");
+    assert.ok(!("shopKey" in listed) && !JSON.stringify(listed).includes(keyA));
+
+    // Wrong key cannot overwrite shop
+    await assert.rejects(() => lib.publishShop({
+      sparkAddress: sparkAddr, shopKey: keyB, name: "Hijacked", catalog: [],
+    }), (e) => e.status === 403);
+
+    // Buyer creates order; only valid shopKey reads inbox and moves order
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Unga 2kg", qty: 2 }],
+      fulfilment: "pickup", customerName: "Amina", customerPhone: "0711223344",
+    });
+    assert.equal(order.totalKes, 240);
+    await assert.rejects(() => lib.listShopOrders({ tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const inbox = await lib.listShopOrders({ tillId: shop.tillId, shopKey: keyA });
+    assert.equal(inbox.length, 1);
+    assert.equal(inbox[0].customerPhone, "0711223344");
+
+    await assert.rejects(() => lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const acc = await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(acc.status, "accepted");
+    // Cannot manually mark a Spark shop order paid before its invoice is attached
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }), (e) => e.status === 409);
+    const att = await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "inv_spark_1", invoicePr: "lnbc2400n1test" });
+    assert.equal(att.invoicePr, "lnbc2400n1test");
+    // Cannot settle without matching invoiceId
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }), (e) => e.status === 409);
+    await assert.rejects(() => lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "wrong_inv" }), (e) => e.status === 409);
+    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: keyA }, { invoiceId: "inv_spark_1" });
+    assert.equal(paid.status, "paid");
+    const ready = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(ready.status, "ready");
+    const done = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: keyA });
+    assert.equal(done.status, "done");
+
+    // Wrong key cannot unpublish; right key succeeds
+    await assert.rejects(() => lib.unpublishShop({ tillId: shop.tillId, shopKey: keyB }), (e) => e.status === 403);
+    const off = await lib.unpublishShop({ tillId: shop.tillId, shopKey: keyA });
+    assert.equal(off.unpublished, true);
+    assert.equal(await lib.getShop(shop.tillId), null);
+  });
+
+  test("HTTP API authenticates Spark shops via X-Ndalashi-Auth header", async () => {
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje9999";
+    const key = "c".repeat(64);
+    const pubReq = new Request("https://altradits.test/api/ndalashi/publish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.1" },
+      body: JSON.stringify({ sparkAddress: sparkAddr, lightningAddress: "duka@altradits.com", name: "Header Duka", catalog: [{ name: "Tea", price: 50, avail: "in" }] }),
+    });
+    const pubRes = await api.POST(pubReq);
+    assert.equal(pubRes.status, 200);
+    const pubJson = await pubRes.json();
+    const tillId = pubJson.shop.tillId;
+
+    // Missing header -> 403
+    const badOrders = await api.GET(new Request(`https://altradits.test/api/ndalashi/orders?tillId=${encodeURIComponent(tillId)}`, {
+      headers: { "x-forwarded-for": "8.8.1.2" },
+    }));
+    assert.equal(badOrders.status, 403);
+
+    // Valid header -> 200
+    const okOrders = await api.GET(new Request(`https://altradits.test/api/ndalashi/orders?tillId=${encodeURIComponent(tillId)}`, {
+      headers: { "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.3" },
+    }));
+    assert.equal(okOrders.status, 200);
+    assert.deepEqual((await okOrders.json()).orders, []);
+
+    const unpubRes = await api.POST(new Request("https://altradits.test/api/ndalashi/unpublish", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Ndalashi-Auth": key, "x-forwarded-for": "8.8.1.4" },
+      body: JSON.stringify({ tillId }),
+    }));
+    assert.equal(unpubRes.status, 200);
+  });
+
+  test("order carries unique Altradits receipt number, shop name, and live delivery rider tracking timestamps", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const ln = await import("../lib/lightning-address.mjs");
+    const sparkAddr = "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje7777";
+    const key = "d".repeat(64);
+    const shop = await lib.publishShop({
+      sparkAddress: sparkAddr, shopKey: key, lightningAddress: "receiptduka@altradits.com",
+      name: "Receipt Duka", town: "Westlands", riderFee: 100,
+      catalog: [{ name: "Tilapia", price: 450, avail: "in" }],
+    });
+    const order = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Tilapia", qty: 1 }],
+      fulfilment: "delivery", customerPhone: "0711000777",
+      deliveryPin: "https://maps.google.com/?q=-1.26,36.80",
+      payerAddress: "Wanjiku@Altradits.com",
+    });
+    assert.equal(order.shopName, "Receipt Duka");
+    assert.equal(order.shopTown, "Westlands");
+    assert.equal(order.lightningAddress, "receiptduka@altradits.com");
+    assert.equal(order.payerAddress, "wanjiku@altradits.com");
+    assert.match(order.receiptNo, /^ALT-\d{6}-[A-Z0-9]{6}$/);
+
+    // Invalid payerAddress is safely ignored (never stored)
+    const badPayer = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Tilapia", qty: 1 }],
+      fulfilment: "pickup", payerAddress: "not an address <script>",
+    });
+    assert.equal(badPayer.payerAddress, "");
+
+    // Verify delegated invoice status helper settles when minter reports COMPLETE
+    let statusCalls = 0;
+    ln._test.setMinterWallet({
+      async getLightningReceiveRequest(id) {
+        statusCalls++;
+        return { id, status: statusCalls >= 2 ? "TRANSFER_COMPLETED" : "INVOICE_CREATED" };
+      },
+    });
+    assert.equal(await ln.invoiceStatusFor("inv_rx_1"), "pending");
+    assert.equal(await ln.invoiceStatusFor("inv_rx_1"), "paid");
+    ln._test.setMinterWallet(null);
+
+    // Unpaid orders (requested or accepted) are hidden when seller requests paidOnly=true (eliminates fake clients)
+    assert.deepEqual(await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true }), []);
+
+    await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: key });
+    await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1", invoicePr: "lnbc4500n1test" });
+    assert.deepEqual(await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true }), []);
+
+    const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1" });
+    assert.ok(paid.paidAt);
+    const paidList = await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true });
+    assert.equal(paidList.length, 1);
+    assert.equal(paidList[0].id, order.id);
+    const out = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key }, "Kamau Rider", "0722000888");
+    assert.equal(out.status, "out");
+    assert.equal(out.riderName, "Kamau Rider");
+    assert.equal(out.riderPhone, "0722000888");
+    assert.ok(out.dispatchedAt);
+    const done = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key });
+    assert.equal(done.status, "done");
+    assert.ok(done.doneAt);
+  });
+
+  test("Phase 4: manufacturer production batch log and B2B restock dispatch gate on payment", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    process.env.NDALASHI_WALLET = "on";
+    try {
+      const auth = {
+        shopKey: "b".repeat(64),
+        sparkAddress: "spark1pgssxphase4mfg0000000000000000000000000000000000000000000000",
+      };
+      const saved = await lib.recordProductionBatch(auth, {
+        itemId: "p1",
+        itemName: "Flour Carton",
+        qty: 20,
+        batchNo: "LOT-2026-12Z",
+        depleted: [{ itemId: "r1", name: "Maize Grain kg", used: 400, remaining: 100 }],
+      });
+      assert.equal(saved.batch.batchNo, "LOT-2026-12Z");
+      assert.equal(saved.batch.qty, 20);
+      assert.equal(saved.batch.depleted.length, 1);
+      const list = await lib.listProductionBatches(auth);
+      assert.equal(list.length, 1);
+      assert.equal(list[0].itemName, "Flour Carton");
+
+      const po = await lib.createRestockRequest(auth, {
+        itemName: "Flour Carton",
+        qty: 10,
+        supplierName: "Pembe Mills",
+        supplierLnName: "pembemills",
+      });
+      await assert.rejects(
+        () => lib.dispatchRestockOrder(po.id, auth, { supplierLnName: "other" }),
+        (e) => e.status === 403,
+        "other suppliers cannot dispatch a PO",
+      );
+      await assert.rejects(
+        () => lib.dispatchRestockOrder(po.id, auth, { supplierLnName: "pembemills" }),
+        (e) => e.status === 409,
+        "cannot dispatch before buyer pays Lightning invoice",
+      );
+    } finally {
+      delete process.env.NDALASHI_WALLET;
+    }
+  });
+
+  test("Phase 5: service tickets persist job cards, kitchen orders, and salon commissions", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    process.env.NDALASHI_WALLET = "on";
+    try {
+      const auth = {
+        shopKey: "c".repeat(64),
+        sparkAddress: "spark1pgssxphase5svc0000000000000000000000000000000000000000000000",
+      };
+      await assert.rejects(() => lib.saveServiceTicket(auth, { industry: "garage", ref: "" }), (e) => e.status === 400);
+      const created = await lib.saveServiceTicket(auth, {
+        industry: "garage",
+        ref: "KDA 456B",
+        assignedTo: "Kamau",
+        lines: [{ id: "p1", name: "Oil Filter", price: 1200, qty: 1 }],
+        status: "quoted",
+      });
+      assert.equal(created.ticket.ref, "KDA 456B");
+      assert.equal(created.ticket.totalKes, 1200);
+      assert.equal(created.ticket.status, "quoted");
+
+      const updated = await lib.saveServiceTicket(auth, {
+        id: created.ticket.id,
+        industry: "garage",
+        ref: "KDA 456B",
+        status: "ready",
+      });
+      assert.equal(updated.ticket.id, created.ticket.id);
+      assert.equal(updated.ticket.status, "ready");
+      const all = await lib.listServiceTickets(auth);
+      assert.equal(all.length, 1, "updating a ticket does not duplicate it");
+    } finally {
+      delete process.env.NDALASHI_WALLET;
+    }
+  });
+
+  test("Buyer POS sync: publish filters raw materials, enforces MOQ/bulk tiers up to 10,000, and tracks server Proof-of-Trade", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const key = "d".repeat(64);
+    const spark = "spark1pgssxwholesalebuyer000000000000000000000000000000000000000000";
+    const shop = await lib.publishShop({
+      shopKey: key,
+      sparkAddress: spark,
+      lightningAddress: "pembe@altradits.com",
+      name: "Pembe Wholesale",
+      town: "Nakuru",
+      industry: "wholesaler",
+      brandName: "Pembe Group",
+      completedOrders: 9999, // client-supplied count MUST be ignored
+      catalog: [
+        { name: "Maize Raw", price: 50, stock: 500, isRaw: true },
+        { name: "Flour Bale", price: 2000, stock: 200, moq: 5, tiers: [{ minQty: 10, price: 1800 }, { minQty: 100, price: 1650 }] },
+        { name: "Panadol", price: 150, stock: 20, generic: "Paracetamol 500mg", controlled: true },
+      ],
+    });
+    assert.equal(shop.industry, "wholesaler");
+    assert.equal(shop.brandName, "Pembe Group");
+    assert.equal(shop.catalog.some((c) => c.name === "Maize Raw"), false, "raw materials never publish to public buyer catalog");
+    const bale = shop.catalog.find((c) => c.name === "Flour Bale");
+    assert.equal(bale.moq, 5);
+    assert.equal(bale.tiers.length, 2);
+    const live = await lib.getShop(shop.tillId);
+    assert.equal(live.completedOrders, 0, "Proof-of-Trade completedOrders cannot be forged by client publish");
+
+    // Below MOQ refused
+    await assert.rejects(
+      () => lib.createOrder({ tillId: shop.tillId, items: [{ name: "Flour Bale", qty: 3 }], fulfilment: "pickup" }),
+      (e) => e.status === 400 && /Minimum order/.test(e.message),
+      "orders below MOQ are refused server-side",
+    );
+
+    // Bulk B2B order qty 120 (> old 99 cap) prices at 100+ tier (1650)
+    const ord = await lib.createOrder({
+      tillId: shop.tillId,
+      items: [{ name: "Flour Bale", qty: 120 }],
+      fulfilment: "pickup",
+    });
+    assert.equal(ord.totalKes, 120 * 1650, "server applies matching 100+ bulk tier price");
+    assert.equal(ord.items[0].price, 1650);
+
+    // Settling order increments Proof-of-Trade counter
+    const auth = { tillId: shop.tillId, shopKey: key };
+    await lib.acceptOrder(ord.id, auth);
+    await lib.attachOrderInvoice(ord.id, auth, { invoiceId: "inv_pot_1", invoicePr: "lnbc10n1ppot" });
+    await lib.markOrderPaid(ord.id, auth, { invoiceId: "inv_pot_1" });
+    const after = await lib.getShop(shop.tillId);
+    assert.equal(after.completedOrders, 1, "settled Lightning order increments server Proof-of-Trade count");
+    const newerUnverified = await lib.publishShop({
+      shopKey: "e".repeat(64),
+      sparkAddress: "spark1pgssxunverifiedshop000000000000000000000000000000000000000000",
+      name: "Newer Unverified Shop",
+      town: "Nakuru",
+      catalog: [{ name: "Water", price: 50, stock: 10 }],
+    });
+    const dir = await lib.listShops();
+    assert.ok(
+      dir.findIndex((s) => s.tillId === shop.tillId) < dir.findIndex((s) => s.tillId === newerUnverified.tillId),
+      "merit ranking surfaces verified shops with settled orders ahead of newer unverified shops",
+    );
+    await lib.unpublishShop(auth);
+    await lib.unpublishShop({ tillId: newerUnverified.tillId, shopKey: "e".repeat(64) });
+  });
 });

@@ -21,7 +21,7 @@ function store() {
 
 let sdkPromise = null;
 function loadSdk() {
-  if (!sdkPromise) sdkPromise = import("./spark-sdk.js");
+  if (!sdkPromise) sdkPromise = import("./spark-sdk.js?v=10");
   return sdkPromise;
 }
 
@@ -233,17 +233,100 @@ export async function recoveryWords() {
   return decryptWords(JSON.parse(raw));
 }
 
+// The SDK's normalized transfer (SparkWallet.getTransfers) carries
+// totalValue in sats plus valueReceivedByWallet/valueSentByWallet and
+// per-receiver amountSats; the amount can also live on the linked
+// request (LightningReceiveRequest.invoice). Read the real fields
+// first, then the older shapes, then scan nested objects for an
+// amount-like key, so a received payment never renders as zero.
+const AMOUNT_KEYS = ["amountSats", "amountSat", "amount_sat", "totalValue", "totalAmount", "amountPaid", "paymentAmount", "amount", "value", "sats"];
+function scanAmount(obj, depth) {
+  if (!obj || typeof obj !== "object" || depth > 3) return 0;
+  for (const k of AMOUNT_KEYS) {
+    if (obj[k] !== undefined && obj[k] !== null) {
+      const n = satsNumber(obj[k]);
+      if (n) return n;
+    }
+  }
+  for (const v of Object.values(obj)) {
+    if (v && typeof v === "object") {
+      const n = scanAmount(v, depth + 1);
+      if (n) return n;
+    }
+  }
+  return 0;
+}
+function pickTransferSats(t) {
+  const received = satsNumber(t.valueReceivedByWallet);
+  if (received) return received;
+  const sent = satsNumber(t.valueSentByWallet);
+  if (sent) return sent;
+  const direct = satsNumber(t.totalValue ?? t.totalAmount ?? t.amount ?? t.value ?? t.amountSat ?? t.sats);
+  if (direct) return direct;
+  if (Array.isArray(t.receivers) && t.receivers.length) {
+    const sum = t.receivers.reduce((acc, r) => acc + satsNumber(r.amountSats ?? r.amount), 0);
+    if (sum) return sum;
+  }
+  const req = t.userRequest || t.request || {};
+  const nested = satsNumber(req.amountSat ?? req.amount ?? req.amountPaid ?? req.totalAmount ?? req.value ?? req.sats ?? req.totalValue);
+  if (nested) return nested;
+  const deep = scanAmount(req, 0) || scanAmount(t.sparkInvoice, 0) || scanAmount(t, 0);
+  if (deep) return deep;
+  for (const src of [t, req]) {
+    for (const [k, v] of Object.entries(src || {})) {
+      if (/amount|sats/i.test(k) && !/msat/i.test(k) && v != null && typeof v !== "object") {
+        const n = satsNumber(v);
+        if (n) return n;
+      }
+    }
+  }
+  return 0;
+}
+
 function satsNumber(v) {
   if (v === undefined || v === null) return 0;
   if (typeof v === "bigint") return Number(v);
-  if (typeof v === "object" && "amount" in v) return satsNumber(v.amount);
+  if (typeof v === "object") {
+    for (const k of ["amount", "amount_sat", "amountSat", "sats", "value"]) {
+      if (v[k] !== undefined && v[k] !== null) return satsNumber(v[k]);
+    }
+    return 0;
+  }
   const n = Number(v);
   return Number.isFinite(n) ? n : 0;
 }
 
+let balanceTimeoutMs = 12000;
+async function raceTimeout(promise, ms, fallback) {
+  let timer = null;
+  const slow = new Promise((resolve) => { timer = setTimeout(() => resolve(fallback), ms); });
+  try { return await Promise.race([promise, slow]); } finally { clearTimeout(timer); }
+}
+export function cachedBalanceSats() {
+  try {
+    const v = store().getItem("ye-spark-balance");
+    if (v === null || v === "") return null;
+    const n = Number(v);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  } catch { return null; }
+}
+// Balance must never spin forever: the SDK sync can crawl on a slow
+// connection, especially right after a recovery. Race it, cache every
+// success, and on timeout fall back to the last known balance (coded
+// BALANCE_TIMEOUT when there is none, so the page can say so honestly).
 export async function balanceSats() {
-  const bal = await wallet.getBalance();
-  return satsNumber(bal.satsBalance && bal.satsBalance.available !== undefined ? bal.satsBalance.available : bal.balance);
+  const fallback = {};
+  const bal = await raceTimeout(wallet.getBalance(), balanceTimeoutMs, fallback);
+  if (bal === fallback) {
+    const cached = cachedBalanceSats();
+    if (cached !== null) return cached;
+    const e = new Error("Balance is still loading from the network. Try refresh in a moment.");
+    e.code = "BALANCE_TIMEOUT";
+    throw e;
+  }
+  const n = satsNumber(bal.satsBalance && bal.satsBalance.available !== undefined ? bal.satsBalance.available : bal.balance);
+  try { store().setItem("ye-spark-balance", String(n)); } catch {}
+  return n;
 }
 
 export async function depositAddress() {
@@ -257,10 +340,29 @@ export async function sparkAddress() {
   return String(a || "");
 }
 
-export async function createInvoice(amountSats) {
+// Receive-request status for till checkout polling: "paid" once the
+// Lightning receive completes, "failed" when it dies, else "pending".
+export function receiveStatusFrom(raw) {
+  const st = String(raw?.status || raw?.receiveRequest?.status || raw?.lightningReceiveRequest?.status || "").toUpperCase();
+  if (/FAIL|EXPIRED|CANCEL/.test(st)) return "failed";
+  if (/COMPLETE|PAID|SUCCEEDED|SETTLED|SUCCESS/.test(st)) return "paid";
+  return st ? "pending" : "unknown";
+}
+
+export async function invoiceStatus(id) {
+  if (!wallet || !id) return "unknown";
+  try {
+    return receiveStatusFrom(await wallet.getLightningReceiveRequest(id));
+  } catch {
+    return "unknown";
+  }
+}
+
+export async function createInvoice(amountSats, memo) {
   const req = await wallet.createLightningInvoice({
     amountSats: Number(amountSats),
     expirySeconds: 3600,
+    ...(memo ? { memo: String(memo).slice(0, 80) } : {}),
   });
   return { invoice: req.invoice.encodedInvoice, id: req.id, paymentHash: req.invoice.paymentHash };
 }
@@ -357,25 +459,38 @@ export async function withdraw(address, amountSats) {
 }
 
 export async function activityItems() {
-  const res = await wallet.getTransfers(50, 0);
+  const res = await raceTimeout(wallet.getTransfers(50, 0), 15000, { transfers: [] });
   const list = (res && res.transfers) || [];
   return list.map((t) => {
-    const dir = String(t.direction || t.type || "").toUpperCase();
-    const typeStr = String(t.type || "").toUpperCase();
+    // The SDK returns bare transfers; direction lives in the linked
+    // request type (LightningSendRequest, CoopExitRequest, ...).
+    const typeStr = String(t.type || t.userRequest?.__typename || "").toUpperCase();
+    const dir = String(t.direction || t.transferDirection || "").toUpperCase();
     let kind = "RECV";
-    if (/EXIT|WITHDRAW|COOP/.test(typeStr)) kind = "EXIT";
+    if (/EXIT|WITHDRAW|COOP|LEAVESSWAP/.test(typeStr)) kind = "EXIT";
     else if (/OUTGOING|SEND|PAY/.test(dir) || /OUTGOING|SEND|PAY/.test(typeStr)) kind = "SEND";
+    else if (satsNumber(t.valueSentByWallet) > 0 && !satsNumber(t.valueReceivedByWallet)) kind = "SEND";
     else if (/DEPOSIT/.test(typeStr)) kind = "DEPOSIT";
-    const ts = t.createdAt ? Math.floor(Date.parse(t.createdAt) / 1000) : 0;
+    const rawAmt = Math.abs(pickTransferSats(t));
+    const tsRaw = t.createdAt || t.createdTime || t.userRequest?.createdAt || t.userRequest?.createdTime || "";
+    let ts = 0;
+    if (tsRaw instanceof Date) ts = Math.floor(tsRaw.getTime() / 1000);
+    else if (typeof tsRaw === "number" && tsRaw > 0) ts = Math.floor(tsRaw > 1e11 ? tsRaw / 1000 : tsRaw);
+    else if (tsRaw) { const parsed = Date.parse(tsRaw); ts = Number.isFinite(parsed) ? Math.floor(parsed / 1000) : 0; }
+    const rawStatus = String(t.status || t.state || t.transferStatus || "").toUpperCase();
+    let status = "COMPLETE";
+    if (/PEND|PROCESS|IN_FLIGHT|INFLIGHT|QUEUED|INITIATED/.test(rawStatus)) status = "PENDING";
+    else if (/FAIL|ERROR|REJECT|CANCEL/.test(rawStatus)) status = "FAILED";
     return {
       id: String(t.id || ""),
       kind,
-      status: "COMPLETE",
-      amount_sat: satsNumber(t.totalAmount),
-      fee_sat: satsNumber(t.fee),
+      status,
+      amount_sat: kind === "SEND" || kind === "EXIT" ? -rawAmt : rawAmt,
+      fee_sat: satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee ?? t.userRequest?.feeSats),
       created_at_unix: Number.isFinite(ts) ? ts : 0,
-      note: "",
+      note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
+      request_id: String(t.userRequest?.id || t.userRequestId || ""),
     };
   });
 }
@@ -395,6 +510,108 @@ export async function registerLightningAddress(name) {
   if (!res.ok) throw new Error(data.error || "Could not claim that address.");
   try { store().setItem("ye-spark-lnname", data.name); } catch (e) { /* claim still stands server-side */ }
   return data.address;
+}
+
+const BECH32_CHARSET = "qpzry9x8gf2tvdw0s3jn54khce6mua7l";
+
+// LNURL resolve for the browser wallet, mirroring the bridge's guarded
+// fetch (lib/yebente-bridge.mjs): https only (loopback http allowed for
+// local dev), no credentials, no private address literals, capped
+// answers, redirects re-guarded at every hop. Browser fetch cannot do
+// the connection-time DNS check the bridge does, so hostnames are
+// guarded by shape and every hop is re-checked.
+function bech32DecodePayloadText(str) {
+  const s = String(str || "").trim().toLowerCase();
+  const sep = s.lastIndexOf("1");
+  if (sep < 1 || s.length < sep + 8) return null;
+  const hrp = s.slice(0, sep);
+  if (!/^[a-z0-9]+$/.test(hrp)) return null;
+  const data = [];
+  for (const c of s.slice(sep + 1)) {
+    const v = BECH32_CHARSET.indexOf(c);
+    if (v < 0) return null;
+    data.push(v);
+  }
+  const hrpExpand = [...hrp].map((c) => c.charCodeAt(0) >> 5).concat([0], [...hrp].map((c) => c.charCodeAt(0) & 31));
+  let chk = 1;
+  for (const v of hrpExpand.concat(data)) {
+    const top = chk >> 25;
+    chk = ((chk & 0x1ffffff) << 5) ^ v;
+    for (let i = 0; i < 5; i++) if ((top >> i) & 1) chk ^= [0x3b6a57b2, 0x26508e6d, 0x1ea119fa, 0x3d4233dd, 0x2a1462b3][i];
+  }
+  if (chk !== 1) return null;
+  let acc = 0, bits = 0;
+  const bytes = [];
+  for (const v of data.slice(0, -6)) {
+    acc = ((acc << 5) | v) >>> 0;
+    bits += 5;
+    while (bits >= 8) { bits -= 8; bytes.push((acc >> bits) & 0xff); }
+  }
+  if (bits >= 5 || ((acc << (8 - bits)) & 0xff)) return null;
+  return new TextDecoder().decode(new Uint8Array(bytes));
+}
+
+function guardedClientUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.username || u.password) return null;
+  const host = String(u.hostname || "").toLowerCase().replace(/^\[|\]$/g, "");
+  const loopback = host === "127.0.0.1" || host === "localhost" || host.endsWith(".localhost") || host === "::1";
+  if (u.protocol === "http:") return loopback ? u : null;
+  if (u.protocol !== "https:") return null;
+  if (loopback || host.includes(":")) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+    const [a, b] = host.split(".").map(Number);
+    if (a === 10 || a === 127 || a === 0 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 169 && b === 254) || a >= 224) return null;
+  }
+  return u;
+}
+
+async function fetchJsonGuardedClient(start) {
+  let url = start;
+  for (let hop = 0; hop <= 3; hop++) {
+    const res = await fetch(url.toString(), { redirect: "manual", signal: AbortSignal.timeout(8000), headers: { Accept: "application/json" } });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      const next = loc ? guardedClientUrl(new URL(loc, url).toString()) : null;
+      if (!next) throw new Error("That address redirected somewhere unsafe.");
+      url = next;
+      continue;
+    }
+    if (!res.ok) throw new Error("That address could not be reached.");
+    const text = await res.text();
+    if (text.length > 65536) throw new Error("That address answered with too much data.");
+    try { return JSON.parse(text); } catch { throw new Error("That address answered something that is not JSON."); }
+  }
+  throw new Error("That address redirected too many times.");
+}
+
+export async function resolveLnurl(input, amountSats) {
+  const s = String(input || "").trim();
+  let metaUrl = null;
+  if (/^https?:\/\//i.test(s)) metaUrl = guardedClientUrl(s);
+  else if (/^lnurl1[0-9a-z]+$/i.test(s)) {
+    const decoded = bech32DecodePayloadText(s);
+    metaUrl = decoded ? guardedClientUrl(decoded) : null;
+  } else {
+    const at = s.match(/^([\w.+-]+)@([\w-]+(?:\.[\w-]+)+)$/);
+    if (at) metaUrl = guardedClientUrl(`https://${at[2]}/.well-known/lnurlp/${encodeURIComponent(at[1])}`);
+  }
+  if (!metaUrl) throw new Error("Enter an LNURL, a Lightning address like name@domain, or an https LNURL URL.");
+  const meta = await fetchJsonGuardedClient(metaUrl);
+  if (!meta || meta.tag !== "payRequest" || typeof meta.callback !== "string") throw new Error("That endpoint does not offer LNURL-pay.");
+  const cbUrl = guardedClientUrl(meta.callback);
+  if (!cbUrl) throw new Error("That endpoint gave an unsafe callback address.");
+  const sats = Math.floor(Number(amountSats) || 0);
+  if (!(sats > 0)) throw new Error("Enter the amount to send first.");
+  const msat = sats * 1000;
+  if (Number.isInteger(meta.minSendable) && msat < meta.minSendable) throw new Error("Amount is below this endpoint's minimum.");
+  if (Number.isInteger(meta.maxSendable) && msat > meta.maxSendable) throw new Error("Amount is above this endpoint's maximum.");
+  cbUrl.searchParams.set("amount", String(msat));
+  const invData = await fetchJsonGuardedClient(cbUrl);
+  const pr = typeof invData?.pr === "string" ? invData.pr : typeof invData?.invoice === "string" ? invData.invoice : "";
+  if (!/^ln[A-Za-z0-9]{20,2000}$/.test(pr)) throw new Error("That endpoint answered without a valid invoice.");
+  return pr;
 }
 
 export function isLightningAddress(input) {
@@ -463,13 +680,39 @@ export async function recoverEmailBackup(email, password) {
     body: JSON.stringify({ email: em }),
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "No backup found for that email.");
+  if (!res.ok) { const err = new Error(data.error || "No backup found for that email."); if (data.code) err.code = data.code; throw err; }
   const words = await decryptWordsPin({ salt: data.salt, iv: data.iv, cipher: data.cipher }, String(password || ""));
   wordsCache = words;
   await initWallet(words);
   await persistWords(words);
   try { store().setItem("ye-spark-email", em); } catch (e) {}
   return words;
+}
+
+export async function emailBackupStatus(email) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  const res = await fetch("/api/email-backup/status", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || "Could not check the backup."); if (data.code) err.code = data.code; throw err; }
+  return data;
+}
+
+export async function resendEmailBackup(email) {
+  const em = validEmailClient(email);
+  if (!em) throw new Error("Enter a valid email address.");
+  const res = await fetch("/api/email-backup/resend", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ email: em }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const err = new Error(data.error || "Could not resend the confirmation email."); if (data.code) err.code = data.code; throw err; }
+  return data;
 }
 
 export async function qrSvg(text) {
@@ -479,7 +722,9 @@ export async function qrSvg(text) {
 
 // Internals for tests (storage crypto roundtrip without a wallet).
 export const _test = {
-  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid,
+  encryptWords, decryptWords, validWordsInput, lightningFeeCap, isSparkAddress, isLightningAddress, encryptWordsPin, decryptWordsPin, pinValid, backupPasswordValid, receiveStatusFrom,
   setWallet(w) { wallet = w; },
+  setBalanceTimeoutMs(ms) { balanceTimeoutMs = ms; },
+  clearBalanceCache() { try { store().removeItem("ye-spark-balance"); } catch {} },
   clearPending() { sparkAmounts.clear(); lnPreviews.clear(); withdrawQuotes.clear(); },
 };
