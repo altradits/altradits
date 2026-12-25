@@ -739,7 +739,9 @@ async function openShopById(tillId, cached) {
       return;
     }
     currentShop = x.d.shop;
-    $("buyer-search").value = "";
+    // Keep any search typed while the fetch was in flight: the cached
+    // render above already reset the box on shop entry, so clearing here
+    // would only clobber the user's own query (and unfilter the shelf).
     renderShopsPane();
   } catch {
     if (!cached) {
