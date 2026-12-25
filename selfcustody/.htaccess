@@ -36,7 +36,7 @@
   # so a new shell reaches phones (this set runs after the one above).
   # First-party wallet scripts change under stable names: revalidate
   # every load instead of pinning them for a year.
-  <FilesMatch "^(spark-wallet|qr-encoder|spark-sdk)\.js$">
+  <FilesMatch "^(spark-wallet|qr-encoder|spark-sdk|checkout-pay)\.js$">
     Header set Cache-Control "public, max-age=0, must-revalidate"
   </FilesMatch>
   <FilesMatch "^sw\.js$">

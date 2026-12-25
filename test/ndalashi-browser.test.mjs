@@ -138,6 +138,12 @@ function startTestServer() {
       });
       return;
     }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/unpublish") {
+      publishedShop = null;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/order") {
       let raw = "";
       req.on("data", (c) => { raw += c; });
@@ -152,19 +158,31 @@ function startTestServer() {
           customerName: body.customerName || "Wanjiku",
           customerPhone: body.customerPhone || "0711000001",
           note: body.note || "",
-          status: "requested",
+          status: "accepted",
           pickupCode: "B9X4K2",
           receiptNo: "ALT-261225-B9X4K2",
           shopName: "Othis Fish Rumours",
           shopTown: "Kasarani",
-          sats: null,
-          invoiceId: "",
-          invoicePr: "",
+          sats: Math.round((body.items || []).reduce((s, it) => s + (it.qty || 1) * 120, 0) * 15.4),
+          invoiceId: "inv_srv_1",
+          invoicePr: "lnbc36960n1pstuborder00000000000000000000000000000000",
+          paidAt: "",
         };
         remoteOrders.unshift(order);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true, order }));
       });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/test-settle") {
+      for (const o of remoteOrders) {
+        if (o.status === "accepted") {
+          o.status = "paid";
+          o.paidAt = new Date().toISOString();
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/ndalashi/orders") {
@@ -174,8 +192,12 @@ function startTestServer() {
         res.end(JSON.stringify({ success: false, error: "Forbidden" }));
         return;
       }
+      const paidOnly = url.searchParams.get("paidOnly") === "1";
+      const list = paidOnly
+        ? remoteOrders.filter((o) => ["paid", "ready", "out", "done"].includes(o.status))
+        : remoteOrders;
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, orders: remoteOrders }));
+      res.end(JSON.stringify({ success: true, orders: list }));
       return;
     }
     const actM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)\/(accept|decline|release|paid|advance|invoice)$/);
@@ -542,30 +564,29 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     `);
     await waitFor(`document.getElementById("cat-ok")?.hidden === false`);
 
-    // Simulate a buyer submitting an order to the published shop
+    // Simulate an UNPAID buyer order (fake/abandoned checkout) -> MUST NEVER appear in Seller Orders
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/order`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tillId: "ndssparktest1", items: [{ name: "Unga 2kg", qty: 2 }], fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0711000001" }),
     });
 
-    // Clear counter basket, open Orders tab -> buyer order appears -> Accept -> auto-mints invoice
     await cdp.evalJs(`document.getElementById("nav-sell").click()`);
-    await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"]') !== null`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
     await cdp.evalJs(`if (!document.getElementById("btn-clear-basket").hidden) document.getElementById("btn-clear-basket").click()`);
-    await snap("09-seller-incoming-order-390x844");
-    await cdp.evalJs(`document.querySelector('[data-ord-accept="no_e2e_1"]').click()`);
-    await waitFor(`document.querySelector('[data-ord-check="no_e2e_1"]') !== null`);
-    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-paid]').length`), 0, "no manual Mark paid button exists");
+    await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
+    await new Promise((r) => setTimeout(r, 350));
+    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-buyer-order]').length`), 0, "unpaid orders never appear in Seller Orders (eliminates fake clients)");
+    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-accept], [data-ord-decline], [data-ord-paid]').length`), 0, "no Accept/Decline/Mark paid confirmation buttons exist");
 
-    // 1st payment check: invoice is still pending -> stays Waiting payment, honest status shown
-    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
-    await waitFor(`document.getElementById("basket-status")?.textContent === "Payment not received yet."`);
-    assert.equal(await cdp.evalJs(`document.querySelector('[data-buyer-order="no_e2e_1"] .order-pill').textContent`), "Waiting payment");
-
-    // 2nd check (or auto-poll): stub invoiceStatus returns "paid" -> order settles automatically with invoiceId
-    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
+    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Altradits receipt
+    await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/test-settle`, { method: "POST" });
+    await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), false, "emerald paid-order notification banner appears automatically");
+    assert.match(await cdp.evalJs(`document.getElementById("paid-order-alert").textContent`), /ALT-261225-B9X4K2/);
+    await snap("09-seller-incoming-order-390x844");
+
     // Verify unique Altradits confirmation receipt on Seller POS
     await cdp.evalJs(`document.querySelector('[data-ord-receipt="no_e2e_1"]').click()`);
     await waitFor(`document.getElementById("view-receipt")?.hidden === false && document.querySelector("#seller-receipt-host .alt-receipt") !== null`);
@@ -618,6 +639,73 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await new Promise((r) => setTimeout(r, 120));
     const wm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
     assert.ok(wm.docScrollH <= wm.innerH + 1, `390x560 wallet: shell must not scroll (${wm.docScrollH} <= ${wm.innerH})`);
+
+    // 5. Clear shop data: shop can clear stock, basket, and shop details (2-step confirm),
+    //    while paid sales and wallet transactions remain strictly untouched
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp.evalJs(`document.getElementById("btn-wallet-back").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    const salesCountBefore = await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.sales") || "[]").length`);
+    assert.ok(salesCountBefore >= 2, `at least 2 paid sales recorded before clear (${salesCountBefore})`);
+
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false && document.getElementById("btn-clear-data")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-clear-data").click()`);
+    await waitFor(`document.getElementById("clear-data-box")?.hidden === false`);
+    // 1st tap arms confirm (does not wipe yet); 2nd tap clears stock + basket + shop profile
+    await cdp.evalJs(`document.getElementById("btn-clear-all-data").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-clear-all-data").textContent`), "Tap again to confirm");
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]").length > 0`), "1st tap does not clear data");
+    await cdp.evalJs(`document.getElementById("btn-clear-all-data").click()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").length === 0`);
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.shop") || "{}").name || ""`), "", "shop details cleared");
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.shop") || "{}").published || false`), false, "shop unpublished on clear");
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.sales") || "[]").length`), salesCountBefore, "paid sales NEVER cleared");
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.seenPaidOrders") || "[]").includes("no_e2e_1")`), "paid buyer order history NEVER cleared");
+    // Sales tab still shows all paid sales & Wallet still shows all transactions
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false && document.querySelectorAll("#sales-list .sale-row").length === ${salesCountBefore}`);
+
+    // 6. Quick sale inline calculator: insert directly when empty, prompt Add or Replace when Quick sale already has an amount
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-quick-open").click()`);
+    await waitFor(`document.getElementById("view-quick")?.hidden === false && document.getElementById("quick-calc") !== null`);
+    const qm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
+    assert.ok(qm.docScrollH <= qm.innerH + 1, `390x844 quick sale calculator: shell must not scroll (${qm.docScrollH} <= ${qm.innerH})`);
+
+    // Empty Quick sale: 120 * 3 + 50 = 410 -> Insert puts 410 straight into Quick sale
+    await cdp.evalJs(`
+      for (const k of ["1","2","0","*","3","+","5","0"]) {
+        document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      }
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-val").textContent`), "410");
+    await snap("13-quick-sale-calculator-390x844");
+    await cdp.evalJs(`document.getElementById("btn-calc-use").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "410", "inserts calculated total when Quick sale is empty");
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), true, "no conflict prompt when Quick sale was empty");
+
+    // Non-empty Quick sale (410): calculate 90 -> Insert prompts Add (+KSh 90 -> 500) or Replace
+    await cdp.evalJs(`
+      for (const k of ["9","0"]) document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      document.getElementById("btn-calc-use").click();
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), false, "prompts Add or Replace when Quick sale already has an amount");
+    await snap("14-quick-sale-calc-prompt-390x844");
+    await cdp.evalJs(`document.getElementById("btn-calc-add").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "500", "Add adds calculator total to existing Quick sale amount");
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), true);
+
+    // Non-empty Quick sale (500): calculate 250 -> Insert -> Replace overwrites with 250
+    await cdp.evalJs(`
+      for (const k of ["2","5","0"]) document.querySelector('#calc-grid [data-calc="' + k + '"]').click();
+      document.getElementById("btn-calc-use").click();
+    `);
+    assert.equal(await cdp.evalJs(`document.getElementById("calc-prompt").hidden`), false);
+    await cdp.evalJs(`document.getElementById("btn-calc-replace").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "250", "Replace deletes old Quick sale amount and inserts new total");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-quick-pay").textContent`), "Pay · KSh 250");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

@@ -156,9 +156,35 @@ function startBuyerTestServer() {
       return;
     }
 
+    if (url.pathname === "/self-custody/spark" || url.pathname === "/self-custody/spark/") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(`<!DOCTYPE html><html><head><link rel="icon" href="/ndalashi/icons/icon-192.png"></head><body>
+        <section id="screen-home"></section>
+        <button id="sendBtn" type="button">Send</button>
+        <section id="screen-send" hidden><div id="sendPanel" hidden>
+          <input id="sendModeOnchain" type="checkbox">
+          <button id="sendSegLn" type="button">Lightning</button>
+          <textarea id="sendInv"></textarea>
+          <button id="sendPay" type="button">Review</button>
+          <p id="sendResult" hidden></p>
+        </div></section>
+        <script>
+          window.__sendOpened = false;
+          document.getElementById("sendBtn").addEventListener("click", function () {
+            window.__sendOpened = true;
+            document.getElementById("screen-send").hidden = false;
+            document.getElementById("sendPanel").hidden = false;
+          });
+        </script>
+        <script defer src="/self-custody/assets/checkout-pay.js"></script>
+      </body></html>`);
+      return;
+    }
+
     let rel = url.pathname;
     if (rel === "/ndalashi/shops" || rel === "/ndalashi/shops/") rel = "/ndalashi/shops.html";
     if (rel === "/ndalashi/orders" || rel === "/ndalashi/orders/") rel = "/ndalashi/orders.html";
+    if (rel.startsWith("/self-custody/")) rel = `/selfcustody/${rel.slice("/self-custody/".length)}`;
     const full = path.join(ROOT, rel);
     if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
       res.writeHead(404).end("Not found");
@@ -404,6 +430,34 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     await waitFor(`document.getElementById("pane-cart")?.hidden === false && document.getElementById("delivery-fields")?.hidden === true`);
     await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
     await waitFor(`document.getElementById("pane-orders")?.hidden === false && document.getElementById("order-detail")?.hidden === false`);
+
+    // 7. Return link /ndalashi/orders?order=ord_test_1 opens that exact order & Altradits receipt directly
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/orders?order=ord_test_1` });
+    await waitFor(`document.getElementById("order-detail")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("od-refresh").click()`);
+    await waitFor(`document.getElementById("od-receipt-wrap")?.hidden === false && document.querySelector("#od-receipt .alt-receipt")?.dataset.receiptNo === "ALT-261225-K7M2P9"`);
+
+    // 8. Same-device Ye₿ente Spark wallet buyer: tapping Pay now redirects directly to /self-custody/spark/#pay=...&order=...,
+    //    checkout-pay.js scrubs the hash, opens Send, fills the invoice, and after Paid returns to /ndalashi/orders?order=...
+    await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops?id=ndshop1&item=Unga%202kg` });
+    await waitFor(`document.getElementById("spotlight-card")?.hidden === false`);
+    await cdp.evalJs(`
+      localStorage.setItem("ye-spark-wallet", JSON.stringify({ v: 1 }));
+      document.getElementById("btn-spot-add").click();
+      document.getElementById("nav-cart").click();
+    `);
+    await waitFor(`document.getElementById("pane-cart")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
+    await waitFor(`location.pathname === "/self-custody/spark/" && window.__sendOpened === true && document.getElementById("sendInv")?.value.startsWith("lnbc")`);
+    assert.equal(await cdp.evalJs(`location.hash`), "", "checkout-pay.js scrubs #pay fragment immediately");
+    // Simulate user confirming payment in wallet -> redirects back to /ndalashi/orders?order=ord_test_1
+    await cdp.evalJs(`
+      const r = document.getElementById("sendResult");
+      r.textContent = "Paid 3,696 sats · COMPLETE";
+      r.hidden = false;
+    `);
+    await waitFor(`location.pathname === "/ndalashi/orders" && location.search.includes("order=ord_test_1") && document.getElementById("order-detail")?.hidden === false`, 6000);
+    await waitFor(`document.getElementById("od-receipt-wrap")?.hidden === false`, 7000);
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

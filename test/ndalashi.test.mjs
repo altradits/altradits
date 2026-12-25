@@ -726,10 +726,18 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
     assert.equal(await ln.invoiceStatusFor("inv_rx_1"), "paid");
     ln._test.setMinterWallet(null);
 
+    // Unpaid orders (requested or accepted) are hidden when seller requests paidOnly=true (eliminates fake clients)
+    assert.deepEqual(await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true }), []);
+
     await lib.acceptOrder(order.id, { tillId: shop.tillId, shopKey: key });
     await lib.attachOrderInvoice(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1", invoicePr: "lnbc4500n1test" });
+    assert.deepEqual(await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true }), []);
+
     const paid = await lib.markOrderPaid(order.id, { tillId: shop.tillId, shopKey: key }, { invoiceId: "inv_rc_1" });
     assert.ok(paid.paidAt);
+    const paidList = await lib.listShopOrders({ tillId: shop.tillId, shopKey: key }, { paidOnly: true });
+    assert.equal(paidList.length, 1);
+    assert.equal(paidList[0].id, order.id);
     const out = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key }, "Kamau Rider", "0722000888");
     assert.equal(out.status, "out");
     assert.equal(out.riderName, "Kamau Rider");

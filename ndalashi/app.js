@@ -167,6 +167,20 @@ const FACE_STR = {
     needDest: "Paste a Lightning invoice or address.",
     needSats: "Enter an amount in sats.",
     invoiceReady: "Invoice ready.",
+    clearDataBtn: "Clear data",
+    clearDataTitle: "Clear shop data",
+    clearDataProtected: "Paid sales and wallet transactions cannot be cleared.",
+    clearBasketOpt: "Clear active basket",
+    clearStockOpt: "Clear all stock items",
+    clearShopOpt: "Clear shop details & listing",
+    clearAllOpt: "Clear all shop data",
+    tapAgainConfirm: "Tap again to confirm",
+    clearedOk: "Cleared. Paid sales and wallet transactions were kept.",
+    calcInsert: "Insert total",
+    calcAdd: "Add",
+    calcReplace: "Replace",
+    calcPromptMsg: "Quick sale has {cur}. Add {val} or replace?",
+    calcErr: "Check the calculation and try again.",
   },
   sw: {
     catalogue: "Orodha",
@@ -325,6 +339,20 @@ const FACE_STR = {
     needDest: "Bandika ankara ya Lightning au anwani.",
     needSats: "Weka kiasi kwa sats.",
     invoiceReady: "Ankara iko tayari.",
+    clearDataBtn: "Futa data",
+    clearDataTitle: "Futa data ya duka",
+    clearDataProtected: "Mauzo yaliyolipwa na miamala ya pochi hayawezi kufutwa.",
+    clearBasketOpt: "Futa kikapu cha sasa",
+    clearStockOpt: "Futa bidhaa zote za stoki",
+    clearShopOpt: "Futa maelezo ya duka na orodha",
+    clearAllOpt: "Futa data yote ya duka",
+    tapAgainConfirm: "Gusa tena kuthibitisha",
+    clearedOk: "Imefutwa. Mauzo yaliyolipwa na miamala ya pochi yamehifadhiwa.",
+    calcInsert: "Ingiza jumla",
+    calcAdd: "Ongeza",
+    calcReplace: "Badilisha",
+    calcPromptMsg: "Uuzaji wa haraka una {cur}. Ongeza {val} au ubadilishe?",
+    calcErr: "Angalia hesabu kisha jaribu tena.",
   },
 };
 
@@ -501,8 +529,10 @@ function basketCount() {
   return lines.reduce((sum, l) => sum + l.qty, 0);
 }
 
+const PAID_ORDER_STATES = new Set(["paid", "ready", "out", "done"]);
+
 function pendingBuyerOrderCount() {
-  return buyerOrders.filter((o) => o && (o.status === "requested" || o.status === "paid")).length;
+  return buyerOrders.filter((o) => o && o.status === "paid").length;
 }
 
 function updateSellBadge(animate) {
@@ -740,6 +770,7 @@ function renderItems() {
   $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
   $("sell-search-row").hidden = !hasItems;
   $("pos-list").hidden = !hasItems;
+  renderClearDataPanel();
   const errEl = $("sell-err");
   errEl.textContent = sellErr;
   errEl.hidden = !sellErr;
@@ -953,6 +984,91 @@ function renderPublishBar() {
   waBtn.hidden = !payload;
   if (payload) waBtn.href = `https://wa.me/?text=${encodeURIComponent(payload.full)}`;
   $("stock-words-nudge").hidden = !(live && !wordsSaved());
+  renderClearDataPanel();
+}
+
+let armedClearScope = "";
+
+function hasShopProfileData() {
+  return Boolean(shopProfile.name || shopProfile.town || shopProfile.riderFee || shopProfile.published);
+}
+
+function renderClearDataPanel() {
+  const hasBasket = basketCount() > 0;
+  const hasStock = items.length > 0;
+  const hasShop = hasShopProfileData();
+  const hasAny = hasBasket || hasStock || hasShop;
+  $("btn-clear-data").hidden = !hasAny;
+  if (!hasAny) $("clear-data-box").hidden = true;
+
+  const opts = [
+    ["btn-clear-basket-data", "basket", hasBasket, "clearBasketOpt"],
+    ["btn-clear-stock-data", "stock", hasStock, "clearStockOpt"],
+    ["btn-clear-shop-data", "shop", hasShop, "clearShopOpt"],
+    ["btn-clear-all-data", "all", hasAny, "clearAllOpt"],
+  ];
+  for (const [id, scope, show, key] of opts) {
+    const btn = $(id);
+    btn.hidden = !show;
+    btn.textContent = armedClearScope === scope ? t("tapAgainConfirm") : t(key);
+  }
+}
+
+// Shops may freely clear non-transaction data (active basket, stock items,
+// shop profile and directory listing). Paid sales (nd.sales), paid buyer
+// order records (nd.seenPaidOrders), and Spark wallet keys/transactions are
+// strictly immutable and are never cleared here.
+async function clearShopData(scope) {
+  $("clear-err").hidden = true;
+  $("clear-ok").hidden = true;
+  if (armedClearScope !== scope) {
+    armedClearScope = scope;
+    renderClearDataPanel();
+    return;
+  }
+  armedClearScope = "";
+  try {
+    if ((scope === "shop" || scope === "all") && shopProfile.published && shopProfile.tillId) {
+      const sp = await ensureWalletReady({ box: "pub-pin-box", inp: "pub-pin", go: "pub-pin-go" }, $("clear-err"));
+      if (!sp) return;
+      const shopKey = await getShopAuthKey(sp);
+      await postApi("unpublish", { tillId: shopProfile.tillId }, { "X-Ndalashi-Auth": shopKey });
+      stopBuyerOrdersPoll();
+    }
+    if (scope === "basket" || scope === "stock" || scope === "all") {
+      basket = {};
+      saveBasket();
+    }
+    if (scope === "stock" || scope === "all") {
+      items = [];
+      editingItemId = null;
+      saveItems();
+    }
+    if (scope === "shop" || scope === "all") {
+      shopProfile = { name: "", town: "", riderFee: 0, tillId: "", lightningAddress: "", published: false };
+      saveShop();
+      $("pub-name").value = "";
+      $("pub-town").value = "";
+      $("pub-rider").value = "";
+      $("pub-form").hidden = true;
+    }
+    if (scope === "all") {
+      orderLocks = {};
+      saveOrderLocks();
+    }
+    $("clear-ok").textContent = t("clearedOk");
+    $("clear-ok").hidden = false;
+    updateSellBadge(false);
+    renderCatalogue();
+    renderItems();
+    renderBasketCheckout();
+    renderPublishBar();
+    renderSales();
+  } catch (e) {
+    $("clear-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("clear-err").hidden = false;
+    renderClearDataPanel();
+  }
 }
 
 async function publishShopCatalogue() {
@@ -1097,81 +1213,6 @@ function settleOrderLocally(order) {
   renderSales();
 }
 
-async function ensureOrderInvoiceAttached(sp, shopKey, order) {
-  if (!order || order.status !== "accepted" || order.invoicePr || typeof sp.createInvoice !== "function") return order;
-  let sats = Number(order.sats) || 0;
-  if (!(sats > 0)) {
-    try {
-      const q = await postApi("wallet-quote", { amount: order.totalKes });
-      sats = Number(q.sats) || 0;
-    } catch {}
-  }
-  if (!(sats > 0)) return order;
-  const inv = await sp.createInvoice(sats, order.pickupCode || "");
-  if (!inv || !inv.id || !inv.invoice) return order;
-  const att = await postApi(`order/${encodeURIComponent(order.id)}/invoice`, {
-    tillId: shopProfile.tillId,
-    invoiceId: inv.id,
-    invoicePr: inv.invoice,
-  }, { "X-Ndalashi-Auth": shopKey });
-  return att && att.order ? att.order : order;
-}
-
-async function checkAcceptedOrderPayments(sp, targetOrderId) {
-  const accepted = buyerOrders.filter((o) => o && o.status === "accepted" && (!targetOrderId || o.id === targetOrderId));
-  if (!accepted.length) return false;
-  const shopKey = await getShopAuthKey(sp);
-  let settledAny = false;
-  for (let o of accepted) {
-    try {
-      if (!o.invoicePr || !o.invoiceId) {
-        const withInv = await ensureOrderInvoiceAttached(sp, shopKey, o);
-        if (withInv && withInv !== o) {
-          o = withInv;
-          buyerOrders = buyerOrders.map((x) => (x.id === o.id ? o : x));
-        }
-      }
-      if (!o.invoiceId || typeof sp.invoiceStatus !== "function") continue;
-      const st = await sp.invoiceStatus(o.invoiceId);
-      if (st === "paid") {
-        const res = await postApi(`order/${encodeURIComponent(o.id)}/paid`, {
-          tillId: shopProfile.tillId,
-          invoiceId: o.invoiceId,
-        }, { "X-Ndalashi-Auth": shopKey });
-        if (res && res.order) {
-          settleOrderLocally(res.order);
-          buyerOrders = buyerOrders.map((x) => (x.id === o.id ? res.order : x));
-          settledAny = true;
-        }
-      }
-    } catch { /* keep polling */ }
-  }
-  if (settledAny) {
-    basketStatus = "";
-    renderBasketCheckout();
-    updateSellBadge(false);
-    startBuyerOrdersPoll();
-  }
-  return settledAny;
-}
-
-async function checkSingleOrderPayment(order) {
-  basketErr = "";
-  basketStatus = "";
-  try {
-    const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
-    if (!sp) return;
-    const paid = await checkAcceptedOrderPayments(sp, order.id);
-    if (!paid) {
-      basketStatus = t("notPaidYet");
-      renderBasketCheckout();
-    }
-  } catch (e) {
-    basketErr = e && e.message ? e.message : t("tryAgain");
-    renderBasketCheckout();
-  }
-}
-
 async function syncBuyerOrders() {
   if (!shopProfile.published || !shopProfile.tillId) return;
   try {
@@ -1182,14 +1223,14 @@ async function syncBuyerOrders() {
       walletUnlocked = true;
     }
     const shopKey = await getShopAuthKey(sp);
-    const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}`, {
+    const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}&paidOnly=1`, {
       headers: { "X-Ndalashi-Auth": shopKey },
     });
-    buyerOrders = Array.isArray(res.orders) ? res.orders : [];
+    const rawOrders = Array.isArray(res.orders) ? res.orders : [];
+    buyerOrders = rawOrders.filter((o) => o && PAID_ORDER_STATES.has(o.status));
     let newlyPaid = null;
     for (const o of buyerOrders) {
-      if (["expired", "declined", "released"].includes(o.status) && orderLocks[o.id]) releaseOrderLocally(o.id);
-      if (["paid", "ready", "out", "done"].includes(o.status) && !seenPaidOrders.includes(o.id)) {
+      if (!seenPaidOrders.includes(o.id)) {
         seenPaidOrders = [o.id, ...seenPaidOrders];
         saveSeenPaid();
         settleOrderLocally(o);
@@ -1207,7 +1248,6 @@ async function syncBuyerOrders() {
         }
       } catch {}
     }
-    await checkAcceptedOrderPayments(sp);
     startBuyerOrdersPoll();
     updateSellBadge(true);
     if (activeView === "sell") renderBasketCheckout();
@@ -1216,8 +1256,7 @@ async function syncBuyerOrders() {
 
 function startBuyerOrdersPoll() {
   if (!shopProfile.published || !shopProfile.tillId) { stopBuyerOrdersPoll(); return; }
-  const hasWaitingPay = buyerOrders.some((o) => o && o.status === "accepted");
-  const wantMs = hasWaitingPay ? 4000 : 6000;
+  const wantMs = 6000;
   if (buyerOrdersPoll && buyerOrdersPollMs === wantMs) return;
   stopBuyerOrdersPoll();
   buyerOrdersPollMs = wantMs;
@@ -1241,13 +1280,7 @@ async function actBuyerOrder(order, action, extra) {
       tillId: shopProfile.tillId,
       ...(extra || {}),
     }, { "X-Ndalashi-Auth": shopKey });
-    let updated = res.order;
-    if (action === "accept" && updated) {
-      reserveOrderLocally(updated);
-      updated = await ensureOrderInvoiceAttached(sp, shopKey, updated);
-    } else if ((action === "release" || action === "decline") && updated) {
-      releaseOrderLocally(updated.id);
-    }
+    const updated = res.order;
     if (updated) {
       buyerOrders = buyerOrders.map((x) => (x.id === updated.id ? updated : x));
       startBuyerOrdersPoll();
@@ -1293,8 +1326,9 @@ function renderBuyerOrders() {
   $("buyer-orders-count").textContent = String(buyerOrders.length);
 
   for (const o of buyerOrders) {
+    if (!PAID_ORDER_STATES.has(o.status)) continue;
     const card = document.createElement("div");
-    card.className = o.status === "requested" ? "order-card new" : "order-card";
+    card.className = o.status === "paid" ? "order-card new" : "order-card";
     card.dataset.buyerOrder = o.id;
 
     const top = document.createElement("div");
@@ -1347,31 +1381,7 @@ function renderBuyerOrders() {
 
     const btns = document.createElement("div");
     btns.className = "order-btns";
-    if (o.status === "requested" || o.status === "released") {
-      const acc = document.createElement("button");
-      acc.type = "button"; acc.className = "nd-btn"; acc.dataset.ordAccept = o.id;
-      acc.textContent = t("acceptOrder");
-      acc.addEventListener("click", () => actBuyerOrder(o, "accept"));
-      const dec = document.createElement("button");
-      dec.type = "button"; dec.className = "nd-btn ghost"; dec.dataset.ordDecline = o.id;
-      dec.textContent = t("declineOrder");
-      dec.addEventListener("click", () => actBuyerOrder(o, "decline"));
-      btns.append(acc, dec);
-    } else if (o.status === "accepted") {
-      const waitLine = document.createElement("div");
-      waitLine.className = "order-meta";
-      waitLine.textContent = o.invoicePr ? t("waitingBuyerPay") : t("makingOrderInvoice");
-      card.append(waitLine);
-      const chkBtn = document.createElement("button");
-      chkBtn.type = "button"; chkBtn.className = "nd-btn ghost"; chkBtn.dataset.ordCheck = o.id;
-      chkBtn.textContent = t("checkPayBtn");
-      chkBtn.addEventListener("click", () => checkSingleOrderPayment(o));
-      const relBtn = document.createElement("button");
-      relBtn.type = "button"; relBtn.className = "nd-btn ghost"; relBtn.dataset.ordRelease = o.id;
-      relBtn.textContent = t("releaseOrder");
-      relBtn.addEventListener("click", () => actBuyerOrder(o, "release"));
-      btns.append(chkBtn, relBtn);
-    } else if (o.status === "paid") {
+    if (o.status === "paid") {
       if (o.fulfilment === "delivery") {
         const stack = document.createElement("div");
         stack.className = "rider-stack";
@@ -1456,12 +1466,166 @@ function refreshQuickPay() {
   $("btn-quick-pay").textContent = kes > 0 ? `${t("pay")} · ${kesFmt(kes)}` : t("pay");
 }
 
+let calcExpr = "";
+let calcPendingVal = 0;
+
+// Pure arithmetic evaluator for the Quick sale calculator (+, -, *, /, decimals).
+// Never uses eval or Function.
+function evalCalcExpr(raw) {
+  const cleaned = String(raw || "").replace(/\s+/g, "").replace(/[+\-*/.]+$/, "");
+  if (!cleaned) return null;
+  const tokens = cleaned.match(/\d+(?:\.\d+)?|[+\-*/]/g);
+  if (!tokens || tokens.join("") !== cleaned) return null;
+  const nums = [];
+  const ops = [];
+  let expectNum = true;
+  for (const tok of tokens) {
+    if (expectNum) {
+      const n = Number(tok);
+      if (!Number.isFinite(n)) return null;
+      nums.push(n);
+      expectNum = false;
+    } else {
+      if (!"+-*/".includes(tok)) return null;
+      ops.push(tok);
+      expectNum = true;
+    }
+  }
+  if (expectNum || nums.length !== ops.length + 1) return null;
+  // Pass 1: * and /
+  const n2 = [nums[0]];
+  const o2 = [];
+  for (let i = 0; i < ops.length; i++) {
+    const op = ops[i];
+    const rhs = nums[i + 1];
+    if (op === "*") n2[n2.length - 1] = n2[n2.length - 1] * rhs;
+    else if (op === "/") {
+      if (rhs === 0) return null;
+      n2[n2.length - 1] = n2[n2.length - 1] / rhs;
+    } else {
+      o2.push(op);
+      n2.push(rhs);
+    }
+  }
+  // Pass 2: + and -
+  let total = n2[0];
+  for (let i = 0; i < o2.length; i++) {
+    total = o2[i] === "+" ? total + n2[i + 1] : total - n2[i + 1];
+  }
+  return Number.isFinite(total) ? total : null;
+}
+
+function prettyCalcExpr(raw) {
+  return String(raw || "").replace(/\*/g, " \u00d7 ").replace(/\//g, " \u00f7 ").replace(/\+/g, " + ").replace(/-/g, " - ");
+}
+
+function hideCalcPrompt() {
+  calcPendingVal = 0;
+  $("calc-prompt").hidden = true;
+}
+
+function renderCalc() {
+  $("calc-expr").textContent = prettyCalcExpr(calcExpr);
+  const res = evalCalcExpr(calcExpr);
+  const rounded = res !== null && res > 0 ? Math.round(res) : 0;
+  if (!calcExpr) {
+    $("calc-val").textContent = "0";
+  } else if (res === null) {
+    $("calc-val").textContent = calcExpr;
+  } else {
+    const disp = Number.isInteger(res) ? res.toLocaleString("en-US") : (Math.round(res * 100) / 100).toLocaleString("en-US");
+    $("calc-val").textContent = disp;
+  }
+  const useBtn = $("btn-calc-use");
+  useBtn.disabled = !(rounded > 0);
+  useBtn.textContent = rounded > 0 ? `${t("calcInsert")} · ${kesFmt(rounded)}` : t("calcInsert");
+}
+
+function resetCalc() {
+  calcExpr = "";
+  hideCalcPrompt();
+  renderCalc();
+}
+
+function pressCalcKey(key) {
+  $("quick-err").hidden = true;
+  hideCalcPrompt();
+  if (key === "C") {
+    calcExpr = "";
+    renderCalc();
+    return;
+  }
+  if (key === "BS") {
+    calcExpr = calcExpr.slice(0, -1);
+    renderCalc();
+    return;
+  }
+  if (key === "=") {
+    const res = evalCalcExpr(calcExpr);
+    if (res === null) {
+      $("quick-err").textContent = t("calcErr");
+      $("quick-err").hidden = false;
+      return;
+    }
+    const clean = Math.round(res * 100) / 100;
+    calcExpr = clean > 0 ? String(clean) : "";
+    renderCalc();
+    return;
+  }
+  if ("+-*/".includes(key)) {
+    if (!calcExpr) return;
+    if ("+-*/".includes(calcExpr.slice(-1))) calcExpr = calcExpr.slice(0, -1) + key;
+    else calcExpr += key;
+    renderCalc();
+    return;
+  }
+  if (key === ".") {
+    const curSeg = calcExpr.split(/[+\-*/]/).pop() || "";
+    if (curSeg.includes(".")) return;
+    calcExpr += curSeg ? "." : "0.";
+    renderCalc();
+    return;
+  }
+  if (/^(?:[0-9]|00)$/.test(key)) {
+    if (calcExpr.length >= 32) return;
+    const curSeg = calcExpr.split(/[+\-*/]/).pop() || "";
+    if (curSeg === "0") calcExpr = calcExpr.slice(0, -1) + (key === "00" ? "0" : key);
+    else if (!curSeg && key === "00") calcExpr += "0";
+    else calcExpr += key;
+    renderCalc();
+  }
+}
+
+function insertCalcTotal() {
+  const res = evalCalcExpr(calcExpr);
+  const rounded = res !== null && res > 0 ? Math.round(res) : 0;
+  if (!(rounded > 0)) {
+    $("quick-err").textContent = t("calcErr");
+    $("quick-err").hidden = false;
+    return;
+  }
+  const existing = kesOf($("quick-amount").value);
+  if (!(existing > 0)) {
+    $("quick-amount").value = String(rounded);
+    refreshQuickPay();
+    resetCalc();
+    return;
+  }
+  calcPendingVal = rounded;
+  $("calc-prompt-text").textContent = t("calcPromptMsg")
+    .replace("{cur}", kesFmt(existing))
+    .replace("{val}", kesFmt(rounded));
+  $("btn-calc-add").textContent = `${t("calcAdd")} (+${kesFmt(rounded)})`;
+  $("btn-calc-replace").textContent = `${t("calcReplace")} (${kesFmt(rounded)})`;
+  $("calc-prompt").hidden = false;
+}
+
 function openQuickSale() {
   $("quick-amount").value = "";
   $("quick-err").hidden = true;
+  resetCalc();
   refreshQuickPay();
   showView("quick");
-  $("quick-amount").focus();
 }
 
 function askPin(boxId, inputId, goId) {
@@ -1835,7 +1999,11 @@ async function restoreBookFile(file) {
   if (!cleanItems || !cleanSales) { errEl.textContent = t("backupBad"); errEl.hidden = false; return; }
   if (!window.confirm(t("restoreConfirm"))) return;
   items = StockBook.sanitize(cleanItems);
-  sales = cleanSales.filter((o) => o && typeof o === "object");
+  // Preserve every paid sale already recorded on this phone; merge imported sales without ever erasing existing paid transactions.
+  const saleKey = (s) => s.orderId || `${s.at || ""}|${s.kes || s.total || 0}|${s.sats || 0}`;
+  const seen = new Set(sales.map(saleKey));
+  const merged = cleanSales.filter((o) => o && typeof o === "object" && !seen.has(saleKey(o)));
+  sales = [...sales, ...merged].sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   basket = cleanBasket;
   saveItems(); saveSales(); saveBasket();
   if (d["nd.lang"] === "sw" || d["nd.lang"] === "en") localStorage.setItem("nd.lang", d["nd.lang"]);
@@ -1949,6 +2117,7 @@ function applyLang() {
   renderBasketCheckout();
   renderSales();
   refreshQuickPay();
+  renderCalc();
   if (activeView === "paid") renderPaid();
   if (activeView === "wallet" && window.NdalashiWallet) window.NdalashiWallet.renderHistory();
 }
@@ -2005,8 +2174,29 @@ function boot() {
     const btn = e.target.closest("[data-kes]");
     if (!btn) return;
     $("quick-amount").value = btn.getAttribute("data-kes");
+    hideCalcPrompt();
     refreshQuickPay();
   });
+  $("calc-grid").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-calc]");
+    if (!btn) return;
+    pressCalcKey(btn.getAttribute("data-calc"));
+  });
+  $("btn-calc-use").addEventListener("click", insertCalcTotal);
+  $("btn-calc-add").addEventListener("click", () => {
+    if (!(calcPendingVal > 0)) return;
+    const existing = kesOf($("quick-amount").value) || 0;
+    $("quick-amount").value = String(existing + calcPendingVal);
+    refreshQuickPay();
+    resetCalc();
+  });
+  $("btn-calc-replace").addEventListener("click", () => {
+    if (!(calcPendingVal > 0)) return;
+    $("quick-amount").value = String(calcPendingVal);
+    refreshQuickPay();
+    resetCalc();
+  });
+  $("btn-calc-cancel").addEventListener("click", hideCalcPrompt);
   $("btn-quick-pay").addEventListener("click", () => {
     const kes = kesOf($("quick-amount").value);
     if (!(kes > 0)) {
@@ -2083,6 +2273,27 @@ function boot() {
   });
   $("btn-pub-save").addEventListener("click", publishShopCatalogue);
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
+  $("btn-clear-data").addEventListener("click", () => {
+    const open = $("clear-data-box").hidden;
+    armedClearScope = "";
+    $("clear-data-box").hidden = !open;
+    $("clear-err").hidden = true;
+    $("clear-ok").hidden = true;
+    renderClearDataPanel();
+  });
+  $("btn-clear-close").addEventListener("click", () => {
+    armedClearScope = "";
+    $("clear-data-box").hidden = true;
+    renderClearDataPanel();
+  });
+  for (const [id, scope] of [
+    ["btn-clear-basket-data", "basket"],
+    ["btn-clear-stock-data", "stock"],
+    ["btn-clear-shop-data", "shop"],
+    ["btn-clear-all-data", "all"],
+  ]) {
+    $(id).addEventListener("click", () => clearShopData(scope));
+  }
   $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
   $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
   $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
