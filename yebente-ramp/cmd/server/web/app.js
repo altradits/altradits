@@ -1,17 +1,19 @@
-// Vuka demo wallet: exactly 5 controls (amount, wallet address, phone,
-// Buy button, Send button) plus a status line. No money math on the
-// client: amounts are parsed as integers and the locked quote returned
-// by the server is what gets displayed.
+// Vuka demo wallet: exactly 4 controls (wallet address, phone,
+// Buy button, Send button) plus a fixed demo amount line. No money
+// math on the client: the locked quote returned by the server is
+// what gets displayed.
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var amountEl = $("amount"), walletEl = $("wallet"), phoneEl = $("phone");
+  var walletEl = $("wallet"), phoneEl = $("phone");
   var buyBtn = $("btn-buy"), sendBtn = $("btn-send");
   var statusEl = $("status"), reqidEl = $("reqid");
   var invoiceBox = $("invoice-box"), invoiceText = $("invoice-text");
   var mode = "buy"; // armed direction; buttons set it on focus/click
   var demoKey = "";
   var pollTimer = null;
+  var DEMO_BUY_KES = 1000;
+  var DEMO_SELL_SATS = 10000;
 
   fetch("/healthz")
     .then(function (r) { return r.json(); })
@@ -24,15 +26,13 @@
   function setMode(m) {
     mode = m;
     if (m === "buy") {
-      $("amount-unit").textContent = "KES";
-      $("amount-hint").textContent = "Whole shillings, KES 15 to 50,000. You pay by M-Pesa PIN.";
+      $("amount-fixed").textContent = "KES " + groupInt(DEMO_BUY_KES);
       $("wallet-label").textContent = "Lightning address or invoice, where sats go";
       walletEl.disabled = false;
       $("phone-label").textContent = "M-Pesa phone to pay from";
       $("phone-hint").textContent = "The phone that receives the M-Pesa prompt.";
     } else {
-      $("amount-unit").textContent = "sats";
-      $("amount-hint").textContent = "Sats you send from your wallet. KES received is locked by the quote.";
+      $("amount-fixed").textContent = groupInt(DEMO_SELL_SATS) + " sats";
       $("wallet-label").textContent = "Lightning address (not needed to send sats to M-Pesa)";
       walletEl.disabled = true;
       $("phone-label").textContent = "M-Pesa phone to receive KES";
@@ -73,13 +73,6 @@
     if (/^254[71]\d{8}$/.test(s)) return s;
     return null;
   }
-  function parseWholeInt(raw) {
-    var s = raw.replace(/[\s,]/g, "");
-    if (!/^\d+$/.test(s)) return null;
-    var n = Number(s);
-    return Number.isSafeInteger(n) ? n : null;
-  }
-
   var codeText = {
     user_cancelled: "You cancelled on your phone.",
     stk_timeout: "M-Pesa prompt timed out. Try again.",
@@ -165,7 +158,6 @@
 
   document.getElementById("ramp-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
-    clearInvalid(amountEl, "amount-err");
     clearInvalid(walletEl, "wallet-err");
     clearInvalid(phoneEl, "phone-err");
     invoiceBox.hidden = true;
@@ -173,18 +165,12 @@
 
     var phone = normalizePhone(phoneEl.value);
     if (!phone) { markInvalid(phoneEl, "phone-err", "Enter a Kenya phone like 0712345678."); return; }
-    var amount = parseWholeInt(amountEl.value);
-    if (amount === null) { markInvalid(amountEl, "amount-err", mode === "buy" ? "Enter whole shillings." : "Enter whole sats."); return; }
 
     buyBtn.disabled = true; sendBtn.disabled = true;
     setStatus("Getting your quote…");
 
     var quoteBody, orderBody;
     if (mode === "buy") {
-      if (amount < 15 || amount > 50000) {
-        buyBtn.disabled = false; sendBtn.disabled = false;
-        markInvalid(amountEl, "amount-err", "KES 15 to 50,000 per payment."); return;
-      }
       var dest = walletEl.value.trim();
       if (!dest) {
         buyBtn.disabled = false; sendBtn.disabled = false;
@@ -195,16 +181,12 @@
         buyBtn.disabled = false; sendBtn.disabled = false;
         markInvalid(walletEl, "wallet-err", "That does not look like an address or invoice."); return;
       }
-      quoteBody = { direction: "onramp", kes_amount_cents: amount * 100 };
+      quoteBody = { direction: "onramp", kes_amount_cents: DEMO_BUY_KES * 100 };
       orderBody = isBolt11
         ? { quote_id: "", phone_number: phone, bolt11_invoice: dest }
         : { quote_id: "", phone_number: phone, lightning_address: dest };
     } else {
-      if (amount < 1000) {
-        buyBtn.disabled = false; sendBtn.disabled = false;
-        markInvalid(amountEl, "amount-err", "Minimum 1,000 sats."); return;
-      }
-      quoteBody = { direction: "offramp_phone", sats_amount: amount };
+      quoteBody = { direction: "offramp_phone", sats_amount: DEMO_SELL_SATS };
       orderBody = { quote_id: "", phone_number: phone };
     }
 
