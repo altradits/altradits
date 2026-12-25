@@ -112,6 +112,13 @@ export async function GET(request) {
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, batches: await nd.listProductionBatches(shopAuthFrom(request, null)) });
     }
+    if (path === "service/tickets") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:svcg:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const branchId = new URL(request.url).searchParams.get("branchId") || "";
+      return json({ success: true, tickets: await nd.listServiceTickets(shopAuthFrom(request, null), { branchId }) });
+    }
     if (path === "restock/list") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       if ((await hit(`rl:nd:pol:${ipKey(request)}`, 600)) > 120)
@@ -222,6 +229,13 @@ export async function POST(request) {
       if ((await hit(`rl:nd:bat:${ipKey(request)}`, 600)) > 120)
         return json({ success: false, error: "Too many batches recorded. Try again later." }, 429);
       return json({ success: true, ...(await nd.recordProductionBatch(shopAuthFrom(request, body), body)) });
+    }
+    if (path === "service/ticket") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:svcs:${ipKey(request)}`, 600)) > 180)
+        return json({ success: false, error: "Too many ticket updates. Try again later." }, 429);
+      return json({ success: true, ...(await nd.saveServiceTicket(shopAuthFrom(request, body), body)) });
     }
     if (path === "restock/request") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);

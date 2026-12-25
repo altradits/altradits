@@ -597,6 +597,10 @@ async function openDashboard(initialTab) {
   populateRoleSelect(cfg.industry);
   renderTeamList();
   renderOverview();
+  if (window.NdalashiService) {
+    window.NdalashiService.renderDashboardCard();
+    window.NdalashiService.refreshTickets();
+  }
   setDashTab(initialTab || "overview");
   refreshDashboardRemote();
 }
@@ -699,8 +703,16 @@ function init(options) {
     if (window.NdalashiRestock) window.NdalashiRestock.refreshOrders();
     if (window.NdalashiBrand) window.NdalashiBrand.refreshSummary();
     if (window.NdalashiSupply) window.NdalashiSupply.refreshBatches();
+    if (window.NdalashiService) {
+      window.NdalashiService.renderDashboardCard();
+      window.NdalashiService.refreshTickets();
+    }
   });
-  $("dash-tab-overview").addEventListener("click", () => { setDashTab("overview"); renderOverview(); });
+  $("dash-tab-overview").addEventListener("click", () => {
+    setDashTab("overview");
+    renderOverview();
+    if (window.NdalashiService) window.NdalashiService.renderDashboardCard();
+  });
   $("dash-tab-restock").addEventListener("click", () => {
     setDashTab("restock");
     if (window.NdalashiRestock) {

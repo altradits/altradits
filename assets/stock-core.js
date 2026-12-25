@@ -78,6 +78,16 @@ window.StockBook = (() => {
     if (raw.isRaw === true) out.isRaw = true;
     const bom = cleanBom(raw.bom, out.id);
     if (bom.length) out.bom = bom;
+    if (typeof raw.generic === "string" && raw.generic.trim()) out.generic = raw.generic.trim().slice(0, 60);
+    if (typeof raw.expiry === "string") {
+      const ex = raw.expiry.trim();
+      if (/^\d{4}-\d{2}(?:-\d{2})?$/.test(ex)) out.expiry = ex;
+    }
+    if (raw.controlled === true) out.controlled = true;
+    if (raw.durationMin !== undefined && raw.durationMin !== null && raw.durationMin !== "") {
+      const dm = Math.floor(Number(raw.durationMin));
+      if (Number.isFinite(dm) && dm >= 1) out.durationMin = Math.min(1440, dm);
+    }
     return out;
   }
 
@@ -307,8 +317,54 @@ window.StockBook = (() => {
       text: lines.map((it) => `${it.name} (stock ${it.stock})`).join("\n") };
   }
 
+  function ymToMonths(ym) {
+    const m = String(ym || "").trim().match(/^(\d{4})-(\d{2})/);
+    if (!m) return null;
+    const y = Number(m[1]), mo = Number(m[2]);
+    if (!(mo >= 1 && mo <= 12)) return null;
+    return y * 12 + (mo - 1);
+  }
+
+  function expiryState(it, refYm) {
+    const expM = ymToMonths(it?.expiry);
+    if (expM === null) return "none";
+    const nowM = ymToMonths(refYm || new Date().toISOString().slice(0, 7));
+    if (nowM === null) return "ok";
+    if (expM < nowM) return "expired";
+    if (expM <= nowM + 3) return "soon";
+    return "ok";
+  }
+
+  function expiringItems(list, refYm) {
+    return sanitize(list)
+      .filter((it) => {
+        const st = expiryState(it, refYm);
+        return st === "expired" || st === "soon";
+      })
+      .sort((a, b) => String(a.expiry || "9999-99").localeCompare(String(b.expiry || "9999-99")));
+  }
+
+  function matchesSearch(it, rawQuery) {
+    const q = String(rawQuery || "").trim().toLowerCase();
+    if (!q) return true;
+    return Boolean(
+      String(it?.name || "").toLowerCase().includes(q)
+      || (it?.code && String(it.code).toLowerCase().includes(q))
+      || (it?.generic && String(it.generic).toLowerCase().includes(q))
+      || (it?.batchNo && String(it.batchNo).toLowerCase().includes(q))
+      || (it?.route && String(it.route).toLowerCase().includes(q))
+    );
+  }
+
+  function calcCommission(totalKes, pct) {
+    const amt = Math.max(0, Math.round(Number(totalKes) || 0));
+    const p = Math.max(0, Math.min(100, Number(pct) || 0));
+    return Math.round((amt * p) / 100);
+  }
+
   return { LOW, cleanItem, sanitize, addItem, adjustStock, removeItem, lowState, lowItems, reorderLimit, setReorder, stockValue,
     setPrice, parseTiers, formatTiers, minOrderQty, unitPriceForQty, quoteB2bOrder, setBom, applyProductionBatch,
+    expiryState, expiringItems, matchesSearch, calcCommission,
     basketTotal, applySale, findByCode,
     cleanDeni, sanitizeDeni, owedToday, markDeniPaid,
     cleanLayby, sanitizeLayby, reserve, release, unreserve, deduct, laybyPaid, laybyRemaining, supplierDraft };

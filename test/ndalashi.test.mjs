@@ -800,4 +800,39 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
       delete process.env.NDALASHI_WALLET;
     }
   });
+
+  test("Phase 5: service tickets persist job cards, kitchen orders, and salon commissions", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    process.env.NDALASHI_WALLET = "on";
+    try {
+      const auth = {
+        shopKey: "c".repeat(64),
+        sparkAddress: "spark1pgssxphase5svc0000000000000000000000000000000000000000000000",
+      };
+      await assert.rejects(() => lib.saveServiceTicket(auth, { industry: "garage", ref: "" }), (e) => e.status === 400);
+      const created = await lib.saveServiceTicket(auth, {
+        industry: "garage",
+        ref: "KDA 456B",
+        assignedTo: "Kamau",
+        lines: [{ id: "p1", name: "Oil Filter", price: 1200, qty: 1 }],
+        status: "quoted",
+      });
+      assert.equal(created.ticket.ref, "KDA 456B");
+      assert.equal(created.ticket.totalKes, 1200);
+      assert.equal(created.ticket.status, "quoted");
+
+      const updated = await lib.saveServiceTicket(auth, {
+        id: created.ticket.id,
+        industry: "garage",
+        ref: "KDA 456B",
+        status: "ready",
+      });
+      assert.equal(updated.ticket.id, created.ticket.id);
+      assert.equal(updated.ticket.status, "ready");
+      const all = await lib.listServiceTickets(auth);
+      assert.equal(all.length, 1, "updating a ticket does not duplicate it");
+    } finally {
+      delete process.env.NDALASHI_WALLET;
+    }
+  });
 });

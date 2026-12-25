@@ -63,6 +63,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "dash-tab-restock", "dash-panel-restock", "po-out-list", "po-in-list", "sup-name", "sup-email", "sup-ln", "sup-auto", "btn-sup-add", "item-supplier", "item-reorder-qty",
     "dash-tab-branches", "dash-panel-branches", "brand-name", "brand-royalty", "brand-price-lock", "btn-brand-save", "btn-brand-sync-cat", "br-new-name", "br-new-industry", "br-new-ownership", "btn-br-create", "br-list", "roy-list", "tr-box", "tr-from", "tr-to", "tr-item", "tr-qty", "btn-tr-send",
     "cat-tier-pill", "item-b2b-fields", "item-moq", "item-tiers", "item-route", "item-batch", "item-is-raw", "supply-ops-card", "supply-routes-sec", "supply-pick-sec", "supply-mfg-sec", "bom-finished", "bom-raw", "bom-qty", "btn-bom-add", "bat-finished", "bat-qty", "bat-no", "btn-bat-run", "bat-list",
+    "item-svc-fields", "item-pharma-fields", "item-generic", "item-expiry", "item-pharma-batch", "item-controlled", "item-dur-wrap", "item-duration", "svc-basket-bar", "svc-ref-input", "svc-note-input", "svc-staff-select", "svc-comm-pct", "btn-svc-ticket", "svc-tickets-wrap", "svc-tickets-list", "svc-dash-card", "svc-dash-list",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
@@ -75,10 +76,11 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v53/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v54/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
+  assert.match(sw, /\/ndalashi\/service\.js/, "offline shell carries the service industry controller");
   assert.match(sw, /\/ndalashi\/brand\.js/, "offline shell carries the brand & multi-branch controller");
   assert.match(sw, /\/ndalashi\/team\.js/, "offline shell carries the team & dashboard controller");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
@@ -294,5 +296,28 @@ describe("Phase 4: MOQ, bulk price tiers, B2B quote, and BOM production batches"
     assert.equal(ran.items.find((x) => x.id === "r1").stock, 10);
     assert.equal(ran.lowRawItems.length, 1, "depleted raw material below reorderAt flags for cascading restock");
     assert.equal(ran.lowRawItems[0].id, "r1");
+  });
+});
+
+describe("Phase 5: Pharmacy FEFO expiry, generic search, and service commissions", () => {
+  test("FEFO expiry states flag expired and near-expiry drugs in earliest-first order", () => {
+    let list = SB.addItem([], { name: "Panadol Extra", generic: "Paracetamol 500mg", price: 150, stock: 20, expiry: "2026-11", batchNo: "B1", controlled: true }, "d1");
+    list = SB.addItem(list, { name: "Amoxil", generic: "Amoxicillin 250mg", price: 320, stock: 10, expiry: "2027-02" }, "d2");
+    list = SB.addItem(list, { name: "Vitamin C", price: 200, stock: 15, expiry: "2028-06" }, "d3");
+    assert.equal(SB.expiryState(list[0], "2026-12"), "expired");
+    assert.equal(SB.expiryState(list[1], "2026-12"), "soon");
+    assert.equal(SB.expiryState(list[2], "2026-12"), "ok");
+    assert.deepEqual(SB.expiringItems(list, "2026-12").map((x) => x.id), ["d1", "d2"], "FEFO sorts expired then soonest expiry first");
+    assert.equal(SB.matchesSearch(list[0], "paracetamol"), true, "pharmacy search matches generic active ingredient");
+    assert.equal(SB.matchesSearch(list[0], "b1"), true, "search matches batch number");
+    assert.equal(SB.matchesSearch(list[0], "ibuprofen"), false);
+  });
+
+  test("service duration sanitizes and commission math rounds and clamps safely", () => {
+    const list = SB.addItem([], { name: "Knotless Braids", price: 3000, stock: 99, durationMin: 90 }, "s1");
+    assert.equal(list[0].durationMin, 90);
+    assert.equal(SB.calcCommission(3000, 30), 900);
+    assert.equal(SB.calcCommission(1500, 150), 1500, "commission clamps at 100%");
+    assert.equal(SB.calcCommission(1500, -10), 0, "negative commission clamps at 0%");
   });
 });

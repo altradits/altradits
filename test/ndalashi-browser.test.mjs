@@ -293,6 +293,21 @@ function startTestServer() {
       res.end(JSON.stringify({ success: true, batches: [] }));
       return;
     }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/service/ticket") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, ticket: { ...body, id: body.id || "svc_test_1" }, tickets: [{ ...body, id: body.id || "svc_test_1" }] }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/service/tickets") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, tickets: [] }));
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/test-settle-po") {
       for (const po of restockOrders) {
         if (po.status === "invoiced") po.status = "paid";
@@ -1439,6 +1454,155 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.equal(mfgItems.find((x) => x.name === "Maize Grain kg").stock, 15, "production batch depletes BOM raw material (55 - 40 = 15)");
     assert.match(await cdp.evalJs(`document.getElementById("supply-ok").textContent`), /Upstream restock auto-sent/, "depleting raw material below reorderAt cascades upward restock PO");
     await snap("23-manufacturer-bom-batch-390x844");
+
+    // 12. Phase 5: Service Industry POS Faces (Pharmacy FEFO/Generic, Garage Job Cards + Spare-Parts Auto-Restock, Salon Commissions)
+    // 12a. Pharmacy: generic active-ingredient search + FEFO expiry alert on Owner Dashboard
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "pharmacy";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "Pharmacy POS"`);
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Panadol Extra";
+      document.getElementById("item-price").value = "150";
+      document.getElementById("item-stock").value = "12";
+      document.getElementById("item-generic").value = "Paracetamol 500mg";
+      document.getElementById("item-expiry").value = "2026-11";
+      document.getElementById("item-pharma-batch").value = "B2026-09";
+      document.getElementById("item-controlled").checked = true;
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Panadol Extra")`);
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const s = document.getElementById("cat-search");
+      s.value = "paracetamol";
+      s.dispatchEvent(new Event("input"));
+    })()`);
+    assert.equal(await cdp.evalJs(`document.querySelectorAll("#cat-list .pos-row").length`), 1, "Pharmacy generic active-ingredient search finds Panadol Extra");
+    assert.match(await cdp.evalJs(`document.querySelector("#cat-list .pos-row").textContent`), /Expired 2026-11.*Rx/, "Pharmacy row displays FEFO expiry & Rx tag");
+    await cdp.evalJs(`(() => { const s = document.getElementById("cat-search"); s.value = ""; s.dispatchEvent(new Event("input")); })()`);
+
+    // Verify Owner Dashboard Overview flags FEFO expiry alert
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false && document.getElementById("svc-dash-card")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /Panadol Extra \(Paracetamol 500mg\)/, "Owner Dashboard displays Pharmacy FEFO expiry alert");
+
+    // 12b. Garage: Vehicle Plate Job Card (Quoted -> Repairing -> Ready -> Paid) + Spare Parts Auto-Restock
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "garage";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "Garage POS"`);
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Oil Filter";
+      document.getElementById("item-price").value = "1200";
+      document.getElementById("item-stock").value = "2";
+      document.getElementById("item-reorder").value = "2";
+      document.getElementById("item-reorder-qty").value = "15";
+      const supSel = document.getElementById("item-supplier");
+      supSel.value = supSel.options[1].value;
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Oil Filter")`);
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const row = [...document.querySelectorAll("#cat-list .pos-row")].find((r) => r.textContent.includes("Oil Filter"));
+      row.click();
+    })()`);
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false && document.getElementById("svc-basket-bar")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("svc-ref-input").value = "KDA 456B";
+      document.getElementById("svc-note-input").value = "Full service";
+      document.getElementById("btn-svc-ticket").click();
+    `);
+    await waitFor(`document.querySelectorAll("#svc-tickets-list .order-card").length === 1`);
+    // Advance Quoted -> Repairing -> Ready
+    await cdp.evalJs(`document.querySelector('#svc-tickets-list [data-svc-advance]').click()`);
+    await waitFor(`document.querySelector('#svc-tickets-list .order-card')?.textContent.includes("Repairing")`);
+    await cdp.evalJs(`document.querySelector('#svc-tickets-list [data-svc-advance]').click()`);
+    await waitFor(`document.querySelector('#svc-tickets-list .order-card')?.textContent.includes("Ready")`);
+    await snap("24-garage-job-card-390x844");
+    // Pay job card -> settles via Lightning, deducts Oil Filter 2 -> 1, and triggers spare-parts Supplier PO!
+    await cdp.evalJs(`document.querySelector('#svc-tickets-list [data-svc-pay]').click()`);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]").find((x) => x.name === "Oil Filter")?.stock`), 1, "paying Garage job card deducts attached spare part");
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.restockOut") || "[]").some((p) => p.itemName === "Oil Filter")`), "low spare part after Garage job auto-triggers Supplier Restock PO");
+    await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+
+    // 12c. Salon: Stylist assignment + Commission % -> paid sale -> Owner Dashboard Staff Commissions
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "salon";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "Salon POS"`);
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Knotless Braids";
+      document.getElementById("item-price").value = "3000";
+      document.getElementById("item-stock").value = "99";
+      document.getElementById("item-duration").value = "90";
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Knotless Braids")`);
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const row = [...document.querySelectorAll("#cat-list .pos-row")].find((r) => r.textContent.includes("Knotless Braids"));
+      row.click();
+    })()`);
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false && document.getElementById("svc-basket-bar")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("svc-staff-select").value = "Amina";
+      document.getElementById("svc-comm-pct").value = "30";
+      document.getElementById("btn-pay-now").click();
+    `);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false && document.getElementById("svc-dash-card")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /Amina \(1\)Comm KSh 900/, "Owner Dashboard tallies Salon stylist commission (30% of KSh 3,000 = KSh 900)");
+    await snap("25-salon-commissions-390x844");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {
