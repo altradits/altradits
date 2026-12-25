@@ -17,8 +17,8 @@ test("vuka page is routed, listed, and labelled sandbox", () => {
   assert.match(html, /No real money/, "page says no real money moves");
   assert.ok(read("server.mjs").includes("vuka"), "server routes /vuka");
   assert.ok(read(".htaccess").includes("vuka"), "apache routes /vuka");
-  assert.ok(read("sitemap.xml").includes("https://altradits.com/vuka"), "sitemap lists /vuka");
-  assert.ok(read("llms.txt").includes("/vuka"), "llms.txt lists /vuka");
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/vuka<\/loc>/, "sitemap lists /vuka");
+  assert.match(read("llms.txt"), /^.*https:\/\/altradits\.com\/vuka$/m, "llms.txt lists /vuka");
   assert.doesNotMatch(html, /—/, "no em-dashes on the page");
 });
 
