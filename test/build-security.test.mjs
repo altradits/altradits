@@ -934,7 +934,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam, BlueChat and Donate");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows shop faces, both wallets, Roam, BlueChat, Vuka and Donate");
   assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
@@ -1052,7 +1052,7 @@ test("selfcustody page: saved addresses are network-checked, unlock cannot doubl
 });
 
 test("wallet creation links: same-origin hrefs on wallet pages resolve, deep links keep their handlers", () => {
-  const cleanPages = ["library", "players", "friends", "portfolio", "admin", "donate", "bitcoin", "bitcoin-core", "contact", "receipt", "wallet-guide", "bitcoin-core-checklist", "whitepaper-companion", "lightning-node", "send-to-kenya", "lightning", "merchant-licensing"];
+  const cleanPages = ["library", "players", "friends", "portfolio", "admin", "donate", "bitcoin", "bitcoin-core", "contact", "receipt", "wallet-guide", "bitcoin-core-checklist", "whitepaper-companion", "lightning-node", "send-to-kenya", "vuka", "lightning", "merchant-licensing"];
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
