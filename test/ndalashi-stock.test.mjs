@@ -67,7 +67,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v45/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v46/, "service worker cache bumped past the old shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
@@ -147,7 +147,7 @@ test("the POS shell is a clean 4-tab mobile layout with Catalogue, Sell, Items, 
   assert.match(page, /--nd-purple:#763698/, "POS wears the Ye₿ente purple");
   assert.match(page, /--nd-bg:#120e16/, "POS wears the Ye₿ente plum-black");
   assert.match(page, /prefers-color-scheme: light/, "light theme rides along");
-  assert.match(page, /body\.nd-app\{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden\}/, "fixed viewport shell never scrolls");
+  assert.match(page, /body\.nd-app\{position:fixed;inset:0;width:100%;height:var\(--nd-vvh,100dvh\);min-height:0;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden\}/, "fixed viewport shell never scrolls and overrides ktown 100vh min-height");
   assert.match(page, /\.nd-scroll\{flex:1 1 0;min-height:72px;overflow-y:auto/, "lists keep a usable scroll height inside the fixed shell");
   const app = read("ndalashi/app.js");
   assert.match(app, /row\.dataset\.posAdd = it\.id/, "product rows are tap targets");

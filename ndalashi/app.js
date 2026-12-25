@@ -2340,7 +2340,11 @@ function boot() {
 function ndScreenMode() {
   const w = window.innerWidth || document.documentElement.clientWidth || 0;
   document.documentElement.dataset.ndScreen = w >= 1100 ? "desktop" : w >= 760 ? "tablet" : "phone";
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > 0) document.documentElement.style.setProperty("--nd-vvh", `${Math.round(h)}px`);
 }
 window.addEventListener("resize", ndScreenMode);
+window.addEventListener("orientationchange", ndScreenMode);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", ndScreenMode);
 ndScreenMode();
 boot();

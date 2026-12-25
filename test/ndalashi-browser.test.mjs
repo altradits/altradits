@@ -478,14 +478,19 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     `);
     assert.equal(await cdp.evalJs(`document.getElementById("sell-badge").textContent`), "3");
 
-    for (const [w, h] of [[390, 844], [390, 560]]) {
+    for (const [w, h] of [[390, 844], [360, 640], [390, 560]]) {
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
       await new Promise((r) => setTimeout(r, 150));
       const m = await cdp.evalJs(`(() => {
         const list = document.getElementById("cat-list").getBoundingClientRect();
         const firstRow = document.querySelector("#cat-list .pos-row-wrap").getBoundingClientRect();
         const nav = document.getElementById("pos-nav").getBoundingClientRect();
+        const btns = [...document.querySelectorAll("#pos-nav .nav-btn")].map((b) => {
+          const r = b.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+        });
         return {
+          bodyMinH: getComputedStyle(document.body).minHeight,
           docScrollH: document.documentElement.scrollHeight,
           docScrollW: document.documentElement.scrollWidth,
           innerH: window.innerHeight,
@@ -494,14 +499,21 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
           listScrollH: document.getElementById("cat-list").scrollHeight,
           firstRowH: firstRow.height,
           navBottom: nav.bottom,
+          btns,
         };
       })()`);
+      assert.equal(m.bodyMinH, "0px", `${w}x${h}: body min-height must override ktown 100vh`);
       assert.ok(m.docScrollH <= m.innerH + 1, `${w}x${h}: shell must not scroll (${m.docScrollH} <= ${m.innerH})`);
       assert.ok(m.docScrollW <= m.innerW + 1, `${w}x${h}: no horizontal overflow (${m.docScrollW} <= ${m.innerW})`);
       assert.ok(m.listH >= 150, `${w}x${h}: full-height catalogue list keeps ample scroll room (${m.listH}px)`);
       assert.ok(m.firstRowH >= 54, `${w}x${h}: item rows never squish below touch height (${m.firstRowH}px)`);
       assert.ok(m.listScrollH > m.listH, `${w}x${h}: 30-item list scrolls internally`);
       assert.ok(m.navBottom <= m.innerH + 1, `${w}x${h}: nav stays inside viewport`);
+      assert.equal(m.btns.length, 4, `${w}x${h}: all 4 seller footer buttons rendered`);
+      for (const b of m.btns) {
+        assert.ok(b.top >= 0 && b.bottom <= m.innerH + 1 && b.left >= 0 && b.right <= m.innerW + 1, `${w}x${h}: footer button fully visible inside viewport`);
+        assert.ok(b.height >= 44 && b.width >= 50, `${w}x${h}: footer button keeps touch target (${b.width}x${b.height})`);
+      }
       await snap(`06-catalogue-30-${w}x${h}`);
     }
 
