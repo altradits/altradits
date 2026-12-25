@@ -20,7 +20,7 @@ make sandbox        # fake Daraja + fake LND, in-memory store, :8090
 # open http://localhost:8090/vuka
 ```
 
-Buy sats from KES or send sats to KES with the 5-control demo wallet.
+Buy sats from KES or send sats to KES with the demo wallet: wallet and phone inputs, Buy and Send buttons, fixed demo amounts (KES 1,000 / 10,000 sats).
 Both loops settle end to end (KES→sats and sats→KES), including refund
 paths on scripted failures. The demo API key is
 `sk_test_vuka_demo_0000000000000000`.
