@@ -260,12 +260,14 @@ async function refreshDashboardRemote() {
 }
 
 function setDashTab(tab) {
-  dashTab = tab === "team" ? "team" : tab === "restock" ? "restock" : "overview";
+  dashTab = ["team", "restock", "branches"].includes(tab) ? tab : "overview";
   $("dash-panel-overview").hidden = dashTab !== "overview";
   $("dash-panel-restock").hidden = dashTab !== "restock";
+  $("dash-panel-branches").hidden = dashTab !== "branches";
   $("dash-panel-team").hidden = dashTab !== "team";
   $("dash-tab-overview").classList.toggle("ghost", dashTab !== "overview");
   $("dash-tab-restock").classList.toggle("ghost", dashTab !== "restock");
+  $("dash-tab-branches").classList.toggle("ghost", dashTab !== "branches");
   $("dash-tab-team").classList.toggle("ghost", dashTab !== "team");
 }
 
@@ -695,6 +697,7 @@ function init(options) {
     renderOverview();
     refreshDashboardRemote();
     if (window.NdalashiRestock) window.NdalashiRestock.refreshOrders();
+    if (window.NdalashiBrand) window.NdalashiBrand.refreshSummary();
   });
   $("dash-tab-overview").addEventListener("click", () => { setDashTab("overview"); renderOverview(); });
   $("dash-tab-restock").addEventListener("click", () => {
@@ -702,6 +705,13 @@ function init(options) {
     if (window.NdalashiRestock) {
       window.NdalashiRestock.renderPanel();
       window.NdalashiRestock.refreshOrders();
+    }
+  });
+  $("dash-tab-branches").addEventListener("click", () => {
+    setDashTab("branches");
+    if (window.NdalashiBrand) {
+      window.NdalashiBrand.renderPanel();
+      window.NdalashiBrand.refreshSummary();
     }
   });
   $("dash-tab-team").addEventListener("click", () => { setDashTab("team"); renderTeamList(); });

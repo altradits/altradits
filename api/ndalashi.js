@@ -100,6 +100,12 @@ export async function GET(request) {
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, ...(await nd.getOwnerOpsDashboard(shopAuthFrom(request, null))) });
     }
+    if (path === "brand/summary") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:brg:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, ...(await nd.getBrandSummary(shopAuthFrom(request, null))) });
+    }
     if (path === "restock/list") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       if ((await hit(`rl:nd:pol:${ipKey(request)}`, 600)) > 120)
@@ -175,6 +181,34 @@ export async function POST(request) {
       if ((await hit(`rl:nd:opsc:${ipKey(request)}`, 600)) > 60)
         return json({ success: false, error: "Too many updates. Try again later." }, 429);
       return json({ success: true, config: await nd.saveShopOpsConfig(shopAuthFrom(request, body), body) });
+    }
+    if (path === "brand/save") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:brs:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many updates. Try again later." }, 429);
+      return json({ success: true, brand: await nd.saveBrandHq(shopAuthFrom(request, body), body) });
+    }
+    if (path === "brand/branch") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:brb:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many branches created. Try again later." }, 429);
+      return json({ success: true, ...(await nd.createBrandBranch(shopAuthFrom(request, body), body)) });
+    }
+    if (path === "brand/transfer") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:brt:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many transfers. Try again later." }, 429);
+      return json({ success: true, ...(await nd.recordBranchTransfer(shopAuthFrom(request, body), body)) });
+    }
+    if (path === "brand/royalty-invoice") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:brr:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many royalty invoices. Try again later." }, 429);
+      return json({ success: true, ...(await nd.createRoyaltyInvoice(shopAuthFrom(request, body), body)) });
     }
     if (path === "restock/request") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);

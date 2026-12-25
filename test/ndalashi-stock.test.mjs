@@ -61,6 +61,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "btn-staff-switch", "btn-owner-dash", "btn-wallet-dash", "orders-seg", "item-reorder",
     "view-staff-pin", "staff-pin-input", "view-dashboard", "dash-industry", "emp-name", "emp-pin", "emp-role", "emp-rights",
     "dash-tab-restock", "dash-panel-restock", "po-out-list", "po-in-list", "sup-name", "sup-email", "sup-ln", "sup-auto", "btn-sup-add", "item-supplier", "item-reorder-qty",
+    "dash-tab-branches", "dash-panel-branches", "brand-name", "brand-royalty", "brand-price-lock", "btn-brand-save", "btn-brand-sync-cat", "br-new-name", "br-new-industry", "br-new-ownership", "btn-br-create", "br-list", "roy-list", "tr-box", "tr-from", "tr-to", "tr-item", "tr-qty", "btn-tr-send",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
@@ -73,9 +74,10 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v51/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v52/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
+  assert.match(sw, /\/ndalashi\/brand\.js/, "offline shell carries the brand & multi-branch controller");
   assert.match(sw, /\/ndalashi\/team\.js/, "offline shell carries the team & dashboard controller");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
