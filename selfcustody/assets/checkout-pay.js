@@ -74,9 +74,11 @@
     invEl.dispatchEvent(new Event("input", { bubbles: true }));
     watchCompletion();
 
+    // Skip the redundant Review tap: trigger read-only fee preview so the user
+    // lands directly on the single final Confirm & Pay button. Never auto-confirms.
     var payBtn = document.getElementById("sendPay");
-    if (payBtn && payBtn.focus) {
-      try { payBtn.focus({ preventScroll: false }); } catch (e) {}
+    if (payBtn && !payBtn.disabled) {
+      payBtn.click();
     }
     return true;
   }

@@ -172,10 +172,14 @@ function startBuyerTestServer() {
         </div></section>
         <script>
           window.__sendOpened = false;
+          window.__reviewTriggered = false;
           document.getElementById("sendBtn").addEventListener("click", function () {
             window.__sendOpened = true;
             document.getElementById("screen-send").hidden = false;
             document.getElementById("sendPanel").hidden = false;
+          });
+          document.getElementById("sendPay").addEventListener("click", function () {
+            window.__reviewTriggered = true;
           });
         </script>
         <script defer src="/self-custody/assets/checkout-pay.js"></script>
@@ -440,8 +444,10 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     await cdp.evalJs(`document.getElementById("od-refresh").click()`);
     await waitFor(`document.getElementById("od-receipt-wrap")?.hidden === false && document.querySelector("#od-receipt .alt-receipt")?.dataset.receiptNo === "ALT-261225-K7M2P9"`);
 
-    // 8. Same-device Ye₿ente Spark wallet buyer: tapping Pay now redirects directly to /self-custody/spark/#pay=...&order=...,
-    //    checkout-pay.js scrubs the hash, opens Send, fills the invoice, and after Paid returns to /ndalashi/orders?order=...
+    // 8. Same-device Ye₿ente Spark wallet buyer:
+    //    - tapping Pay now opens the QR screen immediately (allowing scan or choosing wallet) with Pay in wallet linked to /self-custody/spark/#pay=...
+    //    - tapping Pay in wallet jumps to /self-custody/spark/, where checkout-pay.js scrubs the hash, opens Send, fills the invoice,
+    //      skips the redundant Review tap (triggers read-only preview -> Confirm & Pay), and after Paid returns to /ndalashi/orders?order=...
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops?id=ndshop1&item=Unga%202kg` });
     await waitFor(`document.getElementById("spotlight-card")?.hidden === false`);
     await cdp.evalJs(`
@@ -451,7 +457,12 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     `);
     await waitFor(`document.getElementById("pane-cart")?.hidden === false`);
     await cdp.evalJs(`document.getElementById("btn-send-order").click()`);
-    await waitFor(`location.pathname === "/self-custody/spark/" && window.__sendOpened === true && document.getElementById("sendInv")?.value.startsWith("lnbc")`);
+    await waitFor(`document.getElementById("od-qr")?.hidden === false && document.querySelector("#od-qr svg") !== null`);
+    const localHref = await cdp.evalJs(`document.getElementById("od-open-wallet").getAttribute("href")`);
+    assert.match(localHref, /^\/self-custody\/spark\/#pay=lnbc/, "Pay in wallet points to same-device Spark wallet");
+    assert.equal(await cdp.evalJs(`document.getElementById("od-open-wallet").textContent`), "Pay in wallet");
+    await cdp.evalJs(`document.getElementById("od-open-wallet").click()`);
+    await waitFor(`location.pathname === "/self-custody/spark/" && window.__sendOpened === true && window.__reviewTriggered === true && document.getElementById("sendInv")?.value.startsWith("lnbc")`);
     assert.equal(await cdp.evalJs(`location.hash`), "", "checkout-pay.js scrubs #pay fragment immediately");
     // Simulate user confirming payment in wallet -> redirects back to /ndalashi/orders?order=ord_test_1
     await cdp.evalJs(`
