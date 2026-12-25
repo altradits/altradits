@@ -181,6 +181,35 @@ const FACE_STR = {
     calcReplace: "Replace",
     calcPromptMsg: "Quick sale has {cur}. Add {val} or replace?",
     calcErr: "Check the calculation and try again.",
+    chooseLnTitle: "Choose your Lightning address",
+    chooseLnSub: "Pick a name for your address to receive and send sats easily.",
+    confirmAddrBtn: "Confirm address",
+    claimingAddr: "Confirming...",
+    addrConfirmed: "Address ready",
+    badLnName: "Use 3 to 30 letters, numbers, dot, underscore, or hyphen.",
+    sendSatsBtn: "Send sats",
+    openWalletBtn: "Open wallet",
+    pasteBtn: "Paste",
+    maxBtn: "Max",
+    availLabel: "Available",
+    balLabel: "Balance",
+    recentLabel: "Recent",
+    pasteFail: "Clipboard unavailable. Paste manually.",
+    posBtn: "POS",
+    ownerWalletBtn: "Owner wallet",
+    ownerUnlockTitle: "Owner unlock",
+    ownerUnlockIntro: "Enter your 12 recovery words to unlock the shop wallet and switch between Wallet and POS.",
+    ownerWordsLabel: "12 recovery words",
+    unlockWalletBtn: "Unlock wallet",
+    unlockingWallet: "Unlocking...",
+    showBtn: "Show",
+    hideBtn: "Hide",
+    hideWalletStaffBtn: "Hide wallet for staff",
+    hideWalletNote: "Staff can keep taking payments into your wallet, but cannot open it or send sats. Only your 12 words unlock it again.",
+    confirmHideWallet: "Hide wallet",
+    walletHiddenOk: "Wallet hidden. Staff mode active.",
+    needWordsAndAddr: "Save your 12 words and confirm your Lightning address before hiding the wallet.",
+    wrongOwnerWords: "Those 12 words do not match this shop's owner account.",
   },
   sw: {
     catalogue: "Orodha",
@@ -353,6 +382,35 @@ const FACE_STR = {
     calcReplace: "Badilisha",
     calcPromptMsg: "Uuzaji wa haraka una {cur}. Ongeza {val} au ubadilishe?",
     calcErr: "Angalia hesabu kisha jaribu tena.",
+    chooseLnTitle: "Chagua anwani yako ya Lightning",
+    chooseLnSub: "Chagua jina la anwani yako ili upokee na utume sats kwa urahisi.",
+    confirmAddrBtn: "Thibitisha anwani",
+    claimingAddr: "Inathibitisha...",
+    addrConfirmed: "Anwani iko tayari",
+    badLnName: "Tumia herufi au nambari 3 hadi 30.",
+    sendSatsBtn: "Tuma sats",
+    openWalletBtn: "Fungua pochi",
+    pasteBtn: "Bandika",
+    maxBtn: "Yote",
+    availLabel: "Zilizopo",
+    balLabel: "Salio",
+    recentLabel: "Za hivi karibuni",
+    pasteFail: "Ubao haupatikani. Bandika mwenyewe.",
+    posBtn: "POS",
+    ownerWalletBtn: "Pochi ya mmiliki",
+    ownerUnlockTitle: "Fungua kwa mmiliki",
+    ownerUnlockIntro: "Weka maneno yako 12 ya uokoaji kufungua pochi ya duka na kubadilisha kati ya Pochi na POS.",
+    ownerWordsLabel: "Maneno 12 ya uokoaji",
+    unlockWalletBtn: "Fungua pochi",
+    unlockingWallet: "Inafungua...",
+    showBtn: "Onyesha",
+    hideBtn: "Ficha",
+    hideWalletStaffBtn: "Ficha pochi kwa wafanyakazi",
+    hideWalletNote: "Wafanyakazi wanaweza kupokea malipo kwenda kwenye pochi yako, lakini hawawezi kuifungua wala kutuma sats. Maneno yako 12 pekee ndiyo hufungua tena.",
+    confirmHideWallet: "Ficha pochi",
+    walletHiddenOk: "Pochi imefichwa. Hali ya wafanyakazi imewashwa.",
+    needWordsAndAddr: "Hifadhi maneno 12 na uthibitishe anwani yako ya Lightning kabla ya kuficha pochi.",
+    wrongOwnerWords: "Maneno hayo 12 hayalingani na akaunti ya mmiliki wa duka hili.",
   },
 };
 
@@ -391,6 +449,8 @@ const saveShop = () => saveJson("nd.shop", shopProfile);
 const saveOrderLocks = () => saveJson("nd.orderLocks", orderLocks);
 const saveSeenPaid = () => saveJson("nd.seenPaidOrders", seenPaidOrders.slice(0, 300));
 const wordsSaved = () => localStorage.getItem("nd.wordsSaved") === "1" || localStorage.getItem("ye-spark-words-saved") === "1";
+const staffLnName = () => (localStorage.getItem("nd.staffLnName") || "").trim().toLowerCase();
+const isStaffMode = () => localStorage.getItem("nd.staffMode") === "1" && !!staffLnName();
 
 let activeTab = "catalogue";
 let activeView = "catalogue"; // catalogue | sell | items | sales | quick | pay | paid | backup | wallet | receipt
@@ -496,8 +556,22 @@ function stopPoll() {
   payPoll = null;
 }
 
-const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-wallet", "view-receipt"];
+const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-owner-unlock", "view-wallet", "view-receipt"];
 const TAB_IDS = { catalogue: "pane-catalogue", sell: "pane-sell", items: "pane-items", sales: "pane-sales" };
+
+function syncRoleUi() {
+  const staff = isStaffMode();
+  const ownerReady = !staff && wordsSaved();
+  $("btn-top-wallet").hidden = !ownerReady;
+  $("btn-sales-wallet").hidden = staff;
+  $("btn-open-recovery").hidden = staff;
+  $("btn-owner-unlock").hidden = !staff;
+  if (staff) {
+    $("backup-reminder").hidden = true;
+    $("stock-words-nudge").hidden = true;
+    $("paid-backup-hint").hidden = true;
+  }
+}
 
 function showView(name) {
   if (name !== "catalogue") stopScan();
@@ -983,7 +1057,8 @@ function renderPublishBar() {
   const payload = catalogueSharePayload();
   waBtn.hidden = !payload;
   if (payload) waBtn.href = `https://wa.me/?text=${encodeURIComponent(payload.full)}`;
-  $("stock-words-nudge").hidden = !(live && !wordsSaved());
+  $("stock-words-nudge").hidden = !(live && !wordsSaved() && !isStaffMode());
+  syncRoleUi();
   renderClearDataPanel();
 }
 
@@ -1214,7 +1289,7 @@ function settleOrderLocally(order) {
 }
 
 async function syncBuyerOrders() {
-  if (!shopProfile.published || !shopProfile.tillId) return;
+  if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
   try {
     const sp = await loadSpark();
     if (!walletUnlocked) {
@@ -1272,6 +1347,7 @@ function stopBuyerOrdersPoll() {
 async function actBuyerOrder(order, action, extra) {
   basketErr = "";
   basketStatus = "";
+  if (isStaffMode()) { openOwnerUnlock(); return; }
   try {
     const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
     if (!sp) return;
@@ -1727,6 +1803,7 @@ async function startPayment(order) {
   $("pay-summary").textContent = orderSummaryText(order.lines);
   $("pay-kes").textContent = kesFmt(order.kes);
   $("pay-sats").textContent = "";
+  $("pay-bal").hidden = true;
   $("pay-qr").hidden = true;
   $("pay-actions").hidden = true;
   $("pay-copied").hidden = true;
@@ -1736,23 +1813,46 @@ async function startPayment(order) {
   $("pay-wait").textContent = t("preparingPay");
 
   try {
-    const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("pay-err"));
-    if (myRun !== payRunId) return;
-    if (!sp) {
-      $("pay-wait").textContent = "";
-      $("btn-pay-retry").hidden = false;
-      return;
+    let sats = 0;
+    let inv = null;
+    let pollStatusFn = null;
+
+    if (isStaffMode()) {
+      const delegated = await postApi("till-invoice", { lnName: staffLnName(), amount: order.kes });
+      if (myRun !== payRunId) return;
+      sats = Number(delegated.sats);
+      if (!(sats > 0) || !delegated.invoice || !delegated.id) throw new Error(t("tryAgain"));
+      inv = { id: delegated.id, invoice: delegated.invoice };
+      pollStatusFn = async () => {
+        const res = await apiFetch(`till-invoice/${encodeURIComponent(inv.id)}`);
+        return res && res.status ? res.status : "unknown";
+      };
+    } else {
+      const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("pay-err"));
+      if (myRun !== payRunId) return;
+      if (!sp) {
+        $("pay-wait").textContent = "";
+        $("btn-pay-retry").hidden = false;
+        return;
+      }
+      if (typeof sp.balanceSats === "function") {
+        sp.balanceSats().then((bal) => {
+          if (myRun !== payRunId) return;
+          $("pay-bal").textContent = `${Number(bal || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
+          $("pay-bal").hidden = false;
+        }).catch(() => {});
+      }
+      const quote = await postApi("wallet-quote", { amount: order.kes });
+      if (myRun !== payRunId) return;
+      sats = Number(quote.sats);
+      if (!(sats > 0)) throw new Error(t("tryAgain"));
+      inv = await sp.createInvoice(sats);
+      if (myRun !== payRunId) return;
+      if (!inv || !inv.invoice || !inv.id) throw new Error(t("tryAgain"));
+      pollStatusFn = () => sp.invoiceStatus(inv.id);
     }
-    const quote = await postApi("wallet-quote", { amount: order.kes });
-    if (myRun !== payRunId) return;
-    const sats = Number(quote.sats);
-    if (!(sats > 0)) throw new Error(t("tryAgain"));
+
     $("pay-sats").textContent = `${sats.toLocaleString("en-US")} ${t("satsUnit")}`;
-
-    const inv = await sp.createInvoice(sats);
-    if (myRun !== payRunId) return;
-    if (!inv || !inv.invoice || !inv.id) throw new Error(t("tryAgain"));
-
     renderQrInto($("pay-qr"), inv.invoice);
     $("pay-qr").hidden = false;
     $("pay-actions").hidden = false;
@@ -1769,7 +1869,7 @@ async function startPayment(order) {
       if (myRun !== payRunId) return;
       polls++;
       let st = "unknown";
-      try { st = await sp.invoiceStatus(inv.id); } catch { st = "unknown"; }
+      try { st = await pollStatusFn(); } catch { st = "unknown"; }
       if (myRun !== payRunId) return;
       if (st === "paid") {
         stopPoll();
@@ -1833,6 +1933,13 @@ function completeSale(order, sats) {
   lastPaid = { kes: order.kes, sats, lines: order.lines };
   renderPaid();
   showView("paid");
+  if (!isStaffMode()) {
+    loadSpark().then((sp) => (sp && typeof sp.balanceSats === "function" ? sp.balanceSats() : null)).then((bal) => {
+      if (bal === null || bal === undefined) return;
+      $("paid-bal").textContent = `${t("balLabel")}: ${Number(bal || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
+      $("paid-bal").hidden = false;
+    }).catch(() => {});
+  }
 }
 
 function renderPaid() {
@@ -1841,7 +1948,8 @@ function renderPaid() {
   $("paid-kes").textContent = kesFmt(lastPaid.kes);
   $("paid-sats").textContent = lastPaid.sats ? `${Number(lastPaid.sats).toLocaleString("en-US")} ${t("satsUnit")}` : "";
   $("paid-summary").textContent = orderSummaryText(lastPaid.lines);
-  $("paid-backup-hint").hidden = wordsSaved();
+  $("paid-bal").hidden = true;
+  $("paid-backup-hint").hidden = wordsSaved() || isStaffMode();
 }
 
 function localDateTime(d) {
@@ -1866,7 +1974,8 @@ function renderSales() {
     ? `${sales.length} · ${totalSats.toLocaleString("en-US")} ${t("satsUnit")}`
     : "";
   $("export-row").hidden = sales.length === 0;
-  $("backup-reminder").hidden = !((sales.length > 0 || shopProfile.published) && !wordsSaved());
+  $("backup-reminder").hidden = !((sales.length > 0 || shopProfile.published) && !wordsSaved() && !isStaffMode());
+  syncRoleUi();
 
   if (!sales.length) {
     const p = document.createElement("p");
@@ -2045,6 +2154,12 @@ async function openRecoveryBackup(customNotice) {
   $("backup-status").hidden = true;
   $("recovery-err").hidden = true;
   $("btn-prepare-backup").hidden = true;
+  $("backup-ln-box").hidden = true;
+  $("backup-ln-name").value = "";
+  $("backup-ln-ok").hidden = true;
+  $("backup-ln-err").hidden = true;
+  $("backup-next-actions").hidden = true;
+  $("btn-backup-hide").hidden = true;
   $("backup-intro").textContent = typeof customNotice === "string" && customNotice ? customNotice : t("backupIntro");
 
   try {
@@ -2058,9 +2173,168 @@ async function openRecoveryBackup(customNotice) {
     if (!ready) return;
     const words = await ready.recoveryWords();
     showWordsList(words);
+    if (wordsSaved()) showBackupLightningStep();
   } catch (e) {
     $("recovery-err").textContent = e && e.message ? e.message : t("tryAgain");
     $("recovery-err").hidden = false;
+  }
+}
+
+function showBackupLightningStep() {
+  const existing = (localStorage.getItem("ye-spark-lnname") || "").trim().toLowerCase();
+  const suggested = existing || slugShopName(shopProfile.name);
+  const inp = $("backup-ln-name");
+  if (!inp.value.trim() && suggested) inp.value = suggested;
+  $("backup-ln-box").hidden = false;
+  $("backup-ln-err").hidden = true;
+  if (existing) {
+    $("backup-ln-ok").textContent = `${t("addrConfirmed")}: ${existing}@altradits.com`;
+    $("backup-ln-ok").hidden = false;
+    $("backup-next-actions").hidden = false;
+    $("btn-backup-hide").hidden = false;
+  } else {
+    $("backup-ln-ok").hidden = true;
+    $("backup-next-actions").hidden = true;
+    $("btn-backup-hide").hidden = true;
+  }
+}
+
+async function confirmBackupLightningAddress() {
+  $("backup-ln-err").hidden = true;
+  $("backup-ln-ok").hidden = true;
+  const raw = $("backup-ln-name").value.trim().toLowerCase().replace(/@altradits\.com$/i, "").replace(/[^a-z0-9._-]/g, "");
+  $("backup-ln-name").value = raw;
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(raw)) {
+    $("backup-ln-err").textContent = t("badLnName");
+    $("backup-ln-err").hidden = false;
+    return;
+  }
+  const btn = $("btn-backup-ln-save");
+  btn.disabled = true;
+  btn.textContent = t("claimingAddr");
+  try {
+    const sp = await ensureWalletReady({ box: "backup-pin-box", inp: "backup-pin", go: "backup-pin-go" }, $("backup-ln-err"));
+    if (!sp) return;
+    const addr = await sp.registerLightningAddress(raw);
+    const fullAddr = addr || `${raw}@altradits.com`;
+    shopProfile.lightningAddress = fullAddr;
+    saveShop();
+    // If shop is already published, sync the newly chosen Lightning address to the directory.
+    if (shopProfile.published && shopProfile.tillId && shopProfile.name) {
+      try {
+        const shopKey = await getShopAuthKey(sp);
+        const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
+        const catalog = items.map((it) => ({
+          name: it.name,
+          price: it.price,
+          avail: it.stock > 2 ? "in" : it.stock > 0 ? "low" : "out",
+        }));
+        await postApi("publish", {
+          name: shopProfile.name,
+          town: shopProfile.town || "",
+          riderFee: shopProfile.riderFee || 0,
+          sparkAddress,
+          lightningAddress: fullAddr,
+          catalog,
+        }, { "X-Ndalashi-Auth": shopKey });
+      } catch { /* non-blocking directory sync */ }
+    }
+    $("backup-ln-ok").textContent = `${t("addrConfirmed")}: ${fullAddr}`;
+    $("backup-ln-ok").hidden = false;
+    $("backup-next-actions").hidden = false;
+    $("btn-backup-hide").hidden = false;
+    syncRoleUi();
+  } catch (e) {
+    $("backup-ln-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("backup-ln-err").hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("confirmAddrBtn");
+  }
+}
+
+async function hideWalletForStaff(errEl) {
+  const targetErr = errEl || $("w-err");
+  if (targetErr) targetErr.hidden = true;
+  const lnName = (localStorage.getItem("ye-spark-lnname") || "").trim().toLowerCase()
+    || String(shopProfile.lightningAddress || "").trim().toLowerCase().replace(/@altradits\.com$/i, "");
+  if (!wordsSaved() || !/^[a-z0-9][a-z0-9._-]{2,29}$/.test(lnName)) {
+    await openRecoveryBackup(t("needWordsAndAddr"));
+    return false;
+  }
+  try {
+    const sp = await ensureWalletReady({ box: "w-pin-box", inp: "w-pin", go: "w-pin-go" }, targetErr);
+    if (!sp) return false;
+    const sparkAddr = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
+    const ownerHash = sparkAddr ? await sha256Hex(sparkAddr) : "";
+    localStorage.setItem("nd.staffMode", "1");
+    localStorage.setItem("nd.staffLnName", lnName);
+    if (ownerHash) localStorage.setItem("nd.ownerSparkHash", ownerHash);
+    shopProfile.lightningAddress = `${lnName}@altradits.com`;
+    saveShop();
+    if (typeof sp.forgetWallet === "function") sp.forgetWallet();
+    walletUnlocked = false;
+    cachedShopKey = "";
+    stopBuyerOrdersPoll();
+    syncRoleUi();
+    showView("catalogue");
+    $("cat-ok").textContent = t("walletHiddenOk");
+    $("cat-ok").hidden = false;
+    return true;
+  } catch (e) {
+    if (targetErr) {
+      targetErr.textContent = e && e.message ? e.message : t("tryAgain");
+      targetErr.hidden = false;
+    }
+    return false;
+  }
+}
+
+function openOwnerUnlock() {
+  $("owner-words").value = "";
+  $("owner-words").type = "password";
+  $("btn-owner-words-eye").textContent = t("showBtn");
+  $("owner-unlock-err").hidden = true;
+  showView("owner-unlock");
+  $("owner-words").focus();
+}
+
+async function unlockOwnerWallet() {
+  $("owner-unlock-err").hidden = true;
+  const raw = $("owner-words").value.trim();
+  const btn = $("btn-owner-unlock-go");
+  btn.disabled = true;
+  btn.textContent = t("unlockingWallet");
+  try {
+    const sp = await loadSpark();
+    if (typeof sp.restoreWallet !== "function") throw new Error(t("tryAgain"));
+    await sp.restoreWallet(raw);
+    const expectedHash = (localStorage.getItem("nd.ownerSparkHash") || "").trim();
+    if (expectedHash && typeof sp.sparkAddress === "function") {
+      const actualHash = await sha256Hex(await sp.sparkAddress());
+      if (actualHash !== expectedHash) {
+        if (typeof sp.forgetWallet === "function") sp.forgetWallet();
+        throw new Error(t("wrongOwnerWords"));
+      }
+    }
+    const savedLn = staffLnName();
+    if (savedLn) localStorage.setItem("ye-spark-lnname", savedLn);
+    localStorage.setItem("nd.wordsSaved", "1");
+    localStorage.removeItem("nd.staffMode");
+    walletUnlocked = true;
+    cachedShopKey = "";
+    $("owner-words").value = "";
+    $("owner-words").type = "password";
+    $("btn-owner-words-eye").textContent = t("showBtn");
+    syncRoleUi();
+    if (window.NdalashiWallet) await window.NdalashiWallet.open("history");
+    else showView(activeTab);
+  } catch (e) {
+    $("owner-unlock-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("owner-unlock-err").hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("unlockWalletBtn");
   }
 }
 
@@ -2253,6 +2527,40 @@ function boot() {
     renderPublishBar();
     renderSales();
     if (lastPaid) renderPaid();
+    syncRoleUi();
+    showBackupLightningStep();
+    $("backup-ln-name").focus();
+  });
+  $("btn-backup-ln-save").addEventListener("click", confirmBackupLightningAddress);
+  $("backup-ln-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") confirmBackupLightningAddress();
+  });
+  $("btn-backup-send").addEventListener("click", () => {
+    if (window.NdalashiWallet) window.NdalashiWallet.open("send");
+  });
+  $("btn-backup-wallet").addEventListener("click", () => {
+    if (window.NdalashiWallet) window.NdalashiWallet.open("history");
+  });
+  $("btn-backup-hide").addEventListener("click", () => hideWalletForStaff($("backup-ln-err")));
+  $("btn-top-wallet").addEventListener("click", () => {
+    if (isStaffMode()) openOwnerUnlock();
+    else if (window.NdalashiWallet) window.NdalashiWallet.open("history");
+  });
+  $("btn-owner-unlock").addEventListener("click", openOwnerUnlock);
+  $("btn-owner-back").addEventListener("click", () => {
+    $("owner-words").value = "";
+    $("owner-words").type = "password";
+    showView(activeTab);
+  });
+  $("btn-owner-words-eye").addEventListener("click", () => {
+    const inp = $("owner-words");
+    const masked = inp.type === "password";
+    inp.type = masked ? "text" : "password";
+    $("btn-owner-words-eye").textContent = masked ? t("hideBtn") : t("showBtn");
+  });
+  $("btn-owner-unlock-go").addEventListener("click", unlockOwnerWallet);
+  $("owner-words").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") unlockOwnerWallet();
   });
 
   $("btn-scan").addEventListener("click", startScan);
@@ -2317,6 +2625,9 @@ function boot() {
       showView,
       getActiveTab: () => activeTab,
       getShop: () => shopProfile,
+      isStaffMode,
+      openOwnerUnlock,
+      hideWalletForStaff,
       ensureWalletReady,
       ensureShopLightningAddress,
       postApi,
@@ -2334,6 +2645,7 @@ function boot() {
 
   updateSellBadge(false);
   applyLang();
+  syncRoleUi();
   showView("catalogue");
 }
 
