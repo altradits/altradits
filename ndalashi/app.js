@@ -419,6 +419,8 @@ const FACE_STR = {
     stCompleted: "Completed",
     payTicketBtn: "Pay",
     noOpenTickets: "No open jobs or tickets right now.",
+    qrPosterBtn: "Print counter QR poster (PDF)",
+    qrPosterSub: "Scan to browse our catalogue and pay with Bitcoin Lightning",
   },
   sw: {
     catalogue: "Orodha",
@@ -829,6 +831,8 @@ const FACE_STR = {
     stCompleted: "Imekamilika",
     payTicketBtn: "Lipa",
     noOpenTickets: "Hakuna kazi zilizo wazi sasa.",
+    qrPosterBtn: "Chapisha bango la QR (PDF)",
+    qrPosterSub: "Changanua kuona bidhaa zetu na kulipa kwa Bitcoin Lightning",
   },
 };
 
@@ -1641,6 +1645,7 @@ function renderPublishBar() {
   const payload = catalogueSharePayload();
   waBtn.hidden = !payload;
   if (payload) waBtn.href = `https://wa.me/?text=${encodeURIComponent(payload.full)}`;
+  $("btn-pub-poster").hidden = !live;
   $("stock-words-nudge").hidden = !(live && !wordsSaved() && !isStaffMode());
   syncRoleUi();
   renderClearDataPanel();
@@ -1730,6 +1735,65 @@ async function clearShopData(scope) {
   }
 }
 
+function buildPublishCatalog() {
+  return items
+    .filter((it) => !it.isRaw)
+    .map((it) => {
+      const lim = StockBook.reorderLimit ? StockBook.reorderLimit(it) : 2;
+      const out = {
+        name: it.name,
+        price: it.price,
+        avail: it.stock > lim ? "in" : it.stock > 0 ? "low" : "out",
+      };
+      if (it.moq >= 2) out.moq = it.moq;
+      if (Array.isArray(it.tiers) && it.tiers.length) out.tiers = it.tiers;
+      if (it.generic) out.generic = it.generic;
+      if (it.controlled) out.controlled = true;
+      if (it.durationMin >= 1) out.durationMin = it.durationMin;
+      return out;
+    });
+}
+
+function printCounterQrPoster() {
+  if (!shopProfile.published || !shopProfile.tillId) return;
+  const host = $("sales-print");
+  const box = document.createElement("div");
+  box.style.cssText = "max-width:520px;margin:18px auto;padding:28px 24px;border:2px solid #2a2035;border-radius:18px;text-align:center;font-family:Figtree,system-ui,sans-serif;color:#111";
+
+  const logo = document.createElement("img");
+  logo.src = "/assets/logo.png";
+  logo.alt = "Altradits";
+  logo.style.cssText = "height:34px;width:auto;margin-bottom:14px";
+
+  const h1 = document.createElement("h1");
+  h1.textContent = shopProfile.name || "Ndalashi POS";
+  h1.style.cssText = "margin:0 0 6px;font-size:28px;line-height:1.15";
+
+  const cfg = window.NdalashiTeam ? window.NdalashiTeam.getConfig() : {};
+  const tpl = window.NdalashiTemplates ? window.NdalashiTemplates.templateById(cfg.industry) : null;
+  const subParts = [tpl ? (lang === "sw" ? tpl.sw : tpl.en) : "", shopProfile.town].filter(Boolean);
+  const meta = document.createElement("p");
+  meta.textContent = subParts.join(" · ");
+  meta.style.cssText = "margin:0 0 18px;font-size:15px;color:#555";
+
+  const shopUrl = `${location.origin}/ndalashi/shops?id=${encodeURIComponent(shopProfile.tillId)}`;
+  const qrWrap = document.createElement("div");
+  qrWrap.style.cssText = "width:260px;height:260px;margin:0 auto 16px;padding:12px;border:4px solid #F7931A;border-radius:18px;background:#fff";
+  renderQrInto(qrWrap, shopUrl);
+
+  const cta = document.createElement("p");
+  cta.textContent = t("qrPosterSub");
+  cta.style.cssText = "margin:0 0 8px;font-size:17px;font-weight:700";
+
+  const lnP = document.createElement("p");
+  lnP.textContent = shopProfile.lightningAddress ? `⚡ ${shopProfile.lightningAddress}` : shopUrl;
+  lnP.style.cssText = "margin:0;font-size:14px;color:#444;word-break:break-all";
+
+  box.append(logo, h1, meta, qrWrap, cta, lnP);
+  host.replaceChildren(box);
+  window.print();
+}
+
 async function publishShopCatalogue() {
   $("pub-err").hidden = true;
   $("pub-ok").hidden = true;
@@ -1750,13 +1814,11 @@ async function publishShopCatalogue() {
     const shopKey = await getShopAuthKey(sp);
     const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
     const lightningAddress = await ensureShopLightningAddress(sp, name);
-    const catalog = items.map((it) => ({
-      name: it.name,
-      price: it.price,
-      avail: it.stock > 2 ? "in" : it.stock > 0 ? "low" : "out",
-    }));
+    const catalog = buildPublishCatalog();
+    const industry = window.NdalashiTeam ? window.NdalashiTeam.getConfig().industry : "retail";
+    const brandName = window.NdalashiBrand ? window.NdalashiBrand.getBrand().brandName : "";
     const res = await postApi("publish", {
-      name, town, riderFee, sparkAddress, lightningAddress, catalog,
+      name, town, industry, brandName, riderFee, sparkAddress, lightningAddress, catalog,
     }, { "X-Ndalashi-Auth": shopKey });
     shopProfile = {
       name: res.shop.name,
@@ -2920,14 +2982,14 @@ async function confirmBackupLightningAddress() {
       try {
         const shopKey = await getShopAuthKey(sp);
         const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
-        const catalog = items.map((it) => ({
-          name: it.name,
-          price: it.price,
-          avail: it.stock > 2 ? "in" : it.stock > 0 ? "low" : "out",
-        }));
+        const catalog = buildPublishCatalog();
+        const industry = window.NdalashiTeam ? window.NdalashiTeam.getConfig().industry : "retail";
+        const brandName = window.NdalashiBrand ? window.NdalashiBrand.getBrand().brandName : "";
         await postApi("publish", {
           name: shopProfile.name,
           town: shopProfile.town || "",
+          industry,
+          brandName,
           riderFee: shopProfile.riderFee || 0,
           sparkAddress,
           lightningAddress: fullAddr,
@@ -3284,6 +3346,7 @@ function boot() {
     if (open) $("pub-name").focus();
   });
   $("btn-pub-save").addEventListener("click", publishShopCatalogue);
+  $("btn-pub-poster").addEventListener("click", printCounterQrPoster);
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
   $("btn-clear-data").addEventListener("click", () => {
     const open = $("clear-data-box").hidden;
