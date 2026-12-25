@@ -1407,7 +1407,7 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(brandJs, /\u2014/, "ndalashi/brand.js has no em-dashes");
   for (const [, id] of brandJs.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/brand.js: #${id} exists in ndalashi/index.html`);
-  for (const k of ["rl:nd:brg:", "rl:nd:brs:", "rl:nd:brb:", "rl:nd:brt:", "rl:nd:brr:", "rl:nd:bat:", "rl:nd:batg:"])
+  for (const k of ["rl:nd:brg:", "rl:nd:brs:", "rl:nd:brb:", "rl:nd:brt:", "rl:nd:brr:", "rl:nd:bat:", "rl:nd:batg:", "rl:nd:svcs:", "rl:nd:svcg:"])
     assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
   assert.match(lib, /export async function createRoyaltyInvoice\(/, "lib/ndalashi.js supports non-custodial Spark franchise royalty invoicing");
   const supplyJs = read("ndalashi/supply.js");
@@ -1417,4 +1417,11 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     assert.ok(html.includes(`id="${id}"`), `ndalashi/supply.js: #${id} exists in ndalashi/index.html`);
   assert.match(lib, /Wait for the buyer to pay the invoice before dispatching/, "lib/ndalashi.js refuses B2B dispatch before Lightning invoice payment");
   assert.match(lib, /export async function recordProductionBatch\(/, "lib/ndalashi.js records owner-authenticated manufacturer batches");
+  const serviceJs = read("ndalashi/service.js");
+  assert.doesNotMatch(serviceJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/service.js renders via DOM nodes only");
+  assert.doesNotMatch(serviceJs, /\u2014/, "ndalashi/service.js has no em-dashes");
+  assert.match(serviceJs, /SAFE_MAP_URL/, "ndalashi/service.js validates map pin links against trusted Google Maps hosts only");
+  for (const [, id] of serviceJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/service.js: #${id} exists in ndalashi/index.html`);
+  assert.match(lib, /export async function saveServiceTicket\(/, "lib/ndalashi.js persists service tickets cleanly");
 });

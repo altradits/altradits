@@ -75,7 +75,7 @@ function syncIndustryUi() {
   const isSupply = Boolean(tier);
 
   const pill = $("cat-tier-pill");
-  if (pill) {
+  if (pill && (isSupply || !(window.NdalashiService && window.NdalashiService.isServiceFace()))) {
     pill.hidden = !isSupply;
     pill.textContent = tierLabel(tier);
   }

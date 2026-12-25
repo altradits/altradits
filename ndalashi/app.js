@@ -363,6 +363,62 @@ const FACE_STR = {
     badBatchInput: "Choose a finished product and batch quantity.",
     rawShortageErr: "Not enough raw materials",
     batchRecordedOk: "Batch recorded",
+    faceSalonBadge: "Salon POS",
+    faceGarageBadge: "Garage POS",
+    faceRestaurantBadge: "Restaurant POS",
+    facePharmacyBadge: "Pharmacy POS",
+    faceFieldBadge: "Field Service",
+    genericLabel: "Active ingredient / Generic",
+    expiryLabel: "Expiry (YYYY-MM)",
+    controlledLbl: "Controlled / Rx item",
+    durationLabel: "Duration (min)",
+    rxTag: "Rx",
+    expiredTag: "Expired",
+    expSoonTag: "Exp soon",
+    pharmaFefoTitle: "Pharmacy FEFO expiry alerts",
+    noExpiryAlerts: "No expired or near-expiry stock right now.",
+    salonClientLabel: "Client / Service note (optional)",
+    salonClientPh: "Grace · Knotless",
+    stylistLabel: "Stylist / Staff",
+    commPctLabel: "Commission (%)",
+    salonCommTitle: "Staff commissions",
+    noCommYet: "Paid salon services with assigned staff appear here.",
+    commWord: "Comm",
+    grossWord: "Gross",
+    vehiclePlateLabel: "Vehicle plate / Asset #",
+    vehiclePlatePh: "KDA 456B",
+    jobNoteLabel: "Job notes (optional)",
+    jobNotePh: "Brake pads + oil change",
+    mechanicLabel: "Mechanic / Tech",
+    saveJobCardBtn: "Save job card",
+    garageJobsTitle: "Workshop job cards",
+    tableQueueLabel: "Table / Queue #",
+    tableQueuePh: "Table 4",
+    modifiersLabel: "Modifiers / Takeaway",
+    modifiersPh: "No onions, extra sauce",
+    sendKitchenBtn: "Send to kitchen",
+    kitchenTicketsTitle: "Kitchen tickets",
+    fieldJobLabel: "Job / Client",
+    fieldJobPh: "Pipe repair · Kilimani",
+    fieldPinLabel: "Map pin or location",
+    fieldPinPh: "https://maps.google.com/?q=... or landmark",
+    saveFieldJobBtn: "Schedule field job",
+    fieldJobsTitle: "Field jobs",
+    needSvcRef: "Enter a plate, table, or job reference first.",
+    startRepairBtn: "Start repair",
+    startPrepBtn: "Start preparing",
+    markReadyBtn: "Mark ready",
+    markOnsiteBtn: "Arrived on site",
+    markDoneBtn: "Complete job",
+    proofNotePh: "Completion proof note (optional)",
+    stQuoted: "Quoted",
+    stRepairing: "Repairing",
+    stPreparing: "Preparing",
+    stOnsite: "On site",
+    stReady: "Ready",
+    stCompleted: "Completed",
+    payTicketBtn: "Pay",
+    noOpenTickets: "No open jobs or tickets right now.",
   },
   sw: {
     catalogue: "Orodha",
@@ -717,6 +773,62 @@ const FACE_STR = {
     badBatchInput: "Chagua bidhaa na idadi ya kundi.",
     rawShortageErr: "Malighafi haitoshi",
     batchRecordedOk: "Uzalishaji umerekodiwa",
+    faceSalonBadge: "POS ya Saluni",
+    faceGarageBadge: "POS ya Gereji",
+    faceRestaurantBadge: "POS ya Mkahawa",
+    facePharmacyBadge: "POS ya Dawa",
+    faceFieldBadge: "Huduma ya Nje",
+    genericLabel: "Kiambato hai / Dawa",
+    expiryLabel: "Muda wa kuisha (YYYY-MM)",
+    controlledLbl: "Dawa ya maagizo (Rx)",
+    durationLabel: "Muda (dakika)",
+    rxTag: "Rx",
+    expiredTag: "Imeisha",
+    expSoonTag: "Inakaribia kuisha",
+    pharmaFefoTitle: "Onyo la muda wa dawa (FEFO)",
+    noExpiryAlerts: "Hakuna dawa iliyoisha au inayokaribia kuisha.",
+    salonClientLabel: "Mteja / Maelezo (si lazima)",
+    salonClientPh: "Grace · Kusuka",
+    stylistLabel: "Mhudumu / Msusi",
+    commPctLabel: "Kamisheni (%)",
+    salonCommTitle: "Kamisheni za wahudumu",
+    noCommYet: "Huduma zilizolipwa za saluni zitaonekana hapa.",
+    commWord: "Kamisheni",
+    grossWord: "Jumla",
+    vehiclePlateLabel: "Nambari ya gari / Kifaa",
+    vehiclePlatePh: "KDA 456B",
+    jobNoteLabel: "Maelezo ya kazi (si lazima)",
+    jobNotePh: "Breki na kubadilisha mafuta",
+    mechanicLabel: "Fundi / Mekanika",
+    saveJobCardBtn: "Hifadhi kadi ya kazi",
+    garageJobsTitle: "Kadi za kazi gerejini",
+    tableQueueLabel: "Meza / Nambari ya foleni",
+    tableQueuePh: "Meza 4",
+    modifiersLabel: "Maelekezo / Takeaway",
+    modifiersPh: "Bila vitunguu, takeaway",
+    sendKitchenBtn: "Tuma jikoni",
+    kitchenTicketsTitle: "Maagizo ya jikoni",
+    fieldJobLabel: "Kazi / Mteja",
+    fieldJobPh: "Bomba · Kilimani",
+    fieldPinLabel: "Anwani au ramani",
+    fieldPinPh: "https://maps.google.com/?q=... au eneo",
+    saveFieldJobBtn: "Panga kazi",
+    fieldJobsTitle: "Kazi za nje",
+    needSvcRef: "Weka nambari ya gari, meza, au kazi kwanza.",
+    startRepairBtn: "Anza matengenezo",
+    startPrepBtn: "Anza kuandaa",
+    markReadyBtn: "Tayari",
+    markOnsiteBtn: "Kafika kazini",
+    markDoneBtn: "Kamilisha kazi",
+    proofNotePh: "Uthibitisho wa kukamilika (si lazima)",
+    stQuoted: "Bei imetolewa",
+    stRepairing: "Inatengenezwa",
+    stPreparing: "Inaandaliwa",
+    stOnsite: "Kazini",
+    stReady: "Tayari",
+    stCompleted: "Imekamilika",
+    payTicketBtn: "Lipa",
+    noOpenTickets: "Hakuna kazi zilizo wazi sasa.",
   },
 };
 
@@ -920,6 +1032,7 @@ function syncRoleUi() {
     $("paid-backup-hint").hidden = true;
   }
   if (window.NdalashiSupply) window.NdalashiSupply.syncIndustryUi();
+  if (window.NdalashiService) window.NdalashiService.syncIndustryUi();
 }
 
 function showView(name) {
@@ -1042,12 +1155,21 @@ function makePickRow(it) {
   name.textContent = it.name;
   const meta = document.createElement("span");
   const state = StockBook.lowState(it);
-  meta.className = state === "out" ? "pos-row-meta out" : state === "low" ? "pos-row-meta warn" : "pos-row-meta";
+  const expSt = StockBook.expiryState ? StockBook.expiryState(it) : "none";
+  meta.className = (state === "out" || expSt === "expired")
+    ? "pos-row-meta out"
+    : (state === "low" || expSt === "soon")
+      ? "pos-row-meta warn"
+      : "pos-row-meta";
   const metaParts = [state === "out"
     ? t("outStock")
     : state === "low"
       ? `${t("stock")} ${it.stock} · ${t("lowStock")}`
       : `${t("stock")} ${it.stock}`];
+  if (it.generic) metaParts.push(it.generic);
+  if (it.expiry) metaParts.push(expSt === "expired" ? `${t("expiredTag")} ${it.expiry}` : `Exp ${it.expiry}`);
+  if (it.controlled) metaParts.push(t("rxTag"));
+  if (it.durationMin) metaParts.push(`${it.durationMin}m`);
   if (it.moq && it.moq >= 2) metaParts.push(`MOQ ${it.moq}`);
   if (Array.isArray(it.tiers) && it.tiers.length) metaParts.push(`${it.tiers[0].minQty}+: ${kesFmt(it.tiers[0].price)}`);
   if (it.batchNo) metaParts.push(it.batchNo);
@@ -1138,7 +1260,7 @@ function renderCatalogue() {
   const list = $("cat-list");
   list.replaceChildren();
   const q = ($("cat-search").value || "").trim().toLowerCase();
-  const hits = items.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)));
+  const hits = items.filter((it) => (StockBook.matchesSearch ? StockBook.matchesSearch(it, q) : (!q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)))));
   if (!hits.length) {
     const p = document.createElement("p");
     p.className = "nd-sub";
@@ -1229,7 +1351,7 @@ function renderItems() {
   const list = $("pos-list");
   list.replaceChildren();
   const q = ($("pos-search").value || "").trim().toLowerCase();
-  const hits = items.filter((it) => !q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)));
+  const hits = items.filter((it) => (StockBook.matchesSearch ? StockBook.matchesSearch(it, q) : (!q || it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q)))));
   if (!hits.length) {
     const p = document.createElement("p");
     p.className = "nd-sub";
@@ -1420,7 +1542,8 @@ function renderBasketCheckout() {
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
   const hasLines = lines.length > 0;
   const hasBuyerOrders = buyerOrders.length > 0;
-  const hasAny = hasLines || hasBuyerOrders;
+  const hasSvcTickets = window.NdalashiService ? window.NdalashiService.hasOpenTickets() : false;
+  const hasAny = hasLines || hasBuyerOrders || hasSvcTickets;
 
   const hasBoth = hasLines && hasBuyerOrders;
   $("orders-seg").hidden = !hasBoth;
@@ -1495,6 +1618,10 @@ function renderBasketCheckout() {
   $("checkout-total-val").textContent = kesFmt(total);
   $("pay-bar-text").textContent = `${t("pay")} · ${kesFmt(total)}`;
   $("pay-bar-count").textContent = `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`;
+  if (window.NdalashiService) {
+    window.NdalashiService.renderBasketControls();
+    window.NdalashiService.renderTicketsList();
+  }
   renderBuyerOrders();
 }
 
@@ -2005,6 +2132,20 @@ function addItemFromForm() {
     if (rawBatch) itemPayload.batchNo = rawBatch;
     if ($("item-is-raw").checked) itemPayload.isRaw = true;
   }
+  if (window.NdalashiService && window.NdalashiService.isServiceFace()) {
+    const rawGen = $("item-generic").value.trim();
+    if (rawGen) itemPayload.generic = rawGen;
+    const rawExp = $("item-expiry").value.trim();
+    if (rawExp) itemPayload.expiry = rawExp;
+    const rawPhBat = $("item-pharma-batch").value.trim();
+    if (rawPhBat) itemPayload.batchNo = rawPhBat;
+    if ($("item-controlled").checked) itemPayload.controlled = true;
+    const rawDur = $("item-duration").value.trim();
+    if (rawDur) {
+      const dm = Math.floor(Number(rawDur.replace(/[^0-9]/g, "")) || 0);
+      if (dm >= 1) itemPayload.durationMin = dm;
+    }
+  }
   err.hidden = true;
   items = StockBook.addItem(items, itemPayload);
   saveItems();
@@ -2032,6 +2173,11 @@ function addItemFromForm() {
   $("item-route").value = "";
   $("item-batch").value = "";
   $("item-is-raw").checked = false;
+  $("item-generic").value = "";
+  $("item-expiry").value = "";
+  $("item-pharma-batch").value = "";
+  $("item-controlled").checked = false;
+  $("item-duration").value = "";
   $("item-supplier").value = "";
   setAddFormOpen(false);
   renderCatalogue();
@@ -2306,6 +2452,9 @@ function orderSummaryText(lines) {
 }
 
 async function startPayment(order) {
+  if (!order.serviceMeta && window.NdalashiService && window.NdalashiService.isServiceFace()) {
+    order = { ...order, serviceMeta: window.NdalashiService.captureCheckoutMeta(order.kes) };
+  }
   pendingOrder = order;
   showView("pay");
   const myRun = payRunId;
@@ -2454,8 +2603,12 @@ function completeSale(order, sats) {
     staffName: actor.staffName,
     roleName: actor.roleName,
   };
+  if (order.serviceMeta) saleRec.serviceMeta = order.serviceMeta;
   sales = [saleRec, ...sales];
   saveSales();
+  if (window.NdalashiService && order.serviceMeta) {
+    window.NdalashiService.onSalePaid(saleRec);
+  }
   if (window.NdalashiTeam) {
     for (const id of soldIds) {
       const it = items.find((x) => x.id === id);
@@ -3302,6 +3455,60 @@ function boot() {
         renderCatalogue();
         renderItems();
         renderBasketCheckout();
+      },
+    });
+  }
+
+  // Service Industry POS Faces: Salon, Garage, Restaurant, Pharmacy, Field (ndalashi/service.js)
+  if (window.NdalashiService) {
+    window.NdalashiService.init({
+      t,
+      isStaffMode,
+      getShop: () => shopProfile,
+      getItems: () => items,
+      getSales: () => sales,
+      getBasketLines: () => StockBook.basketTotal(items, basket).lines,
+      apiFetch,
+      postApi,
+      getShopAuthKey,
+      ensureWalletReadySilent: async () => {
+        const sp = await loadSpark();
+        if (!sp.hasStoredWallet()) return null;
+        if (!walletUnlocked) {
+          if (sp.hasPinWallet && sp.hasPinWallet()) return null;
+          await sp.openStoredWallet();
+          walletUnlocked = true;
+        }
+        return sp;
+      },
+      clearBasketSilent: () => {
+        basket = {};
+        saveBasket();
+        updateSellBadge(false);
+        renderCatalogue();
+        renderItems();
+        renderBasketCheckout();
+      },
+      loadTicketToCheckout: (tkt) => {
+        const snap = {};
+        for (const l of (tkt.lines || [])) {
+          const match = items.find((x) => (l.id && x.id === l.id) || x.name.toLowerCase() === String(l.name || "").toLowerCase());
+          if (match) snap[match.id] = (snap[match.id] || 0) + l.qty;
+        }
+        startPayment({
+          kes: tkt.totalKes,
+          lines: tkt.lines || [],
+          basketSnapshot: Object.keys(snap).length ? snap : null,
+          serviceMeta: {
+            industry: tkt.industry,
+            ticketId: tkt.id,
+            ref: tkt.ref,
+            note: tkt.note || "",
+            assignedTo: tkt.assignedTo || "",
+            commissionPct: tkt.commissionPct || 0,
+            commissionKes: tkt.commissionKes || 0,
+          },
+        });
       },
     });
   }

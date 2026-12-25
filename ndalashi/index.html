@@ -469,7 +469,7 @@ body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:
   #sales-print th,#sales-print td{border:1px solid #999;padding:5px 8px;text-align:left}
 }
 .tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
-.tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden]{display:none!important}
+.tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden],.item-form[hidden],.form-duo[hidden]{display:none!important}
 .col-stack{display:flex;flex-direction:column;gap:8px}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
@@ -540,6 +540,32 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <div class="nd-scroll" id="orders-scroll" hidden>
       <div id="pos-basket-lines" style="display:flex;flex-direction:column;gap:8px"></div>
+      <div class="item-form" id="svc-basket-bar" hidden>
+        <div>
+          <label for="svc-ref-input" id="svc-ref-label">Reference</label>
+          <input id="svc-ref-input" autocomplete="off" maxlength="60" placeholder="">
+        </div>
+        <div id="svc-note-wrap" hidden>
+          <label for="svc-note-input" id="svc-note-label">Note</label>
+          <input id="svc-note-input" autocomplete="off" maxlength="200" placeholder="">
+        </div>
+        <div class="form-duo" id="svc-staff-wrap" hidden>
+          <div>
+            <label for="svc-staff-select" id="svc-staff-label">Staff</label>
+            <select id="svc-staff-select"></select>
+          </div>
+          <div id="svc-comm-wrap" hidden>
+            <label for="svc-comm-pct" data-i18n="commPctLabel">Commission (%)</label>
+            <input id="svc-comm-pct" inputmode="decimal" autocomplete="off" placeholder="30">
+          </div>
+        </div>
+        <p class="nd-err" id="svc-bar-msg" role="alert" hidden></p>
+        <button type="button" class="nd-btn ghost sm full" id="btn-svc-ticket" hidden>Save ticket</button>
+      </div>
+      <div id="svc-tickets-wrap" class="col-stack" hidden>
+        <p class="section-label" id="svc-tickets-title">Active tickets</p>
+        <div id="svc-tickets-list" class="col-stack"></div>
+      </div>
       <div id="buyer-orders-wrap" hidden style="display:flex;flex-direction:column;gap:8px">
         <div class="section-head">
           <p class="section-label" data-i18n="buyerOrdersTitle">Buyer orders</p>
@@ -679,6 +705,29 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <input id="item-batch" autocomplete="off" maxlength="32" placeholder="LOT-2026-01">
         </div>
         <label class="right-chk" id="item-raw-wrap" hidden><input type="checkbox" id="item-is-raw"><span data-i18n="rawMaterialLbl">Raw material (BOM ingredient)</span></label>
+      </div>
+      <div id="item-svc-fields" class="col-stack" hidden>
+        <div id="item-pharma-fields" class="col-stack" hidden>
+          <div>
+            <label for="item-generic" data-i18n="genericLabel">Active ingredient / Generic</label>
+            <input id="item-generic" autocomplete="off" maxlength="60" placeholder="Paracetamol 500mg">
+          </div>
+          <div class="form-duo">
+            <div>
+              <label for="item-expiry" data-i18n="expiryLabel">Expiry (YYYY-MM)</label>
+              <input id="item-expiry" autocomplete="off" maxlength="10" placeholder="2027-06">
+            </div>
+            <div>
+              <label for="item-pharma-batch" data-i18n="batchNoLabel">Batch / Lot #</label>
+              <input id="item-pharma-batch" autocomplete="off" maxlength="32" placeholder="B2026-09">
+            </div>
+          </div>
+          <label class="right-chk"><input type="checkbox" id="item-controlled"><span data-i18n="controlledLbl">Controlled / Rx item</span></label>
+        </div>
+        <div id="item-dur-wrap" hidden>
+          <label for="item-duration" data-i18n="durationLabel">Duration (min)</label>
+          <input id="item-duration" inputmode="numeric" autocomplete="off" placeholder="45">
+        </div>
       </div>
       <p class="nd-err" id="items-err" role="alert" hidden></p>
       <button type="button" class="nd-btn full" id="btn-add-item" data-i18n="saveItem">Save item</button>
@@ -1027,6 +1076,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <p class="section-label" data-i18n="lowAlarmsTitle">Low-stock alarms</p>
         <div id="dash-alarms-list" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
+      <div class="dash-sec" id="svc-dash-card" hidden>
+        <p class="section-label" id="svc-dash-title">Service overview</p>
+        <div id="svc-dash-list" class="col-stack"></div>
+      </div>
       <div class="dash-sec">
         <p class="section-label" data-i18n="salesByEmpTitle">Sales by employee</p>
         <div id="dash-emp-sales" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -1284,6 +1337,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ndalashi/wallet.js"></script>
 <script src="/ndalashi/restock.js"></script>
 <script src="/ndalashi/supply.js"></script>
+<script src="/ndalashi/service.js"></script>
 <script src="/ndalashi/brand.js"></script>
 <script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>
