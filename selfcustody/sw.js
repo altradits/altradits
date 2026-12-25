@@ -1,4 +1,4 @@
-var CACHE_NAME = "wavelength-v37";
+var CACHE_NAME = "wavelength-v38";
 var SHELL = ["/self-custody/", "/self-custody/icons/icon-512.png", "/assets/logo.png", "/self-custody/icons/icon-192.png", "/self-custody/manifest.webmanifest", "/self-custody/assets/wavelength.svg", "/self-custody/fonts/BananaYeti-Extrabold.woff2"];
 
 self.addEventListener("install", function (event) {
@@ -32,6 +32,24 @@ self.addEventListener("fetch", function (event) {
     event.respondWith(
       fetch(event.request).catch(function () {
         return caches.match("/self-custody/");
+      })
+    );
+    return;
+  }
+
+  if (url.pathname === "/self-custody/assets/spark-sdk.js") {
+    // Version-pinned 6.7 MB vendored Spark SDK (?v=10): cache-first so
+    // opening the wallet or tapping Pay in wallet takes milliseconds
+    // instead of re-downloading 6.7 MB on mobile data every time.
+    event.respondWith(
+      caches.open(CACHE_NAME).then(function (cache) {
+        return cache.match(event.request).then(function (cached) {
+          if (cached) return cached;
+          return fetch(event.request).then(function (response) {
+            if (response.ok) cache.put(event.request, response.clone());
+            return response;
+          });
+        });
       })
     );
     return;

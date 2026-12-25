@@ -4,7 +4,7 @@
 // Offline, the last cached shell still opens. Fonts, icons and images
 // stay cache-first. API calls always go to the network. Bump CACHE when
 // a cached file changes.
-const CACHE = "ndalashi-v46";
+const CACHE = "ndalashi-v47";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",
@@ -58,7 +58,7 @@ self.addEventListener("fetch", (ev) => {
     caches.match(ev.request).then(
       (hit) => hit || fetch(ev.request)
         .then((res) => {
-          if (res.ok && (u.pathname.startsWith("/ndalashi/") || u.pathname.startsWith("/assets/") || u.pathname === "/ktown/style.css" || u.pathname === "/ktown/qrcode-generator-1.4.4.js")) {
+          if (res.ok && (u.pathname.startsWith("/ndalashi/") || u.pathname.startsWith("/assets/") || u.pathname === "/ktown/style.css" || u.pathname === "/ktown/qrcode-generator-1.4.4.js" || u.pathname === "/self-custody/assets/spark-sdk.js" || u.pathname === "/selfcustody/assets/spark-sdk.js")) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(ev.request, copy));
           }

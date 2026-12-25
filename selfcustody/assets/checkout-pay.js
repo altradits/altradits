@@ -14,6 +14,25 @@
   var applied = false;
   var pollTimer = null;
 
+  function setBusyNote(msg) {
+    var existing = document.getElementById("yeCheckoutBusy");
+    if (!msg) {
+      if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
+      return;
+    }
+    if (!existing) {
+      var host = document.querySelector("main.wallet") || document.body;
+      if (!host) return;
+      existing = document.createElement("p");
+      existing.id = "yeCheckoutBusy";
+      existing.className = "mini-status";
+      existing.setAttribute("role", "status");
+      existing.setAttribute("aria-live", "polite");
+      host.insertBefore(existing, host.firstChild);
+    }
+    existing.textContent = msg;
+  }
+
   function parseHash() {
     var raw = String(location.hash || "").replace(/^#/, "");
     if (!raw || raw.indexOf("pay=") < 0) return null;
@@ -60,6 +79,7 @@
     if (home.classList.contains("prelogin") || sendBtn.disabled) return false;
 
     applied = true;
+    setBusyNote("");
     activeOrder = { invoice: pending.invoice, orderId: pending.orderId };
     var invoice = pending.invoice;
     pending = null;
@@ -89,12 +109,14 @@
     pending = parsed;
     applied = false;
     scrubHash();
+    setBusyNote("Preparing payment...");
     if (tryApply()) return;
     if (pollTimer) clearInterval(pollTimer);
     var tries = 0;
     pollTimer = setInterval(function () {
       tries += 1;
       if (tryApply() || tries > 600) {
+        if (tries > 600) setBusyNote("");
         clearInterval(pollTimer);
         pollTimer = null;
       }
