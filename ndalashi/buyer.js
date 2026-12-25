@@ -115,6 +115,7 @@ const BUYER_STR = {
     secGarage: "Garage",
     secWholesale: "Wholesale",
     secServices: "Services",
+    secCommunity: "Community / NGO",
     allTownsOpt: "All towns",
     instantLnBadge: "Instant Lightning",
     verifiedOrdersWord: "verified orders",
@@ -128,6 +129,8 @@ const BUYER_STR = {
     garageNotePh: "KDA 456B · Oil change",
     foodNoteLbl: "Table # or modifiers (optional)",
     foodNotePh: "No onions, takeaway",
+    ngoNoteLbl: "Project / Reference (optional)",
+    ngoNotePh: "GRANT-2026-KSM · School feeding",
     addAsSupplierBtn: "Add as my supplier",
     supplierAddedOk: "Added to your Seller POS suppliers for auto-restock.",
     supplierAlreadyAdded: "Already in your Seller POS suppliers.",
@@ -239,6 +242,7 @@ const BUYER_STR = {
     secGarage: "Gereji",
     secWholesale: "Jumla",
     secServices: "Huduma",
+    secCommunity: "Jamii / NGO",
     allTownsOpt: "Miji yote",
     instantLnBadge: "Lightning ya Papo Hapo",
     verifiedOrdersWord: "oda zilizothibitishwa",
@@ -252,6 +256,8 @@ const BUYER_STR = {
     garageNotePh: "KDA 456B · Huduma",
     foodNoteLbl: "Meza au maelekezo (hiari)",
     foodNotePh: "Bila vitunguu, takeaway",
+    ngoNoteLbl: "Msimbo wa mradi / maelezo (hiari)",
+    ngoNotePh: "GRANT-2026-KSM · Shule",
     addAsSupplierBtn: "Ongeza kama msambazaji",
     supplierAddedOk: "Imeongezwa kwa wasambazaji wako wa Seller POS.",
     supplierAlreadyAdded: "Tayari yupo kwenye wasambazaji wako.",
@@ -312,6 +318,7 @@ function sectorGroupOf(industry) {
   if (ind === "garage") return "garage";
   if (ind === "supplier" || ind === "wholesaler" || ind === "manufacturer") return "wholesale";
   if (ind === "solo_service") return "services";
+  if (ind === "ngo") return "community";
   return "retail";
 }
 
@@ -319,7 +326,7 @@ function sectorLabel(group) {
   return t({
     all: "secAll", favs: "secFavs", retail: "secRetail", food: "secFood",
     pharmacy: "secPharmacy", salon: "secSalon", garage: "secGarage",
-    wholesale: "secWholesale", services: "secServices",
+    wholesale: "secWholesale", services: "secServices", community: "secCommunity",
   }[group] || "secRetail");
 }
 
@@ -526,7 +533,7 @@ function renderSectorAndTownFilters() {
   const presentSectors = new Set(shops.map((s) => sectorGroupOf(s.industry)));
   const ordered = ["all"];
   if (favShopIds.some((id) => shops.some((s) => s.tillId === id))) ordered.push("favs");
-  for (const g of ["retail", "food", "pharmacy", "salon", "garage", "wholesale", "services"]) {
+  for (const g of ["retail", "food", "pharmacy", "salon", "garage", "wholesale", "services", "community"]) {
     if (presentSectors.has(g) || activeSector === g) ordered.push(g);
   }
   bar.replaceChildren();
@@ -820,6 +827,9 @@ function renderCart() {
   } else if (ind === "restaurant") {
     $("c-note-label").textContent = t("foodNoteLbl");
     $("c-note").placeholder = t("foodNotePh");
+  } else if (ind === "ngo") {
+    $("c-note-label").textContent = t("ngoNoteLbl");
+    $("c-note").placeholder = t("ngoNotePh");
   } else {
     $("c-note-label").textContent = t("orderNote");
     $("c-note").placeholder = "";

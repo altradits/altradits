@@ -7,8 +7,8 @@ window.NdalashiService = (() => {
 const $ = Till.$;
 const kesFmt = Till.kesFmt;
 
-const SERVICE_FACES = new Set(["salon", "garage", "restaurant", "pharmacy", "solo_service"]);
-const TICKET_FACES = new Set(["garage", "restaurant", "solo_service"]);
+const SERVICE_FACES = new Set(["salon", "garage", "restaurant", "pharmacy", "solo_service", "ngo"]);
+const TICKET_FACES = new Set(["garage", "restaurant", "solo_service", "ngo"]);
 const SAFE_MAP_URL = /^https:\/\/(?:maps\.google\.com\/|www\.google\.com\/maps\/|maps\.app\.goo\.gl\/|goo\.gl\/maps\/)/i;
 
 let ctx = null;
@@ -44,6 +44,7 @@ function faceLabel(face) {
   if (face === "restaurant") return t("faceRestaurantBadge");
   if (face === "pharmacy") return t("facePharmacyBadge");
   if (face === "solo_service") return t("faceFieldBadge");
+  if (face === "ngo") return t("faceNgoBadge");
   return "";
 }
 
@@ -119,11 +120,13 @@ function syncIndustryUi() {
   }
 
   const svcFields = $("item-svc-fields");
-  if (svcFields) svcFields.hidden = !(face === "pharmacy" || face === "salon" || face === "solo_service");
+  if (svcFields) svcFields.hidden = !(face === "pharmacy" || face === "salon" || face === "solo_service" || face === "ngo");
   const pharmaBox = $("item-pharma-fields");
   if (pharmaBox) pharmaBox.hidden = face !== "pharmacy";
   const durWrap = $("item-dur-wrap");
   if (durWrap) durWrap.hidden = !(face === "salon" || face === "solo_service");
+  const ngoWrap = $("item-ngo-wrap");
+  if (ngoWrap) ngoWrap.hidden = face !== "ngo";
 
   renderBasketControls();
   renderTicketsList();
@@ -190,6 +193,24 @@ function renderBasketControls() {
     commWrap.hidden = true;
     tktBtn.hidden = false;
     tktBtn.textContent = t("saveFieldJobBtn");
+  } else if (face === "ngo") {
+    refLbl.textContent = t("projectCodeLabel");
+    refIn.placeholder = "GRANT-2026-KSM";
+    if (!refIn.value) {
+      const items = ctx.getItems();
+      const hitCode = basketLines
+        .map((l) => (items.find((x) => x.id === l.id) || {}).projectCode)
+        .find(Boolean);
+      if (hitCode) refIn.value = hitCode;
+    }
+    noteWrap.hidden = false;
+    noteLbl.textContent = t("ngoPurposeLabel");
+    noteIn.placeholder = t("ngoPurposePh");
+    staffWrap.hidden = false;
+    staffLbl.textContent = t("fieldOfficerLabel");
+    commWrap.hidden = true;
+    tktBtn.hidden = false;
+    tktBtn.textContent = t("saveDistributionBtn");
   }
   populateStaffSelect();
 }
@@ -205,6 +226,9 @@ function nextTicketStep(face, status) {
   } else if (face === "solo_service") {
     if (status === "open") return { status: "onsite", label: t("markOnsiteBtn") };
     if (status === "onsite") return { status: "completed", label: t("markDoneBtn") };
+  } else if (face === "ngo") {
+    if (status === "open") return { status: "onsite", label: t("markDispatchedBtn") };
+    if (status === "onsite") return { status: "completed", label: t("markDistributedBtn") };
   }
   return null;
 }
@@ -264,7 +288,7 @@ async function createTicketFromBasket() {
     note: isMapLink ? "" : rawNote.slice(0, 180),
     pinUrl: isMapLink ? rawNote.slice(0, 240) : "",
     proofNote: "",
-    assignedTo: face === "garage" ? ($("svc-staff-select").value || "") : "",
+    assignedTo: (face === "garage" || face === "ngo") ? ($("svc-staff-select").value || "") : "",
     commissionPct: 0,
     commissionKes: 0,
     lines,
@@ -307,7 +331,9 @@ function renderTicketsList() {
     ? t("garageJobsTitle")
     : face === "restaurant"
       ? t("kitchenTicketsTitle")
-      : t("fieldJobsTitle");
+      : face === "ngo"
+        ? t("ngoDistributionsTitle")
+        : t("fieldJobsTitle");
 
   for (const tkt of open) {
     const card = document.createElement("div");
@@ -343,7 +369,7 @@ function renderTicketsList() {
 
     const next = nextTicketStep(face, tkt.status);
     let proofIn = null;
-    if (face === "solo_service" && tkt.status === "onsite") {
+    if ((face === "solo_service" || face === "ngo") && tkt.status === "onsite") {
       proofIn = document.createElement("input");
       proofIn.setAttribute("autocomplete", "off");
       proofIn.maxLength = 140;
@@ -395,7 +421,7 @@ function captureCheckoutMeta(totalKes) {
   const note = activeTkt ? activeTkt.note : ($("svc-note-input").value.trim().slice(0, 140));
   const assignedTo = activeTkt
     ? activeTkt.assignedTo
-    : ((face === "salon" || face === "garage") ? ($("svc-staff-select").value || "") : "");
+    : ((face === "salon" || face === "garage" || face === "ngo") ? ($("svc-staff-select").value || "") : "");
   let commissionPct = 0;
   let commissionKes = 0;
   if (face === "salon") {
@@ -511,6 +537,47 @@ function renderDashboardCard() {
       const sub = document.createElement("div");
       sub.className = "sale-row-sub";
       sub.textContent = `${t("grossWord")} ${kesFmt(st.gross)}`;
+      row.append(top, sub);
+      list.append(row);
+    }
+    return;
+  }
+
+  if (face === "ngo") {
+    $("svc-dash-title").textContent = t("ngoAuditTitle");
+    const sales = ctx.getSales();
+    const byProject = new Map();
+    for (const s of sales) {
+      const m = s && s.serviceMeta;
+      if (!m || m.industry !== "ngo") continue;
+      const code = m.ref || t("unassignedProject");
+      const cur = byProject.get(code) || { code, count: 0, kes: 0, sats: 0 };
+      cur.count += 1;
+      cur.kes += Number(s.kes || s.total || 0);
+      cur.sats += Number(s.sats || 0);
+      byProject.set(code, cur);
+    }
+    if (!byProject.size) {
+      const p = document.createElement("p");
+      p.className = "nd-sub";
+      p.textContent = t("noNgoAuditYet");
+      list.append(p);
+      return;
+    }
+    for (const g of [...byProject.values()].sort((a, b) => b.kes - a.kes)) {
+      const row = document.createElement("div");
+      row.className = "sale-row";
+      row.dataset.ngoProject = g.code;
+      const top = document.createElement("div");
+      top.className = "sale-row-top";
+      const nm = document.createElement("span");
+      nm.textContent = `${g.code} (${g.count})`;
+      const val = document.createElement("span");
+      val.textContent = kesFmt(g.kes);
+      top.append(nm, val);
+      const sub = document.createElement("div");
+      sub.className = "sale-row-sub";
+      sub.textContent = `${Number(g.sats || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
       row.append(top, sub);
       list.append(row);
     }

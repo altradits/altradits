@@ -1661,6 +1661,48 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /Amina \(1\)Comm KSh 900/, "Owner Dashboard tallies Salon stylist commission (30% of KSh 3,000 = KSh 900)");
     await snap("25-salon-commissions-390x844");
 
+    // 12d. NGO / Community Program: Grant / Project code auto-prefill + Grant Audit Summary
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "ngo";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "NGO / Program"`);
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "School Feeding Kit";
+      document.getElementById("item-price").value = "500";
+      document.getElementById("item-stock").value = "20";
+      document.getElementById("item-project-code").value = "GRANT-2026-KSM";
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "School Feeding Kit")`);
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const row = [...document.querySelectorAll("#cat-list .pos-row")].find((r) => r.textContent.includes("School Feeding Kit"));
+      row.click();
+    })()`);
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false && document.getElementById("svc-ref-input")?.value === "GRANT-2026-KSM"`);
+    await cdp.evalJs(`document.getElementById("btn-pay-now").click()`);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false && document.getElementById("svc-dash-card")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /GRANT-2026-KSM \(1\)KSh 500/, "Owner Dashboard displays Grant / Project audit summary");
+    await snap("28-ngo-grant-audit-390x844");
+
     // 13. Buyer POS Discovery, Proof-of-Trade Trust Badges, Pharmacy Generic Search, Wholesale MOQ/Bulk Tiers & B2B Supplier Bridge
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops.html` });
     await waitFor(`document.querySelectorAll("#shops-list .shop-row").length === 3`);

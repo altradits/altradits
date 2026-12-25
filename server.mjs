@@ -294,6 +294,7 @@ const server = http.createServer(async (req, res) => {
             retail: "Retail", supermarket: "Supermarket", pharmacy: "Pharmacy", hardware: "Hardware",
             restaurant: "Food & Dining", salon: "Salon & Spa", garage: "Garage & Auto",
             supplier: "Supplier", wholesaler: "Wholesale", manufacturer: "Manufacturer", solo_service: "Services",
+            ngo: "Community & NGO",
           };
           const sectorLbl = sectorNames[shop.industry] || "";
           const title = hit
