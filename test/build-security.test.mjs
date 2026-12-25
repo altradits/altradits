@@ -1402,4 +1402,12 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     assert.ok(html.includes(`id="${id}"`), `ndalashi/restock.js: #${id} exists in ndalashi/index.html`);
   assert.match(lib, /Pay the supplier invoice before confirming delivery/, "lib/ndalashi.js requires Lightning payment confirmation before marking a restock delivered");
   assert.match(lib, /import\("\.\/email\.js"\)/, "lib/ndalashi.js emails suppliers on restock requests via lib/email.js");
+  const brandJs = read("ndalashi/brand.js");
+  assert.doesNotMatch(brandJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/brand.js renders via DOM nodes only");
+  assert.doesNotMatch(brandJs, /\u2014/, "ndalashi/brand.js has no em-dashes");
+  for (const [, id] of brandJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/brand.js: #${id} exists in ndalashi/index.html`);
+  for (const k of ["rl:nd:brg:", "rl:nd:brs:", "rl:nd:brb:", "rl:nd:brt:", "rl:nd:brr:"])
+    assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
+  assert.match(lib, /export async function createRoyaltyInvoice\(/, "lib/ndalashi.js supports non-custodial Spark franchise royalty invoicing");
 });

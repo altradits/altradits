@@ -285,6 +285,44 @@ const FACE_STR = {
     supplierSavedOk: "Supplier saved",
     restockNowBtn: "Restock",
     restockSentNote: "Restock requested",
+    dashBranchesTab: "Branches",
+    brandHqTitle: "Brand HQ & master catalog",
+    brandNameLabel: "Brand name",
+    royaltyPctLabel: "Royalty (%)",
+    allowPriceOverrideLbl: "Allow branches to override prices",
+    saveBrandBtn: "Save brand",
+    syncMasterCatBtn: "Sync HQ catalog",
+    masterCatCount: "HQ master catalog items",
+    brandSavedOk: "Brand settings saved.",
+    masterCatSynced: "HQ master catalog synced",
+    newBranchTitle: "Create branch from template",
+    ownershipLabel: "Ownership",
+    companyOwnedOpt: "Company-owned",
+    franchiseeOpt: "Franchisee (own keys)",
+    createBranchBtn: "Create branch",
+    branchesListTitle: "Branches",
+    noBranchesYet: "Running as a single shop. Create a branch anytime from an industry template.",
+    companyBadge: "Company",
+    franchiseeBadge: "Franchise",
+    todayLabel: "Today",
+    activeBranchTag: "Active",
+    switchBranchBtn: "Use branch",
+    branchActiveOk: "Switched branch",
+    invoiceRoyaltyBtn: "Invoice royalty",
+    royaltyInvoicedOk: "Royalty invoice ready",
+    royaltiesTitle: "Franchise royalties",
+    payRoyaltyBtn: "Pay royalty",
+    transfersTitle: "Inter-branch stock transfer",
+    fromBranchLabel: "From branch",
+    toBranchLabel: "To branch",
+    qtyLabel: "Qty",
+    transferBtn: "Transfer stock",
+    noTransfersYet: "No transfers recorded yet.",
+    needBranchName: "Enter a branch name.",
+    branchCreatedOk: "Branch created",
+    badTransferBranches: "Pick two different branches.",
+    badTransferItem: "Enter an item name and quantity.",
+    transferOk: "Stock transfer recorded",
   },
   sw: {
     catalogue: "Orodha",
@@ -561,6 +599,44 @@ const FACE_STR = {
     supplierSavedOk: "Msambazaji amehifadhiwa",
     restockNowBtn: "Agiza",
     restockSentNote: "Ombi la akiba limetumwa",
+    dashBranchesTab: "Matawi",
+    brandHqTitle: "Makao Makuu ya Chapa na orodha kuu",
+    brandNameLabel: "Jina la chapa",
+    royaltyPctLabel: "Mrabaha (%)",
+    allowPriceOverrideLbl: "Ruhusu matawi kubadilisha bei",
+    saveBrandBtn: "Hifadhi chapa",
+    syncMasterCatBtn: "Sawazisha orodha kuu",
+    masterCatCount: "Bidhaa za orodha kuu",
+    brandSavedOk: "Mipangilio ya chapa imehifadhiwa.",
+    masterCatSynced: "Orodha kuu imesawazishwa",
+    newBranchTitle: "Unda tawi kutoka kiolezo",
+    ownershipLabel: "Umiliki",
+    companyOwnedOpt: "Tawi la kampuni",
+    franchiseeOpt: "Franchisee (funguo zake)",
+    createBranchBtn: "Unda tawi",
+    branchesListTitle: "Matawi",
+    noBranchesYet: "Duka moja tu. Unda tawi jipya wakati wowote ukitumia kiolezo cha sekta.",
+    companyBadge: "Kampuni",
+    franchiseeBadge: "Franchise",
+    todayLabel: "Leo",
+    activeBranchTag: "Hai",
+    switchBranchBtn: "Tumia tawi",
+    branchActiveOk: "Tawi limebadilishwa",
+    invoiceRoyaltyBtn: "Tuma ankara ya mrabaha",
+    royaltyInvoicedOk: "Ankara ya mrabaha iko tayari",
+    royaltiesTitle: "Mirabaha ya franchise",
+    payRoyaltyBtn: "Lipa mrabaha",
+    transfersTitle: "Uhamisho wa akiba kati ya matawi",
+    fromBranchLabel: "Kutoka tawi",
+    toBranchLabel: "Kwenda tawi",
+    qtyLabel: "Idadi",
+    transferBtn: "Hamisha akiba",
+    noTransfersYet: "Hakuna uhamisho bado.",
+    needBranchName: "Weka jina la tawi.",
+    branchCreatedOk: "Tawi limeundwa",
+    badTransferBranches: "Chagua matawi mawili tofauti.",
+    badTransferItem: "Weka jina la bidhaa na idadi.",
+    transferOk: "Uhamisho wa akiba umehifadhiwa",
   },
 };
 
@@ -1101,6 +1177,7 @@ function renderItems() {
       priceIn.setAttribute("autocomplete", "off");
       priceIn.setAttribute("aria-label", `${it.name} ${t("price")}`);
       priceIn.dataset.editPrice = it.id;
+      if (window.NdalashiBrand && window.NdalashiBrand.isPriceLocked()) priceIn.disabled = true;
       priceWrap.append(priceLbl, priceIn);
 
       const stockWrap = document.createElement("div");
@@ -3011,6 +3088,57 @@ function boot() {
       },
     });
     refreshItemSupSelect();
+  }
+
+  // Brand HQ, Multi-Branch Provisioning, Royalties & Inter-Branch Transfers (ndalashi/brand.js)
+  if (window.NdalashiBrand) {
+    window.NdalashiBrand.init({
+      t,
+      getLang: () => lang,
+      isStaffMode,
+      getShop: () => shopProfile,
+      getItems: () => items,
+      apiFetch,
+      postApi,
+      getShopAuthKey,
+      ensureWalletReadySilent: async () => {
+        const sp = await loadSpark();
+        if (!sp.hasStoredWallet()) return null;
+        if (!walletUnlocked) {
+          if (sp.hasPinWallet && sp.hasPinWallet()) return null;
+          await sp.openStoredWallet();
+          walletUnlocked = true;
+        }
+        return sp;
+      },
+      onBranchSwitched: (branch, masterCatalog) => {
+        if (items.length === 0 && Array.isArray(masterCatalog) && masterCatalog.length) {
+          for (const mi of masterCatalog) {
+            items = StockBook.addItem(items, {
+              name: mi.name,
+              price: mi.price,
+              stock: 0,
+              code: mi.code || "",
+              reorderAt: mi.reorderAt,
+              reorderQty: mi.reorderQty,
+            });
+          }
+          saveItems();
+        }
+        syncRoleUi();
+        renderCatalogue();
+        renderItems();
+      },
+      applyTransferDelta: (itemName, delta) => {
+        const found = items.find((x) => x.name.toLowerCase() === String(itemName || "").toLowerCase());
+        if (found) {
+          items = StockBook.adjustStock(items, found.id, delta);
+          saveItems();
+          renderCatalogue();
+          renderItems();
+        }
+      },
+    });
   }
 
   // Team, Roles, Staff PIN switcher & Owner Dashboard (isolated in ndalashi/team.js)

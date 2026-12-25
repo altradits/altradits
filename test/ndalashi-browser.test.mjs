@@ -112,6 +112,9 @@ function startTestServer() {
   let opsCfg = null;
   const opsEvents = [];
   const restockOrders = [];
+  let brandRec = { brandId: "br_test", brandName: "", industry: "retail", hqLnName: "othisfishrumours", royaltyBps: 0, allowPriceOverride: true, masterCatalog: [], branches: [] };
+  const brandTransfers = [];
+  const brandRoyalties = [];
   const remoteOrders = [];
 
   const srv = http.createServer((req, res) => {
@@ -267,6 +270,91 @@ function startTestServer() {
       }
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ success: true }));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/brand/save") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        brandRec = { ...brandRec, ...body, branches: brandRec.branches };
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, brand: brandRec }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/brand/branch") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const branch = {
+          branchId: `loc_br_${brandRec.branches.length + 1}`,
+          name: body.name,
+          town: body.town || "",
+          industry: body.industry || brandRec.industry || "retail",
+          ownership: body.ownership === "franchisee" ? "franchisee" : "company",
+          royaltyBps: body.ownership === "franchisee" ? (Number(body.royaltyBps) || brandRec.royaltyBps || 0) : 0,
+          allowPriceOverride: body.allowPriceOverride !== false,
+          active: true,
+        };
+        brandRec.branches.push(branch);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, branch, brand: brandRec }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/brand/transfer") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const nameOf = (id) => (brandRec.branches.find((b) => b.branchId === id) || {}).name || id;
+        const transfer = {
+          id: `tr_test_${brandTransfers.length + 1}`,
+          fromBranchId: body.fromBranchId,
+          fromBranchName: nameOf(body.fromBranchId),
+          toBranchId: body.toBranchId,
+          toBranchName: nameOf(body.toBranchId),
+          itemName: body.itemName,
+          qty: Number(body.qty) || 1,
+          at: new Date().toISOString(),
+        };
+        brandTransfers.unshift(transfer);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, transfer, transfers: brandTransfers }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/brand/royalty-invoice") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const b = brandRec.branches.find((x) => x.branchId === body.branchId);
+        const kes = Math.max(1, Math.round(Number(body.royaltyKes) || 50));
+        const sats = Math.round(kes * 15.4);
+        const royalty = {
+          id: `roy_test_${brandRoyalties.length + 1}`,
+          branchId: body.branchId,
+          branchName: b ? b.name : body.branchId,
+          royaltyBps: Number(body.royaltyBps) || 500,
+          royaltyKes: kes,
+          sats,
+          hqAddress: `${body.hqLnName || "othisfishrumours"}@altradits.com`,
+          invoiceId: "inv_roy_1",
+          invoicePr: `lnbc${sats}0n1pstubroyalty000000000000000000000000000000000`,
+          status: "invoiced",
+        };
+        brandRoyalties.unshift(royalty);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, royalty, royalties: brandRoyalties }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/brand/summary") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, brand: brandRec, branchStats: [], transfers: brandTransfers, royalties: brandRoyalties }));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/publish") {
@@ -1152,6 +1240,51 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.getElementById("restock-ok")?.textContent.includes("+12 Cooking Oil 1L")`);
     const oilStock = await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]").find((x) => x.name === "Cooking Oil 1L")?.stock`);
     assert.equal(oilStock, 14, "confirming paid delivery auto-restocks shelf from 2 to 14");
+
+    // 10. Phase 3: Brand HQ, Master Catalog Sync, 1-Tap New Branch from Template, Franchise Royalty Invoice & Inter-Branch Transfer
+    await cdp.evalJs(`document.getElementById("dash-tab-branches").click()`);
+    await waitFor(`document.getElementById("dash-panel-branches")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("brand-name").value = "Othis Group";
+      document.getElementById("brand-royalty").value = "5";
+      document.getElementById("brand-price-lock").checked = false;
+      document.getElementById("btn-brand-save").click();
+    `);
+    await waitFor(`document.getElementById("brand-ok")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-brand-sync-cat").click()`);
+    await waitFor(`document.getElementById("brand-cat-meta")?.textContent.includes("2")`);
+
+    // Create Branch 1 (Company-owned Retail) and Branch 2 (Franchisee Supermarket) from industry templates
+    await cdp.evalJs(`
+      document.getElementById("br-new-name").value = "Westlands Flagship";
+      document.getElementById("br-new-town").value = "Nairobi";
+      document.getElementById("br-new-industry").value = "retail";
+      document.getElementById("br-new-ownership").value = "company";
+      document.getElementById("btn-br-create").click();
+    `);
+    await waitFor(`document.querySelectorAll("#br-list .order-card").length === 1`);
+    await cdp.evalJs(`
+      document.getElementById("br-new-name").value = "Kilimani Franchise";
+      document.getElementById("br-new-town").value = "Nairobi";
+      document.getElementById("br-new-industry").value = "supermarket";
+      document.getElementById("br-new-ownership").value = "franchisee";
+      document.getElementById("btn-br-create").click();
+    `);
+    await waitFor(`document.querySelectorAll("#br-list .order-card").length === 2 && document.getElementById("tr-box")?.hidden === false`);
+
+    // Mint Franchise Royalty Lightning invoice for Kilimani Franchise (5.0%)
+    await cdp.evalJs(`document.querySelector('[data-branch-royalty="loc_br_2"]').click()`);
+    await waitFor(`document.querySelectorAll("#roy-list .order-card").length === 1 && document.querySelector('[data-roy-pay="roy_test_1"]') !== null`);
+
+    // Record inter-branch stock transfer (Westlands Flagship -> Kilimani Franchise: 4 x Cooking Oil 1L)
+    await cdp.evalJs(`
+      document.getElementById("tr-item").value = "Cooking Oil 1L";
+      document.getElementById("tr-qty").value = "4";
+      document.getElementById("btn-tr-send").click();
+    `);
+    await waitFor(`document.querySelectorAll("#tr-list .sale-row").length === 1`);
+    assert.match(await cdp.evalJs(`document.querySelector("#tr-list .sale-row").textContent`), /Westlands Flagship -> Kilimani Franchise/);
+    await snap("22-brand-branches-royalty-390x844");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

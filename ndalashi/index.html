@@ -351,7 +351,8 @@ body.nd-app select{
   background:var(--nd-field);color:var(--nd-ivory);font:600 .95rem Figtree,system-ui,sans-serif;
 }
 .orders-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.dash-seg{flex:none;display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.dash-seg{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.dash-seg .nd-btn{padding:6px 4px;font-size:.78rem}
 .dash-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
 .dash-scroll[hidden]{display:none!important}
 .dash-scroll>*{flex:none}
@@ -987,6 +988,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="dash-seg">
       <button type="button" class="nd-btn sm" id="dash-tab-overview" data-i18n="dashOverviewTab">Overview</button>
       <button type="button" class="nd-btn ghost sm" id="dash-tab-restock" data-i18n="dashRestockTab">Restock</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-branches" data-i18n="dashBranchesTab">Branches</button>
       <button type="button" class="nd-btn ghost sm" id="dash-tab-team" data-i18n="dashTeamTab">Team</button>
     </div>
     <div class="dash-scroll" id="dash-panel-overview">
@@ -1037,6 +1039,89 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <label class="right-chk"><input type="checkbox" id="sup-auto" checked><span data-i18n="supAutoLabel">Auto-notify supplier on low-stock alarm</span></label>
         <button type="button" class="nd-btn full" id="btn-sup-add" data-i18n="addSupplierBtn">Add supplier</button>
         <div id="sup-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-branches" hidden>
+      <p class="nd-err" id="brand-err" role="alert" hidden></p>
+      <p class="nd-ok" id="brand-ok" role="status" hidden></p>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="brandHqTitle">Brand HQ &amp; master catalog</p>
+        <div class="form-duo">
+          <div>
+            <label for="brand-name" data-i18n="brandNameLabel">Brand name</label>
+            <input id="brand-name" autocomplete="off" maxlength="60" placeholder="Othis Group">
+          </div>
+          <div>
+            <label for="brand-royalty" data-i18n="royaltyPctLabel">Royalty (%)</label>
+            <input id="brand-royalty" inputmode="decimal" autocomplete="off" placeholder="5">
+          </div>
+        </div>
+        <label class="right-chk"><input type="checkbox" id="brand-price-lock" checked><span data-i18n="allowPriceOverrideLbl">Allow branches to override prices</span></label>
+        <p class="nd-sub" id="brand-cat-meta"></p>
+        <div class="order-btns">
+          <button type="button" class="nd-btn sm" id="btn-brand-save" data-i18n="saveBrandBtn">Save brand</button>
+          <button type="button" class="nd-btn ghost sm" id="btn-brand-sync-cat" data-i18n="syncMasterCatBtn">Sync HQ catalog</button>
+        </div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="newBranchTitle">Create branch from template</p>
+        <div class="form-duo">
+          <div>
+            <label for="br-new-name" data-i18n="branchNameLabel">Branch name</label>
+            <input id="br-new-name" autocomplete="off" maxlength="60" placeholder="Kilimani Branch">
+          </div>
+          <div>
+            <label for="br-new-town" data-i18n="shopTownLabel">Town (optional)</label>
+            <input id="br-new-town" autocomplete="off" maxlength="60" placeholder="Nairobi">
+          </div>
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="br-new-industry" data-i18n="industryLabel">Industry template</label>
+            <select id="br-new-industry"></select>
+          </div>
+          <div>
+            <label for="br-new-ownership" data-i18n="ownershipLabel">Ownership</label>
+            <select id="br-new-ownership">
+              <option value="company" data-i18n="companyOwnedOpt">Company-owned</option>
+              <option value="franchisee" data-i18n="franchiseeOpt">Franchisee (own keys)</option>
+            </select>
+          </div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-br-create" data-i18n="createBranchBtn">Create branch</button>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="branchesListTitle">Branches</p>
+        <div id="br-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec" id="roy-wrap" hidden>
+        <p class="section-label" data-i18n="royaltiesTitle">Franchise royalties</p>
+        <div id="roy-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+      <div class="dash-sec" id="tr-box" hidden>
+        <p class="section-label" data-i18n="transfersTitle">Inter-branch stock transfer</p>
+        <div class="form-duo">
+          <div>
+            <label for="tr-from" data-i18n="fromBranchLabel">From branch</label>
+            <select id="tr-from"></select>
+          </div>
+          <div>
+            <label for="tr-to" data-i18n="toBranchLabel">To branch</label>
+            <select id="tr-to"></select>
+          </div>
+        </div>
+        <div class="form-duo">
+          <div>
+            <label for="tr-item" data-i18n="itemName">Item name</label>
+            <input id="tr-item" autocomplete="off" maxlength="60" placeholder="Sugar 1kg">
+          </div>
+          <div>
+            <label for="tr-qty" data-i18n="qtyLabel">Qty</label>
+            <input id="tr-qty" inputmode="numeric" autocomplete="off" placeholder="5">
+          </div>
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-tr-send" data-i18n="transferBtn">Transfer stock</button>
+        <div id="tr-list" style="display:flex;flex-direction:column;gap:6px"></div>
       </div>
     </div>
     <div class="dash-scroll" id="dash-panel-team" hidden>
@@ -1122,6 +1207,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ndalashi/receipt.js"></script>
 <script src="/ndalashi/wallet.js"></script>
 <script src="/ndalashi/restock.js"></script>
+<script src="/ndalashi/brand.js"></script>
 <script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
