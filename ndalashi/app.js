@@ -421,6 +421,18 @@ const FACE_STR = {
     noOpenTickets: "No open jobs or tickets right now.",
     qrPosterBtn: "Print counter QR poster (PDF)",
     qrPosterSub: "Scan to browse our catalogue and pay with Bitcoin Lightning",
+    faceNgoBadge: "NGO / Program",
+    projectCodeLabel: "Grant / Project code",
+    ngoPurposeLabel: "Purpose / Location (optional)",
+    ngoPurposePh: "School feeding · Kisumu",
+    fieldOfficerLabel: "Field Officer / Handler",
+    saveDistributionBtn: "Schedule distribution",
+    markDispatchedBtn: "Mark dispatched",
+    markDistributedBtn: "Mark distributed",
+    ngoDistributionsTitle: "Scheduled distributions",
+    ngoAuditTitle: "Grant / Project audit summary",
+    unassignedProject: "General fund",
+    noNgoAuditYet: "Settled program transactions grouped by Grant / Project code appear here.",
   },
   sw: {
     catalogue: "Orodha",
@@ -833,6 +845,18 @@ const FACE_STR = {
     noOpenTickets: "Hakuna kazi zilizo wazi sasa.",
     qrPosterBtn: "Chapisha bango la QR (PDF)",
     qrPosterSub: "Changanua kuona bidhaa zetu na kulipa kwa Bitcoin Lightning",
+    faceNgoBadge: "Shirika / Mpango",
+    projectCodeLabel: "Msimbo wa mradi / ruzuku",
+    ngoPurposeLabel: "Kusudi / Eneo (hiari)",
+    ngoPurposePh: "Chakula shuleni · Kisumu",
+    fieldOfficerLabel: "Afisa wa nyanjani",
+    saveDistributionBtn: "Panga usambazaji",
+    markDispatchedBtn: "Imetumwa",
+    markDistributedBtn: "Imesambazwa",
+    ngoDistributionsTitle: "Usambazaji uliopangwa",
+    ngoAuditTitle: "Muhtasari wa ukaguzi wa miradi",
+    unassignedProject: "Mfuko wa jumla",
+    noNgoAuditYet: "Miamala iliyokamilika kwa msimbo wa mradi itaonekana hapa.",
   },
 };
 
@@ -1174,6 +1198,7 @@ function makePickRow(it) {
   if (it.expiry) metaParts.push(expSt === "expired" ? `${t("expiredTag")} ${it.expiry}` : `Exp ${it.expiry}`);
   if (it.controlled) metaParts.push(t("rxTag"));
   if (it.durationMin) metaParts.push(`${it.durationMin}m`);
+  if (it.projectCode) metaParts.push(it.projectCode);
   if (it.moq && it.moq >= 2) metaParts.push(`MOQ ${it.moq}`);
   if (Array.isArray(it.tiers) && it.tiers.length) metaParts.push(`${it.tiers[0].minQty}+: ${kesFmt(it.tiers[0].price)}`);
   if (it.batchNo) metaParts.push(it.batchNo);
@@ -2207,6 +2232,8 @@ function addItemFromForm() {
       const dm = Math.floor(Number(rawDur.replace(/[^0-9]/g, "")) || 0);
       if (dm >= 1) itemPayload.durationMin = dm;
     }
+    const rawProj = $("item-project-code").value.trim();
+    if (rawProj) itemPayload.projectCode = rawProj;
   }
   err.hidden = true;
   items = StockBook.addItem(items, itemPayload);
@@ -2240,6 +2267,7 @@ function addItemFromForm() {
   $("item-pharma-batch").value = "";
   $("item-controlled").checked = false;
   $("item-duration").value = "";
+  $("item-project-code").value = "";
   $("item-supplier").value = "";
   setAddFormOpen(false);
   renderCatalogue();
@@ -2772,14 +2800,17 @@ function csvCell(v) {
 
 function downloadCsv() {
   if (!sales.length) return;
-  const head = "date,time,items,quantity,total_kes,sats";
+  const hasRef = sales.some((s) => s && s.serviceMeta && (s.serviceMeta.ref || s.serviceMeta.assignedTo));
+  const head = hasRef ? "date,time,items,quantity,total_kes,sats,project_ref,handler" : "date,time,items,quantity,total_kes,sats";
   const rows = sales.map((s) => {
     const d = new Date(s.at);
     const { date, time } = Number.isNaN(d.getTime()) ? { date: "", time: "" } : localDateTime(d);
     const lines = s.lines || [];
     const itemsCell = lines.map((l) => `${l.qty} x ${l.name}`).join("; ");
     const qty = lines.reduce((a, l) => a + (Number(l.qty) || 0), 0);
-    return [date, time, itemsCell, qty, s.total ?? "", s.sats ?? ""].map(csvCell).join(",");
+    const cols = [date, time, itemsCell, qty, s.total ?? "", s.sats ?? ""];
+    if (hasRef) cols.push(s.serviceMeta?.ref || "", s.serviceMeta?.assignedTo || s.staffName || "");
+    return cols.map(csvCell).join(",");
   });
   const blob = new Blob([[head, ...rows].join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
   const a = document.createElement("a");

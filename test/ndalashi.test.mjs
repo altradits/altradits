@@ -831,6 +831,18 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
       assert.equal(updated.ticket.status, "ready");
       const all = await lib.listServiceTickets(auth);
       assert.equal(all.length, 1, "updating a ticket does not duplicate it");
+
+      const ngoTkt = await lib.saveServiceTicket(auth, {
+        industry: "ngo",
+        ref: "GRANT-2026-KSM",
+        note: "School feeding · Kisumu",
+        assignedTo: "Field Officer",
+        lines: [{ id: "k1", name: "Feeding Kit", price: 500, qty: 2 }],
+        status: "open",
+      });
+      assert.equal(ngoTkt.ticket.industry, "ngo");
+      assert.equal(ngoTkt.ticket.ref, "GRANT-2026-KSM");
+      assert.equal(ngoTkt.ticket.totalKes, 1000);
     } finally {
       delete process.env.NDALASHI_WALLET;
     }

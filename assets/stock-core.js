@@ -88,6 +88,7 @@ window.StockBook = (() => {
       const dm = Math.floor(Number(raw.durationMin));
       if (Number.isFinite(dm) && dm >= 1) out.durationMin = Math.min(1440, dm);
     }
+    if (typeof raw.projectCode === "string" && raw.projectCode.trim()) out.projectCode = raw.projectCode.trim().slice(0, 32);
     return out;
   }
 
@@ -353,6 +354,7 @@ window.StockBook = (() => {
       || (it?.generic && String(it.generic).toLowerCase().includes(q))
       || (it?.batchNo && String(it.batchNo).toLowerCase().includes(q))
       || (it?.route && String(it.route).toLowerCase().includes(q))
+      || (it?.projectCode && String(it.projectCode).toLowerCase().includes(q))
     );
   }
 

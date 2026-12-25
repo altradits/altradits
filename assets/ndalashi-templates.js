@@ -268,6 +268,28 @@ window.NdalashiTemplates = (() => {
         role("assistant", "Assistant", "Msaidizi", ["sell", "orders_fulfil"]),
       ],
     },
+    {
+      id: "ngo",
+      sector: "institution",
+      tier: 0,
+      en: "NGO / Community Program",
+      sw: "Shirika / Mpango wa Jamii",
+      units: ["kit", "pack", "voucher", "unit"],
+      defaultUnit: "kit",
+      stockLabelEn: "Supplies",
+      stockLabelSw: "Vifaa",
+      defaultReorderAt: 10,
+      extraFields: [
+        { key: "projectCode", en: "Grant / Project code", sw: "Msimbo wa mradi" },
+      ],
+      upstreamTiers: ["wholesaler", "supplier", "manufacturer"],
+      roles: [
+        role("field_officer", "Field Officer", "Afisa wa nyanjani", ["sell", "orders_fulfil"]),
+        role("storekeeper", "Storekeeper", "Karani wa ghala", ["stock_edit", "restock_request"]),
+        role("auditor", "Grants & Audit Officer", "Mkaguzi wa ruzuku", ["sales_view"]),
+        role("program_mgr", "Program Director", "Mkurugenzi wa mpango", ALL_POS_RIGHTS),
+      ],
+    },
   ];
 
   const BY_ID = new Map(TEMPLATES.map((tpl) => [tpl.id, tpl]));

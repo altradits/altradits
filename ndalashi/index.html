@@ -729,6 +729,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <label for="item-duration" data-i18n="durationLabel">Duration (min)</label>
           <input id="item-duration" inputmode="numeric" autocomplete="off" placeholder="45">
         </div>
+        <div id="item-ngo-wrap" hidden>
+          <label for="item-project-code" data-i18n="projectCodeLabel">Grant / Project code</label>
+          <input id="item-project-code" autocomplete="off" maxlength="32" placeholder="GRANT-2026-KSM">
+        </div>
       </div>
       <p class="nd-err" id="items-err" role="alert" hidden></p>
       <button type="button" class="nd-btn full" id="btn-add-item" data-i18n="saveItem">Save item</button>

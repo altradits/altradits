@@ -63,7 +63,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "dash-tab-restock", "dash-panel-restock", "po-out-list", "po-in-list", "sup-name", "sup-email", "sup-ln", "sup-auto", "btn-sup-add", "item-supplier", "item-reorder-qty",
     "dash-tab-branches", "dash-panel-branches", "brand-name", "brand-royalty", "brand-price-lock", "btn-brand-save", "btn-brand-sync-cat", "br-new-name", "br-new-industry", "br-new-ownership", "btn-br-create", "br-list", "roy-list", "tr-box", "tr-from", "tr-to", "tr-item", "tr-qty", "btn-tr-send",
     "cat-tier-pill", "item-b2b-fields", "item-moq", "item-tiers", "item-route", "item-batch", "item-is-raw", "supply-ops-card", "supply-routes-sec", "supply-pick-sec", "supply-mfg-sec", "bom-finished", "bom-raw", "bom-qty", "btn-bom-add", "bat-finished", "bat-qty", "bat-no", "btn-bat-run", "bat-list",
-    "item-svc-fields", "item-pharma-fields", "item-generic", "item-expiry", "item-pharma-batch", "item-controlled", "item-dur-wrap", "item-duration", "svc-basket-bar", "svc-ref-input", "svc-note-input", "svc-staff-select", "svc-comm-pct", "btn-svc-ticket", "svc-tickets-wrap", "svc-tickets-list", "svc-dash-card", "svc-dash-list",
+    "item-svc-fields", "item-pharma-fields", "item-generic", "item-expiry", "item-pharma-batch", "item-controlled", "item-dur-wrap", "item-duration", "item-ngo-wrap", "item-project-code", "svc-basket-bar", "svc-ref-input", "svc-note-input", "svc-staff-select", "svc-comm-pct", "btn-svc-ticket", "svc-tickets-wrap", "svc-tickets-list", "svc-dash-card", "svc-dash-list",
     "btn-pub-poster",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
@@ -77,7 +77,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v55/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v56/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
@@ -240,8 +240,8 @@ describe("Phase 1: per-item reorder thresholds and industry templates", () => {
   test("industry templates cover physical goods, supply chain, and services with safe non-wallet role rights", () => {
     vm.runInThisContext(read("assets/ndalashi-templates.js"));
     const T = window.NdalashiTemplates;
-    assert.ok(T.TEMPLATES.length >= 11, "includes all 10 industry templates plus Solo Service");
-    for (const id of ["retail", "supermarket", "pharmacy", "hardware", "restaurant", "salon", "garage", "supplier", "wholesaler", "manufacturer", "solo_service"]) {
+    assert.ok(T.TEMPLATES.length >= 12, "includes all 10 commercial templates plus Solo Service and NGO / Community Program");
+    for (const id of ["retail", "supermarket", "pharmacy", "hardware", "restaurant", "salon", "garage", "supplier", "wholesaler", "manufacturer", "solo_service", "ngo"]) {
       const tpl = T.templateById(id);
       assert.equal(tpl.id, id, `template ${id} exists`);
       assert.ok(tpl.roles.length >= 1, `template ${id} defines industry roles`);
@@ -320,5 +320,8 @@ describe("Phase 5: Pharmacy FEFO expiry, generic search, and service commissions
     assert.equal(SB.calcCommission(3000, 30), 900);
     assert.equal(SB.calcCommission(1500, 150), 1500, "commission clamps at 100%");
     assert.equal(SB.calcCommission(1500, -10), 0, "negative commission clamps at 0%");
+    const ngoList = SB.addItem([], { name: "School Feeding Kit", price: 500, stock: 25, projectCode: "GRANT-2026-KSM" }, "n1");
+    assert.equal(ngoList[0].projectCode, "GRANT-2026-KSM");
+    assert.equal(SB.matchesSearch(ngoList[0], "grant-2026"), true, "search matches NGO Grant / Project code");
   });
 });
