@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- csp-extra-connect: https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space -->
 <!-- csp-extra-script: 'wasm-unsafe-eval' -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
@@ -471,6 +471,12 @@ body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:
 .tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
 .tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden],.item-form[hidden],.form-duo[hidden]{display:none!important}
 .col-stack{display:flex;flex-direction:column;gap:8px}
+html.nd-kb body.nd-app{top:var(--nd-vvt,0px);bottom:auto;height:var(--nd-vvh,100dvh);max-height:var(--nd-vvh,100dvh)}
+html.nd-kb .pos-nav{display:none!important}
+html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+html.nd-kb .item-form{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:28px}
+html.nd-kb .nd-scroll,html.nd-kb .nd-center-scroll,html.nd-kb .dash-scroll,html.nd-kb .wallet-panel{padding-bottom:28px}
+html.nd-kb-form #pane-items .pub-bar,html.nd-kb-form #pane-items #stock-words-nudge,html.nd-kb-form #pane-items #shelf-value,html.nd-kb-form #pane-items #sell-search-row,html.nd-kb-form #pane-items #pos-list{display:none!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
