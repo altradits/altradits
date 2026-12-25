@@ -103,6 +103,8 @@ function startBuyerTestServer() {
           tillId: shop.tillId,
           shopName: shop.name,
           shopTown: shop.town,
+          lightningAddress: "mamanjeri@altradits.com",
+          payerAddress: body.payerAddress || "",
           receiptNo: "ALT-261225-K7M2P9",
           items,
           totalKes,
@@ -403,6 +405,7 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     assert.equal(await cdp.evalJs(`document.getElementById("od-pickup-code").textContent`), "K7M2P9");
     assert.equal(await cdp.evalJs(`document.querySelector("#od-receipt .alt-receipt").dataset.receiptNo`), "ALT-261225-K7M2P9");
     assert.ok(await cdp.evalJs(`!!document.querySelector('#od-receipt img[src="/assets/logo.png"]')`), "Buyer receipt carries Altradits logo letterhead");
+    assert.match(await cdp.evalJs(`document.querySelector("#od-receipt .alt-receipt").textContent`), /mamanjeri@altradits\.com/, "Buyer receipt displays shop payment address");
 
     // 5. Out for delivery -> Real-Time Tracker displays assigned rider name & clickable call link
     await cdp.evalJs(`document.getElementById("od-refresh").click()`);

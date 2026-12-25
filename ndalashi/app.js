@@ -1312,6 +1312,7 @@ function openSellerReceipt(order) {
     lang,
     shopName: shopProfile.name || order.shopName || "POS",
     shopTown: shopProfile.town || order.shopTown || "",
+    shopAddress: shopProfile.lightningAddress || "",
   }));
   showView("receipt");
 }
@@ -2304,6 +2305,7 @@ function boot() {
         lang,
         shopName: shopProfile.name || viewingReceiptOrder.shopName || "POS",
         shopTown: shopProfile.town || viewingReceiptOrder.shopTown || "",
+        shopAddress: shopProfile.lightningAddress || "",
       });
     }
   });
