@@ -698,6 +698,7 @@ function init(options) {
     refreshDashboardRemote();
     if (window.NdalashiRestock) window.NdalashiRestock.refreshOrders();
     if (window.NdalashiBrand) window.NdalashiBrand.refreshSummary();
+    if (window.NdalashiSupply) window.NdalashiSupply.refreshBatches();
   });
   $("dash-tab-overview").addEventListener("click", () => { setDashTab("overview"); renderOverview(); });
   $("dash-tab-restock").addEventListener("click", () => {
@@ -705,6 +706,10 @@ function init(options) {
     if (window.NdalashiRestock) {
       window.NdalashiRestock.renderPanel();
       window.NdalashiRestock.refreshOrders();
+    }
+    if (window.NdalashiSupply) {
+      window.NdalashiSupply.renderPanel();
+      window.NdalashiSupply.refreshBatches();
     }
   });
   $("dash-tab-branches").addEventListener("click", () => {

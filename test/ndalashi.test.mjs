@@ -323,7 +323,7 @@ describe("phase 1 stock guard wiring in the POS app", () => {
   test("basket guards available stock and settles only on payment", () => {
     const app = fs.readFileSync(new URL("../ndalashi/app.js", import.meta.url), "utf8");
     assert.match(app, /function addToBasket\(id\)/);
-    assert.match(app, /posQty\(id\) \+ 1 > it\.stock/);
+    assert.match(app, /nextQty > it\.stock/);
     assert.match(app, /StockBook\.applySale\(items, order\.basketSnapshot\)/);
   });
 });
@@ -756,5 +756,48 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
     const done = await lib.advanceOrder(order.id, { tillId: shop.tillId, shopKey: key });
     assert.equal(done.status, "done");
     assert.ok(done.doneAt);
+  });
+
+  test("Phase 4: manufacturer production batch log and B2B restock dispatch gate on payment", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    process.env.NDALASHI_WALLET = "on";
+    try {
+      const auth = {
+        shopKey: "b".repeat(64),
+        sparkAddress: "spark1pgssxphase4mfg0000000000000000000000000000000000000000000000",
+      };
+      const saved = await lib.recordProductionBatch(auth, {
+        itemId: "p1",
+        itemName: "Flour Carton",
+        qty: 20,
+        batchNo: "LOT-2026-12Z",
+        depleted: [{ itemId: "r1", name: "Maize Grain kg", used: 400, remaining: 100 }],
+      });
+      assert.equal(saved.batch.batchNo, "LOT-2026-12Z");
+      assert.equal(saved.batch.qty, 20);
+      assert.equal(saved.batch.depleted.length, 1);
+      const list = await lib.listProductionBatches(auth);
+      assert.equal(list.length, 1);
+      assert.equal(list[0].itemName, "Flour Carton");
+
+      const po = await lib.createRestockRequest(auth, {
+        itemName: "Flour Carton",
+        qty: 10,
+        supplierName: "Pembe Mills",
+        supplierLnName: "pembemills",
+      });
+      await assert.rejects(
+        () => lib.dispatchRestockOrder(po.id, auth, { supplierLnName: "other" }),
+        (e) => e.status === 403,
+        "other suppliers cannot dispatch a PO",
+      );
+      await assert.rejects(
+        () => lib.dispatchRestockOrder(po.id, auth, { supplierLnName: "pembemills" }),
+        (e) => e.status === 409,
+        "cannot dispatch before buyer pays Lightning invoice",
+      );
+    } finally {
+      delete process.env.NDALASHI_WALLET;
+    }
   });
 });

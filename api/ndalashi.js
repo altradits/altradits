@@ -106,6 +106,12 @@ export async function GET(request) {
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, ...(await nd.getBrandSummary(shopAuthFrom(request, null))) });
     }
+    if (path === "supply/batches") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:batg:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, batches: await nd.listProductionBatches(shopAuthFrom(request, null)) });
+    }
     if (path === "restock/list") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       if ((await hit(`rl:nd:pol:${ipKey(request)}`, 600)) > 120)
@@ -210,6 +216,13 @@ export async function POST(request) {
         return json({ success: false, error: "Too many royalty invoices. Try again later." }, 429);
       return json({ success: true, ...(await nd.createRoyaltyInvoice(shopAuthFrom(request, body), body)) });
     }
+    if (path === "supply/batch") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:bat:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many batches recorded. Try again later." }, 429);
+      return json({ success: true, ...(await nd.recordProductionBatch(shopAuthFrom(request, body), body)) });
+    }
     if (path === "restock/request") {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       const body = await readBody(request);
@@ -217,7 +230,7 @@ export async function POST(request) {
         return json({ success: false, error: "Too many restock requests. Try again later." }, 429);
       return json({ success: true, order: await nd.createRestockRequest(shopAuthFrom(request, body), body) });
     }
-    const poAct = path && path.match(/^restock\/([A-Za-z0-9_-]{4,60})\/(accept|decline|deliver)$/);
+    const poAct = path && path.match(/^restock\/([A-Za-z0-9_-]{4,60})\/(accept|decline|dispatch|deliver)$/);
     if (poAct) {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
       const body = await readBody(request);
@@ -227,6 +240,7 @@ export async function POST(request) {
       const fn = {
         accept: () => nd.acceptRestockOrder(poAct[1], auth, body),
         decline: () => nd.declineRestockOrder(poAct[1], auth, body),
+        dispatch: () => nd.dispatchRestockOrder(poAct[1], auth, body),
         deliver: () => nd.deliverRestockOrder(poAct[1], auth, body),
       }[poAct[2]];
       return json({ success: true, order: await fn() });

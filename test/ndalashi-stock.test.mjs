@@ -62,6 +62,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "view-staff-pin", "staff-pin-input", "view-dashboard", "dash-industry", "emp-name", "emp-pin", "emp-role", "emp-rights",
     "dash-tab-restock", "dash-panel-restock", "po-out-list", "po-in-list", "sup-name", "sup-email", "sup-ln", "sup-auto", "btn-sup-add", "item-supplier", "item-reorder-qty",
     "dash-tab-branches", "dash-panel-branches", "brand-name", "brand-royalty", "brand-price-lock", "btn-brand-save", "btn-brand-sync-cat", "br-new-name", "br-new-industry", "br-new-ownership", "btn-br-create", "br-list", "roy-list", "tr-box", "tr-from", "tr-to", "tr-item", "tr-qty", "btn-tr-send",
+    "cat-tier-pill", "item-b2b-fields", "item-moq", "item-tiers", "item-route", "item-batch", "item-is-raw", "supply-ops-card", "supply-routes-sec", "supply-pick-sec", "supply-mfg-sec", "bom-finished", "bom-raw", "bom-qty", "btn-bom-add", "bat-finished", "bat-qty", "bat-no", "btn-bat-run", "bat-list",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
@@ -74,9 +75,10 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v52/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v53/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
+  assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
   assert.match(sw, /\/ndalashi\/brand\.js/, "offline shell carries the brand & multi-branch controller");
   assert.match(sw, /\/ndalashi\/team\.js/, "offline shell carries the team & dashboard controller");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
@@ -251,5 +253,46 @@ describe("Phase 1: per-item reorder thresholds and industry templates", () => {
     assert.equal(br.ownership, "franchisee");
     assert.equal(br.royaltyBps, 500);
     assert.equal(br.defaultReorderAt, 5);
+  });
+});
+
+describe("Phase 4: MOQ, bulk price tiers, B2B quote, and BOM production batches", () => {
+  test("bulk price tiers parse, format, and automatically price basket and B2B quotes", () => {
+    const tiers = SB.parseTiers("50:820, 10:900, 1:999");
+    assert.deepEqual(tiers, [{ minQty: 10, price: 900 }, { minQty: 50, price: 820 }]);
+    assert.equal(SB.formatTiers(tiers), "10:900, 50:820");
+    let list = SB.addItem([], { name: "Sugar Bale", price: 1000, stock: 100, moq: 5, tiers: "10:900, 50:820" }, "w1");
+    assert.equal(SB.minOrderQty(list[0]), 5);
+    assert.equal(SB.unitPriceForQty(list[0], 5).price, 1000);
+    assert.equal(SB.unitPriceForQty(list[0], 10).price, 900);
+    assert.equal(SB.unitPriceForQty(list[0], 55).price, 820);
+    assert.equal(SB.basketTotal(list, { w1: 12 }).total, 12 * 900);
+    const qLow = SB.quoteB2bOrder(list, "sugar bale", 3);
+    assert.equal(qLow.belowMoq, true);
+    assert.equal(qLow.totalKes, 3000);
+    const qBulk = SB.quoteB2bOrder(list, "w1", 20);
+    assert.equal(qBulk.belowMoq, false);
+    assert.equal(qBulk.unitPrice, 900);
+    assert.equal(qBulk.totalKes, 18000);
+  });
+
+  test("BOM production batch checks raw shortages, depletes ingredients, stamps batchNo, and flags low raw stock", () => {
+    let list = SB.addItem([], { name: "Maize Grain", price: 60, stock: 50, reorderAt: 15, isRaw: true, supplierId: "sup_1" }, "r1");
+    list = SB.addItem(list, { name: "Flour Carton", price: 1500, stock: 2 }, "p1");
+    list = SB.setBom(list, "p1", [{ itemId: "r1", qty: 20 }, { itemId: "p1", qty: 5 }]);
+    assert.deepEqual(list.find((x) => x.id === "p1").bom, [{ itemId: "r1", qty: 20 }], "self-reference excluded from BOM");
+
+    const blocked = SB.applyProductionBatch(list, "p1", 3, "LOT-1");
+    assert.equal(blocked.ok, false, "refuses production when raw material is short (60 > 50)");
+    assert.equal(blocked.shortages[0].need, 60);
+    assert.equal(blocked.shortages[0].have, 50);
+
+    const ran = SB.applyProductionBatch(list, "p1", 2, "LOT-2026-12Z");
+    assert.equal(ran.ok, true);
+    assert.equal(ran.items.find((x) => x.id === "p1").stock, 4);
+    assert.equal(ran.items.find((x) => x.id === "p1").batchNo, "LOT-2026-12Z");
+    assert.equal(ran.items.find((x) => x.id === "r1").stock, 10);
+    assert.equal(ran.lowRawItems.length, 1, "depleted raw material below reorderAt flags for cascading restock");
+    assert.equal(ran.lowRawItems[0].id, "r1");
   });
 });

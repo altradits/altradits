@@ -94,7 +94,7 @@ async function ownerAuthHeadersAndMeta() {
 
 function hasOpenPoForItem(itemId, itemName) {
   return outOrders.some((po) =>
-    po && ["requested", "invoiced", "paid"].includes(po.status)
+    po && ["requested", "invoiced", "paid", "dispatched"].includes(po.status)
     && ((itemId && po.itemId === itemId) || (!itemId && po.itemName.toLowerCase() === String(itemName || "").toLowerCase()))
   );
 }
@@ -179,6 +179,7 @@ function poStatusMeta(status) {
   const t = ctx.t;
   if (status === "invoiced") return { label: t("poInvoiced"), cls: "order-pill new" };
   if (status === "paid") return { label: t("poPaid"), cls: "order-pill ok" };
+  if (status === "dispatched") return { label: t("poDispatched"), cls: "order-pill new" };
   if (status === "delivered") return { label: t("poDelivered"), cls: "order-pill ok" };
   if (status === "declined") return { label: t("poDeclined"), cls: "order-pill bad" };
   return { label: t("poRequested"), cls: "order-pill" };
@@ -259,6 +260,8 @@ function renderOutgoing() {
     meta.className = "order-meta";
     const parts = [po.supplierName];
     if (po.totalKes > 0) parts.push(`${kesFmt(po.totalKes)}${po.sats ? ` (${Number(po.sats).toLocaleString("en-US")} ${t("satsUnit")})` : ""}`);
+    if (po.routeZone) parts.push(po.routeZone);
+    if (po.batchNo) parts.push(po.batchNo);
     if (po.emailed) parts.push(t("emailedTag"));
     if (po.receiptNo) parts.push(po.receiptNo);
     meta.textContent = parts.join(" · ");
@@ -276,7 +279,7 @@ function renderOutgoing() {
         if (window.NdalashiWallet) window.NdalashiWallet.open("send", po.invoicePr);
       });
       btns.append(payBtn);
-    } else if (po.status === "paid") {
+    } else if (po.status === "paid" || po.status === "dispatched") {
       const delivBtn = document.createElement("button");
       delivBtn.type = "button";
       delivBtn.className = "nd-btn";
@@ -340,12 +343,27 @@ function renderIncoming() {
 
     const meta = document.createElement("div");
     meta.className = "order-meta";
-    const parts = [po.buyerTown, po.receiptNo];
+    const parts = [po.buyerTown, po.routeZone, po.batchNo, po.receiptNo];
     if (po.totalKes > 0) parts.push(`${kesFmt(po.totalKes)} (${Number(po.sats || 0).toLocaleString("en-US")} ${t("satsUnit")})`);
     meta.textContent = parts.filter(Boolean).join(" · ");
     card.append(top, meta);
 
+    const localItems = typeof ctx.getItems === "function" ? ctx.getItems() : [];
+    const quote = window.StockBook && typeof window.StockBook.quoteB2bOrder === "function"
+      ? window.StockBook.quoteB2bOrder(localItems, po.itemId || po.itemName, po.qty)
+      : null;
+
     if (po.status === "requested") {
+      if (quote) {
+        const hint = document.createElement("div");
+        hint.className = quote.belowMoq ? "order-meta" : "nd-sub";
+        const hParts = [
+          quote.tier ? `${quote.tier.minQty}+ ${t("tierTag")} · ${kesFmt(quote.unitPrice)}/u` : `${kesFmt(quote.unitPrice)}/u`,
+        ];
+        if (quote.belowMoq) hParts.push(`${t("belowMoqWarn")} (${quote.moq})`);
+        hint.textContent = hParts.join(" · ");
+        card.append(hint);
+      }
       const row = document.createElement("div");
       row.className = "rider-row";
       const amtIn = document.createElement("input");
@@ -353,6 +371,7 @@ function renderIncoming() {
       amtIn.setAttribute("autocomplete", "off");
       amtIn.placeholder = t("invoiceTotalPh");
       amtIn.dataset.poQuote = po.id;
+      if (quote && quote.totalKes > 0) amtIn.value = String(quote.totalKes);
       const acceptBtn = document.createElement("button");
       acceptBtn.type = "button";
       acceptBtn.className = "nd-btn sm";
@@ -389,6 +408,62 @@ function renderIncoming() {
       });
       row.append(amtIn, acceptBtn);
       card.append(row);
+    } else if (po.status === "paid") {
+      const tier = window.NdalashiSupply ? window.NdalashiSupply.currentTier() : "";
+      const row = document.createElement("div");
+      row.className = "rider-row";
+      const refIn = document.createElement("input");
+      refIn.setAttribute("autocomplete", "off");
+      refIn.maxLength = 40;
+      refIn.dataset.poRef = po.id;
+      if (tier === "manufacturer") {
+        refIn.placeholder = t("batchNoLabel");
+        if (quote && quote.item && quote.item.batchNo) refIn.value = quote.item.batchNo;
+      } else {
+        refIn.placeholder = t("routeZoneLabel");
+        refIn.value = po.routeZone || (quote && quote.item && quote.item.route) || po.buyerTown || "";
+      }
+      const dispBtn = document.createElement("button");
+      dispBtn.type = "button";
+      dispBtn.className = "nd-btn sm";
+      dispBtn.dataset.poDispatch = po.id;
+      dispBtn.textContent = t("dispatchPoBtn");
+      dispBtn.addEventListener("click", async () => {
+        $("restock-err").hidden = true;
+        $("restock-ok").hidden = true;
+        dispBtn.disabled = true;
+        try {
+          const metaAuth = await ownerAuthHeadersAndMeta();
+          const refVal = refIn.value.trim();
+          const payload = {
+            tillId: metaAuth.tillId,
+            sparkAddress: metaAuth.sparkAddress,
+            supplierLnName: metaAuth.lnName || po.supplierLnName,
+          };
+          if (tier === "manufacturer") payload.batchNo = refVal;
+          else payload.routeZone = refVal;
+          const res = await ctx.postApi(`restock/${encodeURIComponent(po.id)}/dispatch`, payload, metaAuth.headers);
+          if (res && res.order) {
+            inOrders = inOrders.map((x) => (x.id === po.id ? res.order : x));
+            let cascaded = false;
+            if (typeof ctx.applyDispatchStock === "function") {
+              const out = await ctx.applyDispatchStock(po.itemId, po.itemName, po.qty);
+              cascaded = Boolean(out && out.cascaded);
+            }
+            $("restock-ok").textContent = cascaded
+              ? `${t("dispatchedOk")}: ${po.qty} x ${po.itemName} · ${t("cascadeTriggeredNote")}`
+              : `${t("dispatchedOk")}: ${po.qty} x ${po.itemName}`;
+            $("restock-ok").hidden = false;
+            renderPanel();
+          }
+        } catch (e) {
+          $("restock-err").textContent = e && e.message ? e.message : t("tryAgain");
+          $("restock-err").hidden = false;
+          dispBtn.disabled = false;
+        }
+      });
+      row.append(refIn, dispBtn);
+      card.append(row);
     }
     list.append(card);
   }
@@ -398,6 +473,7 @@ function renderPanel() {
   renderSuppliers();
   renderOutgoing();
   renderIncoming();
+  if (window.NdalashiSupply) window.NdalashiSupply.renderPanel();
 }
 
 function addSupplier() {
@@ -445,6 +521,7 @@ function init(options) {
 return {
   init,
   getSuppliers,
+  getIncomingOrders: () => inOrders.slice(),
   supplierById,
   populateSupplierSelect,
   sendRestockOrder,
