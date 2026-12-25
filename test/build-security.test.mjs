@@ -1249,7 +1249,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v38"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v39"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
@@ -1367,4 +1367,12 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   const scSw = read("selfcustody/sw.js");
   assert.ok(scSw.indexOf('url.pathname === "/self-custody/assets/spark-sdk.js"') < scSw.indexOf('url.pathname.indexOf("/self-custody/assets/") === 0'), "6.7 MB versioned spark-sdk.js is served cache-first ahead of network-first adapter scripts");
   assert.doesNotMatch(read("selfcustody/.htaccess"), /FilesMatch[^>\n]*spark-sdk/, "selfcustody/.htaccess allows immutable caching of versioned spark-sdk.js?v=10");
+  assert.ok(html.includes('id="backup-ln-box"') && app.includes("async function confirmBackupLightningAddress()"), "after confirming 12 recovery words, shopkeeper chooses and confirms a Lightning address");
+  assert.ok(html.includes('id="btn-backup-send"') && app.includes('NdalashiWallet.open("send")'), "confirming the Lightning address offers direct handoff to Send sats");
+  assert.ok(walletJs.includes("w-send-paste") && walletJs.includes("w-send-max") && walletJs.includes("w-recent-list"), "Seller Wallet Send includes 1-tap Paste, Max, and recent recipient chips");
+  assert.match(walletJs, /if \(!clean \|\| \/\^lnbc\/i\.test\(clean\)\) return;/, "recent recipients skip one-time BOLT11 invoices");
+  assert.ok(html.includes('id="pay-bal"') && html.includes('id="paid-bal"'), "POS counter-sale Receive and Paid screens show live wallet balance");
+  const scPage = read("selfcustody/index.html");
+  assert.ok(scPage.includes('id="recvTopBal"') && scPage.includes('id="sendTopBal"'), "Self-Custody wallet pins live balance in the top bar across Receive and Send");
+  assert.doesNotMatch(scPage, /#sendAvail\s*\{\s*display:\s*none/, "Send balance is never hidden on short mobile screens");
 });

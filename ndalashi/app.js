@@ -181,6 +181,20 @@ const FACE_STR = {
     calcReplace: "Replace",
     calcPromptMsg: "Quick sale has {cur}. Add {val} or replace?",
     calcErr: "Check the calculation and try again.",
+    chooseLnTitle: "Choose your Lightning address",
+    chooseLnSub: "Pick a name for your address to receive and send sats easily.",
+    confirmAddrBtn: "Confirm address",
+    claimingAddr: "Confirming...",
+    addrConfirmed: "Address ready",
+    badLnName: "Use 3 to 30 letters, numbers, dot, underscore, or hyphen.",
+    sendSatsBtn: "Send sats",
+    openWalletBtn: "Open wallet",
+    pasteBtn: "Paste",
+    maxBtn: "Max",
+    availLabel: "Available",
+    balLabel: "Balance",
+    recentLabel: "Recent",
+    pasteFail: "Clipboard unavailable. Paste manually.",
   },
   sw: {
     catalogue: "Orodha",
@@ -353,6 +367,20 @@ const FACE_STR = {
     calcReplace: "Badilisha",
     calcPromptMsg: "Uuzaji wa haraka una {cur}. Ongeza {val} au ubadilishe?",
     calcErr: "Angalia hesabu kisha jaribu tena.",
+    chooseLnTitle: "Chagua anwani yako ya Lightning",
+    chooseLnSub: "Chagua jina la anwani yako ili upokee na utume sats kwa urahisi.",
+    confirmAddrBtn: "Thibitisha anwani",
+    claimingAddr: "Inathibitisha...",
+    addrConfirmed: "Anwani iko tayari",
+    badLnName: "Tumia herufi au nambari 3 hadi 30.",
+    sendSatsBtn: "Tuma sats",
+    openWalletBtn: "Fungua pochi",
+    pasteBtn: "Bandika",
+    maxBtn: "Yote",
+    availLabel: "Zilizopo",
+    balLabel: "Salio",
+    recentLabel: "Za hivi karibuni",
+    pasteFail: "Ubao haupatikani. Bandika mwenyewe.",
   },
 };
 
@@ -1727,6 +1755,7 @@ async function startPayment(order) {
   $("pay-summary").textContent = orderSummaryText(order.lines);
   $("pay-kes").textContent = kesFmt(order.kes);
   $("pay-sats").textContent = "";
+  $("pay-bal").hidden = true;
   $("pay-qr").hidden = true;
   $("pay-actions").hidden = true;
   $("pay-copied").hidden = true;
@@ -1742,6 +1771,13 @@ async function startPayment(order) {
       $("pay-wait").textContent = "";
       $("btn-pay-retry").hidden = false;
       return;
+    }
+    if (typeof sp.balanceSats === "function") {
+      sp.balanceSats().then((bal) => {
+        if (myRun !== payRunId) return;
+        $("pay-bal").textContent = `${Number(bal || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
+        $("pay-bal").hidden = false;
+      }).catch(() => {});
     }
     const quote = await postApi("wallet-quote", { amount: order.kes });
     if (myRun !== payRunId) return;
@@ -1833,6 +1869,11 @@ function completeSale(order, sats) {
   lastPaid = { kes: order.kes, sats, lines: order.lines };
   renderPaid();
   showView("paid");
+  loadSpark().then((sp) => (sp && typeof sp.balanceSats === "function" ? sp.balanceSats() : null)).then((bal) => {
+    if (bal === null || bal === undefined) return;
+    $("paid-bal").textContent = `${t("balLabel")}: ${Number(bal || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
+    $("paid-bal").hidden = false;
+  }).catch(() => {});
 }
 
 function renderPaid() {
@@ -1841,6 +1882,7 @@ function renderPaid() {
   $("paid-kes").textContent = kesFmt(lastPaid.kes);
   $("paid-sats").textContent = lastPaid.sats ? `${Number(lastPaid.sats).toLocaleString("en-US")} ${t("satsUnit")}` : "";
   $("paid-summary").textContent = orderSummaryText(lastPaid.lines);
+  $("paid-bal").hidden = true;
   $("paid-backup-hint").hidden = wordsSaved();
 }
 
@@ -2045,6 +2087,11 @@ async function openRecoveryBackup(customNotice) {
   $("backup-status").hidden = true;
   $("recovery-err").hidden = true;
   $("btn-prepare-backup").hidden = true;
+  $("backup-ln-box").hidden = true;
+  $("backup-ln-name").value = "";
+  $("backup-ln-ok").hidden = true;
+  $("backup-ln-err").hidden = true;
+  $("backup-next-actions").hidden = true;
   $("backup-intro").textContent = typeof customNotice === "string" && customNotice ? customNotice : t("backupIntro");
 
   try {
@@ -2058,9 +2105,79 @@ async function openRecoveryBackup(customNotice) {
     if (!ready) return;
     const words = await ready.recoveryWords();
     showWordsList(words);
+    if (wordsSaved()) showBackupLightningStep();
   } catch (e) {
     $("recovery-err").textContent = e && e.message ? e.message : t("tryAgain");
     $("recovery-err").hidden = false;
+  }
+}
+
+function showBackupLightningStep() {
+  const existing = (localStorage.getItem("ye-spark-lnname") || "").trim().toLowerCase();
+  const suggested = existing || slugShopName(shopProfile.name);
+  const inp = $("backup-ln-name");
+  if (!inp.value.trim() && suggested) inp.value = suggested;
+  $("backup-ln-box").hidden = false;
+  $("backup-ln-err").hidden = true;
+  if (existing) {
+    $("backup-ln-ok").textContent = `${t("addrConfirmed")}: ${existing}@altradits.com`;
+    $("backup-ln-ok").hidden = false;
+    $("backup-next-actions").hidden = false;
+  } else {
+    $("backup-ln-ok").hidden = true;
+    $("backup-next-actions").hidden = true;
+  }
+}
+
+async function confirmBackupLightningAddress() {
+  $("backup-ln-err").hidden = true;
+  $("backup-ln-ok").hidden = true;
+  const raw = $("backup-ln-name").value.trim().toLowerCase().replace(/@altradits\.com$/i, "").replace(/[^a-z0-9._-]/g, "");
+  $("backup-ln-name").value = raw;
+  if (!/^[a-z0-9][a-z0-9._-]{2,29}$/.test(raw)) {
+    $("backup-ln-err").textContent = t("badLnName");
+    $("backup-ln-err").hidden = false;
+    return;
+  }
+  const btn = $("btn-backup-ln-save");
+  btn.disabled = true;
+  btn.textContent = t("claimingAddr");
+  try {
+    const sp = await ensureWalletReady({ box: "backup-pin-box", inp: "backup-pin", go: "backup-pin-go" }, $("backup-ln-err"));
+    if (!sp) return;
+    const addr = await sp.registerLightningAddress(raw);
+    const fullAddr = addr || `${raw}@altradits.com`;
+    shopProfile.lightningAddress = fullAddr;
+    saveShop();
+    // If shop is already published, sync the newly chosen Lightning address to the directory.
+    if (shopProfile.published && shopProfile.tillId && shopProfile.name) {
+      try {
+        const shopKey = await getShopAuthKey(sp);
+        const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
+        const catalog = items.map((it) => ({
+          name: it.name,
+          price: it.price,
+          avail: it.stock > 2 ? "in" : it.stock > 0 ? "low" : "out",
+        }));
+        await postApi("publish", {
+          name: shopProfile.name,
+          town: shopProfile.town || "",
+          riderFee: shopProfile.riderFee || 0,
+          sparkAddress,
+          lightningAddress: fullAddr,
+          catalog,
+        }, { "X-Ndalashi-Auth": shopKey });
+      } catch { /* non-blocking directory sync */ }
+    }
+    $("backup-ln-ok").textContent = `${t("addrConfirmed")}: ${fullAddr}`;
+    $("backup-ln-ok").hidden = false;
+    $("backup-next-actions").hidden = false;
+  } catch (e) {
+    $("backup-ln-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("backup-ln-err").hidden = false;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("confirmAddrBtn");
   }
 }
 
@@ -2253,6 +2370,18 @@ function boot() {
     renderPublishBar();
     renderSales();
     if (lastPaid) renderPaid();
+    showBackupLightningStep();
+    $("backup-ln-name").focus();
+  });
+  $("btn-backup-ln-save").addEventListener("click", confirmBackupLightningAddress);
+  $("backup-ln-name").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") confirmBackupLightningAddress();
+  });
+  $("btn-backup-send").addEventListener("click", () => {
+    if (window.NdalashiWallet) window.NdalashiWallet.open("send");
+  });
+  $("btn-backup-wallet").addEventListener("click", () => {
+    if (window.NdalashiWallet) window.NdalashiWallet.open("history");
   });
 
   $("btn-scan").addEventListener("click", startScan);

@@ -13,6 +13,58 @@ let walletHistory = [];
 let walletRecvText = "";
 let walletSendDraft = null;
 let lastKesRate = 0;
+let lastBalanceSats = 0;
+
+function loadRecentRecipients() {
+  try {
+    const raw = JSON.parse(localStorage.getItem("nd.walletRecent") || "[]");
+    return Array.isArray(raw) ? raw.filter((x) => typeof x === "string" && x.length <= 120).slice(0, 5) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveRecentRecipient(addr) {
+  const clean = String(addr || "").trim();
+  if (!clean || /^lnbc/i.test(clean)) return;
+  const next = [clean, ...loadRecentRecipients().filter((x) => x.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
+  try { localStorage.setItem("nd.walletRecent", JSON.stringify(next)); } catch {}
+  renderRecentRecipients();
+}
+
+function renderRecentRecipients() {
+  const wrap = $("w-recent-wrap");
+  const list = $("w-recent-list");
+  const recents = loadRecentRecipients();
+  list.replaceChildren();
+  wrap.hidden = !recents.length;
+  for (const addr of recents) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "send-chip";
+    b.textContent = addr.length > 26 && !addr.includes("@") ? `${addr.slice(0, 10)}...${addr.slice(-6)}` : addr;
+    b.title = addr;
+    b.dataset.recentTo = addr;
+    b.addEventListener("click", () => {
+      $("w-send-to").value = addr;
+      $("w-send-to").dispatchEvent(new Event("input"));
+      $("w-send-sats").focus();
+    });
+    list.append(b);
+  }
+}
+
+function updateSendKesPreview() {
+  const el = $("w-send-kes");
+  const sats = Math.floor(Number(String($("w-send-sats").value || "").replace(/[^0-9]/g, "")) || 0);
+  if (!(sats > 0) || !(lastKesRate > 0)) {
+    el.hidden = true;
+    return;
+  }
+  const approxKes = Math.round((sats / 1e8) * lastKesRate);
+  el.textContent = `≈ ${kesFmt(approxKes)}`;
+  el.hidden = false;
+}
 
 function bolt11Sats(raw) {
   const m = String(raw || "").trim().toLowerCase().replace(/^lightning:/, "").match(/^lnbc(\d+)([munp])?1/);
@@ -84,18 +136,22 @@ async function refreshData() {
       ctx.ensureShopLightningAddress(sp, ctx.getShop().name),
       typeof sp.activityItems === "function" ? sp.activityItems().catch(() => []) : [],
     ]);
-    $("w-bal-sats").textContent = `${Number(bal || 0).toLocaleString("en-US")} ${t("satsUnit")}`;
+    lastBalanceSats = Number(bal || 0);
+    $("w-bal-sats").textContent = `${lastBalanceSats.toLocaleString("en-US")} ${t("satsUnit")}`;
+    $("w-send-avail").textContent = `${t("availLabel")}: ${lastBalanceSats.toLocaleString("en-US")} ${t("satsUnit")}`;
     if (!lastKesRate) {
       ctx.postApi("wallet-quote", { amount: 100 }).then((q) => {
         if (q && q.rate > 0) {
           lastKesRate = Number(q.rate);
-          const approxKes = Math.round((Number(bal || 0) / 1e8) * lastKesRate);
+          const approxKes = Math.round((lastBalanceSats / 1e8) * lastKesRate);
           $("w-bal-kes").textContent = `≈ ${kesFmt(approxKes)}`;
+          updateSendKesPreview();
         }
       }).catch(() => {});
     } else {
-      const approxKes = Math.round((Number(bal || 0) / 1e8) * lastKesRate);
+      const approxKes = Math.round((lastBalanceSats / 1e8) * lastKesRate);
       $("w-bal-kes").textContent = `≈ ${kesFmt(approxKes)}`;
+      updateSendKesPreview();
     }
     const fallbackAddr = !addr && typeof sp.sparkAddress === "function" ? await sp.sparkAddress().catch(() => "") : "";
     const receiveTarget = addr || fallbackAddr;
@@ -113,7 +169,7 @@ async function refreshData() {
   }
 }
 
-async function open() {
+async function open(initialMode) {
   ctx.showView("wallet");
   $("w-addr-copied").hidden = true;
   $("w-recv-ok").hidden = true;
@@ -123,8 +179,11 @@ async function open() {
   $("w-send-preview").hidden = true;
   $("w-send-review").hidden = false;
   walletSendDraft = null;
-  setWalletMode("history");
+  renderRecentRecipients();
+  const mode = initialMode === "send" || initialMode === "receive" ? initialMode : "history";
+  setWalletMode(mode);
   await refreshData();
+  if (mode === "send") $("w-send-to").focus();
 }
 
 async function makeReceiveInvoice() {
@@ -223,9 +282,12 @@ async function confirmSend() {
     if (!sp) return;
     if (walletSendDraft.kind === "spark") await sp.sendSparkTransfer(walletSendDraft.target);
     else await sp.payLightning(walletSendDraft.invoice);
+    const sentTo = $("w-send-to").value.trim().replace(/^lightning:/i, "");
+    saveRecentRecipient(sentTo);
     walletSendDraft = null;
     $("w-send-to").value = "";
     $("w-send-sats").value = "";
+    updateSendKesPreview();
     $("w-send-preview").hidden = true;
     $("w-send-review").hidden = false;
     $("w-send-ok").textContent = t("sentOk");
@@ -298,13 +360,44 @@ function printHistory() {
 
 function init(options) {
   ctx = options;
-  $("btn-sales-wallet").addEventListener("click", open);
+  $("btn-sales-wallet").addEventListener("click", () => open("history"));
   $("btn-wallet-back").addEventListener("click", () => ctx.showView(ctx.getActiveTab()));
   $("btn-wallet-words").addEventListener("click", ctx.openRecoveryBackup);
   $("w-btn-receive").addEventListener("click", () => setWalletMode("receive"));
-  $("w-btn-send").addEventListener("click", () => setWalletMode("send"));
+  $("w-btn-send").addEventListener("click", () => { setWalletMode("send"); renderRecentRecipients(); updateSendKesPreview(); });
   $("w-btn-history").addEventListener("click", () => { setWalletMode("history"); refreshData(); });
   $("w-refresh").addEventListener("click", refreshData);
+  $("w-send-paste").addEventListener("click", async () => {
+    $("w-send-err").hidden = true;
+    try {
+      if (!navigator.clipboard || !navigator.clipboard.readText) throw new Error(ctx.t("pasteFail"));
+      const txt = String(await navigator.clipboard.readText() || "").trim();
+      if (!txt) throw new Error(ctx.t("pasteFail"));
+      $("w-send-to").value = txt;
+      $("w-send-to").dispatchEvent(new Event("input"));
+    } catch {
+      $("w-send-err").textContent = ctx.t("pasteFail");
+      $("w-send-err").hidden = false;
+      $("w-send-to").focus();
+    }
+  });
+  $("w-send-max").addEventListener("click", () => {
+    const dest = $("w-send-to").value.trim();
+    const isSpark = /^spark1[0-9a-z]+$/i.test(dest);
+    const feeReserve = isSpark ? 0 : Math.max(2, Math.ceil(lastBalanceSats / 100));
+    const maxSend = Math.max(0, lastBalanceSats - feeReserve);
+    $("w-send-sats").value = maxSend > 0 ? String(maxSend) : "";
+    $("w-send-preview").hidden = true;
+    $("w-send-review").hidden = false;
+    walletSendDraft = null;
+    updateSendKesPreview();
+  });
+  $("w-send-sats").addEventListener("input", () => {
+    $("w-send-preview").hidden = true;
+    $("w-send-review").hidden = false;
+    walletSendDraft = null;
+    updateSendKesPreview();
+  });
   $("w-addr-btn").addEventListener("click", async () => {
     const addr = $("w-addr-btn").textContent;
     if (!addr) return;
@@ -322,6 +415,7 @@ function init(options) {
   $("w-send-to").addEventListener("input", () => {
     const autoSats = bolt11Sats($("w-send-to").value);
     if (autoSats > 0) $("w-send-sats").value = String(autoSats);
+    updateSendKesPreview();
     $("w-send-preview").hidden = true;
     $("w-send-review").hidden = false;
     walletSendDraft = null;
@@ -337,5 +431,5 @@ function init(options) {
   $("w-exp-pdf").addEventListener("click", printHistory);
 }
 
-return { init, renderHistory };
+return { init, open, renderHistory };
 })();

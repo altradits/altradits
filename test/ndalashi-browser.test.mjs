@@ -431,17 +431,22 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     const payState = await cdp.evalJs(`({
       kes: document.getElementById("pay-kes").textContent,
       sats: document.getElementById("pay-sats").textContent,
+      bal: document.getElementById("pay-bal").textContent,
+      balHidden: document.getElementById("pay-bal").hidden,
       hasSvg: !!document.querySelector("#pay-qr svg"),
       navHidden: document.getElementById("pos-nav").hidden
     })`);
     assert.equal(payState.kes, "KSh 240");
     assert.match(payState.sats, /sats/);
+    assert.equal(payState.balHidden, false, "wallet balance stays visible while receiving counter-sale payment");
+    assert.match(payState.bal, /2,450 sats/);
     assert.equal(payState.hasSvg, true);
     assert.equal(payState.navHidden, true);
     await snap("04-pay-qr-390x844");
 
     // Stub settles on 2nd poll (~3s)
-    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false && document.getElementById("paid-bal")?.hidden === false`, 8000);
+    assert.match(await cdp.evalJs(`document.getElementById("paid-bal").textContent`), /2,450 sats/, "wallet balance stays visible on Paid screen");
     await snap("05-paid-390x844");
     const paidNudge = await cdp.evalJs(`!document.getElementById("paid-backup-hint").hidden`);
     assert.equal(paidNudge, true, "gentle backup nudge shows after first payment");
@@ -453,12 +458,53 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     const metaAfter = await cdp.evalJs(`document.querySelector("#cat-list .pos-row-meta").textContent`);
     assert.match(metaAfter, /Stock 3/);
 
-    // Sales tab + Recovery backup dismisses nudge
+    // Sales tab + Recovery backup -> confirm 12 words -> choose Lightning address -> Send sats easily
     await cdp.evalJs(`document.getElementById("nav-sales").click()`);
     await waitFor(`document.getElementById("pane-sales")?.hidden === false && document.querySelectorAll("#sales-list .sale-row").length === 1`);
     await cdp.evalJs(`document.getElementById("btn-reminder-backup").click()`);
     await waitFor(`document.getElementById("view-backup")?.hidden === false && document.querySelectorAll("#backup-words .word-chip").length === 12`);
-    await cdp.evalJs(`document.getElementById("btn-words-saved").click(); document.getElementById("btn-backup-back").click();`);
+    assert.equal(await cdp.evalJs(`document.getElementById("backup-ln-box").hidden`), true, "Lightning address step waits until owner confirms writing down the 12 words");
+    await cdp.evalJs(`document.getElementById("btn-words-saved").click()`);
+    await waitFor(`document.getElementById("backup-ln-box")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("backup-ln-name").value = "mamamboga";
+      document.getElementById("btn-backup-ln-save").click();
+    `);
+    await waitFor(`document.getElementById("backup-ln-ok")?.hidden === false && document.getElementById("backup-next-actions")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("backup-ln-ok").textContent`), /mamamboga@altradits\.com/);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-lnname")`), "mamamboga", "chosen Lightning address registered");
+    await snap("08b-backup-choose-ln-address-390x844");
+
+    // Tapping "Send sats" opens Seller Wallet straight on Send with Balance pinned, Paste, Available + Max, live KSh, and Recent chips
+    await cdp.evalJs(`document.getElementById("btn-backup-send").click()`);
+    await waitFor(`document.getElementById("view-wallet")?.hidden === false && document.getElementById("w-panel-send")?.hidden === false && document.getElementById("w-send-avail")?.textContent.includes("2,450")`);
+    const sendHeroRect = await cdp.evalJs(`(() => { const r = document.getElementById("w-hero").getBoundingClientRect(); return { height: r.height, top: r.top, inView: r.top >= 0 && r.bottom <= window.innerHeight }; })()`);
+    assert.ok(sendHeroRect.height > 40 && sendHeroRect.inView, "wallet balance hero stays pinned and visible above Send");
+    await cdp.evalJs(`document.getElementById("w-send-max").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-send-sats").value`), "2425", "Max leaves Lightning fee reserve");
+    await waitFor(`document.getElementById("w-send-kes")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("w-send-kes").textContent`), /KSh/);
+    await cdp.evalJs(`
+      Object.defineProperty(navigator, "clipboard", { configurable: true, value: { readText: async () => "stan@altradits.com" } });
+      document.getElementById("w-send-paste").click();
+    `);
+    await waitFor(`document.getElementById("w-send-to").value === "stan@altradits.com"`);
+    await cdp.evalJs(`
+      const amt = document.getElementById("w-send-sats");
+      amt.value = "100";
+      amt.dispatchEvent(new Event("input"));
+      document.getElementById("w-send-review").click();
+    `);
+    await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
+    await waitFor(`document.getElementById("w-send-ok")?.hidden === false && document.querySelectorAll("#w-recent-list .send-chip").length === 1`);
+    assert.equal(await cdp.evalJs(`document.querySelector("#w-recent-list .send-chip").textContent`), "stan@altradits.com", "sent Lightning address saved as 1-tap recent chip");
+    await snap("12b-seller-wallet-send-easy-390x844");
+
+    // Tapping recent chip fills destination cleanly
+    await cdp.evalJs(`document.querySelector("#w-recent-list .send-chip").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-send-to").value`), "stan@altradits.com");
+    await cdp.evalJs(`document.getElementById("btn-wallet-back").click()`);
     await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
     const reminderGone = await cdp.evalJs(`document.getElementById("backup-reminder").hidden`);
     assert.equal(reminderGone, true, "backup reminder hides once owner confirms words saved");
@@ -467,6 +513,8 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`
       const seeded = Array.from({ length: 30 }, (_, i) => ({ id: "p" + i, name: "Product " + (i + 1), price: 50 + i * 10, stock: 12, reserved: 0, code: "" }));
       localStorage.setItem("nd.items", JSON.stringify(seeded));
+      localStorage.removeItem("nd.shop");
+      localStorage.removeItem("ye-spark-lnname");
       location.reload();
     `);
     await waitFor(`document.querySelectorAll("#cat-list .pos-row").length === 30`);
@@ -537,7 +585,7 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     // 3. End-to-end Seller Signup/Publish (immediately reveals 12 recovery words + silent @altradits.com address)
     //    -> Incoming Buyer Order -> Accept + Invoice -> Automated invoice settlement (no manual Mark paid) -> Fulfil
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await cdp.evalJs(`localStorage.removeItem("nd.wordsSaved"); document.getElementById("nav-items").click();`);
+    await cdp.evalJs(`localStorage.removeItem("nd.wordsSaved"); localStorage.removeItem("ye-spark-lnname"); document.getElementById("nav-items").click();`);
     await waitFor(`document.getElementById("pane-items")?.hidden === false`);
     await cdp.evalJs(`document.getElementById("btn-pub-toggle").click()`);
     await waitFor(`document.getElementById("pub-form")?.hidden === false`);
@@ -650,6 +698,7 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
     await waitFor(`document.getElementById("w-send-ok")?.hidden === false`);
     assert.equal(await cdp.evalJs(`document.getElementById("w-bal-sats").textContent`), "1,950 sats");
+    assert.equal(await cdp.evalJs(`[...document.querySelectorAll("#w-recent-list .send-chip")].some((b) => b.textContent.startsWith("lnbc"))`), false, "one-time BOLT11 invoices are never saved as recent recipients");
 
     // Wallet layout check at short 390x560
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 560, deviceScaleFactor: 2, mobile: true });

@@ -155,7 +155,8 @@
   .recv-balance { text-align: center; margin: 0.2rem 0 0.9rem; }
   .recv-bal-amount { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.15; }
   .recv-balance .mini-status { text-align: center; margin-top: 0.25rem; }
-  .screen-bar { display: flex; align-items: center; justify-content: space-between; gap: 0.85rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
+  .screen-bar { position: sticky; top: 0; z-index: 20; background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 0.65rem; min-height: 44px; padding: max(12px, env(safe-area-inset-top)) 16px 8px; }
+  .tx-bal-pill { margin: 0 auto; padding: 5px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--ivory); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; max-width: 52vw; overflow: hidden; text-overflow: ellipsis; }
   .screen-bar .back-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; padding: 0; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
   .spark-words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; counter-reset: sparkw; }
   .spark-words li { padding: 0.65rem 0.3rem; border-radius: 0.6rem; background: var(--field); font-weight: 800; text-align: center; }
@@ -494,7 +495,7 @@
   /* Receive round: dialog slab rhythm, invoice chrome, busy and error states */
   #recvQrView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; position: relative; }
   .recv-balance, .recv-addr-wrap, .recv-type-row, #recvQrWrap { margin: 0; }
-  #recvBalance { position: absolute; top: 0; right: 0; margin: 0; text-align: right; }
+  #recvBalance { position: absolute; top: 0; right: 0; margin: 0; text-align: right; display: none; }
   #recvReqAmt { margin: 1.8rem 0 0; text-align: center; }
   #recvPanel #recvAmtView { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; width: 100%; padding: 0; }
   #recvAmtView .field { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 20px; }
@@ -560,7 +561,6 @@
     #screen-send .mode-segments { margin-top: 2px; margin-bottom: 2px; }
     #screen-send .mode-segments .mini-btn { padding-top: 8px; padding-bottom: 8px; }
     #sendInv { height: 56px; }
-    #sendAvail { display: none; }
     #sendInvInfo { font-size: 0.8rem; line-height: 1.25; }
   }
   @media (max-height: 640px) {
@@ -782,6 +782,7 @@
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
     <div class="screen-bar">
       <button type="button" class="back-btn logo-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></button>
+      <span class="tx-bal-pill" id="recvTopBal" aria-live="polite" hidden></span>
       <h2 class="panel-title visually-hidden" id="recvTitle" tabindex="-1" data-i18n="receive">Receive</h2>
       <button type="button" class="back-btn" data-go="home" data-from="receive" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     </div>
@@ -868,6 +869,7 @@
   <section class="screen" id="screen-send" hidden>
     <div class="screen-bar">
       <button type="button" class="back-btn logo-btn" data-go="home" data-from="send" aria-label="Back" data-i18n-aria="back"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></button>
+      <span class="tx-bal-pill" id="sendTopBal" aria-live="polite" hidden></span>
       <h2 class="panel-title visually-hidden" id="sendTitle" data-i18n="send">Send</h2>
       <button type="button" class="back-btn" data-go="home" data-from="send" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     </div>
@@ -3177,10 +3179,16 @@ el.textContent = (CUR_SYMBOLS[cur] || cur) + " " + v;
       if (!balEl) return;
       var balWrap = document.getElementById("recvBalance");
       var balAmt = document.getElementById("recvBalText");
+      var topBal = document.getElementById("recvTopBal");
       if (balWrap && balAmt) {
         if (S.hidden) { balAmt.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; balWrap.hidden = false; }
         else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { balWrap.hidden = true; }
         else { balAmt.textContent = fmt(S.confirmed) + " sats"; balWrap.hidden = false; }
+      }
+      if (topBal) {
+        if (S.hidden) { topBal.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; topBal.hidden = false; }
+        else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { topBal.hidden = true; }
+        else { topBal.textContent = fmtAmt(S.confirmed); topBal.hidden = false; }
       }
       balEl.hidden = true;
       balEl.textContent = "";
@@ -3582,7 +3590,12 @@ document.getElementById("recvShare").addEventListener("click", async function ()
       updateSendAvailEquiv();
     }
     function updateSendAvailEquiv() {
-      var av = document.getElementById("sendAvail"), eq = document.getElementById("sendAmtEquiv");
+      var av = document.getElementById("sendAvail"), eq = document.getElementById("sendAmtEquiv"), topBal = document.getElementById("sendTopBal");
+      if (topBal) {
+        if (S.hidden) { topBal.textContent = "\u2022\u2022\u2022\u2022\u2022\u2022"; topBal.hidden = false; }
+        else if (S.confirmed === null || S.confirmed === undefined || S.confirmed < 0) { topBal.hidden = true; }
+        else { topBal.textContent = fmtAmt(S.confirmed); topBal.hidden = false; }
+      }
       if (!av || !eq) return;
       if (S.hidden || S.confirmed === null || S.confirmed === undefined) { av.hidden = true; }
       else { av.textContent = t("availableWord") + " " + fmtAmt(S.confirmed); av.hidden = false; }
