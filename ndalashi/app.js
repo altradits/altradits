@@ -657,7 +657,7 @@ function firstAllowedTab() {
 function syncRoleUi() {
   const staff = isStaffMode();
   const emp = window.NdalashiTeam ? window.NdalashiTeam.getActiveStaff() : null;
-  const hasEmps = window.NdalashiTeam ? window.NdalashiTeam.hasEmployees() : false;
+  const hasEmps = window.NdalashiTeam ? window.NdalashiTeam.hasRoster() : false;
   const isOwnerSession = !staff && !emp;
   const ownerReady = isOwnerSession && wordsSaved();
   $("btn-top-wallet").hidden = !ownerReady;

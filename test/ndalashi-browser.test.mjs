@@ -186,7 +186,7 @@ function startTestServer() {
     }
     if (req.method === "GET" && url.pathname === "/api/ndalashi/ops/roster") {
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, ...(opsCfg || { industry: "retail", branchName: "Main Branch", employees: [] }) }));
+      res.end(JSON.stringify({ success: true, ...(opsCfg || { industry: "retail", branchName: "Main Branch", roster: [] }) }));
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/ndalashi/ops/dashboard") {

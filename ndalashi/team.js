@@ -100,7 +100,7 @@ function getConfig() {
       brandName: saved?.brandName || "",
       branchName: saved?.branchName || "Main Branch",
       industry: saved?.industry || "retail",
-      employees: Array.isArray(saved?.employees) ? saved.employees : [],
+      roster: Array.isArray(saved?.roster) ? saved.roster : [],
     };
     saveJson("nd.opsConfig", opsConfig);
   }
@@ -122,7 +122,7 @@ function saveLocalEvents() {
 
 function getActiveStaff() {
   if (!activeStaff) return null;
-  const fresh = getConfig().employees.find((e) => e.id === activeStaff.id);
+  const fresh = getConfig().roster.find((e) => e.id === activeStaff.id);
   if (!fresh || fresh.paused) {
     activeStaff = null;
     try { sessionStorage.removeItem("nd.activeStaffId"); } catch {}
@@ -145,17 +145,17 @@ function restoreSessionStaff() {
   try {
     const id = sessionStorage.getItem("nd.activeStaffId");
     if (!id) return;
-    const found = getConfig().employees.find((e) => e.id === id && !e.paused);
+    const found = getConfig().roster.find((e) => e.id === id && !e.paused);
     if (found) activeStaff = publicStaffView(found);
   } catch {}
 }
 
-function hasEmployees() {
-  return getConfig().employees.some((e) => !e.paused);
+function hasRoster() {
+  return getConfig().roster.some((e) => !e.paused);
 }
 
 function mustPickStaff() {
-  return ctx && ctx.isStaffMode() && hasEmployees() && !getActiveStaff();
+  return ctx && ctx.isStaffMode() && hasRoster() && !getActiveStaff();
 }
 
 function hasRight(rightId) {
@@ -214,7 +214,7 @@ async function syncConfigToServer() {
       brandName: cfg.brandName || ctx.getShop().name || "",
       branchName: cfg.branchName || "Main Branch",
       industry: cfg.industry,
-      employees: cfg.employees,
+      roster: cfg.roster,
     }, { "X-Ndalashi-Auth": shopKey });
     if (res && res.config && res.config.branchId) {
       cfg.branchId = res.config.branchId;
@@ -228,8 +228,8 @@ async function refreshRosterFromServer() {
   if (!cfg.branchId || !ctx || !ctx.apiFetch) return;
   try {
     const res = await ctx.apiFetch(`ops/roster?branchId=${encodeURIComponent(cfg.branchId)}`);
-    if (res && Array.isArray(res.employees)) {
-      cfg.employees = res.employees;
+    if (res && Array.isArray(res.roster)) {
+      cfg.roster = res.roster;
       if (res.industry) cfg.industry = res.industry;
       if (res.branchName) cfg.branchName = res.branchName;
       saveConfig();
@@ -345,7 +345,7 @@ function renderTeamList() {
   const cfg = getConfig();
   const t = ctx.t;
   list.replaceChildren();
-  if (!cfg.employees.length) {
+  if (!cfg.roster.length) {
     const p = document.createElement("p");
     p.className = "nd-sub";
     p.textContent = t("soleOwnerNote");
@@ -357,7 +357,7 @@ function renderTeamList() {
     const found = window.NdalashiTemplates && window.NdalashiTemplates.RIGHTS.find((r) => r.id === id);
     return found ? (isSw ? found.sw : found.en) : id;
   };
-  for (const emp of cfg.employees) {
+  for (const emp of cfg.roster) {
     const card = document.createElement("div");
     card.className = "order-card";
     card.dataset.empId = emp.id;
@@ -395,7 +395,7 @@ function renderTeamList() {
     rmBtn.dataset.empRemove = emp.id;
     rmBtn.textContent = t("removeItem");
     rmBtn.addEventListener("click", () => {
-      cfg.employees = cfg.employees.filter((x) => x.id !== emp.id);
+      cfg.roster = cfg.roster.filter((x) => x.id !== emp.id);
       saveConfig();
       getActiveStaff();
       renderTeamList();
@@ -590,7 +590,7 @@ async function verifyStaffPin() {
     $("staff-pin-err").hidden = false;
     return;
   }
-  const emps = getConfig().employees;
+  const emps = getConfig().roster;
   for (const emp of emps) {
     if (emp.paused) continue;
     const ok = await openStaffBadge(code, emp.id, emp.badge);
@@ -635,7 +635,7 @@ async function addEmployee() {
   const roleId = $("emp-role").value || "custom";
   const roleOpt = $("emp-role").options[$("emp-role").selectedIndex];
   const roleName = roleOpt ? roleOpt.textContent : roleId;
-  cfg.employees.push({
+  cfg.roster.push({
     id: empId,
     name,
     roleId,
@@ -704,7 +704,7 @@ return {
   getConfig,
   getActiveStaff,
   setActiveStaff,
-  hasEmployees,
+  hasRoster,
   mustPickStaff,
   hasRight,
   actorMeta,
