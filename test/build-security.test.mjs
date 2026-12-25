@@ -1387,7 +1387,7 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(teamJs, /\u2014/, "ndalashi/team.js has no em-dashes");
   assert.doesNotMatch(tplJs, /\u2014/, "assets/ndalashi-templates.js has no em-dashes");
   assert.doesNotMatch(tplJs, /wallet_send|recovery_words|clear_data/, "industry templates never grant wallet/send/clear rights to employees");
-  assert.match(teamJs, /ndalashi-staff-pin:v1:/, "employee PINs are hashed with a per-employee random salt");
+  assert.match(teamJs, /PBKDF2[\s\S]*AES-GCM/, "employee PINs are sealed with PBKDF2 + AES-GCM badges");
   assert.ok(teamJs.includes("if (ctx.isStaffMode() || getActiveStaff())"), "Owner Dashboard refuses Staff mode and employee sessions");
   assert.match(html, /id="staff-pin-input" type="password"/, "staff PIN entry input is masked");
   assert.match(html, /id="emp-pin" type="password"/, "employee PIN creation input is masked");

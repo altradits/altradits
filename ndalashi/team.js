@@ -1,7 +1,7 @@
 /* Ndalashi Team, Role Permissions, Staff PIN Switcher & Owner Dashboard.
    Isolated from the receive-only counter POS (ndalashi/app.js) and Seller
-   Wallet (ndalashi/wallet.js). DOM-only rendering, salted SHA-256 PIN hashes
-   (zero plaintext PINs stored), zero secrets in Staff mode localStorage. */
+   Wallet (ndalashi/wallet.js). DOM-only rendering, PBKDF2 + AES-GCM sealed
+   staff badges (zero plaintext PINs stored), zero secrets in Staff mode. */
 "use strict";
 window.NdalashiTeam = (() => {
 const $ = Till.$;
@@ -27,18 +27,65 @@ function saveJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
+const STAFF_PBKDF2_ITERS = 100000;
+
+function bytesToHex(bytes) {
+  return Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function hexToBytes(hex) {
+  const clean = String(hex || "").trim();
+  const out = new Uint8Array(clean.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(clean.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+
 function randomHex(bytes) {
   const arr = new Uint8Array(bytes);
   crypto.getRandomValues(arr);
-  return Array.from(arr).map((b) => b.toString(16).padStart(2, "0")).join("");
+  return bytesToHex(arr);
 }
 
-async function hashPin(pin, salt) {
-  const buf = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(`ndalashi-staff-pin:v1:${String(salt).toLowerCase()}:${String(pin).trim()}`)
+async function deriveBadgeKey(code, saltBytes, usage) {
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(String(code).trim()), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: saltBytes, iterations: STAFF_PBKDF2_ITERS, hash: "SHA-256" },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    [usage]
   );
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function sealStaffBadge(code, empId) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await deriveBadgeKey(code, salt, "encrypt");
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, new TextEncoder().encode(`nd-emp-ok:${empId}`));
+  return { s: bytesToHex(salt), i: bytesToHex(iv), c: bytesToHex(new Uint8Array(ct)) };
+}
+
+async function openStaffBadge(code, empId, badge) {
+  if (!badge || !badge.s || !badge.i || !badge.c) return false;
+  try {
+    const key = await deriveBadgeKey(code, hexToBytes(badge.s), "decrypt");
+    const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: hexToBytes(badge.i) }, key, hexToBytes(badge.c));
+    return new TextDecoder().decode(pt) === `nd-emp-ok:${empId}`;
+  } catch {
+    return false;
+  }
+}
+
+function publicStaffView(emp) {
+  if (!emp) return null;
+  return {
+    id: String(emp.id || ""),
+    name: String(emp.name || ""),
+    roleId: String(emp.roleId || ""),
+    roleName: String(emp.roleName || "Staff"),
+    rights: Array.isArray(emp.rights) ? emp.rights.slice() : [],
+    paused: emp.paused === true,
+  };
 }
 
 function getConfig() {
@@ -81,14 +128,15 @@ function getActiveStaff() {
     try { sessionStorage.removeItem("nd.activeStaffId"); } catch {}
     return null;
   }
-  activeStaff = fresh;
+  activeStaff = publicStaffView(fresh);
   return activeStaff;
 }
 
 function setActiveStaff(emp) {
-  activeStaff = emp || null;
+  const clean = publicStaffView(emp);
+  activeStaff = clean;
   try {
-    if (emp && emp.id) sessionStorage.setItem("nd.activeStaffId", emp.id);
+    if (clean && clean.id) sessionStorage.setItem("nd.activeStaffId", clean.id);
     else sessionStorage.removeItem("nd.activeStaffId");
   } catch {}
 }
@@ -98,7 +146,7 @@ function restoreSessionStaff() {
     const id = sessionStorage.getItem("nd.activeStaffId");
     if (!id) return;
     const found = getConfig().employees.find((e) => e.id === id && !e.paused);
-    if (found) activeStaff = found;
+    if (found) activeStaff = publicStaffView(found);
   } catch {}
 }
 
@@ -536,8 +584,8 @@ function openStaffPin() {
 
 async function verifyStaffPin() {
   $("staff-pin-err").hidden = true;
-  const pin = $("staff-pin-input").value.trim();
-  if (!/^[0-9]{4,6}$/.test(pin)) {
+  const code = $("staff-pin-input").value.trim();
+  if (!/^[0-9]{4,6}$/.test(code)) {
     $("staff-pin-err").textContent = ctx.t("badStaffPin");
     $("staff-pin-err").hidden = false;
     return;
@@ -545,8 +593,8 @@ async function verifyStaffPin() {
   const emps = getConfig().employees;
   for (const emp of emps) {
     if (emp.paused) continue;
-    const h = await hashPin(pin, emp.pinSalt);
-    if (h === emp.pinHash) {
+    const ok = await openStaffBadge(code, emp.id, emp.badge);
+    if (ok) {
       setActiveStaff(emp);
       $("staff-pin-input").value = "";
       $("cat-ok").hidden = true;
@@ -564,14 +612,14 @@ async function addEmployee() {
   $("dash-team-err").hidden = true;
   $("dash-team-ok").hidden = true;
   const name = $("emp-name").value.trim().slice(0, 60);
-  const pin = $("emp-pin").value.trim();
+  const code = $("emp-pin").value.trim();
   const rights = selectedRights();
   if (!name) {
     $("dash-team-err").textContent = ctx.t("needEmpName");
     $("dash-team-err").hidden = false;
     return;
   }
-  if (!/^[0-9]{4,6}$/.test(pin)) {
+  if (!/^[0-9]{4,6}$/.test(code)) {
     $("dash-team-err").textContent = ctx.t("badStaffPin");
     $("dash-team-err").hidden = false;
     return;
@@ -582,19 +630,18 @@ async function addEmployee() {
     return;
   }
   const cfg = getConfig();
-  const salt = randomHex(16);
-  const pinHash = await hashPin(pin, salt);
+  const empId = `emp_${Date.now().toString(36)}_${randomHex(2)}`;
+  const badge = await sealStaffBadge(code, empId);
   const roleId = $("emp-role").value || "custom";
   const roleOpt = $("emp-role").options[$("emp-role").selectedIndex];
   const roleName = roleOpt ? roleOpt.textContent : roleId;
   cfg.employees.push({
-    id: `emp_${Date.now().toString(36)}_${randomHex(2)}`,
+    id: empId,
     name,
     roleId,
     roleName,
     rights,
-    pinSalt: salt,
-    pinHash,
+    badge,
     paused: false,
     createdAt: new Date().toISOString(),
   });

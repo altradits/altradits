@@ -948,7 +948,7 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.querySelectorAll("#dash-team-list .order-card").length === 1`);
     const rawOps = await cdp.evalJs(`localStorage.getItem("nd.opsConfig")`);
     assert.ok(!rawOps.includes("4321"), "employee PIN is NEVER stored in plaintext in localStorage");
-    assert.match(rawOps, /"pinHash":"[0-9a-f]{64}"/, "employee PIN is stored as salted SHA-256 hash");
+    assert.match(rawOps, /"badge":\{"s":"[0-9a-f]{32}","i":"[0-9a-f]{24}","c":"[0-9a-f]+"/, "employee PIN is sealed with PBKDF2 + AES-GCM badge");
     const chkW = await cdp.evalJs(`document.querySelector('#emp-rights input[type="checkbox"]').getBoundingClientRect().width`);
     assert.ok(chkW > 10 && chkW <= 24, `duty checkbox stays compact (${chkW}px)`);
     await snap("17-owner-dashboard-team-390x844");
