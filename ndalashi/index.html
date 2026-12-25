@@ -634,6 +634,11 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       </div>
       <a class="nd-btn ghost sm full" id="btn-pub-wa" hidden href="#" target="_blank" rel="noopener noreferrer" data-i18n="shareWhatsApp">Share catalogue on WhatsApp</a>
       <button type="button" class="nd-btn ghost sm full" id="btn-pub-poster" hidden data-i18n="qrPosterBtn">Print counter QR poster (PDF)</button>
+      <button type="button" class="nd-btn ghost sm full" id="btn-wallet-listings" data-i18n="shopListingsBtn">Show listings on this wallet</button>
+      <div id="wallet-listings" hidden>
+        <div id="wallet-listings-rows"></div>
+        <p class="nd-sub" id="wallet-listings-empty" hidden data-i18n="noWalletListings">No listings point at this wallet yet.</p>
+      </div>
     </div>
     <div class="item-form" id="clear-data-box" hidden>
       <div class="edit-card-head">
