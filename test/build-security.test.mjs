@@ -702,7 +702,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
 test("guide links: home, wallet settings and kTown all point at guidance", () => {
   const home = read("index.html");
   assert.ok(home.includes('<a href="/wallet-guide">Wallet</a>'), "home: the nav links Wallet");
-  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the three-face nav");
+  assert.ok(read("wallet-guide.html").includes('<a href="/wallet-guide" aria-current="page">Wallet</a>'), "wallet-guide: marks Wallet current in the unified nav");
   assert.ok(home.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "home: the footer links the wallet with the trailing slash (never the redirecting no-slash URL)");
   assert.ok(home.includes('<a href="/wallet-guide">Ye₿ente guide</a>'), "home: the footer links the guide");
   const bundle = fs.readdirSync(path.join(root, "yebente/app/assets")).find((f) => /^index-[\w-]+\.js$/.test(f));
@@ -897,7 +897,7 @@ test("kTown starts with the QR screen hidden, so no empty code flashes", () => {
 
 test("navigation parity: wallet guide opens on Ye₿ente, stale wallet links point to /yebente, both stacks serve contact/receipt", () => {
   const guide = read("wallet-guide.html");
-  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Donate, Wallet current");
+  assert.ok(guide.includes('<nav class="topnav" aria-label="Main"><a href="/ktown">Shop</a><a href="/wallet-guide" aria-current="page">Wallet</a><a href="/ndalashi">Till</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav>'), "wallet-guide.html: top nav shows the three faces plus Vuka and Donate, Wallet current");
   assert.ok(guide.includes('<a href="/yebente/">Ye₿ente wallet</a>'), "wallet-guide.html: footer opens Ye₿ente with the trailing slash");
   assert.match(guide, /<h1>Open a free Bitcoin wallet/, "wallet-guide.html: hero is about the Ye₿ente wallet, not kTown");
   for (const f of ["bitcoin.html"]) {
@@ -1003,7 +1003,7 @@ test("selfcustody page: saved addresses are network-checked, unlock cannot doubl
 });
 
 test("wallet creation links: same-origin hrefs on wallet pages resolve, deep links keep their handlers", () => {
-  const cleanPages = ["library", "players", "friends", "portfolio", "admin", "donate", "bitcoin", "bitcoin-core", "contact", "receipt", "wallet-guide", "bitcoin-core-checklist", "whitepaper-companion", "lightning-node", "send-to-kenya", "lightning", "merchant-licensing"];
+  const cleanPages = ["library", "players", "friends", "portfolio", "admin", "donate", "bitcoin", "bitcoin-core", "contact", "receipt", "wallet-guide", "bitcoin-core-checklist", "whitepaper-companion", "lightning-node", "send-to-kenya", "vuka", "lightning", "merchant-licensing"];
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
