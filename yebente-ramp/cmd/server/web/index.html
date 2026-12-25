@@ -70,10 +70,7 @@ pre.invoice{background:#0F1B2D;color:#E7EEF6;border-radius:.7rem;padding:.8rem 1
 
   <form class="panel" id="ramp-form" novalidate>
     <div class="field">
-      <label for="amount" id="amount-label">Amount in <span class="unit" id="amount-unit">KES</span></label>
-      <input type="text" id="amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="1000" aria-describedby="amount-hint amount-err">
-      <p class="hint" id="amount-hint">Whole shillings, KES 15 to 50,000. You pay by M-Pesa PIN.</p>
-      <p class="ferr" id="amount-err" role="alert"></p>
+      <p class="hint" id="amount-line">Demo amount: <span class="unit" id="amount-fixed">KES 1,000</span></p>
     </div>
     <div class="field">
       <label for="wallet" id="wallet-label">Lightning address or invoice, where sats go</label>
@@ -91,7 +88,7 @@ pre.invoice{background:#0F1B2D;color:#E7EEF6;border-radius:.7rem;padding:.8rem 1
       <button type="submit" class="btn" id="btn-buy" value="buy">Buy sats from KES</button>
       <button type="submit" class="btn ghost" id="btn-send" value="send">Send sats to KES</button>
     </div>
-    <p class="status" id="status" role="status" aria-live="polite">Fill the three fields, then tap Buy or Send.</p>
+    <p class="status" id="status" role="status" aria-live="polite">Fill the two fields, then tap Buy or Send.</p>
     <div id="invoice-box" hidden>
       <p><strong>Pay this invoice from your wallet to continue:</strong></p>
       <pre class="invoice" id="invoice-text"></pre>

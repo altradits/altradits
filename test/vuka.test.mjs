@@ -1,6 +1,7 @@
 // Vuka ramp demo: page registered both stacks, wallet picker links it,
-// the Go demo wallet has exactly the five promised controls, and no
-// Tando/Bitika rail appears anywhere in the new surface.
+// the Go demo wallet has exactly the four promised controls (wallet,
+// phone, Buy, Send) at fixed demo amounts, and no Tando/Bitika rail
+// appears anywhere in the new surface.
 // Run: node --test test/vuka.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -29,16 +30,21 @@ test("wallet picker offers Vuka without hijacking saved choices", () => {
   assert.doesNotMatch(html, /data-choice="vuka"/, "no data-choice: saved-choice forwarding stays wallet-only");
 });
 
-test("demo wallet has exactly five controls: amount, wallet, phone, Buy, Send", () => {
+test("demo wallet has exactly four controls: wallet, phone, Buy, Send", () => {
   const html = read("yebente-ramp/cmd/server/web/index.html");
-  for (const id of ["amount", "wallet", "phone", "btn-buy", "btn-send"]) {
+  const js = read("yebente-ramp/cmd/server/web/app.js");
+  for (const id of ["wallet", "phone", "btn-buy", "btn-send"]) {
     assert.ok(html.includes(`id="${id}"`), `control #${id} present`);
   }
+  assert.doesNotMatch(html, /id="amount"/, "no amount input box");
   const inputs = [...html.matchAll(/<(?:input|button)\b/g)].length;
-  assert.equal(inputs, 5, `exactly 5 input/button controls, found ${inputs}`);
+  assert.equal(inputs, 4, `exactly 4 input/button controls, found ${inputs}`);
   assert.match(html, /Buy sats from KES/, "buy button labelled");
   assert.match(html, /Send sats to KES/, "send button labelled");
   assert.match(html, /Sandbox/, "sandbox labelled in the wallet");
+  assert.match(html, /KES 1,000/, "fixed buy amount shown");
+  assert.match(js, /DEMO_SELL_SATS = 10000/, "fixed send amount in demo wallet");
+  assert.doesNotMatch(js, /amountEl|parseWholeInt/, "no amount parsing left in demo wallet");
 });
 
 test("no Tando or Bitika anywhere in the vuka surface", () => {
