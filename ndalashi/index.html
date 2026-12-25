@@ -294,6 +294,7 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   flex:none;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
   border:1px solid rgba(52,211,153,.45);color:var(--nd-ok);font:700 .88rem Figtree,system-ui,sans-serif;
 }
+.clear-opts{display:flex;flex-direction:column;gap:8px}
 /* Altradits letterhead confirmation receipt */
 .alt-receipt{
   width:100%;padding:16px;border-radius:16px;background:#fff;color:#1d1d1f;
@@ -473,7 +474,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   <section class="nd-pane" id="pane-items" data-pos-pane="items" hidden aria-label="Add Stock">
     <div class="nd-head">
       <h2 class="nd-title" data-i18n="addStockTitle">Add Stock</h2>
-      <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
+      <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-clear-data" hidden data-i18n="clearDataBtn">Clear data</button>
+        <button type="button" class="nd-btn sm" id="btn-toggle-add" data-i18n="newItem">+ Add</button>
+      </div>
     </div>
     <div class="pub-bar" id="pub-bar">
       <div class="pub-stat">
@@ -516,6 +520,21 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <button type="button" class="nd-btn ghost rm" id="btn-pub-off" hidden data-i18n="takeOffline">Take offline</button>
       </div>
       <a class="nd-btn ghost sm full" id="btn-pub-wa" hidden href="#" target="_blank" rel="noopener noreferrer" data-i18n="shareWhatsApp">Share catalogue on WhatsApp</a>
+    </div>
+    <div class="item-form" id="clear-data-box" hidden>
+      <div class="edit-card-head">
+        <span class="edit-card-name" data-i18n="clearDataTitle">Clear shop data</span>
+        <button type="button" class="nd-link" id="btn-clear-close" data-i18n="closeForm">Done</button>
+      </div>
+      <p class="nd-sub" data-i18n="clearDataProtected">Paid sales and wallet transactions cannot be cleared.</p>
+      <p class="nd-err" id="clear-err" role="alert" hidden></p>
+      <p class="nd-ok" id="clear-ok" role="status" hidden></p>
+      <div class="clear-opts">
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-basket-data" hidden data-clear-scope="basket" data-i18n="clearBasketOpt">Clear active basket</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-stock-data" hidden data-clear-scope="stock" data-i18n="clearStockOpt">Clear all stock items</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-shop-data" hidden data-clear-scope="shop" data-i18n="clearShopOpt">Clear shop details &amp; listing</button>
+        <button type="button" class="nd-btn ghost rm full" id="btn-clear-all-data" hidden data-clear-scope="all" data-i18n="clearAllOpt">Clear all shop data</button>
+      </div>
     </div>
     <p class="nd-sub" id="shelf-value" hidden></p>
     <div class="item-form" id="add-item-box" hidden>

@@ -138,6 +138,12 @@ function startTestServer() {
       });
       return;
     }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/unpublish") {
+      publishedShop = null;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
+      return;
+    }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/order") {
       let raw = "";
       req.on("data", (c) => { raw += c; });
@@ -633,6 +639,32 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await new Promise((r) => setTimeout(r, 120));
     const wm = await cdp.evalJs(`({ docScrollH: document.documentElement.scrollHeight, innerH: window.innerHeight })`);
     assert.ok(wm.docScrollH <= wm.innerH + 1, `390x560 wallet: shell must not scroll (${wm.docScrollH} <= ${wm.innerH})`);
+
+    // 5. Clear shop data: shop can clear stock, basket, and shop details (2-step confirm),
+    //    while paid sales and wallet transactions remain strictly untouched
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await cdp.evalJs(`document.getElementById("btn-wallet-back").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    const salesCountBefore = await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.sales") || "[]").length`);
+    assert.ok(salesCountBefore >= 2, `at least 2 paid sales recorded before clear (${salesCountBefore})`);
+
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false && document.getElementById("btn-clear-data")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-clear-data").click()`);
+    await waitFor(`document.getElementById("clear-data-box")?.hidden === false`);
+    // 1st tap arms confirm (does not wipe yet); 2nd tap clears stock + basket + shop profile
+    await cdp.evalJs(`document.getElementById("btn-clear-all-data").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-clear-all-data").textContent`), "Tap again to confirm");
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]").length > 0`), "1st tap does not clear data");
+    await cdp.evalJs(`document.getElementById("btn-clear-all-data").click()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").length === 0`);
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.shop") || "{}").name || ""`), "", "shop details cleared");
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.shop") || "{}").published || false`), false, "shop unpublished on clear");
+    assert.equal(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.sales") || "[]").length`), salesCountBefore, "paid sales NEVER cleared");
+    assert.ok(await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.seenPaidOrders") || "[]").includes("no_e2e_1")`), "paid buyer order history NEVER cleared");
+    // Sales tab still shows all paid sales & Wallet still shows all transactions
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false && document.querySelectorAll("#sales-list .sale-row").length === ${salesCountBefore}`);
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

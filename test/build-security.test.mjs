@@ -1348,4 +1348,10 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.match(cpJs, /history\.replaceState/, "checkout-pay.js scrubs the #pay fragment after reading");
   assert.doesNotMatch(cpJs, /sendConfirmBtn/, "checkout-pay.js never auto-confirms payments (user must review and confirm)");
   assert.ok(cpJs.includes("/ndalashi/orders?order="), "checkout-pay.js returns buyer to their Altradits order receipt once paid");
+  assert.doesNotMatch(app, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)|removeItem\(["']nd\.seenPaidOrders["']\)/, "ndalashi/app.js never clears paid sales or paid order records");
+  const clearFn = app.slice(app.indexOf("async function clearShopData(scope)"), app.indexOf("function orderBasketMap"));
+  assert.ok(clearFn.length > 50, "clearShopData helper exists");
+  assert.doesNotMatch(clearFn, /nd\.sales|nd\.seenPaidOrders|saveSales|sales\s*=|ye-spark-wallet|localStorage\.clear/, "clearShopData never touches paid sales, paid orders, or wallet keys");
+  assert.doesNotMatch(walletJs, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)/, "ndalashi/wallet.js never clears transaction records");
+  assert.ok(app.includes("async function clearShopData(scope)") && html.includes('id="clear-data-box"'), "POS lets shops clear non-transaction shop data while keeping paid transactions immutable");
 });

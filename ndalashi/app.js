@@ -167,6 +167,15 @@ const FACE_STR = {
     needDest: "Paste a Lightning invoice or address.",
     needSats: "Enter an amount in sats.",
     invoiceReady: "Invoice ready.",
+    clearDataBtn: "Clear data",
+    clearDataTitle: "Clear shop data",
+    clearDataProtected: "Paid sales and wallet transactions cannot be cleared.",
+    clearBasketOpt: "Clear active basket",
+    clearStockOpt: "Clear all stock items",
+    clearShopOpt: "Clear shop details & listing",
+    clearAllOpt: "Clear all shop data",
+    tapAgainConfirm: "Tap again to confirm",
+    clearedOk: "Cleared. Paid sales and wallet transactions were kept.",
   },
   sw: {
     catalogue: "Orodha",
@@ -325,6 +334,15 @@ const FACE_STR = {
     needDest: "Bandika ankara ya Lightning au anwani.",
     needSats: "Weka kiasi kwa sats.",
     invoiceReady: "Ankara iko tayari.",
+    clearDataBtn: "Futa data",
+    clearDataTitle: "Futa data ya duka",
+    clearDataProtected: "Mauzo yaliyolipwa na miamala ya pochi hayawezi kufutwa.",
+    clearBasketOpt: "Futa kikapu cha sasa",
+    clearStockOpt: "Futa bidhaa zote za stoki",
+    clearShopOpt: "Futa maelezo ya duka na orodha",
+    clearAllOpt: "Futa data yote ya duka",
+    tapAgainConfirm: "Gusa tena kuthibitisha",
+    clearedOk: "Imefutwa. Mauzo yaliyolipwa na miamala ya pochi yamehifadhiwa.",
   },
 };
 
@@ -742,6 +760,7 @@ function renderItems() {
   $("shelf-value").textContent = `${t("shelfValue")}: ${kesFmt(StockBook.stockValue(items))}`;
   $("sell-search-row").hidden = !hasItems;
   $("pos-list").hidden = !hasItems;
+  renderClearDataPanel();
   const errEl = $("sell-err");
   errEl.textContent = sellErr;
   errEl.hidden = !sellErr;
@@ -955,6 +974,91 @@ function renderPublishBar() {
   waBtn.hidden = !payload;
   if (payload) waBtn.href = `https://wa.me/?text=${encodeURIComponent(payload.full)}`;
   $("stock-words-nudge").hidden = !(live && !wordsSaved());
+  renderClearDataPanel();
+}
+
+let armedClearScope = "";
+
+function hasShopProfileData() {
+  return Boolean(shopProfile.name || shopProfile.town || shopProfile.riderFee || shopProfile.published);
+}
+
+function renderClearDataPanel() {
+  const hasBasket = basketCount() > 0;
+  const hasStock = items.length > 0;
+  const hasShop = hasShopProfileData();
+  const hasAny = hasBasket || hasStock || hasShop;
+  $("btn-clear-data").hidden = !hasAny;
+  if (!hasAny) $("clear-data-box").hidden = true;
+
+  const opts = [
+    ["btn-clear-basket-data", "basket", hasBasket, "clearBasketOpt"],
+    ["btn-clear-stock-data", "stock", hasStock, "clearStockOpt"],
+    ["btn-clear-shop-data", "shop", hasShop, "clearShopOpt"],
+    ["btn-clear-all-data", "all", hasAny, "clearAllOpt"],
+  ];
+  for (const [id, scope, show, key] of opts) {
+    const btn = $(id);
+    btn.hidden = !show;
+    btn.textContent = armedClearScope === scope ? t("tapAgainConfirm") : t(key);
+  }
+}
+
+// Shops may freely clear non-transaction data (active basket, stock items,
+// shop profile and directory listing). Paid sales (nd.sales), paid buyer
+// order records (nd.seenPaidOrders), and Spark wallet keys/transactions are
+// strictly immutable and are never cleared here.
+async function clearShopData(scope) {
+  $("clear-err").hidden = true;
+  $("clear-ok").hidden = true;
+  if (armedClearScope !== scope) {
+    armedClearScope = scope;
+    renderClearDataPanel();
+    return;
+  }
+  armedClearScope = "";
+  try {
+    if ((scope === "shop" || scope === "all") && shopProfile.published && shopProfile.tillId) {
+      const sp = await ensureWalletReady({ box: "pub-pin-box", inp: "pub-pin", go: "pub-pin-go" }, $("clear-err"));
+      if (!sp) return;
+      const shopKey = await getShopAuthKey(sp);
+      await postApi("unpublish", { tillId: shopProfile.tillId }, { "X-Ndalashi-Auth": shopKey });
+      stopBuyerOrdersPoll();
+    }
+    if (scope === "basket" || scope === "stock" || scope === "all") {
+      basket = {};
+      saveBasket();
+    }
+    if (scope === "stock" || scope === "all") {
+      items = [];
+      editingItemId = null;
+      saveItems();
+    }
+    if (scope === "shop" || scope === "all") {
+      shopProfile = { name: "", town: "", riderFee: 0, tillId: "", lightningAddress: "", published: false };
+      saveShop();
+      $("pub-name").value = "";
+      $("pub-town").value = "";
+      $("pub-rider").value = "";
+      $("pub-form").hidden = true;
+    }
+    if (scope === "all") {
+      orderLocks = {};
+      saveOrderLocks();
+    }
+    $("clear-ok").textContent = t("clearedOk");
+    $("clear-ok").hidden = false;
+    updateSellBadge(false);
+    renderCatalogue();
+    renderItems();
+    renderBasketCheckout();
+    renderPublishBar();
+    renderSales();
+  } catch (e) {
+    $("clear-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("clear-err").hidden = false;
+    renderClearDataPanel();
+  }
 }
 
 async function publishShopCatalogue() {
@@ -1731,7 +1835,11 @@ async function restoreBookFile(file) {
   if (!cleanItems || !cleanSales) { errEl.textContent = t("backupBad"); errEl.hidden = false; return; }
   if (!window.confirm(t("restoreConfirm"))) return;
   items = StockBook.sanitize(cleanItems);
-  sales = cleanSales.filter((o) => o && typeof o === "object");
+  // Preserve every paid sale already recorded on this phone; merge imported sales without ever erasing existing paid transactions.
+  const saleKey = (s) => s.orderId || `${s.at || ""}|${s.kes || s.total || 0}|${s.sats || 0}`;
+  const seen = new Set(sales.map(saleKey));
+  const merged = cleanSales.filter((o) => o && typeof o === "object" && !seen.has(saleKey(o)));
+  sales = [...sales, ...merged].sort((a, b) => String(b.at || "").localeCompare(String(a.at || "")));
   basket = cleanBasket;
   saveItems(); saveSales(); saveBasket();
   if (d["nd.lang"] === "sw" || d["nd.lang"] === "en") localStorage.setItem("nd.lang", d["nd.lang"]);
@@ -1979,6 +2087,27 @@ function boot() {
   });
   $("btn-pub-save").addEventListener("click", publishShopCatalogue);
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
+  $("btn-clear-data").addEventListener("click", () => {
+    const open = $("clear-data-box").hidden;
+    armedClearScope = "";
+    $("clear-data-box").hidden = !open;
+    $("clear-err").hidden = true;
+    $("clear-ok").hidden = true;
+    renderClearDataPanel();
+  });
+  $("btn-clear-close").addEventListener("click", () => {
+    armedClearScope = "";
+    $("clear-data-box").hidden = true;
+    renderClearDataPanel();
+  });
+  for (const [id, scope] of [
+    ["btn-clear-basket-data", "basket"],
+    ["btn-clear-stock-data", "stock"],
+    ["btn-clear-shop-data", "shop"],
+    ["btn-clear-all-data", "all"],
+  ]) {
+    $(id).addEventListener("click", () => clearShopData(scope));
+  }
   $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
   $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
   $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
