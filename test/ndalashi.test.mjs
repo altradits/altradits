@@ -709,10 +709,20 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
       tillId: shop.tillId, items: [{ name: "Tilapia", qty: 1 }],
       fulfilment: "delivery", customerPhone: "0711000777",
       deliveryPin: "https://maps.google.com/?q=-1.26,36.80",
+      payerAddress: "Wanjiku@Altradits.com",
     });
     assert.equal(order.shopName, "Receipt Duka");
     assert.equal(order.shopTown, "Westlands");
+    assert.equal(order.lightningAddress, "receiptduka@altradits.com");
+    assert.equal(order.payerAddress, "wanjiku@altradits.com");
     assert.match(order.receiptNo, /^ALT-\d{6}-[A-Z0-9]{6}$/);
+
+    // Invalid payerAddress is safely ignored (never stored)
+    const badPayer = await lib.createOrder({
+      tillId: shop.tillId, items: [{ name: "Tilapia", qty: 1 }],
+      fulfilment: "pickup", payerAddress: "not an address <script>",
+    });
+    assert.equal(badPayer.payerAddress, "");
 
     // Verify delegated invoice status helper settles when minter reports COMPLETE
     let statusCalls = 0;

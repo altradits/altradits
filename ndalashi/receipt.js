@@ -13,6 +13,8 @@ const COPY = {
     receiptNo: "Receipt No",
     verifyCode: "Verification code",
     shopLabel: "Shop",
+    paidToLabel: "Paid to",
+    paidFromLabel: "Paid from",
     dateLabel: "Date",
     fulfilLabel: "Fulfilment",
     pickup: "Pickup at shop",
@@ -30,6 +32,8 @@ const COPY = {
     receiptNo: "Nambari ya Risiti",
     verifyCode: "Msimbo wa uthibitisho",
     shopLabel: "Duka",
+    paidToLabel: "Imelipwa kwa",
+    paidFromLabel: "Imelipwa kutoka",
     dateLabel: "Tarehe",
     fulfilLabel: "Uwasilishaji",
     pickup: "Chukua dukani",
@@ -52,6 +56,13 @@ function receiptNumber(order) {
   const iso = order.paidAt || order.createdAt || new Date().toISOString();
   const d = String(iso).slice(2, 10).replace(/-/g, "");
   return `ALT-${d}-${order.pickupCode || String(order.id || "").slice(-6).toUpperCase()}`;
+}
+
+function formatAddr(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return "";
+  if (s.length <= 32 || s.includes("@")) return s;
+  return `${s.slice(0, 12)}...${s.slice(-8)}`;
 }
 
 function buildCard(order, opts = {}) {
@@ -100,16 +111,21 @@ function buildCard(order, opts = {}) {
 
   const meta = document.createElement("div");
   meta.className = "alt-rc-meta";
-  const addMeta = (label, value) => {
+  const addMeta = (label, value, title) => {
     if (!value) return;
     const row = document.createElement("div");
     row.className = "alt-rc-mline";
     const a = document.createElement("span"); a.textContent = label;
     const b = document.createElement("strong"); b.textContent = value;
+    if (title && title !== value) b.title = title;
     row.append(a, b);
     meta.append(row);
   };
   addMeta(txt(lang, "shopLabel"), [shopName, shopTown].filter(Boolean).join(" · "));
+  const paidToRaw = order.lightningAddress || order.sparkAddress || opts.shopAddress || "";
+  if (paidToRaw) addMeta(txt(lang, "paidToLabel"), formatAddr(paidToRaw), paidToRaw);
+  const paidFromRaw = order.payerAddress || "";
+  if (paidFromRaw) addMeta(txt(lang, "paidFromLabel"), formatAddr(paidFromRaw), paidFromRaw);
   addMeta(txt(lang, "dateLabel"), whenStr);
   addMeta(txt(lang, "fulfilLabel"), order.fulfilment === "delivery" ? txt(lang, "delivery") : txt(lang, "pickup"));
   if (order.riderName) {

@@ -163,6 +163,8 @@ function startTestServer() {
           receiptNo: "ALT-261225-B9X4K2",
           shopName: "Othis Fish Rumours",
           shopTown: "Kasarani",
+          lightningAddress: "othisfishrumours@altradits.com",
+          payerAddress: body.payerAddress || "wanjiku@altradits.com",
           sats: Math.round((body.items || []).reduce((s, it) => s + (it.qty || 1) * 120, 0) * 15.4),
           invoiceId: "inv_srv_1",
           invoicePr: "lnbc36960n1pstuborder00000000000000000000000000000000",
@@ -592,6 +594,9 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.getElementById("view-receipt")?.hidden === false && document.querySelector("#seller-receipt-host .alt-receipt") !== null`);
     assert.equal(await cdp.evalJs(`document.querySelector("#seller-receipt-host .alt-receipt").dataset.receiptNo`), "ALT-261225-B9X4K2");
     assert.ok(await cdp.evalJs(`!!document.querySelector('#seller-receipt-host img[src="/assets/logo.png"]')`), "Seller receipt carries Altradits logo letterhead");
+    const sellerRcText = await cdp.evalJs(`document.querySelector("#seller-receipt-host .alt-receipt").textContent`);
+    assert.match(sellerRcText, /othisfishrumours@altradits\.com/, "Seller receipt shows Paid to payment address");
+    assert.match(sellerRcText, /wanjiku@altradits\.com/, "Seller receipt shows Paid from address when present");
     await snap("09b-seller-receipt-390x844");
     await cdp.evalJs(`document.getElementById("btn-receipt-back").click()`);
     await waitFor(`document.getElementById("pane-sell")?.hidden === false`);

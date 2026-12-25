@@ -607,6 +607,7 @@ async function submitOrder() {
         customerPhone,
         deliveryPin,
         note,
+        payerAddress: buyerWalletAddress(),
       }),
     });
     if (!x.ok || !x.d || !x.d.order) {
@@ -640,6 +641,14 @@ function hasSameDeviceSparkWallet() {
   } catch {
     return false;
   }
+}
+
+function buyerWalletAddress() {
+  try {
+    const ln = String(localStorage.getItem("ye-spark-lnname") || "").trim().toLowerCase();
+    if (/^[a-z0-9][a-z0-9._-]{2,29}$/.test(ln)) return `${ln}@altradits.com`;
+  } catch {}
+  return "";
 }
 
 function walletPayHref(order) {
