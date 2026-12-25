@@ -482,10 +482,6 @@ async function sha256Hex(text) {
 }
 
 async function getShopAuthKey(sp) {
-  if (isStaffMode()) {
-    const staffKey = (localStorage.getItem("nd.staffShopKey") || "").trim();
-    if (staffKey) return staffKey;
-  }
   if (cachedShopKey) return cachedShopKey;
   const words = await sp.recoveryWords();
   cachedShopKey = await sha256Hex(`ndalashi-shop-auth:v1:${String(words || "").trim()}`);
@@ -1293,21 +1289,15 @@ function settleOrderLocally(order) {
 }
 
 async function syncBuyerOrders() {
-  if (!shopProfile.published || !shopProfile.tillId) return;
+  if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
   try {
-    let shopKey = "";
-    if (isStaffMode()) {
-      shopKey = (localStorage.getItem("nd.staffShopKey") || "").trim();
-      if (!shopKey) return;
-    } else {
-      const sp = await loadSpark();
-      if (!walletUnlocked) {
-        if (!sp.hasStoredWallet() || (sp.hasPinWallet && sp.hasPinWallet())) return;
-        await sp.openStoredWallet();
-        walletUnlocked = true;
-      }
-      shopKey = await getShopAuthKey(sp);
+    const sp = await loadSpark();
+    if (!walletUnlocked) {
+      if (!sp.hasStoredWallet() || (sp.hasPinWallet && sp.hasPinWallet())) return;
+      await sp.openStoredWallet();
+      walletUnlocked = true;
     }
+    const shopKey = await getShopAuthKey(sp);
     const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}&paidOnly=1`, {
       headers: { "X-Ndalashi-Auth": shopKey },
     });
@@ -1357,16 +1347,11 @@ function stopBuyerOrdersPoll() {
 async function actBuyerOrder(order, action, extra) {
   basketErr = "";
   basketStatus = "";
+  if (isStaffMode()) { openOwnerUnlock(); return; }
   try {
-    let shopKey = "";
-    if (isStaffMode()) {
-      shopKey = (localStorage.getItem("nd.staffShopKey") || "").trim();
-      if (!shopKey) throw new Error(t("tryAgain"));
-    } else {
-      const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
-      if (!sp) return;
-      shopKey = await getShopAuthKey(sp);
-    }
+    const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
+    if (!sp) return;
+    const shopKey = await getShopAuthKey(sp);
     const res = await postApi(`order/${encodeURIComponent(order.id)}/${action}`, {
       tillId: shopProfile.tillId,
       ...(extra || {}),
@@ -2282,19 +2267,15 @@ async function hideWalletForStaff(errEl) {
     if (!sp) return false;
     const sparkAddr = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
     const ownerHash = sparkAddr ? await sha256Hex(sparkAddr) : "";
-    let staffShopKey = "";
-    if (shopProfile.published && shopProfile.tillId) {
-      staffShopKey = await getShopAuthKey(sp);
-    }
     localStorage.setItem("nd.staffMode", "1");
     localStorage.setItem("nd.staffLnName", lnName);
     if (ownerHash) localStorage.setItem("nd.ownerSparkHash", ownerHash);
-    if (staffShopKey) localStorage.setItem("nd.staffShopKey", staffShopKey);
     shopProfile.lightningAddress = `${lnName}@altradits.com`;
     saveShop();
     if (typeof sp.forgetWallet === "function") sp.forgetWallet();
     walletUnlocked = false;
     cachedShopKey = "";
+    stopBuyerOrdersPoll();
     syncRoleUi();
     showView("catalogue");
     $("cat-ok").textContent = t("walletHiddenOk");
@@ -2340,7 +2321,6 @@ async function unlockOwnerWallet() {
     if (savedLn) localStorage.setItem("ye-spark-lnname", savedLn);
     localStorage.setItem("nd.wordsSaved", "1");
     localStorage.removeItem("nd.staffMode");
-    localStorage.removeItem("nd.staffShopKey");
     walletUnlocked = true;
     cachedShopKey = "";
     $("owner-words").value = "";
