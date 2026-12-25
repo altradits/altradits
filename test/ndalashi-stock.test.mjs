@@ -58,6 +58,8 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "view-paid", "paid-bal", "btn-new-sale", "view-backup", "backup-words",
     "backup-ln-box", "backup-ln-name", "btn-backup-ln-save", "backup-next-actions", "btn-backup-send", "btn-backup-hide",
     "btn-top-wallet", "btn-owner-unlock", "btn-wallet-hide", "w-hide-box", "view-owner-unlock", "owner-words",
+    "btn-staff-switch", "btn-owner-dash", "btn-wallet-dash", "orders-seg", "item-reorder",
+    "view-staff-pin", "staff-pin-input", "view-dashboard", "dash-industry", "emp-name", "emp-pin", "emp-role", "emp-rights",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
@@ -70,7 +72,9 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v49/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v50/, "service worker cache bumped past the old shell");
+  assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
+  assert.match(sw, /\/ndalashi\/team\.js/, "offline shell carries the team & dashboard controller");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
@@ -209,5 +213,39 @@ describe("gap 2 stock policy: reserved, deni deduct, lay-by reserve", () => {
     assert.equal(fresh.released, false);
     const legacy = StockBook.cleanLayby({ itemId: "a", name: "Eggs", total: 30, payments: [{ amount: 10 }] });
     assert.equal(legacy.reservedQty, 0);
+  });
+});
+
+describe("Phase 1: per-item reorder thresholds and industry templates", () => {
+  test("custom reorderAt controls lowState and lowItems without altering default items", () => {
+    let list = SB.addItem([], { name: "Flour 2kg", price: 180, stock: 6, reorderAt: 8 }, "f1");
+    assert.equal(list[0].reorderAt, 8);
+    assert.equal(SB.lowState(list[0]), "low");
+    assert.equal(SB.lowItems(list).length, 1);
+    list = SB.setReorder(list, "f1", 4, 20);
+    assert.equal(list[0].reorderAt, 4);
+    assert.equal(list[0].reorderQty, 20);
+    assert.equal(SB.lowState(list[0]), "ok");
+    assert.equal(SB.lowItems(list).length, 0);
+  });
+  test("industry templates cover physical goods, supply chain, and services with safe non-wallet role rights", () => {
+    vm.runInThisContext(read("assets/ndalashi-templates.js"));
+    const T = window.NdalashiTemplates;
+    assert.ok(T.TEMPLATES.length >= 11, "includes all 10 industry templates plus Solo Service");
+    for (const id of ["retail", "supermarket", "pharmacy", "hardware", "restaurant", "salon", "garage", "supplier", "wholesaler", "manufacturer", "solo_service"]) {
+      const tpl = T.templateById(id);
+      assert.equal(tpl.id, id, `template ${id} exists`);
+      assert.ok(tpl.roles.length >= 1, `template ${id} defines industry roles`);
+    }
+    assert.deepEqual(T.sanitizeRights(["sell", "wallet_send", "clear_data", "stock_edit"]), ["sell", "stock_edit"], "non-POS/wallet rights are never assignable to employees");
+    assert.equal(T.hasRight(null, "sell"), true, "sole proprietor / owner has all POS rights");
+    assert.equal(T.hasRight({ rights: ["sell"], paused: false }, "sell"), true);
+    assert.equal(T.hasRight({ rights: ["sell"], paused: false }, "stock_edit"), false);
+    assert.equal(T.hasRight({ rights: ["sell"], paused: true }, "sell"), false, "paused employee loses all access");
+    const br = T.createBranchFromTemplate({ industry: "pharmacy", brandName: "GoodLife", branchName: "Kilimani", ownership: "franchisee", royaltyBps: 500 });
+    assert.equal(br.industry, "pharmacy");
+    assert.equal(br.ownership, "franchisee");
+    assert.equal(br.royaltyBps, 500);
+    assert.equal(br.defaultReorderAt, 5);
   });
 });

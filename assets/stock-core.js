@@ -15,7 +15,18 @@ window.StockBook = (() => {
     const price = Math.max(0, Math.round(Number(raw.price) || 0));
     const stock = Math.max(0, Math.floor(Number(raw.stock) || 0));
     const itemId = String(id ?? raw.id ?? "").trim();
-    return { id: itemId || `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, name, price, stock, reserved: Math.max(0, Math.floor(Number(raw.reserved) || 0)), code: String(raw.code ?? "").trim().slice(0, 64) };
+    const out = { id: itemId || `i${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`, name, price, stock, reserved: Math.max(0, Math.floor(Number(raw.reserved) || 0)), code: String(raw.code ?? "").trim().slice(0, 64) };
+    if (raw.reorderAt !== undefined && raw.reorderAt !== null && raw.reorderAt !== "") {
+      const ra = Math.floor(Number(raw.reorderAt));
+      if (Number.isFinite(ra) && ra >= 0) out.reorderAt = ra;
+    }
+    if (raw.reorderQty !== undefined && raw.reorderQty !== null && raw.reorderQty !== "") {
+      const rq = Math.floor(Number(raw.reorderQty));
+      if (Number.isFinite(rq) && rq > 0) out.reorderQty = rq;
+    }
+    if (typeof raw.unit === "string" && raw.unit.trim()) out.unit = raw.unit.trim().slice(0, 16);
+    if (typeof raw.supplierId === "string" && raw.supplierId.trim()) out.supplierId = raw.supplierId.trim().slice(0, 40);
+    return out;
   }
 
   function sanitize(list) {
@@ -63,7 +74,21 @@ window.StockBook = (() => {
     return sanitize(list).map((it) => (it.id === id ? { ...it, stock: Math.max(0, it.stock - q) } : it));
   };
 
-  const lowState = (it) => (it.stock <= 0 ? "out" : it.stock <= LOW ? "low" : "ok");
+  const reorderLimit = (it) => (Number.isInteger(it?.reorderAt) && it.reorderAt >= 0 ? it.reorderAt : LOW);
+  const lowState = (it) => (it.stock <= 0 ? "out" : it.stock <= reorderLimit(it) ? "low" : "ok");
+  const lowItems = (list) => sanitize(list).filter((it) => lowState(it) !== "ok");
+
+  function setReorder(list, id, reorderAt, reorderQty) {
+    const ra = reorderAt === "" || reorderAt === null || reorderAt === undefined ? undefined : Math.max(0, Math.floor(Number(reorderAt) || 0));
+    const rq = reorderQty === "" || reorderQty === null || reorderQty === undefined ? undefined : Math.max(0, Math.floor(Number(reorderQty) || 0));
+    return sanitize(list).map((it) => {
+      if (it.id !== id) return it;
+      const next = { ...it };
+      if (ra !== undefined) next.reorderAt = ra; else delete next.reorderAt;
+      if (rq && rq > 0) next.reorderQty = rq; else delete next.reorderQty;
+      return next;
+    });
+  }
 
   const stockValue = (list) => sanitize(list).reduce((sum, it) => sum + it.price * (it.stock + it.reserved), 0);
 
@@ -136,7 +161,7 @@ window.StockBook = (() => {
       text: lines.map((it) => `${it.name} (stock ${it.stock})`).join("\n") };
   }
 
-  return { LOW, cleanItem, sanitize, addItem, adjustStock, removeItem, lowState, stockValue,
+  return { LOW, cleanItem, sanitize, addItem, adjustStock, removeItem, lowState, lowItems, reorderLimit, setReorder, stockValue,
     setPrice, basketTotal, applySale, findByCode,
     cleanDeni, sanitizeDeni, owedToday, markDeniPaid,
     cleanLayby, sanitizeLayby, reserve, release, unreserve, deduct, laybyPaid, laybyRemaining, supplierDraft };

@@ -109,6 +109,8 @@ export async function resolveLightningAddress(addr, sats) { return "lnbc" + Numb
 function startTestServer() {
   let publishedShop = null;
   let publishedKey = "";
+  let opsCfg = null;
+  const opsEvents = [];
   const remoteOrders = [];
 
   const srv = http.createServer((req, res) => {
@@ -158,6 +160,38 @@ function startTestServer() {
     if (req.method === "GET" && url.pathname === "/api/ndalashi/till-invoice/ti_staff_1") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ success: true, status: "paid" }));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/ops/config") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        opsCfg = { ...body, branchId: body.branchId || "loc_test_branch_1" };
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, config: opsCfg }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/ops/event") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        if (body.event) opsEvents.unshift(body.event);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, ok: true }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/ops/roster") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, ...(opsCfg || { industry: "retail", branchName: "Main Branch", employees: [] }) }));
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/ops/dashboard") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, config: opsCfg, events: opsEvents }));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/publish") {
@@ -878,6 +912,106 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.getElementById("view-wallet")?.hidden === false && localStorage.getItem("nd.staffMode") === null`);
     assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-wallet")`), "stub", "owner wallet restored on exact 12 words");
     assert.equal(await cdp.evalJs(`document.getElementById("btn-top-wallet").hidden`), false, "owner POS Wallet switch restored");
+
+    // 8. Phase 1: Industry Templates, Employees, Role Permissions, Staff PIN Switcher & Owner Dashboard
+    await cdp.evalJs(`document.getElementById("btn-wallet-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+
+    // Verify all 11 industry templates populate and switching template loads industry-matched roles
+    const tplCount = await cdp.evalJs(`document.getElementById("dash-industry").options.length`);
+    assert.ok(tplCount >= 11, `industry selector offers all templates (${tplCount})`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "pharmacy";
+      sel.dispatchEvent(new Event("change"));
+    })()`);
+    assert.ok(await cdp.evalJs(`[...document.getElementById("emp-role").options].some((o) => o.value === "pharmacist")`), "Pharmacy template loads Pharmacist role");
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "retail";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("dash-branch-name").value = "Westlands Branch";
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("dash-team-ok")?.hidden === false`);
+
+    // Create Cashier employee "Amina" with PIN 4321 (salted hash only; never plaintext PIN)
+    await cdp.evalJs(`
+      document.getElementById("emp-name").value = "Amina";
+      document.getElementById("emp-pin").value = "4321";
+      document.getElementById("emp-role").value = "cashier";
+      document.getElementById("emp-role").dispatchEvent(new Event("change"));
+      document.getElementById("btn-emp-add").click();
+    `);
+    await waitFor(`document.querySelectorAll("#dash-team-list .order-card").length === 1`);
+    const rawOps = await cdp.evalJs(`localStorage.getItem("nd.opsConfig")`);
+    assert.ok(!rawOps.includes("4321"), "employee PIN is NEVER stored in plaintext in localStorage");
+    assert.match(rawOps, /"pinHash":"[0-9a-f]{64}"/, "employee PIN is stored as salted SHA-256 hash");
+    const chkW = await cdp.evalJs(`document.querySelector('#emp-rights input[type="checkbox"]').getBoundingClientRect().width`);
+    assert.ok(chkW > 10 && chkW <= 24, `duty checkbox stays compact (${chkW}px)`);
+    await snap("17-owner-dashboard-team-390x844");
+
+    // Add a low-stock item with custom reorderAt = 5 so Owner Dashboard alarm fires
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Sugar 1kg";
+      document.getElementById("item-price").value = "160";
+      document.getElementById("item-stock").value = "3";
+      document.getElementById("item-reorder").value = "5";
+      document.getElementById("btn-add-item").click();
+    `);
+    await waitFor(`document.querySelectorAll("#pos-list .pos-row").length === 1`);
+
+    // Switch to Cashier Amina via Staff PIN -> least-privilege enforcement hides Stock, Sales, Wallet, Dashboard
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && document.getElementById("btn-staff-switch")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-staff-switch").click()`);
+    await waitFor(`document.getElementById("view-staff-pin")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("staff-pin-input").type`), "password", "staff PIN input is masked");
+    await cdp.evalJs(`
+      document.getElementById("staff-pin-input").value = "4321";
+      document.getElementById("btn-staff-pin-go").click();
+    `);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && document.getElementById("btn-staff-switch")?.textContent === "Amina"`);
+    assert.equal(await cdp.evalJs(`document.getElementById("nav-catalogue").hidden`), false, "Cashier sees Catalogue");
+    assert.equal(await cdp.evalJs(`document.getElementById("nav-sell").hidden`), false, "Cashier sees Orders/Basket");
+    assert.equal(await cdp.evalJs(`document.getElementById("nav-items").hidden`), true, "Cashier cannot access Stock");
+    assert.equal(await cdp.evalJs(`document.getElementById("nav-sales").hidden`), true, "Cashier cannot access Total Sales");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-top-wallet").hidden`), true, "Cashier cannot see Wallet switch");
+    await snap("18-cashier-role-pos-390x844");
+
+    // Cashier Amina makes a KSh 150 sale -> attributed to Amina -> Owner Dashboard shows Amina's sales & low-stock alarm
+    await cdp.evalJs(`document.getElementById("btn-cat-amount").click()`);
+    await waitFor(`document.getElementById("view-quick")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const q = document.getElementById("quick-amount");
+      q.value = "150";
+      q.dispatchEvent(new Event("input"));
+      document.getElementById("btn-quick-pay").click();
+    })()`);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+
+    // Switch back to Owner -> open Owner Dashboard Overview -> verify Amina sales + Sugar 1kg low-stock alarm
+    await cdp.evalJs(`document.getElementById("btn-staff-switch").click()`);
+    await waitFor(`document.getElementById("view-staff-pin")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-staff-pin-owner").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && document.getElementById("btn-top-wallet")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    const dashText = await cdp.evalJs(`document.getElementById("dash-panel-overview").textContent`);
+    assert.match(dashText, /Sugar 1kg/, "Owner Dashboard displays custom-threshold low-stock alarm");
+    assert.match(dashText, /Amina \(Cashier\)KSh 150/, "Owner Dashboard counts Amina's KSh 150 sale exactly once (no local/remote double-count)");
+    await snap("19-owner-dashboard-overview-390x844");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

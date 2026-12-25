@@ -1381,4 +1381,18 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(app, /staffShopKey/, "Staff mode never stores any shop auth secret in localStorage");
   assert.match(html, /id="owner-words" type="password"/, "owner 12-word unlock input is masked by default");
   assert.ok(walletJs.includes("ctx.isStaffMode && ctx.isStaffMode()"), "Seller Wallet refuses to open or send when in Staff mode");
+  const teamJs = read("ndalashi/team.js");
+  const tplJs = read("assets/ndalashi-templates.js");
+  assert.doesNotMatch(teamJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/team.js renders via DOM nodes only");
+  assert.doesNotMatch(teamJs, /\u2014/, "ndalashi/team.js has no em-dashes");
+  assert.doesNotMatch(tplJs, /\u2014/, "assets/ndalashi-templates.js has no em-dashes");
+  assert.doesNotMatch(tplJs, /wallet_send|recovery_words|clear_data/, "industry templates never grant wallet/send/clear rights to employees");
+  assert.match(teamJs, /ndalashi-staff-pin:v1:/, "employee PINs are hashed with a per-employee random salt");
+  assert.ok(teamJs.includes("if (ctx.isStaffMode() || getActiveStaff())"), "Owner Dashboard refuses Staff mode and employee sessions");
+  assert.match(html, /id="staff-pin-input" type="password"/, "staff PIN entry input is masked");
+  assert.match(html, /id="emp-pin" type="password"/, "employee PIN creation input is masked");
+  for (const [, id] of teamJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/team.js: #${id} exists in ndalashi/index.html`);
+  for (const k of ["rl:nd:opsd:", "rl:nd:opsr:", "rl:nd:opsc:", "rl:nd:opse:"])
+    assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
 });
