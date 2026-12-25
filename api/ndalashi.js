@@ -81,7 +81,8 @@ export async function GET(request) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
       if ((await hit(`rl:nd:ords:${ipKey(request)}`, 600)) > 120)
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
-      return json({ success: true, orders: await nd.listShopOrders(shopAuthFrom(request, null)) });
+      const paidOnly = new URL(request.url).searchParams.get("paidOnly") === "1";
+      return json({ success: true, orders: await nd.listShopOrders(shopAuthFrom(request, null), { paidOnly }) });
     }
     const shopOne = path && path.match(/^shop\/([A-Za-z0-9_-]{1,40})$/);
     if (shopOne) {

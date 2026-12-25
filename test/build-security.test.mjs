@@ -1249,7 +1249,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v35"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v36"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
@@ -1338,4 +1338,14 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   const lnMod = read("lib/lightning-address.mjs");
   assert.match(lnMod, /export async function mintOrderInvoiceFor\(/, "lib/lightning-address.mjs supports instant non-custodial order invoice minting");
   assert.match(lnMod, /export async function invoiceStatusFor\(/, "lib/lightning-address.mjs supports automated settlement checks");
+  assert.doesNotMatch(app, /data-ord-accept|data-ord-decline|data-ord-release/, "ndalashi/app.js eliminates seller confirmation UI (paid-only orders)");
+  assert.ok(app.includes("&paidOnly=1"), "ndalashi/app.js fetches paid-only orders so unpaid/fake clients never reach seller inbox");
+  const buyerJs = read("ndalashi/buyer.js");
+  assert.ok(buyerJs.includes('localStorage.getItem("ye-spark-wallet")') && buyerJs.includes("/self-custody/spark/#pay="), "ndalashi/buyer.js routes same-device Spark wallet buyers straight to wallet Send");
+  const cpJs = read("selfcustody/assets/checkout-pay.js");
+  assert.ok(read("selfcustody/index.html").includes("/self-custody/assets/checkout-pay.js"), "selfcustody/index.html loads checkout-pay handoff script");
+  assert.match(cpJs, /BOLT11_RE/, "checkout-pay.js strictly validates BOLT11 invoice format");
+  assert.match(cpJs, /history\.replaceState/, "checkout-pay.js scrubs the #pay fragment after reading");
+  assert.doesNotMatch(cpJs, /sendConfirmBtn/, "checkout-pay.js never auto-confirms payments (user must review and confirm)");
+  assert.ok(cpJs.includes("/ndalashi/orders?order="), "checkout-pay.js returns buyer to their Altradits order receipt once paid");
 });

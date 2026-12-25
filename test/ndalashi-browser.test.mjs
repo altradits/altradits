@@ -152,19 +152,31 @@ function startTestServer() {
           customerName: body.customerName || "Wanjiku",
           customerPhone: body.customerPhone || "0711000001",
           note: body.note || "",
-          status: "requested",
+          status: "accepted",
           pickupCode: "B9X4K2",
           receiptNo: "ALT-261225-B9X4K2",
           shopName: "Othis Fish Rumours",
           shopTown: "Kasarani",
-          sats: null,
-          invoiceId: "",
-          invoicePr: "",
+          sats: Math.round((body.items || []).reduce((s, it) => s + (it.qty || 1) * 120, 0) * 15.4),
+          invoiceId: "inv_srv_1",
+          invoicePr: "lnbc36960n1pstuborder00000000000000000000000000000000",
+          paidAt: "",
         };
         remoteOrders.unshift(order);
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true, order }));
       });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/test-settle") {
+      for (const o of remoteOrders) {
+        if (o.status === "accepted") {
+          o.status = "paid";
+          o.paidAt = new Date().toISOString();
+        }
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
       return;
     }
     if (req.method === "GET" && url.pathname === "/api/ndalashi/orders") {
@@ -174,8 +186,12 @@ function startTestServer() {
         res.end(JSON.stringify({ success: false, error: "Forbidden" }));
         return;
       }
+      const paidOnly = url.searchParams.get("paidOnly") === "1";
+      const list = paidOnly
+        ? remoteOrders.filter((o) => ["paid", "ready", "out", "done"].includes(o.status))
+        : remoteOrders;
       res.writeHead(200, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ success: true, orders: remoteOrders }));
+      res.end(JSON.stringify({ success: true, orders: list }));
       return;
     }
     const actM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)\/(accept|decline|release|paid|advance|invoice)$/);
@@ -542,30 +558,29 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     `);
     await waitFor(`document.getElementById("cat-ok")?.hidden === false`);
 
-    // Simulate a buyer submitting an order to the published shop
+    // Simulate an UNPAID buyer order (fake/abandoned checkout) -> MUST NEVER appear in Seller Orders
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/order`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tillId: "ndssparktest1", items: [{ name: "Unga 2kg", qty: 2 }], fulfilment: "pickup", customerName: "Wanjiku", customerPhone: "0711000001" }),
     });
 
-    // Clear counter basket, open Orders tab -> buyer order appears -> Accept -> auto-mints invoice
     await cdp.evalJs(`document.getElementById("nav-sell").click()`);
-    await waitFor(`document.querySelector('[data-buyer-order="no_e2e_1"]') !== null`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
     await cdp.evalJs(`if (!document.getElementById("btn-clear-basket").hidden) document.getElementById("btn-clear-basket").click()`);
-    await snap("09-seller-incoming-order-390x844");
-    await cdp.evalJs(`document.querySelector('[data-ord-accept="no_e2e_1"]').click()`);
-    await waitFor(`document.querySelector('[data-ord-check="no_e2e_1"]') !== null`);
-    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-paid]').length`), 0, "no manual Mark paid button exists");
+    await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
+    await new Promise((r) => setTimeout(r, 350));
+    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-buyer-order]').length`), 0, "unpaid orders never appear in Seller Orders (eliminates fake clients)");
+    assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-accept], [data-ord-decline], [data-ord-paid]').length`), 0, "no Accept/Decline/Mark paid confirmation buttons exist");
 
-    // 1st payment check: invoice is still pending -> stays Waiting payment, honest status shown
-    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
-    await waitFor(`document.getElementById("basket-status")?.textContent === "Payment not received yet."`);
-    assert.equal(await cdp.evalJs(`document.querySelector('[data-buyer-order="no_e2e_1"] .order-pill').textContent`), "Waiting payment");
-
-    // 2nd check (or auto-poll): stub invoiceStatus returns "paid" -> order settles automatically with invoiceId
-    await cdp.evalJs(`document.querySelector('[data-ord-check="no_e2e_1"]').click()`);
+    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Altradits receipt
+    await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/test-settle`, { method: "POST" });
+    await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), false, "emerald paid-order notification banner appears automatically");
+    assert.match(await cdp.evalJs(`document.getElementById("paid-order-alert").textContent`), /ALT-261225-B9X4K2/);
+    await snap("09-seller-incoming-order-390x844");
+
     // Verify unique Altradits confirmation receipt on Seller POS
     await cdp.evalJs(`document.querySelector('[data-ord-receipt="no_e2e_1"]').click()`);
     await waitFor(`document.getElementById("view-receipt")?.hidden === false && document.querySelector("#seller-receipt-host .alt-receipt") !== null`);

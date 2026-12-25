@@ -71,6 +71,7 @@ const BUYER_STR = {
     copy: "Copy",
     copied: "Copied.",
     openWallet: "Open wallet",
+    payInWallet: "Pay in wallet",
     payHintInvoice: "Scan or open in any Lightning wallet. Locked amount includes your pickup code.",
     payHintAddress: "Pay from any Spark or Lightning wallet. Include this code in the note:",
     payWaitSats: "The shop confirmed. Exact sats amount will appear shortly, tap Refresh.",
@@ -160,6 +161,7 @@ const BUYER_STR = {
     copy: "Nakili",
     copied: "Imenakiliwa.",
     openWallet: "Fungua pochi",
+    payInWallet: "Lipa kwenye pochi",
     payHintInvoice: "Skani au fungua kwenye pochi yoyote ya Lightning.",
     payHintAddress: "Lipa kutoka pochi ya Spark au Lightning. Weka msimbo huu:",
     payWaitSats: "Duka limethibitisha. Kiasi cha sats kitaonekana punde, gusa Onyesha upya.",
@@ -615,6 +617,10 @@ async function submitOrder() {
     upsertLocalOrder(order, snapShop);
     $("c-note").value = "";
     clearCart();
+    if (order.status === "accepted" && order.invoicePr && hasSameDeviceSparkWallet()) {
+      window.location.assign(walletPayHref(order));
+      return;
+    }
     activeOrderId = order.id;
     lastOrderData = order;
     showTab("orders");
@@ -626,6 +632,18 @@ async function submitOrder() {
   } finally {
     btn.disabled = false;
   }
+}
+
+function hasSameDeviceSparkWallet() {
+  try {
+    return Boolean(localStorage.getItem("ye-spark-wallet"));
+  } catch {
+    return false;
+  }
+}
+
+function walletPayHref(order) {
+  return `/self-custody/spark/#pay=${encodeURIComponent(order.invoicePr)}&order=${encodeURIComponent(order.id)}`;
 }
 
 function upsertLocalOrder(order, shopName) {
@@ -830,7 +848,11 @@ function paintOrderDetail(order) {
     $("od-qr").hidden = false;
     $("od-pay-actions").hidden = false;
     $("od-open-wallet").hidden = !canPayInvoice;
-    if (canPayInvoice) $("od-open-wallet").href = "lightning:" + order.invoicePr;
+    if (canPayInvoice) {
+      const useLocalWallet = hasSameDeviceSparkWallet();
+      $("od-open-wallet").href = useLocalWallet ? walletPayHref(order) : `lightning:${order.invoicePr}`;
+      $("od-open-wallet").textContent = useLocalWallet ? t("payInWallet") : t("openWallet");
+    }
     $("od-copy").onclick = async () => {
       await Till.copyText(payStr);
       $("od-copied").textContent = t("copied");
@@ -979,11 +1001,12 @@ function boot() {
   const params = new URLSearchParams(location.search);
   const start = document.body.dataset.buyerStart || "shops";
   const idParam = params.get("id");
+  const orderParam = params.get("order") || (start === "orders" ? idParam : null);
   const tidParam = params.get("tid");
   spotlightItemName = (params.get("item") || "").trim().slice(0, 60);
 
-  if (start === "orders" && idParam) {
-    activeOrderId = idParam;
+  if (orderParam) {
+    activeOrderId = orderParam;
     showTab("orders");
     loadShopsList();
   } else if (tidParam) {

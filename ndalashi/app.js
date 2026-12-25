@@ -501,8 +501,10 @@ function basketCount() {
   return lines.reduce((sum, l) => sum + l.qty, 0);
 }
 
+const PAID_ORDER_STATES = new Set(["paid", "ready", "out", "done"]);
+
 function pendingBuyerOrderCount() {
-  return buyerOrders.filter((o) => o && (o.status === "requested" || o.status === "paid")).length;
+  return buyerOrders.filter((o) => o && o.status === "paid").length;
 }
 
 function updateSellBadge(animate) {
@@ -1097,81 +1099,6 @@ function settleOrderLocally(order) {
   renderSales();
 }
 
-async function ensureOrderInvoiceAttached(sp, shopKey, order) {
-  if (!order || order.status !== "accepted" || order.invoicePr || typeof sp.createInvoice !== "function") return order;
-  let sats = Number(order.sats) || 0;
-  if (!(sats > 0)) {
-    try {
-      const q = await postApi("wallet-quote", { amount: order.totalKes });
-      sats = Number(q.sats) || 0;
-    } catch {}
-  }
-  if (!(sats > 0)) return order;
-  const inv = await sp.createInvoice(sats, order.pickupCode || "");
-  if (!inv || !inv.id || !inv.invoice) return order;
-  const att = await postApi(`order/${encodeURIComponent(order.id)}/invoice`, {
-    tillId: shopProfile.tillId,
-    invoiceId: inv.id,
-    invoicePr: inv.invoice,
-  }, { "X-Ndalashi-Auth": shopKey });
-  return att && att.order ? att.order : order;
-}
-
-async function checkAcceptedOrderPayments(sp, targetOrderId) {
-  const accepted = buyerOrders.filter((o) => o && o.status === "accepted" && (!targetOrderId || o.id === targetOrderId));
-  if (!accepted.length) return false;
-  const shopKey = await getShopAuthKey(sp);
-  let settledAny = false;
-  for (let o of accepted) {
-    try {
-      if (!o.invoicePr || !o.invoiceId) {
-        const withInv = await ensureOrderInvoiceAttached(sp, shopKey, o);
-        if (withInv && withInv !== o) {
-          o = withInv;
-          buyerOrders = buyerOrders.map((x) => (x.id === o.id ? o : x));
-        }
-      }
-      if (!o.invoiceId || typeof sp.invoiceStatus !== "function") continue;
-      const st = await sp.invoiceStatus(o.invoiceId);
-      if (st === "paid") {
-        const res = await postApi(`order/${encodeURIComponent(o.id)}/paid`, {
-          tillId: shopProfile.tillId,
-          invoiceId: o.invoiceId,
-        }, { "X-Ndalashi-Auth": shopKey });
-        if (res && res.order) {
-          settleOrderLocally(res.order);
-          buyerOrders = buyerOrders.map((x) => (x.id === o.id ? res.order : x));
-          settledAny = true;
-        }
-      }
-    } catch { /* keep polling */ }
-  }
-  if (settledAny) {
-    basketStatus = "";
-    renderBasketCheckout();
-    updateSellBadge(false);
-    startBuyerOrdersPoll();
-  }
-  return settledAny;
-}
-
-async function checkSingleOrderPayment(order) {
-  basketErr = "";
-  basketStatus = "";
-  try {
-    const sp = await ensureWalletReady({ box: "pay-pin-box", inp: "pay-pin", go: "pay-pin-go" }, $("basket-err"));
-    if (!sp) return;
-    const paid = await checkAcceptedOrderPayments(sp, order.id);
-    if (!paid) {
-      basketStatus = t("notPaidYet");
-      renderBasketCheckout();
-    }
-  } catch (e) {
-    basketErr = e && e.message ? e.message : t("tryAgain");
-    renderBasketCheckout();
-  }
-}
-
 async function syncBuyerOrders() {
   if (!shopProfile.published || !shopProfile.tillId) return;
   try {
@@ -1182,14 +1109,14 @@ async function syncBuyerOrders() {
       walletUnlocked = true;
     }
     const shopKey = await getShopAuthKey(sp);
-    const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}`, {
+    const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}&paidOnly=1`, {
       headers: { "X-Ndalashi-Auth": shopKey },
     });
-    buyerOrders = Array.isArray(res.orders) ? res.orders : [];
+    const rawOrders = Array.isArray(res.orders) ? res.orders : [];
+    buyerOrders = rawOrders.filter((o) => o && PAID_ORDER_STATES.has(o.status));
     let newlyPaid = null;
     for (const o of buyerOrders) {
-      if (["expired", "declined", "released"].includes(o.status) && orderLocks[o.id]) releaseOrderLocally(o.id);
-      if (["paid", "ready", "out", "done"].includes(o.status) && !seenPaidOrders.includes(o.id)) {
+      if (!seenPaidOrders.includes(o.id)) {
         seenPaidOrders = [o.id, ...seenPaidOrders];
         saveSeenPaid();
         settleOrderLocally(o);
@@ -1207,7 +1134,6 @@ async function syncBuyerOrders() {
         }
       } catch {}
     }
-    await checkAcceptedOrderPayments(sp);
     startBuyerOrdersPoll();
     updateSellBadge(true);
     if (activeView === "sell") renderBasketCheckout();
@@ -1216,8 +1142,7 @@ async function syncBuyerOrders() {
 
 function startBuyerOrdersPoll() {
   if (!shopProfile.published || !shopProfile.tillId) { stopBuyerOrdersPoll(); return; }
-  const hasWaitingPay = buyerOrders.some((o) => o && o.status === "accepted");
-  const wantMs = hasWaitingPay ? 4000 : 6000;
+  const wantMs = 6000;
   if (buyerOrdersPoll && buyerOrdersPollMs === wantMs) return;
   stopBuyerOrdersPoll();
   buyerOrdersPollMs = wantMs;
@@ -1241,13 +1166,7 @@ async function actBuyerOrder(order, action, extra) {
       tillId: shopProfile.tillId,
       ...(extra || {}),
     }, { "X-Ndalashi-Auth": shopKey });
-    let updated = res.order;
-    if (action === "accept" && updated) {
-      reserveOrderLocally(updated);
-      updated = await ensureOrderInvoiceAttached(sp, shopKey, updated);
-    } else if ((action === "release" || action === "decline") && updated) {
-      releaseOrderLocally(updated.id);
-    }
+    const updated = res.order;
     if (updated) {
       buyerOrders = buyerOrders.map((x) => (x.id === updated.id ? updated : x));
       startBuyerOrdersPoll();
@@ -1293,8 +1212,9 @@ function renderBuyerOrders() {
   $("buyer-orders-count").textContent = String(buyerOrders.length);
 
   for (const o of buyerOrders) {
+    if (!PAID_ORDER_STATES.has(o.status)) continue;
     const card = document.createElement("div");
-    card.className = o.status === "requested" ? "order-card new" : "order-card";
+    card.className = o.status === "paid" ? "order-card new" : "order-card";
     card.dataset.buyerOrder = o.id;
 
     const top = document.createElement("div");
@@ -1347,31 +1267,7 @@ function renderBuyerOrders() {
 
     const btns = document.createElement("div");
     btns.className = "order-btns";
-    if (o.status === "requested" || o.status === "released") {
-      const acc = document.createElement("button");
-      acc.type = "button"; acc.className = "nd-btn"; acc.dataset.ordAccept = o.id;
-      acc.textContent = t("acceptOrder");
-      acc.addEventListener("click", () => actBuyerOrder(o, "accept"));
-      const dec = document.createElement("button");
-      dec.type = "button"; dec.className = "nd-btn ghost"; dec.dataset.ordDecline = o.id;
-      dec.textContent = t("declineOrder");
-      dec.addEventListener("click", () => actBuyerOrder(o, "decline"));
-      btns.append(acc, dec);
-    } else if (o.status === "accepted") {
-      const waitLine = document.createElement("div");
-      waitLine.className = "order-meta";
-      waitLine.textContent = o.invoicePr ? t("waitingBuyerPay") : t("makingOrderInvoice");
-      card.append(waitLine);
-      const chkBtn = document.createElement("button");
-      chkBtn.type = "button"; chkBtn.className = "nd-btn ghost"; chkBtn.dataset.ordCheck = o.id;
-      chkBtn.textContent = t("checkPayBtn");
-      chkBtn.addEventListener("click", () => checkSingleOrderPayment(o));
-      const relBtn = document.createElement("button");
-      relBtn.type = "button"; relBtn.className = "nd-btn ghost"; relBtn.dataset.ordRelease = o.id;
-      relBtn.textContent = t("releaseOrder");
-      relBtn.addEventListener("click", () => actBuyerOrder(o, "release"));
-      btns.append(chkBtn, relBtn);
-    } else if (o.status === "paid") {
+    if (o.status === "paid") {
       if (o.fulfilment === "delivery") {
         const stack = document.createElement("div");
         stack.className = "rider-stack";
