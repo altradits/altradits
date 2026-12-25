@@ -56,7 +56,8 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
     "sales-list", "exp-csv", "exp-pdf", "btn-backup", "btn-restore", "btn-open-recovery",
     "view-quick", "quick-amount", "btn-quick-pay", "view-pay", "pay-qr", "pay-kes", "pay-sats", "pay-bal",
     "view-paid", "paid-bal", "btn-new-sale", "view-backup", "backup-words",
-    "backup-ln-box", "backup-ln-name", "btn-backup-ln-save", "backup-next-actions", "btn-backup-send",
+    "backup-ln-box", "backup-ln-name", "btn-backup-ln-save", "backup-next-actions", "btn-backup-send", "btn-backup-hide",
+    "btn-top-wallet", "btn-owner-unlock", "btn-wallet-hide", "w-hide-box", "view-owner-unlock", "owner-words",
     "w-send-paste", "w-send-avail", "w-send-max", "w-send-kes", "w-recent-wrap", "w-recent-list"]) {
     assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
   }
@@ -69,7 +70,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v48/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v49/, "service worker cache bumped past the old shell");
   assert.match(sw, /SHELL_CODE/, "shell code goes network-first so a stale page can never mix with fresh code");
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");

@@ -126,6 +126,7 @@ function renderHistory() {
 }
 
 async function refreshData() {
+  if (ctx.isStaffMode && ctx.isStaffMode()) return;
   const t = ctx.t;
   $("w-err").hidden = true;
   try {
@@ -170,8 +171,13 @@ async function refreshData() {
 }
 
 async function open(initialMode) {
+  if (ctx.isStaffMode && ctx.isStaffMode()) {
+    if (ctx.openOwnerUnlock) ctx.openOwnerUnlock();
+    return;
+  }
   ctx.showView("wallet");
   $("w-addr-copied").hidden = true;
+  $("w-hide-box").hidden = true;
   $("w-recv-ok").hidden = true;
   $("w-recv-err").hidden = true;
   $("w-send-ok").hidden = true;
@@ -223,6 +229,7 @@ async function resolveExternalLnAddress(to, sats) {
 }
 
 async function reviewSend() {
+  if (ctx.isStaffMode && ctx.isStaffMode()) return;
   const t = ctx.t;
   $("w-send-ok").hidden = true;
   $("w-send-err").hidden = true;
@@ -271,7 +278,7 @@ async function reviewSend() {
 }
 
 async function confirmSend() {
-  if (!walletSendDraft) return;
+  if ((ctx.isStaffMode && ctx.isStaffMode()) || !walletSendDraft) return;
   const t = ctx.t;
   $("w-send-err").hidden = true;
   const btn = $("w-send-confirm");
@@ -363,6 +370,14 @@ function init(options) {
   $("btn-sales-wallet").addEventListener("click", () => open("history"));
   $("btn-wallet-back").addEventListener("click", () => ctx.showView(ctx.getActiveTab()));
   $("btn-wallet-words").addEventListener("click", ctx.openRecoveryBackup);
+  $("btn-wallet-hide").addEventListener("click", () => {
+    $("w-hide-box").hidden = !$("w-hide-box").hidden;
+  });
+  $("btn-wallet-hide-cancel").addEventListener("click", () => { $("w-hide-box").hidden = true; });
+  $("btn-wallet-hide-confirm").addEventListener("click", async () => {
+    $("w-hide-box").hidden = true;
+    if (ctx.hideWalletForStaff) await ctx.hideWalletForStaff($("w-err"));
+  });
   $("w-btn-receive").addEventListener("click", () => setWalletMode("receive"));
   $("w-btn-send").addEventListener("click", () => { setWalletMode("send"); renderRecentRecipients(); updateSendKesPreview(); });
   $("w-btn-history").addEventListener("click", () => { setWalletMode("history"); refreshData(); });

@@ -1375,4 +1375,9 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   const scPage = read("selfcustody/index.html");
   assert.ok(scPage.includes('id="recvTopBal"') && scPage.includes('id="sendTopBal"'), "Self-Custody wallet pins live balance in the top bar across Receive and Send");
   assert.doesNotMatch(scPage, /#sendAvail\s*\{\s*display:\s*none/, "Send balance is never hidden on short mobile screens");
+  assert.ok(api.includes("rl:nd:ti:") && api.includes("rl:nd:tis:"), "api/ndalashi.js rate-limits delegated Staff-mode till invoices and status checks");
+  assert.match(lib, /TILL_INV_KEY\(id\)/, "lib/ndalashi.js checks delegated till invoice ownership before polling status");
+  assert.ok(app.includes("async function hideWalletForStaff(") && app.includes("sp.forgetWallet()") && app.includes("nd.ownerSparkHash"), "hiding the wallet for staff wipes on-device spending keys and binds owner unlock to the shop's owner Spark hash");
+  assert.match(html, /id="owner-words" type="password"/, "owner 12-word unlock input is masked by default");
+  assert.ok(walletJs.includes("ctx.isStaffMode && ctx.isStaffMode()"), "Seller Wallet refuses to open or send when in Staff mode");
 });

@@ -45,13 +45,31 @@ const txs = [
   { id: "tx2", kind: "SEND", status: "COMPLETE", amount_sat: -400, fee_sat: 2, created_at_unix: 1766593600, note: "Supplier" },
 ];
 const WORDS = "abandon ability able about above absent absorb abstract absurd abuse access accident";
+let activeWords = WORDS;
 export function hasStoredWallet() { return stored || localStorage.getItem("ye-spark-wallet") === "stub"; }
 export function hasPinWallet() { return false; }
-export async function createWallet() { stored = true; localStorage.setItem("ye-spark-wallet", "stub"); return { mnemonic: WORDS }; }
+export async function createWallet() { stored = true; activeWords = WORDS; localStorage.setItem("ye-spark-wallet", "stub"); return { mnemonic: WORDS }; }
 export async function openStoredWallet() { if (!hasStoredWallet()) throw new Error("none"); return {}; }
 export async function unlockWithPin() { return {}; }
-export async function recoveryWords() { return WORDS; }
-export async function sparkAddress() { return "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9"; }
+export async function recoveryWords() { return activeWords; }
+export async function sparkAddress() {
+  return activeWords === WORDS
+    ? "spark1pgssxhlrcwvapfhk2kwzvugx6030qhpj2n9htxt52l0lx74f96yvzzqrje43p9"
+    : "spark1pgssxwrongwallet0000000000000000000000000000000000000000000000";
+}
+export function forgetWallet() {
+  stored = false;
+  localStorage.removeItem("ye-spark-wallet");
+  localStorage.removeItem("ye-spark-lnname");
+}
+export async function restoreWallet(text) {
+  const parts = String(text || "").trim().toLowerCase().split(/\\s+/).filter(Boolean);
+  if (parts.length !== 12 && parts.length !== 24) throw new Error("Recovery words must be 12 or 24 words.");
+  activeWords = parts.join(" ");
+  stored = true;
+  localStorage.setItem("ye-spark-wallet", "stub");
+  return { mnemonic: activeWords };
+}
 export function claimedLnName() { return claimedLn || localStorage.getItem("ye-spark-lnname") || ""; }
 export async function registerLightningAddress(name) {
   const res = await fetch("/api/lnaddr/register", {
@@ -116,6 +134,30 @@ function startTestServer() {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true, kes, sats, rate: 6493500 }));
       });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/till-invoice") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const kes = Math.round(Number(body.amount) || 0);
+        const sats = Math.max(1, Math.round(kes * 15.4));
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({
+          success: true,
+          id: "ti_staff_1",
+          invoice: `lnbc${sats}0n1pstubstaffinvoice000000000000000000000000000000`,
+          kes,
+          sats,
+          rate: 6493500,
+        }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/till-invoice/ti_staff_1") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, status: "paid" }));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/publish") {
@@ -772,6 +814,70 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("btn-calc-replace").click()`);
     assert.equal(await cdp.evalJs(`document.getElementById("quick-amount").value`), "250", "Replace deletes old Quick sale amount and inserts new total");
     assert.equal(await cdp.evalJs(`document.getElementById("btn-quick-pay").textContent`), "Pay · KSh 250");
+
+    // 7. Owner POS/Wallet switch + Hide wallet for Staff (receive-only, spending keys wiped) + 12-word Owner Unlock
+    await cdp.evalJs(`document.getElementById("btn-quick-back").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-top-wallet").hidden`), false, "owner sees top Wallet switch button on POS");
+
+    // Switch to Wallet via top POS switch -> Hide wallet for staff (2-step confirm)
+    await cdp.evalJs(`document.getElementById("btn-top-wallet").click()`);
+    await waitFor(`document.getElementById("view-wallet")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-wallet-hide").click()`);
+    await waitFor(`document.getElementById("w-hide-box")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-wallet-hide-confirm").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && localStorage.getItem("nd.staffMode") === "1"`);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-wallet")`), null, "hiding wallet for staff wipes on-device spending keys");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-top-wallet").hidden`), true, "Wallet switch hides in Staff mode");
+    await snap("15-staff-mode-catalogue-390x844");
+
+    // In Staff mode: employee takes a Quick sale payment via delegated receive with zero keys on phone & no balance shown
+    await cdp.evalJs(`document.getElementById("btn-cat-amount").click()`);
+    await waitFor(`document.getElementById("view-quick")?.hidden === false`);
+    await cdp.evalJs(`
+      const q = document.getElementById("quick-amount");
+      q.value = "100";
+      q.dispatchEvent(new Event("input"));
+      document.getElementById("btn-quick-pay").click();
+    `);
+    await waitFor(`document.getElementById("view-paid")?.hidden === false`, 8000);
+    assert.equal(await cdp.evalJs(`document.getElementById("pay-bal").hidden`), true, "owner balance never shown in Staff mode Receive");
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-bal").hidden`), true, "owner balance never shown in Staff mode Paid");
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-backup-hint").hidden`), true, "backup nudge never shown in Staff mode");
+    await cdp.evalJs(`document.getElementById("btn-new-sale").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+
+    // Sales tab in Staff mode hides Wallet & Recovery, shows subtle Owner wallet unlock
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-sales-wallet").hidden`), true, "Sales Wallet button hidden in Staff mode");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-open-recovery").hidden`), true, "Recovery button hidden in Staff mode");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-owner-unlock").hidden`), false, "Owner wallet unlock entry visible in Staff mode");
+
+    // Wrong 12 words MUST be refused and wallet stays wiped
+    await cdp.evalJs(`document.getElementById("btn-owner-unlock").click()`);
+    await waitFor(`document.getElementById("view-owner-unlock")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`document.getElementById("owner-words").type`), "password", "owner 12-word unlock input starts masked");
+    await snap("16-owner-unlock-390x844");
+    await cdp.evalJs(`
+      document.getElementById("owner-words").value = "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo";
+      document.getElementById("btn-owner-unlock-go").click();
+    `);
+    await waitFor(`document.getElementById("owner-unlock-err")?.hidden === false`);
+    assert.match(await cdp.evalJs(`document.getElementById("owner-unlock-err").textContent`), /do not match/);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("nd.staffMode")`), "1", "wrong words keep Staff mode locked");
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-wallet")`), null, "wrong words are immediately forgotten");
+
+    // Exact owner 12 words unlock Wallet and restore POS <-> Wallet switching
+    await cdp.evalJs(`
+      document.getElementById("owner-words").value = "abandon ability able about above absent absorb abstract absurd abuse access accident";
+      document.getElementById("btn-owner-unlock-go").click();
+    `);
+    await waitFor(`document.getElementById("view-wallet")?.hidden === false && localStorage.getItem("nd.staffMode") === null`);
+    assert.equal(await cdp.evalJs(`localStorage.getItem("ye-spark-wallet")`), "stub", "owner wallet restored on exact 12 words");
+    assert.equal(await cdp.evalJs(`document.getElementById("btn-top-wallet").hidden`), false, "owner POS Wallet switch restored");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

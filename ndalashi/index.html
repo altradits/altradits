@@ -471,6 +471,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="nd-head">
       <h1 class="nd-title">POS</h1>
       <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-top-wallet" hidden data-i18n="walletBtn">Wallet</button>
         <button type="button" class="nd-btn ghost sm" id="btn-cat-share" hidden data-i18n="shareBtn">Share</button>
         <button type="button" class="nd-btn ghost sm" id="btn-cat-amount" data-i18n="quickAmount">+ Amount</button>
       </div>
@@ -649,6 +650,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="nd-err" id="backup-err" role="alert" hidden></p>
     <div class="tools-bar">
       <button type="button" class="nd-link" id="btn-open-recovery" data-i18n="recoveryBackup">Recovery backup</button>
+      <button type="button" class="nd-link" id="btn-owner-unlock" hidden data-i18n="ownerWalletBtn">Owner wallet</button>
       <button type="button" class="nd-link" id="btn-backup" data-i18n="backupBook">Export book</button>
       <button type="button" class="nd-link" id="btn-restore" data-i18n="restoreBook">Restore book</button>
       <input type="file" id="backup-file" accept="application/json,.json" hidden>
@@ -796,13 +798,36 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <button type="button" class="nd-btn" id="btn-backup-send" data-i18n="sendSatsBtn">Send sats</button>
           <button type="button" class="nd-btn ghost" id="btn-backup-wallet" data-i18n="openWalletBtn">Open wallet</button>
         </div>
+        <button type="button" class="nd-btn ghost full" id="btn-backup-hide" hidden data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-owner-unlock" hidden aria-label="Owner unlock">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-owner-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="ownerUnlockTitle">Owner unlock</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <div class="ln-claim-card">
+        <p class="nd-sub" id="owner-unlock-intro" data-i18n="ownerUnlockIntro">Enter your 12 recovery words to unlock the shop wallet and switch between Wallet and POS.</p>
+        <div>
+          <label for="owner-words" data-i18n="ownerWordsLabel">12 recovery words</label>
+          <div class="rider-row">
+            <input id="owner-words" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="word1 word2 ...">
+            <button type="button" class="nd-btn ghost sm" id="btn-owner-words-eye" data-i18n="showBtn">Show</button>
+          </div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-owner-unlock-go" data-i18n="unlockWalletBtn">Unlock wallet</button>
+        <p class="nd-err" id="owner-unlock-err" role="alert" hidden></p>
       </div>
     </div>
   </section>
 
   <section class="nd-pane" id="view-wallet" hidden aria-label="Wallet">
     <div class="nd-head centered">
-      <button type="button" class="nd-link" id="btn-wallet-back" data-i18n="back">Back</button>
+      <button type="button" class="nd-link" id="btn-wallet-back" data-i18n="posBtn">POS</button>
       <h2 class="nd-title" data-i18n="walletBtn">Wallet</h2>
       <button type="button" class="nd-link" id="btn-wallet-words" style="justify-self:end" data-i18n="wordsShort">Words</button>
     </div>
@@ -816,6 +841,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="wallet-kes" id="w-bal-kes"></p>
       <button type="button" class="wallet-addr" id="w-addr-btn" hidden></button>
       <p class="nd-ok" id="w-addr-copied" role="status" hidden></p>
+      <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      <div id="w-hide-box" hidden style="width:100%;margin-top:6px;padding:10px;border-radius:10px;background:var(--nd-field);display:flex;flex-direction:column;gap:8px;text-align:left">
+        <p class="nd-sub" data-i18n="hideWalletNote">Staff can keep taking payments into your wallet, but cannot open it or send sats. Only your 12 words unlock it again.</p>
+        <div class="order-btns">
+          <button type="button" class="nd-btn" id="btn-wallet-hide-confirm" data-i18n="confirmHideWallet">Hide wallet</button>
+          <button type="button" class="nd-btn ghost" id="btn-wallet-hide-cancel" data-i18n="cancel">Cancel</button>
+        </div>
+      </div>
     </div>
     <div class="wallet-seg">
       <button type="button" class="nd-btn ghost sm" id="w-btn-receive" data-i18n="receiveBtn">Receive</button>

@@ -4,7 +4,7 @@
 // Offline, the last cached shell still opens. Fonts, icons and images
 // stay cache-first. API calls always go to the network. Bump CACHE when
 // a cached file changes.
-const CACHE = "ndalashi-v48";
+const CACHE = "ndalashi-v49";
 const SHELL = [
   "/ndalashi",
   "/ndalashi/index.html",

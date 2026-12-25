@@ -93,6 +93,13 @@ export async function GET(request) {
       if (!shop) return json({ success: false, error: "That shop isn't published." }, 404);
       return json({ success: true, shop });
     }
+    const ti = path && path.match(/^till-invoice\/([A-Za-z0-9_-]{4,120})$/);
+    if (ti) {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:tis:${ipKey(request)}`, 600)) > 300)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, ...(await nd.delegatedTillInvoiceStatus(ti[1])) });
+    }
     const rc = path && path.match(/^receipt\/([0-9a-fA-F]{1,80})$/);
     if (rc) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
@@ -128,6 +135,13 @@ export async function POST(request) {
       if ((await hit(`rl:nd:wq:${ipKey(request)}`, 600)) > 60)
         return json({ success: false, error: "Too many checks. Try again later." }, 429);
       return json({ success: true, ...(await nd.walletSatsQuote(body.amount)) });
+    }
+    if (path === "till-invoice") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:ti:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many invoices. Try again later." }, 429);
+      return json({ success: true, ...(await nd.createDelegatedTillInvoice(body.lnName, body.amount)) });
     }
     if (path === "publish") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
