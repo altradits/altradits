@@ -31,6 +31,7 @@ const BUYER_STR = {
     outStock: "Out of stock",
     itemWord: "item",
     itemsWord: "items",
+    shopsWord: "shops",
     cartEmptyTitle: "Your cart is empty",
     cartEmptySub: "Pick items from a shop to start an order.",
     browseShops: "Browse shops",
@@ -158,6 +159,7 @@ const BUYER_STR = {
     outStock: "Imeisha",
     itemWord: "bidhaa",
     itemsWord: "bidhaa",
+    shopsWord: "maduka",
     cartEmptyTitle: "Kikapu chako kiko tupu",
     cartEmptySub: "Chagua bidhaa kutoka duka ili uanze oda.",
     browseShops: "Tazama maduka",
@@ -587,6 +589,52 @@ function makeTrustBadges(s) {
   return row;
 }
 
+const expandedWalletGroups = new Set();
+
+// Group directory hits by wallet: shops sharing one Spark wallet sit
+// under one expandable row, so every listing stays discoverable
+// without hiding any shop's products. Listings with no wallet stand
+// alone. The freshest publish fronts a group.
+function groupHitsByWallet(hits) {
+  const groups = new Map();
+  for (const s of hits) {
+    const key = s.sparkAddress ? `w:${String(s.sparkAddress).toLowerCase()}` : `t:${s.tillId}`;
+    if (!groups.has(key)) groups.set(key, { key, members: [] });
+    groups.get(key).members.push(s);
+  }
+  const out = [...groups.values()];
+  for (const g of out) {
+    g.rep = g.members.reduce((best, s) =>
+      String(s.publishedAt || "") > String(best.publishedAt || "") ? s : best, g.members[0]);
+  }
+  return out;
+}
+
+function makeShopRow(s) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "shop-row";
+  btn.dataset.openShop = s.tillId;
+
+  const main = document.createElement("span");
+  main.className = "row-main";
+  const name = document.createElement("span");
+  name.className = "row-name";
+  name.textContent = isFavShop(s.tillId) ? `★ ${s.name}` : s.name;
+  const count = (s.catalog || []).length;
+  const meta = document.createElement("span");
+  meta.className = "row-meta";
+  meta.textContent = [s.town, `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" · ");
+  main.append(name, meta, makeTrustBadges(s));
+
+  const chev = document.createElement("span");
+  chev.className = "row-chev";
+  chev.textContent = ">";
+  btn.append(main, chev);
+  btn.addEventListener("click", () => openShopById(s.tillId, s));
+  return btn;
+}
+
 function renderShopsPane() {
   const list = $("shops-list");
   list.replaceChildren();
@@ -692,29 +740,45 @@ function renderShopsPane() {
     list.append(p);
     return;
   }
-  for (const s of hits) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "shop-row";
-    btn.dataset.openShop = s.tillId;
-
+  for (const group of groupHitsByWallet(hits)) {
+    if (group.members.length === 1) {
+      list.append(makeShopRow(group.members[0]));
+      continue;
+    }
+    const rep = group.rep;
+    const expanded = Boolean(q) || expandedWalletGroups.has(group.key);
+    const head = document.createElement("div");
+    head.className = "shop-row shop-group-head";
     const main = document.createElement("span");
     main.className = "row-main";
     const name = document.createElement("span");
     name.className = "row-name";
-    name.textContent = isFavShop(s.tillId) ? `★ ${s.name}` : s.name;
-    const count = (s.catalog || []).length;
+    name.textContent = rep.name;
     const meta = document.createElement("span");
     meta.className = "row-meta";
-    meta.textContent = [s.town, `${count} ${count === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" · ");
-    main.append(name, meta, makeTrustBadges(s));
-
-    const chev = document.createElement("span");
-    chev.className = "row-chev";
-    chev.textContent = ">";
-    btn.append(main, chev);
-    btn.addEventListener("click", () => openShopById(s.tillId, s));
-    list.append(btn);
+    const totalItems = group.members.reduce((n, s) => n + (s.catalog || []).length, 0);
+    meta.textContent = [rep.town, `${group.members.length} ${t("shopsWord")}`, `${totalItems} ${totalItems === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" · ");
+    main.append(name, meta, makeTrustBadges(rep));
+    const toggle = document.createElement("button");
+    toggle.type = "button";
+    toggle.className = "row-chev shop-group-toggle";
+    toggle.textContent = expanded ? "⌄" : "›";
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.setAttribute("aria-label", rep.name);
+    toggle.addEventListener("click", () => {
+      if (expandedWalletGroups.has(group.key)) expandedWalletGroups.delete(group.key);
+      else expandedWalletGroups.add(group.key);
+      renderShopsPane();
+    });
+    head.append(main, toggle);
+    list.append(head);
+    if (expanded) {
+      for (const s of group.members) {
+        const row = makeShopRow(s);
+        row.classList.add("shop-sub-row");
+        list.append(row);
+      }
+    }
   }
 }
 

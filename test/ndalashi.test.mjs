@@ -427,35 +427,31 @@ describe("shop directory D1: publish, list, unpublish", () => {
     assert.match(app, /postApi\("unpublish", \{ tillId, sparkAddress: walletListingsSpark \}/);
     assert.match(app, /\$\("btn-wallet-listings"\)\.addEventListener\("click", loadWalletListings\)/);
   });
-  test("the same wallet published under both till identities lists once per sector", async () => {
+  test("every published listing is returned, even on a shared wallet", async () => {
     const lib = await import("../lib/ndalashi.js");
     const sparkAddress = "spark1pgsszdedupewallet000000000000000000000000000000000000000001";
     const byPhone = await lib.publishShop({
       phone: "0700000001", name: "Front Counter", town: "Kisumu", sparkAddress,
-      catalog: [
-        { name: "Egg", price: 20, stock: 5 },
-        { name: "Unga 2kg", price: 100, stock: 5 },
-        { name: "Bread", price: 100, stock: 5 },
-      ],
+      catalog: [{ name: "Egg", price: 20, stock: 5 }],
     });
     const bySpark = await lib.publishShop({
       shopKey: "d".repeat(64), sparkAddress, name: "Main Shop", town: "Kisumu",
       catalog: [{ name: "Egg", price: 22, stock: 5 }],
     });
-    assert.notEqual(byPhone.tillId, bySpark.tillId, "phone and Spark publishes derive different tills");
-    const retail = (await lib.listShops()).filter((s) => s.sparkAddress === sparkAddress && s.industry === "retail");
-    assert.equal(retail.length, 1, "one retail listing per wallet");
-    assert.equal(retail[0].tillId, bySpark.tillId, "the freshest publish represents the wallet");
-    const wholesale = await lib.publishShop({
-      phone: "0700000002", name: "Main Wholesale", town: "Kisumu", sparkAddress, industry: "wholesaler",
-      catalog: [{ name: "Unga 2kg", price: 95, stock: 50 }],
-    });
-    const walletListings = (await lib.listShops()).filter((s) => s.sparkAddress === sparkAddress);
-    assert.equal(walletListings.length, 2, "a second sector from the same wallet still lists");
-    assert.ok(walletListings.some((s) => s.tillId === wholesale.tillId));
+    const listed = (await lib.listShops()).filter((s) => s.sparkAddress === sparkAddress);
+    assert.equal(listed.length, 2, "both listings on the wallet are returned");
+    assert.ok(listed.some((s) => s.tillId === byPhone.tillId));
+    assert.ok(listed.some((s) => s.tillId === bySpark.tillId));
     await lib.unpublishShop("0700000001");
-    await lib.unpublishShop("0700000002");
     await lib.unpublishShop({ tillId: bySpark.tillId, shopKey: "d".repeat(64) });
+  });
+  test("buyer directory groups same-wallet listings expandably", () => {
+    const buyer = fs.readFileSync(new URL("../ndalashi/buyer.js", import.meta.url), "utf8");
+    const page = fs.readFileSync(new URL("../ndalashi/shops.html", import.meta.url), "utf8");
+    assert.match(buyer, /function groupHitsByWallet\(/);
+    assert.match(buyer, /function makeShopRow\(/);
+    assert.match(buyer, /aria-expanded/);
+    assert.match(page, /\.shop-sub-row/);
   });
   test("publish refuses a nameless shop and a malformed Spark address", async () => {
     const lib = await import("../lib/ndalashi.js");
