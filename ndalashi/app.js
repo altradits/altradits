@@ -323,6 +323,46 @@ const FACE_STR = {
     badTransferBranches: "Pick two different branches.",
     badTransferItem: "Enter an item name and quantity.",
     transferOk: "Stock transfer recorded",
+    tierSupplierBadge: "Supplier POS",
+    tierWholesalerBadge: "Wholesaler POS",
+    tierManufacturerBadge: "Manufacturer POS",
+    moqLabel: "Min order qty (MOQ)",
+    tiersLabel: "Bulk tiers (qty:KSh)",
+    routeZoneLabel: "Route / Zone",
+    batchNoLabel: "Batch / Lot #",
+    rawMaterialLbl: "Raw material (BOM ingredient)",
+    rawTag: "Raw",
+    tierTag: "tier",
+    bulkTierApplied: "Bulk tier",
+    belowMoqWarn: "Below MOQ",
+    poDispatched: "Dispatched",
+    dispatchPoBtn: "Dispatch & deduct",
+    dispatchedOk: "Dispatched",
+    cascadeTriggeredNote: "Upstream restock auto-sent",
+    routeSheetTitle: "Route dispatch sheet",
+    noRoutesYet: "Paid and dispatched retailer orders will group here by route.",
+    unassignedRoute: "Unassigned route",
+    unitsWord: "units",
+    pickListTitle: "Warehouse pick-list (paid orders)",
+    noPickListYet: "Paid wholesale orders waiting for dispatch appear here.",
+    bomTitle: "Bill of materials (raw ingredients per unit)",
+    finishedItemLabel: "Finished product",
+    rawItemLabel: "Raw material",
+    qtyPerUnitLabel: "Qty per unit",
+    addBomBtn: "Add ingredient",
+    noFinishedItems: "Add finished products in Stock first",
+    noRawItems: "Mark raw materials in Stock first",
+    noBomYet: "No raw-material ingredients linked to this product yet.",
+    badBomInput: "Pick a finished product, a different raw material, and qty >= 1.",
+    bomSavedOk: "BOM ingredient saved.",
+    runBatchTitle: "Run production batch",
+    batchQtyLabel: "Units produced",
+    runBatchBtn: "Record production batch",
+    noBatchesYet: "No production batches recorded yet.",
+    producedTag: "Produced",
+    badBatchInput: "Choose a finished product and batch quantity.",
+    rawShortageErr: "Not enough raw materials",
+    batchRecordedOk: "Batch recorded",
   },
   sw: {
     catalogue: "Orodha",
@@ -637,6 +677,46 @@ const FACE_STR = {
     badTransferBranches: "Chagua matawi mawili tofauti.",
     badTransferItem: "Weka jina la bidhaa na idadi.",
     transferOk: "Uhamisho wa akiba umehifadhiwa",
+    tierSupplierBadge: "POS ya Msambazaji",
+    tierWholesalerBadge: "POS ya Jumla",
+    tierManufacturerBadge: "POS ya Kiwanda",
+    moqLabel: "Kiwango cha chini (MOQ)",
+    tiersLabel: "Bei ya jumla (idadi:KSh)",
+    routeZoneLabel: "Njia / Eneo",
+    batchNoLabel: "Nambari ya Kundi",
+    rawMaterialLbl: "Malighafi (kiambato cha BOM)",
+    rawTag: "Malighafi",
+    tierTag: "ngazi",
+    bulkTierApplied: "Bei ya jumla",
+    belowMoqWarn: "Chini ya MOQ",
+    poDispatched: "Imetumwa",
+    dispatchPoBtn: "Tuma na punguza",
+    dispatchedOk: "Imetumwa",
+    cascadeTriggeredNote: "Agizo la juu limetumwa",
+    routeSheetTitle: "Orodha ya njia za usafirishaji",
+    noRoutesYet: "Maagizo yaliyolipwa yatajipanga hapa kwa njia.",
+    unassignedRoute: "Njia haijawekwa",
+    unitsWord: "vipande",
+    pickListTitle: "Orodha ya ukusanyaji ghalani",
+    noPickListYet: "Maagizo ya jumla yaliyolipwa yataonekana hapa.",
+    bomTitle: "Orodha ya malighafi kwa kila bidhaa",
+    finishedItemLabel: "Bidhaa kamili",
+    rawItemLabel: "Malighafi",
+    qtyPerUnitLabel: "Idadi kwa moja",
+    addBomBtn: "Ongeza malighafi",
+    noFinishedItems: "Ongeza bidhaa kamili kwenye Stoki kwanza",
+    noRawItems: "Weka alama ya malighafi kwenye Stoki kwanza",
+    noBomYet: "Hakuna malighafi iliyounganishwa bado.",
+    badBomInput: "Chagua bidhaa, malighafi tofauti, na idadi >= 1.",
+    bomSavedOk: "Malighafi imehifadhiwa.",
+    runBatchTitle: "Rekodi uzalishaji wa kundi",
+    batchQtyLabel: "Idadi iliyozalishwa",
+    runBatchBtn: "Rekodi uzalishaji",
+    noBatchesYet: "Hakuna uzalishaji uliorekodiwa bado.",
+    producedTag: "Imezalishwa",
+    badBatchInput: "Chagua bidhaa na idadi ya kundi.",
+    rawShortageErr: "Malighafi haitoshi",
+    batchRecordedOk: "Uzalishaji umerekodiwa",
   },
 };
 
@@ -839,6 +919,7 @@ function syncRoleUi() {
     $("stock-words-nudge").hidden = true;
     $("paid-backup-hint").hidden = true;
   }
+  if (window.NdalashiSupply) window.NdalashiSupply.syncIndustryUi();
 }
 
 function showView(name) {
@@ -893,7 +974,10 @@ function updateSellBadge(animate) {
 function addToBasket(id) {
   const it = items.find((x) => x.id === id);
   if (!it) return;
-  if (posQty(id) + 1 > it.stock) {
+  const cur = posQty(id);
+  const moq = typeof StockBook.minOrderQty === "function" ? StockBook.minOrderQty(it) : 1;
+  const nextQty = cur === 0 ? moq : cur + 1;
+  if (nextQty > it.stock) {
     sellErr = t("basketStockErr");
     basketErr = t("basketStockErr");
     renderCatalogue();
@@ -903,7 +987,7 @@ function addToBasket(id) {
   }
   sellErr = "";
   basketErr = "";
-  basket[id] = posQty(id) + 1;
+  basket[id] = nextQty;
   saveBasket();
   updateSellBadge(true);
   renderCatalogue();
@@ -915,9 +999,11 @@ function stepBasket(id, action) {
   sellErr = "";
   basketErr = "";
   const q = posQty(id);
+  const it = items.find((x) => x.id === id);
+  const moq = it && typeof StockBook.minOrderQty === "function" ? StockBook.minOrderQty(it) : 1;
   if (action === "inc") { addToBasket(id); return; }
   if (action === "dec") {
-    if (q <= 1) delete basket[id];
+    if (q - 1 < moq) delete basket[id];
     else basket[id] = q - 1;
   } else if (action === "del") {
     delete basket[id];
@@ -957,11 +1043,16 @@ function makePickRow(it) {
   const meta = document.createElement("span");
   const state = StockBook.lowState(it);
   meta.className = state === "out" ? "pos-row-meta out" : state === "low" ? "pos-row-meta warn" : "pos-row-meta";
-  meta.textContent = state === "out"
+  const metaParts = [state === "out"
     ? t("outStock")
     : state === "low"
       ? `${t("stock")} ${it.stock} · ${t("lowStock")}`
-      : `${t("stock")} ${it.stock}`;
+      : `${t("stock")} ${it.stock}`];
+  if (it.moq && it.moq >= 2) metaParts.push(`MOQ ${it.moq}`);
+  if (Array.isArray(it.tiers) && it.tiers.length) metaParts.push(`${it.tiers[0].minQty}+: ${kesFmt(it.tiers[0].price)}`);
+  if (it.batchNo) metaParts.push(it.batchNo);
+  if (it.isRaw) metaParts.push(t("rawTag"));
+  meta.textContent = metaParts.join(" · ");
   main.append(name, meta);
 
   const right = document.createElement("span");
@@ -1204,6 +1295,35 @@ function renderItems() {
       reorderIn.dataset.editReorder = it.id;
       reorderWrap.append(reorderLbl, reorderIn);
 
+      let b2bEditDuo = null;
+      let moqIn = null;
+      let tiersIn = null;
+      if (window.NdalashiSupply && window.NdalashiSupply.isSupplyTier()) {
+        b2bEditDuo = document.createElement("div");
+        b2bEditDuo.className = "form-duo";
+        const mWrap = document.createElement("div");
+        const mLbl = document.createElement("label");
+        mLbl.textContent = t("moqLabel");
+        moqIn = document.createElement("input");
+        moqIn.value = it.moq ? String(it.moq) : "";
+        moqIn.placeholder = "1";
+        moqIn.setAttribute("inputmode", "numeric");
+        moqIn.setAttribute("autocomplete", "off");
+        moqIn.dataset.editMoq = it.id;
+        mWrap.append(mLbl, moqIn);
+
+        const tWrap = document.createElement("div");
+        const tLbl = document.createElement("label");
+        tLbl.textContent = t("tiersLabel");
+        tiersIn = document.createElement("input");
+        tiersIn.value = StockBook.formatTiers ? StockBook.formatTiers(it.tiers) : "";
+        tiersIn.placeholder = "10:900, 50:820";
+        tiersIn.setAttribute("autocomplete", "off");
+        tiersIn.dataset.editTiers = it.id;
+        tWrap.append(tLbl, tiersIn);
+        b2bEditDuo.append(mWrap, tWrap);
+      }
+
       const actions = document.createElement("div");
       actions.className = "edit-card-actions";
       const saveBtn = document.createElement("button");
@@ -1219,6 +1339,17 @@ function renderItems() {
         const delta = nextStock - it.stock;
         if (delta !== 0) items = StockBook.adjustStock(items, it.id, delta);
         if (typeof StockBook.setReorder === "function") items = StockBook.setReorder(items, it.id, nextReorder);
+        if (moqIn && tiersIn) {
+          const nextMoq = Math.floor(Number(String(moqIn.value || "").replace(/[^0-9]/g, "")) || 0);
+          const nextTiers = StockBook.parseTiers ? StockBook.parseTiers(tiersIn.value) : [];
+          items = StockBook.sanitize(items.map((x) => {
+            if (x.id !== it.id) return x;
+            const u = { ...x };
+            if (nextMoq >= 2) u.moq = nextMoq; else delete u.moq;
+            if (nextTiers.length) u.tiers = nextTiers; else delete u.tiers;
+            return u;
+          }));
+        }
         if (posQty(it.id) > nextStock) {
           if (nextStock <= 0) delete basket[it.id];
           else basket[it.id] = nextStock;
@@ -1257,7 +1388,8 @@ function renderItems() {
       });
       actions.append(saveBtn, rmBtn);
 
-      card.append(head, duo, reorderWrap, actions);
+      if (b2bEditDuo) card.append(head, duo, reorderWrap, b2bEditDuo, actions);
+      else card.append(head, duo, reorderWrap, actions);
       list.append(card);
       continue;
     }
@@ -1331,7 +1463,9 @@ function renderBasketCheckout() {
     name.textContent = l.name;
     const sub = document.createElement("span");
     sub.className = "basket-card-sub";
-    sub.textContent = `${l.qty} x ${kesFmt(l.price)} ${t("eachWord")}`;
+    const baseIt = items.find((x) => x.id === l.id);
+    const tierNote = baseIt && l.price < baseIt.price ? ` · ${t("bulkTierApplied")}` : "";
+    sub.textContent = `${l.qty} x ${kesFmt(l.price)} ${t("eachWord")}${tierNote}`;
     main.append(name, sub);
 
     const ctrl = document.createElement("div");
@@ -1854,6 +1988,23 @@ function addItemFromForm() {
     if (rq > 0) itemPayload.reorderQty = rq;
   }
   if (rawSupId) itemPayload.supplierId = rawSupId;
+  if (window.NdalashiSupply && window.NdalashiSupply.isSupplyTier()) {
+    const rawMoq = $("item-moq").value.trim();
+    if (rawMoq) {
+      const mq = Math.floor(Number(rawMoq.replace(/[^0-9]/g, "")) || 0);
+      if (mq >= 2) itemPayload.moq = mq;
+    }
+    const rawTiers = $("item-tiers").value.trim();
+    if (rawTiers && StockBook.parseTiers) {
+      const ts = StockBook.parseTiers(rawTiers);
+      if (ts.length) itemPayload.tiers = ts;
+    }
+    const rawRoute = $("item-route").value.trim();
+    if (rawRoute) itemPayload.route = rawRoute;
+    const rawBatch = $("item-batch").value.trim();
+    if (rawBatch) itemPayload.batchNo = rawBatch;
+    if ($("item-is-raw").checked) itemPayload.isRaw = true;
+  }
   err.hidden = true;
   items = StockBook.addItem(items, itemPayload);
   saveItems();
@@ -1876,6 +2027,11 @@ function addItemFromForm() {
   $("item-code").value = "";
   $("item-reorder").value = "";
   $("item-reorder-qty").value = "";
+  $("item-moq").value = "";
+  $("item-tiers").value = "";
+  $("item-route").value = "";
+  $("item-batch").value = "";
+  $("item-is-raw").checked = false;
   $("item-supplier").value = "";
   setAddFormOpen(false);
   renderCatalogue();
@@ -3050,6 +3206,7 @@ function boot() {
       t,
       isStaffMode,
       getShop: () => shopProfile,
+      getItems: () => items,
       apiFetch,
       postApi,
       getShopAuthKey,
@@ -3066,6 +3223,30 @@ function boot() {
       onSuppliersChanged: () => {
         refreshItemSupSelect();
         renderItems();
+      },
+      applyDispatchStock: async (itemId, itemName, qty) => {
+        const target = items.find((x) => (itemId && x.id === itemId) || x.name.toLowerCase() === String(itemName || "").toLowerCase());
+        if (!target) return { deducted: false, cascaded: false };
+        items = StockBook.adjustStock(items, target.id, -Math.max(1, Math.floor(Number(qty) || 0)));
+        saveItems();
+        renderCatalogue();
+        renderItems();
+        const after = items.find((x) => x.id === target.id);
+        if (window.NdalashiTeam && after) {
+          window.NdalashiTeam.reportEvent({
+            kind: StockBook.lowState(after) !== "ok" ? "low_stock" : "dispatch",
+            itemName: after.name,
+            stock: after.stock,
+            reorderAt: StockBook.reorderLimit ? StockBook.reorderLimit(after) : StockBook.LOW,
+            note: `-${qty} ${t("poDispatched")}`,
+          });
+        }
+        let cascaded = false;
+        if (after && StockBook.lowState(after) !== "ok" && window.NdalashiRestock) {
+          const upPo = await window.NdalashiRestock.checkAutoRestock(after);
+          cascaded = Boolean(upPo);
+        }
+        return { deducted: true, cascaded };
       },
       applyDeliveryStock: (itemId, itemName, qty) => {
         const target = items.find((x) => (itemId && x.id === itemId) || x.name.toLowerCase() === String(itemName || "").toLowerCase());
@@ -3088,6 +3269,41 @@ function boot() {
       },
     });
     refreshItemSupSelect();
+  }
+
+  // Supply-Chain POS Faces: Supplier, Wholesaler, Manufacturer (ndalashi/supply.js)
+  if (window.NdalashiSupply) {
+    window.NdalashiSupply.init({
+      t,
+      isStaffMode,
+      getShop: () => shopProfile,
+      getItems: () => items,
+      apiFetch,
+      postApi,
+      getShopAuthKey,
+      ensureWalletReadySilent: async () => {
+        const sp = await loadSpark();
+        if (!sp.hasStoredWallet()) return null;
+        if (!walletUnlocked) {
+          if (sp.hasPinWallet && sp.hasPinWallet()) return null;
+          await sp.openStoredWallet();
+          walletUnlocked = true;
+        }
+        return sp;
+      },
+      updateItemBom: (finishedId, bomEntries) => {
+        items = StockBook.setBom(items, finishedId, bomEntries);
+        saveItems();
+        renderItems();
+      },
+      replaceItems: (nextItems) => {
+        items = StockBook.sanitize(nextItems);
+        saveItems();
+        renderCatalogue();
+        renderItems();
+        renderBasketCheckout();
+      },
+    });
   }
 
   // Brand HQ, Multi-Branch Provisioning, Royalties & Inter-Branch Transfers (ndalashi/brand.js)

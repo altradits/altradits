@@ -468,6 +468,9 @@ body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:
   #sales-print table{border-collapse:collapse;width:100%;margin-top:8px}
   #sales-print th,#sales-print td{border:1px solid #999;padding:5px 8px;text-align:left}
 }
+.tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
+.tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden]{display:none!important}
+.col-stack{display:flex;flex-direction:column;gap:8px}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
@@ -485,7 +488,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <main class="wrap">
   <section class="nd-pane" id="pane-catalogue" data-pos-pane="catalogue" aria-label="Catalogue">
     <div class="nd-head">
-      <h1 class="nd-title">POS</h1>
+      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+        <h1 class="nd-title">POS</h1>
+        <span class="tier-pill" id="cat-tier-pill" hidden></span>
+      </div>
       <div class="nd-head-actions">
         <button type="button" class="nd-btn ghost sm staff-pill" id="btn-staff-switch" hidden data-i18n="staffSwitchBtn">Staff</button>
         <button type="button" class="nd-btn ghost sm" id="btn-top-wallet" hidden data-i18n="walletBtn">Wallet</button>
@@ -652,6 +658,27 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <label for="item-reorder-qty" data-i18n="reorderQtyLabel">Restock qty</label>
           <input id="item-reorder-qty" inputmode="numeric" autocomplete="off" placeholder="10">
         </div>
+      </div>
+      <div id="item-b2b-fields" class="col-stack" hidden>
+        <div class="form-duo">
+          <div>
+            <label for="item-moq" data-i18n="moqLabel">Min order qty (MOQ)</label>
+            <input id="item-moq" inputmode="numeric" autocomplete="off" placeholder="1">
+          </div>
+          <div>
+            <label for="item-tiers" data-i18n="tiersLabel">Bulk tiers (qty:KSh)</label>
+            <input id="item-tiers" autocomplete="off" maxlength="100" placeholder="10:900, 50:820">
+          </div>
+        </div>
+        <div id="item-route-wrap" hidden>
+          <label for="item-route" data-i18n="routeZoneLabel">Route / Zone</label>
+          <input id="item-route" autocomplete="off" maxlength="40" placeholder="Westlands">
+        </div>
+        <div id="item-batch-wrap" hidden>
+          <label for="item-batch" data-i18n="batchNoLabel">Batch / Lot #</label>
+          <input id="item-batch" autocomplete="off" maxlength="32" placeholder="LOT-2026-01">
+        </div>
+        <label class="right-chk" id="item-raw-wrap" hidden><input type="checkbox" id="item-is-raw"><span data-i18n="rawMaterialLbl">Raw material (BOM ingredient)</span></label>
       </div>
       <p class="nd-err" id="items-err" role="alert" hidden></p>
       <button type="button" class="nd-btn full" id="btn-add-item" data-i18n="saveItem">Save item</button>
@@ -1020,6 +1047,55 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <p class="section-label" data-i18n="poInTitle">Supplier inbox (incoming requests)</p>
         <div id="po-in-list" style="display:flex;flex-direction:column;gap:8px"></div>
       </div>
+      <div class="dash-sec" id="supply-ops-card" hidden>
+        <p class="section-label" id="supply-tier-title">Supply chain</p>
+        <p class="nd-err" id="supply-err" role="alert" hidden></p>
+        <p class="nd-ok" id="supply-ok" role="status" hidden></p>
+        <div id="supply-routes-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="routeSheetTitle">Route dispatch sheet</p>
+          <div id="supply-routes-list" class="col-stack"></div>
+        </div>
+        <div id="supply-pick-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="pickListTitle">Warehouse pick-list (paid orders)</p>
+          <div id="supply-pick-list" class="col-stack"></div>
+        </div>
+        <div id="supply-mfg-sec" class="col-stack" hidden>
+          <p class="nd-sub" data-i18n="bomTitle">Bill of materials (raw ingredients per unit)</p>
+          <div class="form-duo">
+            <div>
+              <label for="bom-finished" data-i18n="finishedItemLabel">Finished product</label>
+              <select id="bom-finished"></select>
+            </div>
+            <div>
+              <label for="bom-raw" data-i18n="rawItemLabel">Raw material</label>
+              <select id="bom-raw"></select>
+            </div>
+          </div>
+          <div class="rider-row">
+            <label for="bom-qty" class="vh" data-i18n="qtyPerUnitLabel">Qty per unit</label>
+            <input id="bom-qty" inputmode="numeric" autocomplete="off" placeholder="Qty per unit">
+            <button type="button" class="nd-btn ghost sm" id="btn-bom-add" data-i18n="addBomBtn">Add ingredient</button>
+          </div>
+          <div id="bom-list" style="display:flex;flex-direction:column;gap:6px"></div>
+          <p class="nd-sub" data-i18n="runBatchTitle">Run production batch</p>
+          <div class="form-duo">
+            <div>
+              <label for="bat-finished" data-i18n="finishedItemLabel">Finished product</label>
+              <select id="bat-finished"></select>
+            </div>
+            <div>
+              <label for="bat-qty" data-i18n="batchQtyLabel">Units produced</label>
+              <input id="bat-qty" inputmode="numeric" autocomplete="off" placeholder="20">
+            </div>
+          </div>
+          <div>
+            <label for="bat-no" data-i18n="batchNoLabel">Batch / Lot #</label>
+            <input id="bat-no" autocomplete="off" maxlength="32" placeholder="Auto or LOT-...">
+          </div>
+          <button type="button" class="nd-btn full" id="btn-bat-run" data-i18n="runBatchBtn">Record production batch</button>
+          <div id="bat-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+      </div>
       <div class="dash-sec">
         <p class="section-label" data-i18n="suppliersTitle">Suppliers</p>
         <div>
@@ -1207,6 +1283,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ndalashi/receipt.js"></script>
 <script src="/ndalashi/wallet.js"></script>
 <script src="/ndalashi/restock.js"></script>
+<script src="/ndalashi/supply.js"></script>
 <script src="/ndalashi/brand.js"></script>
 <script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>

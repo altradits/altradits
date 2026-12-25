@@ -239,7 +239,7 @@ function startTestServer() {
       res.end(JSON.stringify({ success: true, orders: list }));
       return;
     }
-    const poM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/restock\/([^/]+)\/(accept|decline|deliver)$/);
+    const poM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/restock\/([^/]+)\/(accept|decline|dispatch|deliver)$/);
     if (poM) {
       let raw = "";
       req.on("data", (c) => { raw += c; });
@@ -253,8 +253,13 @@ function startTestServer() {
           po.sats = Math.round(po.totalKes * 15.4);
           po.invoiceId = "inv_po_1";
           po.invoicePr = `lnbc${po.sats}0n1pstubpoinvoice0000000000000000000000000000000`;
-        } else if (poM[2] === "deliver") {
+        } else if (poM[2] === "dispatch") {
           if (po.status !== "paid") { res.writeHead(409).end(JSON.stringify({ success: false, error: "Unpaid" })); return; }
+          po.status = "dispatched";
+          po.routeZone = body.routeZone || "";
+          po.batchNo = body.batchNo || "";
+        } else if (poM[2] === "deliver") {
+          if (po.status !== "paid" && po.status !== "dispatched") { res.writeHead(409).end(JSON.stringify({ success: false, error: "Unpaid" })); return; }
           po.status = "delivered";
         } else if (poM[2] === "decline") {
           po.status = "declined";
@@ -262,6 +267,30 @@ function startTestServer() {
         res.writeHead(200, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ success: true, order: po }));
       });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/supply/batch") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const bat = {
+          id: `bat_test_${Date.now().toString(36)}`,
+          itemId: body.itemId || "",
+          itemName: body.itemName || "",
+          qty: Number(body.qty) || 1,
+          batchNo: body.batchNo || "LOT-TEST",
+          depleted: Array.isArray(body.depleted) ? body.depleted : [],
+          at: new Date().toISOString(),
+        };
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, batch: bat, batches: [bat] }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/supply/batches") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, batches: [] }));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/test-settle-po") {
@@ -1285,6 +1314,131 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.querySelectorAll("#tr-list .sale-row").length === 1`);
     assert.match(await cdp.evalJs(`document.querySelector("#tr-list .sale-row").textContent`), /Westlands Flagship -> Kilimani Franchise/);
     await snap("22-brand-branches-royalty-390x844");
+
+    // 11. Phase 4: Wholesaler MOQ + Bulk Tiers & Manufacturer BOM Production Batch + Cascading Upward Restock
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "wholesaler";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "Wholesaler POS"`);
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false && document.getElementById("cat-tier-pill")?.hidden === false`);
+
+    // Add Wholesale item with MOQ 5 and Bulk tier 10:1800
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Sugar Bale 24kg";
+      document.getElementById("item-price").value = "2000";
+      document.getElementById("item-stock").value = "30";
+      document.getElementById("item-moq").value = "5";
+      document.getElementById("item-tiers").value = "10:1800, 25:1700";
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Sugar Bale 24kg")`);
+
+    // Tap once in Catalogue -> jumps to MOQ 5 (KSh 10,000); step to 10 -> bulk tier 10:1800 applies (KSh 18,000)
+    await cdp.evalJs(`document.getElementById("nav-catalogue").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const rows = [...document.querySelectorAll("#cat-list .pos-row")];
+      const bale = rows.find((r) => r.textContent.includes("Sugar Bale 24kg"));
+      bale.click();
+    })()`);
+    await waitFor(`document.getElementById("sell-badge")?.textContent === "5"`);
+    await cdp.evalJs(`document.getElementById("nav-sell").click()`);
+    await waitFor(`document.getElementById("pane-sell")?.hidden === false && document.getElementById("checkout-total-val")?.textContent === "KSh 10,000"`);
+    await cdp.evalJs(`(() => {
+      for (let i = 0; i < 5; i++) document.querySelector('#pos-basket-lines button[aria-label="+ Sugar Bale 24kg"]').click();
+    })()`);
+    await waitFor(`document.getElementById("checkout-total-val")?.textContent === "KSh 18,000"`);
+    assert.match(await cdp.evalJs(`document.getElementById("pos-basket-lines").textContent`), /Bulk tier/, "Wholesaler basket displays active bulk price tier");
+    await cdp.evalJs(`document.getElementById("btn-clear-basket").click()`);
+
+    // Switch to Manufacturer -> add Raw Material (linked to Pembe Mills) & Finished Product -> BOM -> Production Batch -> Cascading Auto-Restock
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-team").click()`);
+    await waitFor(`document.getElementById("dash-panel-team")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      const sel = document.getElementById("dash-industry");
+      sel.value = "manufacturer";
+      sel.dispatchEvent(new Event("change"));
+      document.getElementById("btn-dash-save-setup").click();
+    })()`);
+    await waitFor(`document.getElementById("cat-tier-pill")?.textContent === "Manufacturer POS"`);
+
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Maize Grain kg";
+      document.getElementById("item-price").value = "60";
+      document.getElementById("item-stock").value = "55";
+      document.getElementById("item-reorder").value = "20";
+      document.getElementById("item-reorder-qty").value = "100";
+      const supSel = document.getElementById("item-supplier");
+      supSel.value = supSel.options[1].value;
+      document.getElementById("item-is-raw").checked = true;
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Maize Grain kg")`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Flour Carton";
+      document.getElementById("item-price").value = "1500";
+      document.getElementById("item-stock").value = "0";
+      document.getElementById("item-batch").value = "LOT-INIT";
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.items") || "[]").some((x) => x.name === "Flour Carton")`);
+
+    // Open Dashboard -> Restock -> Manufacturer BOM & Batch panel
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-restock").click()`);
+    await waitFor(`document.getElementById("supply-mfg-sec")?.hidden === false`);
+
+    // Link BOM: 20 x Maize Grain kg per Flour Carton
+    await cdp.evalJs(`(() => {
+      const items = JSON.parse(localStorage.getItem("nd.items") || "[]");
+      const fin = items.find((x) => x.name === "Flour Carton");
+      const raw = items.find((x) => x.name === "Maize Grain kg");
+      document.getElementById("bom-finished").value = fin.id;
+      document.getElementById("bom-finished").dispatchEvent(new Event("change"));
+      document.getElementById("bom-raw").value = raw.id;
+      document.getElementById("bom-qty").value = "20";
+      document.getElementById("btn-bom-add").click();
+    })()`);
+    await waitFor(`document.querySelectorAll("#bom-list .order-card").length === 1`);
+
+    // Run production batch of 2 x Flour Carton (LOT-2026-12Z) -> depletes Maize Grain kg 55 -> 15 (<= 20) -> auto-cascades upward Restock PO!
+    await cdp.evalJs(`(() => {
+      const items = JSON.parse(localStorage.getItem("nd.items") || "[]");
+      const fin = items.find((x) => x.name === "Flour Carton");
+      document.getElementById("bat-finished").value = fin.id;
+      document.getElementById("bat-qty").value = "2";
+      document.getElementById("bat-no").value = "LOT-2026-12Z";
+      document.getElementById("btn-bat-run").click();
+    })()`);
+    await waitFor(`document.querySelectorAll("#bat-list .order-card").length === 1 && JSON.parse(localStorage.getItem("nd.restockOut") || "[]").some((p) => p.itemName === "Maize Grain kg")`);
+    const mfgItems = await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]")`);
+    assert.equal(mfgItems.find((x) => x.name === "Flour Carton").stock, 2, "production batch increments finished stock");
+    assert.equal(mfgItems.find((x) => x.name === "Flour Carton").batchNo, "LOT-2026-12Z", "production batch stamps lot number");
+    assert.equal(mfgItems.find((x) => x.name === "Maize Grain kg").stock, 15, "production batch depletes BOM raw material (55 - 40 = 15)");
+    assert.match(await cdp.evalJs(`document.getElementById("supply-ok").textContent`), /Upstream restock auto-sent/, "depleting raw material below reorderAt cascades upward restock PO");
+    await snap("23-manufacturer-bom-batch-390x844");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

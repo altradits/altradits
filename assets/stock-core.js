@@ -9,6 +9,47 @@
 window.StockBook = (() => {
   const LOW = 2; // at or below this many left, stock flags as low
 
+  function parseTiers(raw) {
+    let entries = [];
+    if (typeof raw === "string") {
+      for (const part of raw.split(/[,;\n]+/)) {
+        const m = part.trim().match(/^(\d+)\s*[:=@xX-]\s*(\d+(?:\.\d+)?)$/);
+        if (m) entries.push({ minQty: Math.floor(Number(m[1])), price: Math.round(Number(m[2])) });
+      }
+    } else if (Array.isArray(raw)) {
+      entries = raw.map((t) => ({
+        minQty: Math.floor(Number(t?.minQty) || 0),
+        price: Math.round(Number(t?.price) || 0),
+      }));
+    }
+    const byQty = new Map();
+    for (const e of entries) {
+      if (Number.isFinite(e.minQty) && e.minQty >= 2 && Number.isFinite(e.price) && e.price >= 0) {
+        byQty.set(e.minQty, e.price);
+      }
+    }
+    return [...byQty.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .slice(0, 8)
+      .map(([minQty, price]) => ({ minQty, price }));
+  }
+
+  function formatTiers(tiers) {
+    return parseTiers(tiers).map((t) => `${t.minQty}:${t.price}`).join(", ");
+  }
+
+  function cleanBom(raw, selfId) {
+    if (!Array.isArray(raw)) return [];
+    const byId = new Map();
+    for (const r of raw) {
+      const itemId = String(r?.itemId || "").trim().slice(0, 48);
+      const qty = Math.floor(Number(r?.qty) || 0);
+      if (!itemId || itemId === selfId || !(qty >= 1)) continue;
+      byId.set(itemId, qty);
+    }
+    return [...byId.entries()].slice(0, 20).map(([itemId, qty]) => ({ itemId, qty }));
+  }
+
   function cleanItem(raw, id) {
     const name = String(raw?.name ?? "").trim().slice(0, 60);
     if (!name) return null;
@@ -26,6 +67,17 @@ window.StockBook = (() => {
     }
     if (typeof raw.unit === "string" && raw.unit.trim()) out.unit = raw.unit.trim().slice(0, 16);
     if (typeof raw.supplierId === "string" && raw.supplierId.trim()) out.supplierId = raw.supplierId.trim().slice(0, 40);
+    if (raw.moq !== undefined && raw.moq !== null && raw.moq !== "") {
+      const mq = Math.floor(Number(raw.moq));
+      if (Number.isFinite(mq) && mq >= 2) out.moq = Math.min(100000, mq);
+    }
+    const tiers = parseTiers(raw.tiers);
+    if (tiers.length) out.tiers = tiers;
+    if (typeof raw.route === "string" && raw.route.trim()) out.route = raw.route.trim().slice(0, 40);
+    if (typeof raw.batchNo === "string" && raw.batchNo.trim()) out.batchNo = raw.batchNo.trim().slice(0, 32);
+    if (raw.isRaw === true) out.isRaw = true;
+    const bom = cleanBom(raw.bom, out.id);
+    if (bom.length) out.bom = bom;
     return out;
   }
 
@@ -97,6 +149,99 @@ window.StockBook = (() => {
     return sanitize(list).map((it) => (it.id === id ? { ...it, price: p } : it));
   }
 
+  const minOrderQty = (it) => (Number.isInteger(it?.moq) && it.moq >= 2 ? it.moq : 1);
+
+  function unitPriceForQty(it, qty) {
+    const base = Math.max(0, Math.round(Number(it?.price) || 0));
+    const q = Math.max(1, Math.floor(Number(qty) || 0));
+    const tiers = parseTiers(it?.tiers);
+    let applied = null;
+    for (const t of tiers) {
+      if (q >= t.minQty) applied = t;
+    }
+    return { price: applied ? applied.price : base, tier: applied };
+  }
+
+  function quoteB2bOrder(list, itemIdOrName, qty) {
+    const q = Math.max(1, Math.floor(Number(qty) || 0));
+    const clean = sanitize(list);
+    const key = String(itemIdOrName || "").trim();
+    const keyLow = key.toLowerCase();
+    const item = clean.find((it) => it.id === key) || clean.find((it) => it.name.toLowerCase() === keyLow) || null;
+    if (!item) return null;
+    const moq = minOrderQty(item);
+    const priced = unitPriceForQty(item, q);
+    return {
+      item,
+      qty: q,
+      moq,
+      belowMoq: q < moq,
+      unitPrice: priced.price,
+      tier: priced.tier,
+      totalKes: priced.price * q,
+    };
+  }
+
+  function setBom(list, finishedId, bomEntries) {
+    return sanitize(list).map((it) => {
+      if (it.id !== finishedId) return it;
+      const next = { ...it };
+      const cleaned = cleanBom(bomEntries, finishedId);
+      if (cleaned.length) next.bom = cleaned;
+      else delete next.bom;
+      return next;
+    });
+  }
+
+  function applyProductionBatch(list, finishedId, batchQty, batchNo, opts) {
+    const clean = sanitize(list);
+    const q = Math.max(0, Math.floor(Number(batchQty) || 0));
+    const target = clean.find((it) => it.id === finishedId);
+    if (!target || !(q >= 1)) return { ok: false, items: clean, shortages: [], depleted: [], lowRawItems: [] };
+    const byId = new Map(clean.map((it) => [it.id, it]));
+    const bom = Array.isArray(target.bom) ? target.bom : [];
+    const shortages = [];
+    const needMap = new Map();
+    for (const ing of bom) {
+      const rawIt = byId.get(ing.itemId);
+      const need = ing.qty * q;
+      const have = rawIt ? rawIt.stock : 0;
+      if (have < need) {
+        shortages.push({ itemId: ing.itemId, name: rawIt ? rawIt.name : ing.itemId, need, have });
+      }
+      needMap.set(ing.itemId, need);
+    }
+    if (shortages.length && !opts?.allowShortage) {
+      return { ok: false, items: clean, shortages, depleted: [], lowRawItems: [] };
+    }
+    const cleanBatch = String(batchNo || "").trim().slice(0, 32);
+    const depleted = [];
+    const lowRawItems = [];
+    const next = clean.map((it) => {
+      if (it.id === finishedId) {
+        const up = { ...it, stock: it.stock + q };
+        if (cleanBatch) up.batchNo = cleanBatch;
+        return up;
+      }
+      if (needMap.has(it.id)) {
+        const used = needMap.get(it.id);
+        const up = { ...it, stock: Math.max(0, it.stock - used) };
+        depleted.push({ itemId: it.id, name: it.name, used, remaining: up.stock });
+        if (lowState(up) !== "ok") lowRawItems.push(up);
+        return up;
+      }
+      return it;
+    });
+    return {
+      ok: true,
+      items: next,
+      produced: { itemId: target.id, name: target.name, qty: q, batchNo: cleanBatch },
+      depleted,
+      shortages,
+      lowRawItems,
+    };
+  }
+
   // A basket is { itemId: qty }. Totals name the lines; a sale takes the
   // counted quantities off the shelf, floored at zero, only when called
   // (the app calls it when the payment lands, never before).
@@ -106,8 +251,9 @@ window.StockBook = (() => {
     for (const [id, qty] of Object.entries(basket || {})) {
       const it = byId.get(id); const q = Math.max(0, Math.floor(Number(qty) || 0));
       if (!it || !q) continue;
-      lines.push({ id, name: it.name, price: it.price, qty: q });
-      total += it.price * q;
+      const priced = unitPriceForQty(it, q);
+      lines.push({ id, name: it.name, price: priced.price, qty: q });
+      total += priced.price * q;
     }
     return { lines, total };
   }
@@ -162,7 +308,8 @@ window.StockBook = (() => {
   }
 
   return { LOW, cleanItem, sanitize, addItem, adjustStock, removeItem, lowState, lowItems, reorderLimit, setReorder, stockValue,
-    setPrice, basketTotal, applySale, findByCode,
+    setPrice, parseTiers, formatTiers, minOrderQty, unitPriceForQty, quoteB2bOrder, setBom, applyProductionBatch,
+    basketTotal, applySale, findByCode,
     cleanDeni, sanitizeDeni, owedToday, markDeniPaid,
     cleanLayby, sanitizeLayby, reserve, release, unreserve, deduct, laybyPaid, laybyRemaining, supplierDraft };
 })();
