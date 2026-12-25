@@ -70,6 +70,7 @@ const BUYER_STR = {
     satsUnit: "sats",
     copy: "Copy",
     copied: "Copied.",
+    autoCopied: "Invoice copied. Scan QR or open your wallet to pay.",
     openWallet: "Open wallet",
     payInWallet: "Pay in wallet",
     payHintInvoice: "Scan or open in any Lightning wallet. Locked amount includes your pickup code.",
@@ -160,6 +161,7 @@ const BUYER_STR = {
     satsUnit: "sats",
     copy: "Nakili",
     copied: "Imenakiliwa.",
+    autoCopied: "Ankara imenakiliwa. Skani QR au fungua pochi kulipa.",
     openWallet: "Fungua pochi",
     payInWallet: "Lipa kwenye pochi",
     payHintInvoice: "Skani au fungua kwenye pochi yoyote ya Lightning.",
@@ -618,14 +620,18 @@ async function submitOrder() {
     upsertLocalOrder(order, snapShop);
     $("c-note").value = "";
     clearCart();
-    if (order.status === "accepted" && order.invoicePr && hasSameDeviceSparkWallet()) {
-      window.location.assign(walletPayHref(order));
-      return;
-    }
     activeOrderId = order.id;
     lastOrderData = order;
     showTab("orders");
     paintOrderDetail(order);
+    if (order.status === "accepted" && order.invoicePr) {
+      Till.copyText(order.invoicePr).then((ok) => {
+        if (ok && activeOrderId === order.id && !$("od-pay-actions").hidden) {
+          $("od-copied").textContent = t("autoCopied");
+          $("od-copied").hidden = false;
+        }
+      }).catch(() => {});
+    }
   } catch (e) {
     errEl.textContent = e && e.message ? e.message : t("loadErr");
     errEl.hidden = false;

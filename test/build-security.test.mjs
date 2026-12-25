@@ -1249,7 +1249,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v36"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v37"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
@@ -1347,6 +1347,8 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.match(cpJs, /BOLT11_RE/, "checkout-pay.js strictly validates BOLT11 invoice format");
   assert.match(cpJs, /history\.replaceState/, "checkout-pay.js scrubs the #pay fragment after reading");
   assert.doesNotMatch(cpJs, /sendConfirmBtn/, "checkout-pay.js never auto-confirms payments (user must review and confirm)");
+  assert.ok(cpJs.includes("payBtn.click()"), "checkout-pay.js skips redundant Review click to open final Confirm & Pay directly");
+  assert.ok(buyerJs.includes("Till.copyText(order.invoicePr)"), "ndalashi/buyer.js auto-copies invoice when opening QR screen");
   assert.ok(cpJs.includes("/ndalashi/orders?order="), "checkout-pay.js returns buyer to their Altradits order receipt once paid");
   assert.doesNotMatch(app, /localStorage\.clear\(|removeItem\(["']nd\.sales["']\)|removeItem\(["']nd\.seenPaidOrders["']\)/, "ndalashi/app.js never clears paid sales or paid order records");
   const clearFn = app.slice(app.indexOf("async function clearShopData(scope)"), app.indexOf("function orderBasketMap"));
