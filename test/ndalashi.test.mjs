@@ -391,6 +391,36 @@ describe("shop directory D1: publish, list, unpublish", () => {
     assert.equal(await lib.getShop(rec.tillId), null);
     assert.ok(!(await lib.listShops()).some((s) => s.tillId === rec.tillId));
   });
+  test("the same wallet published under both till identities lists once per sector", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const sparkAddress = "spark1pgsszdedupewallet000000000000000000000000000000000000000001";
+    const byPhone = await lib.publishShop({
+      phone: "0700000001", name: "Front Counter", town: "Kisumu", sparkAddress,
+      catalog: [
+        { name: "Egg", price: 20, stock: 5 },
+        { name: "Unga 2kg", price: 100, stock: 5 },
+        { name: "Bread", price: 100, stock: 5 },
+      ],
+    });
+    const bySpark = await lib.publishShop({
+      shopKey: "d".repeat(64), sparkAddress, name: "Main Shop", town: "Kisumu",
+      catalog: [{ name: "Egg", price: 22, stock: 5 }],
+    });
+    assert.notEqual(byPhone.tillId, bySpark.tillId, "phone and Spark publishes derive different tills");
+    const retail = (await lib.listShops()).filter((s) => s.sparkAddress === sparkAddress && s.industry === "retail");
+    assert.equal(retail.length, 1, "one retail listing per wallet");
+    assert.equal(retail[0].tillId, bySpark.tillId, "the freshest publish represents the wallet");
+    const wholesale = await lib.publishShop({
+      phone: "0700000002", name: "Main Wholesale", town: "Kisumu", sparkAddress, industry: "wholesaler",
+      catalog: [{ name: "Unga 2kg", price: 95, stock: 50 }],
+    });
+    const walletListings = (await lib.listShops()).filter((s) => s.sparkAddress === sparkAddress);
+    assert.equal(walletListings.length, 2, "a second sector from the same wallet still lists");
+    assert.ok(walletListings.some((s) => s.tillId === wholesale.tillId));
+    await lib.unpublishShop("0700000001");
+    await lib.unpublishShop("0700000002");
+    await lib.unpublishShop({ tillId: bySpark.tillId, shopKey: "d".repeat(64) });
+  });
   test("publish refuses a nameless shop and a malformed Spark address", async () => {
     const lib = await import("../lib/ndalashi.js");
     await assert.rejects(() => lib.publishShop({ phone: "0712345678", name: "  " }), (e) => e.status === 400);
