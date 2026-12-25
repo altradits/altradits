@@ -170,7 +170,7 @@ async function refreshData() {
   }
 }
 
-async function open(initialMode) {
+async function open(initialMode, prefillDest) {
   if (ctx.isStaffMode && ctx.isStaffMode()) {
     if (ctx.openOwnerUnlock) ctx.openOwnerUnlock();
     return;
@@ -189,7 +189,13 @@ async function open(initialMode) {
   const mode = initialMode === "send" || initialMode === "receive" ? initialMode : "history";
   setWalletMode(mode);
   await refreshData();
-  if (mode === "send") $("w-send-to").focus();
+  if (mode === "send" && prefillDest) {
+    $("w-send-to").value = String(prefillDest).trim();
+    $("w-send-to").dispatchEvent(new Event("input"));
+    await reviewSend();
+  } else if (mode === "send") {
+    $("w-send-to").focus();
+  }
 }
 
 async function makeReceiveInvoice() {

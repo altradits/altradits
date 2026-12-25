@@ -1393,6 +1393,13 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.match(html, /id="emp-pin" type="password"/, "employee PIN creation input is masked");
   for (const [, id] of teamJs.matchAll(/\$\("([a-z-]+)"\)/g))
     assert.ok(html.includes(`id="${id}"`), `ndalashi/team.js: #${id} exists in ndalashi/index.html`);
-  for (const k of ["rl:nd:opsd:", "rl:nd:opsr:", "rl:nd:opsc:", "rl:nd:opse:"])
+  for (const k of ["rl:nd:opsd:", "rl:nd:opsr:", "rl:nd:opsc:", "rl:nd:opse:", "rl:nd:po:", "rl:nd:pol:", "rl:nd:poa:"])
     assert.ok(api.includes(k), `api/ndalashi.js rate-limits ${k}`);
+  const restockJs = read("ndalashi/restock.js");
+  assert.doesNotMatch(restockJs, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "ndalashi/restock.js renders via DOM nodes only");
+  assert.doesNotMatch(restockJs, /\u2014/, "ndalashi/restock.js has no em-dashes");
+  for (const [, id] of restockJs.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `ndalashi/restock.js: #${id} exists in ndalashi/index.html`);
+  assert.match(lib, /Pay the supplier invoice before confirming delivery/, "lib/ndalashi.js requires Lightning payment confirmation before marking a restock delivered");
+  assert.match(lib, /import\("\.\/email\.js"\)/, "lib/ndalashi.js emails suppliers on restock requests via lib/email.js");
 });

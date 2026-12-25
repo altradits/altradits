@@ -111,6 +111,7 @@ function startTestServer() {
   let publishedKey = "";
   let opsCfg = null;
   const opsEvents = [];
+  const restockOrders = [];
   const remoteOrders = [];
 
   const srv = http.createServer((req, res) => {
@@ -192,6 +193,80 @@ function startTestServer() {
     if (req.method === "GET" && url.pathname === "/api/ndalashi/ops/dashboard") {
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ success: true, config: opsCfg, events: opsEvents }));
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/restock/request") {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const po = {
+          id: `po_test_${restockOrders.length + 1}`,
+          receiptNo: "PO-261225-A1B2C3",
+          buyerShopName: body.buyerShopName || "Othis Fish Rumours",
+          buyerTown: body.buyerTown || "Kasarani",
+          itemId: body.itemId || "",
+          itemName: body.itemName || "",
+          currentStock: body.currentStock || 0,
+          reorderAt: body.reorderAt || 2,
+          qty: Number(body.qty) || 10,
+          supplierName: body.supplierName || "",
+          supplierEmail: body.supplierEmail || "",
+          supplierLnName: body.supplierLnName || "",
+          status: "requested",
+          totalKes: 0,
+          sats: 0,
+          invoiceId: "",
+          invoicePr: "",
+          emailed: Boolean(body.supplierEmail),
+        };
+        restockOrders.unshift(po);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, order: po }));
+      });
+      return;
+    }
+    if (req.method === "GET" && url.pathname === "/api/ndalashi/restock/list") {
+      const role = url.searchParams.get("role") || "buyer";
+      const lnName = (url.searchParams.get("lnName") || "").toLowerCase();
+      const list = role === "supplier"
+        ? restockOrders.filter((p) => p.supplierLnName === lnName)
+        : restockOrders;
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true, orders: list }));
+      return;
+    }
+    const poM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/restock\/([^/]+)\/(accept|decline|deliver)$/);
+    if (poM) {
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const po = restockOrders.find((p) => p.id === poM[1]);
+        if (!po) { res.writeHead(404).end("{}"); return; }
+        if (poM[2] === "accept") {
+          po.status = "invoiced";
+          po.totalKes = Math.round(Number(body.totalKes) || 0);
+          po.sats = Math.round(po.totalKes * 15.4);
+          po.invoiceId = "inv_po_1";
+          po.invoicePr = `lnbc${po.sats}0n1pstubpoinvoice0000000000000000000000000000000`;
+        } else if (poM[2] === "deliver") {
+          if (po.status !== "paid") { res.writeHead(409).end(JSON.stringify({ success: false, error: "Unpaid" })); return; }
+          po.status = "delivered";
+        } else if (poM[2] === "decline") {
+          po.status = "declined";
+        }
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ success: true, order: po }));
+      });
+      return;
+    }
+    if (req.method === "POST" && url.pathname === "/api/ndalashi/test-settle-po") {
+      for (const po of restockOrders) {
+        if (po.status === "invoiced") po.status = "paid";
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ success: true }));
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/ndalashi/publish") {
@@ -1012,6 +1087,71 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.match(dashText, /Sugar 1kg/, "Owner Dashboard displays custom-threshold low-stock alarm");
     assert.match(dashText, /Amina \(Cashier\)KSh 150/, "Owner Dashboard counts Amina's KSh 150 sale exactly once (no local/remote double-count)");
     await snap("19-owner-dashboard-overview-390x844");
+
+    // 9. Phase 2: Automated Low-Stock Restock -> Supplier Email + Ndalashi Invoice -> Owner Payment -> Receive Delivery Auto-Restock
+    await cdp.evalJs(`document.getElementById("dash-tab-restock").click()`);
+    await waitFor(`document.getElementById("dash-panel-restock")?.hidden === false`);
+    await cdp.evalJs(`
+      document.getElementById("sup-name").value = "Pembe Mills";
+      document.getElementById("sup-email").value = "orders@pembemills.co.ke";
+      document.getElementById("sup-ln").value = "othisfishrumours";
+      document.getElementById("sup-auto").checked = true;
+      document.getElementById("btn-sup-add").click();
+    `);
+    await waitFor(`document.querySelectorAll("#sup-list .order-card").length === 1`);
+
+    // Add a low-stock item linked to Pembe Mills (stock 2 <= reorderAt 5, reorderQty 12) -> auto-triggers Restock PO + email!
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`(() => {
+      if (document.getElementById("add-item-box").hidden) document.getElementById("btn-toggle-add").click();
+      document.getElementById("item-name").value = "Cooking Oil 1L";
+      document.getElementById("item-price").value = "280";
+      document.getElementById("item-stock").value = "2";
+      document.getElementById("item-reorder").value = "5";
+      document.getElementById("item-reorder-qty").value = "12";
+      const supSel = document.getElementById("item-supplier");
+      supSel.value = supSel.options[1].value;
+      document.getElementById("btn-add-item").click();
+    })()`);
+    await waitFor(`JSON.parse(localStorage.getItem("nd.restockOut") || "[]").length === 1`);
+
+    // Open Owner Dashboard -> Restock -> verify outgoing PO (with Email sent) AND Supplier Inbox request
+    await cdp.evalJs(`document.getElementById("nav-sales").click()`);
+    await waitFor(`document.getElementById("pane-sales")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("btn-owner-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-restock").click()`);
+    await waitFor(`document.querySelector('[data-po-out="po_test_1"]') !== null && document.querySelector('[data-po-in="po_test_1"]') !== null`);
+    assert.match(await cdp.evalJs(`document.querySelector('[data-po-out="po_test_1"]').textContent`), /Email sent/, "outgoing PO confirms supplier email notification");
+    await snap("20-restock-supplier-inbox-390x844");
+
+    // Supplier accepts with KSh 3,000 Lightning invoice -> Owner clicks Pay invoice -> Wallet Send Review opens prefilled
+    await cdp.evalJs(`
+      document.querySelector('[data-po-quote="po_test_1"]').value = "3000";
+      document.querySelector('[data-po-accept="po_test_1"]').click();
+    `);
+    await waitFor(`document.getElementById("restock-ok")?.textContent.includes("KSh 3,000")`);
+    await cdp.evalJs(`document.getElementById("btn-dash-refresh").click()`);
+    await waitFor(`document.querySelector('[data-po-pay="po_test_1"]') !== null`);
+    await cdp.evalJs(`document.querySelector('[data-po-pay="po_test_1"]').click()`);
+    await waitFor(`document.getElementById("view-wallet")?.hidden === false && document.getElementById("w-send-preview")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
+    await waitFor(`document.getElementById("w-send-ok")?.hidden === false`);
+
+    // Lightning settles -> Owner confirms delivery -> Cooking Oil 1L stock auto-increments from 2 to 14!
+    await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/test-settle-po`, { method: "POST" });
+    await cdp.evalJs(`document.getElementById("btn-wallet-dash").click()`);
+    await waitFor(`document.getElementById("view-dashboard")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("dash-tab-restock").click()`);
+    await waitFor(`document.querySelector('[data-po-deliver="po_test_1"]') !== null`);
+    await snap("21-restock-paid-receive-390x844");
+    await cdp.evalJs(`document.querySelector('[data-po-deliver="po_test_1"]').click()`);
+    await waitFor(`document.getElementById("restock-ok")?.textContent.includes("+12 Cooking Oil 1L")`);
+    const oilStock = await cdp.evalJs(`JSON.parse(localStorage.getItem("nd.items") || "[]").find((x) => x.name === "Cooking Oil 1L")?.stock`);
+    assert.equal(oilStock, 14, "confirming paid delivery auto-restocks shelf from 2 to 14");
 
     assert.deepEqual(cdp.errors, [], `zero runtime/console errors: ${cdp.errors.join("; ")}`);
   } finally {

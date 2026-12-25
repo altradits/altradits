@@ -249,8 +249,42 @@ const FACE_STR = {
     needEmpName: "Enter the employee's name.",
     needEmpRight: "Select at least one duty for this employee.",
     reorderAtLabel: "Restock alarm at",
+    reorderQtyLabel: "Restock qty",
+    supplierLabel: "Supplier",
+    noSupplierOpt: "No supplier",
     basketSegLabel: "Basket",
     onlineSegLabel: "Online",
+    dashRestockTab: "Restock",
+    poOutTitle: "Restock orders sent",
+    poInTitle: "Supplier inbox (incoming requests)",
+    suppliersTitle: "Suppliers",
+    supNameLabel: "Supplier name",
+    supEmailLabel: "Email (for alerts)",
+    supLnLabel: "Ndalashi handle",
+    supAutoLabel: "Auto-notify supplier on low-stock alarm",
+    addSupplierBtn: "Add supplier",
+    noSuppliersYet: "Add a supplier with an email or Ndalashi address to automate restock alerts.",
+    noRestockOut: "No restock orders sent yet.",
+    noRestockIn: "No incoming restock requests from shops yet.",
+    autoRestockBadge: "Auto",
+    manualBadge: "Manual",
+    poRequested: "Requested",
+    poInvoiced: "Invoiced",
+    poPaid: "Paid & confirmed",
+    poDelivered: "Delivered",
+    poDeclined: "Declined",
+    emailedTag: "Email sent",
+    payInvoiceBtn: "Pay invoice",
+    receiveDeliveryBtn: "Receive delivery",
+    deliveryAddedOk: "Stock updated",
+    invoiceTotalPh: "Total KSh",
+    acceptInvoiceBtn: "Accept & invoice",
+    invoiceSentOk: "Lightning invoice sent",
+    needSupplierInfo: "Enter supplier name and either an email or Ndalashi handle.",
+    badEmail: "Enter a valid email address.",
+    supplierSavedOk: "Supplier saved",
+    restockNowBtn: "Restock",
+    restockSentNote: "Restock requested",
   },
   sw: {
     catalogue: "Orodha",
@@ -491,8 +525,42 @@ const FACE_STR = {
     needEmpName: "Weka jina la mfanyakazi.",
     needEmpRight: "Chagua angalau jukumu moja.",
     reorderAtLabel: "Onyo la kuagiza kwa",
+    reorderQtyLabel: "Kiasi cha kuagiza",
+    supplierLabel: "Msambazaji",
+    noSupplierOpt: "Hakuna msambazaji",
     basketSegLabel: "Kikapu",
     onlineSegLabel: "Mtandaoni",
+    dashRestockTab: "Agiza Akiba",
+    poOutTitle: "Maagizo ya akiba yaliyotumwa",
+    poInTitle: "Sanduku la msambazaji (maombi mapya)",
+    suppliersTitle: "Wasambazaji",
+    supNameLabel: "Jina la msambazaji",
+    supEmailLabel: "Barua pepe (kwa arifa)",
+    supLnLabel: "Anwani ya Ndalashi",
+    supAutoLabel: "Arifu msambazaji kiotomatiki akiba ikipungua",
+    addSupplierBtn: "Ongeza msambazaji",
+    noSuppliersYet: "Ongeza msambazaji mwenye barua pepe au anwani ya Ndalashi ili kuagiza akiba kiotomatiki.",
+    noRestockOut: "Hakuna maagizo ya akiba bado.",
+    noRestockIn: "Hakuna maombi ya akiba kutoka madukani bado.",
+    autoRestockBadge: "Otomatiki",
+    manualBadge: "Mkono",
+    poRequested: "Imeombwa",
+    poInvoiced: "Ankara imetumwa",
+    poPaid: "Imelipwa na kuthibitishwa",
+    poDelivered: "Imepokelewa",
+    poDeclined: "Imekataliwa",
+    emailedTag: "Barua pepe imetumwa",
+    payInvoiceBtn: "Lipa ankara",
+    receiveDeliveryBtn: "Pokea mzigo",
+    deliveryAddedOk: "Akiba imeongezwa",
+    invoiceTotalPh: "Jumla KSh",
+    acceptInvoiceBtn: "Kubali na tuma ankara",
+    invoiceSentOk: "Ankara ya Lightning imetumwa",
+    needSupplierInfo: "Weka jina la msambazaji na barua pepe au anwani ya Ndalashi.",
+    badEmail: "Weka barua pepe sahihi.",
+    supplierSavedOk: "Msambazaji amehifadhiwa",
+    restockNowBtn: "Agiza",
+    restockSentNote: "Ombi la akiba limetumwa",
   },
 };
 
@@ -1090,6 +1158,9 @@ function renderItems() {
             reorderAt: nextReorder,
             note: `${t("stock")} ${nextStock} · ${kesFmt(nextPrice)}`,
           });
+          if (updated && StockBook.lowState(updated) !== "ok" && window.NdalashiRestock) {
+            window.NdalashiRestock.checkAutoRestock(updated);
+          }
         }
         editingItemId = null;
         renderCatalogue();
@@ -1694,16 +1765,23 @@ function addItemFromForm() {
     return;
   }
   const rawReorder = $("item-reorder").value.trim();
+  const rawReorderQty = $("item-reorder-qty").value.trim();
+  const rawSupId = $("item-supplier").value.trim();
   const itemPayload = { name, price, stock, code: $("item-code").value };
   if (rawReorder !== "") {
     const ra = Math.max(0, Math.floor(Number(rawReorder.replace(/[^0-9]/g, "")) || 0));
     itemPayload.reorderAt = ra;
   }
+  if (rawReorderQty !== "") {
+    const rq = Math.max(1, Math.floor(Number(rawReorderQty.replace(/[^0-9]/g, "")) || 0));
+    if (rq > 0) itemPayload.reorderQty = rq;
+  }
+  if (rawSupId) itemPayload.supplierId = rawSupId;
   err.hidden = true;
   items = StockBook.addItem(items, itemPayload);
   saveItems();
+  const added = items[items.length - 1];
   if (window.NdalashiTeam) {
-    const added = items[items.length - 1];
     window.NdalashiTeam.reportEvent({
       kind: added && StockBook.lowState(added) !== "ok" ? "low_stock" : "stock",
       itemName: name,
@@ -1712,11 +1790,16 @@ function addItemFromForm() {
       note: `${t("stock")} ${stock} · ${kesFmt(price)}`,
     });
   }
+  if (added && StockBook.lowState(added) !== "ok" && window.NdalashiRestock) {
+    window.NdalashiRestock.checkAutoRestock(added);
+  }
   $("item-name").value = "";
   $("item-price").value = "";
   $("item-stock").value = "";
   $("item-code").value = "";
   $("item-reorder").value = "";
+  $("item-reorder-qty").value = "";
+  $("item-supplier").value = "";
   setAddFormOpen(false);
   renderCatalogue();
 }
@@ -2151,6 +2234,7 @@ function completeSale(order, sats) {
           reorderAt: StockBook.reorderLimit ? StockBook.reorderLimit(it) : StockBook.LOW,
           note: `${t("stock")} ${it.stock}`,
         });
+        if (window.NdalashiRestock) window.NdalashiRestock.checkAutoRestock(it);
       }
     }
   }
@@ -2878,6 +2962,55 @@ function boot() {
       localDateTime,
       csvCell,
     });
+  }
+
+  // Suppliers & Automated Restock Purchase Orders (isolated in ndalashi/restock.js)
+  if (window.NdalashiRestock) {
+    const refreshItemSupSelect = () => {
+      window.NdalashiRestock.populateSupplierSelect($("item-supplier"), $("item-supplier").value, $("item-restock-sup-row"));
+    };
+    window.NdalashiRestock.init({
+      t,
+      isStaffMode,
+      getShop: () => shopProfile,
+      apiFetch,
+      postApi,
+      getShopAuthKey,
+      ensureWalletReadySilent: async () => {
+        const sp = await loadSpark();
+        if (!sp.hasStoredWallet()) return null;
+        if (!walletUnlocked) {
+          if (sp.hasPinWallet && sp.hasPinWallet()) return null;
+          await sp.openStoredWallet();
+          walletUnlocked = true;
+        }
+        return sp;
+      },
+      onSuppliersChanged: () => {
+        refreshItemSupSelect();
+        renderItems();
+      },
+      applyDeliveryStock: (itemId, itemName, qty) => {
+        const target = items.find((x) => (itemId && x.id === itemId) || x.name.toLowerCase() === String(itemName || "").toLowerCase());
+        if (target) {
+          items = StockBook.adjustStock(items, target.id, qty);
+          saveItems();
+          renderCatalogue();
+          renderItems();
+          if (window.NdalashiTeam) {
+            const after = items.find((x) => x.id === target.id);
+            window.NdalashiTeam.reportEvent({
+              kind: "stock",
+              itemName: target.name,
+              stock: after ? after.stock : target.stock + qty,
+              reorderAt: StockBook.reorderLimit ? StockBook.reorderLimit(target) : StockBook.LOW,
+              note: `+${qty} ${t("poDelivered")}`,
+            });
+          }
+        }
+      },
+    });
+    refreshItemSupSelect();
   }
 
   // Team, Roles, Staff PIN switcher & Owner Dashboard (isolated in ndalashi/team.js)
