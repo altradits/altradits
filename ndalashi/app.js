@@ -115,6 +115,8 @@ const FACE_STR = {
     publishing: "Publishing...",
     publishedOk: "Catalogue is live for buyers.",
     unpublishedOk: "Shop taken offline.",
+    shopListingsBtn: "Show listings on this wallet",
+    noWalletListings: "No listings point at this wallet yet.",
     needShopName: "Enter your shop name first.",
     buyerOrdersTitle: "Buyer orders",
     ordNew: "New",
@@ -539,6 +541,8 @@ const FACE_STR = {
     publishing: "Inachapisha...",
     publishedOk: "Orodha iko wazi kwa wanunuzi.",
     unpublishedOk: "Duka limeondolewa mtandaoni.",
+    shopListingsBtn: "Onyesha orodha za pochi hii",
+    noWalletListings: "Hakuna orodha zinazoelekeza kwa pochi hii bado.",
     needShopName: "Weka jina la duka lako kwanza.",
     buyerOrdersTitle: "Oda za wanunuzi",
     ordNew: "Mpya",
@@ -1887,6 +1891,82 @@ async function unpublishShopCatalogue() {
     $("pub-ok").hidden = false;
     renderPublishBar();
     renderBasketCheckout();
+  } catch (e) {
+    $("pub-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("pub-err").hidden = false;
+  }
+}
+
+let walletListingsSpark = "";
+
+async function loadWalletListings() {
+  $("pub-err").hidden = true;
+  $("pub-ok").hidden = true;
+  const box = $("wallet-listings");
+  const rows = $("wallet-listings-rows");
+  const empty = $("wallet-listings-empty");
+  try {
+    const sp = await ensureWalletReady({ box: "pub-pin-box", inp: "pub-pin", go: "pub-pin-go" }, $("pub-err"));
+    if (!sp) return;
+    const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress().catch(() => "") : "";
+    if (!sparkAddress) throw new Error(t("tryAgain"));
+    walletListingsSpark = sparkAddress;
+    const d = await apiFetch("shops");
+    const mine = (Array.isArray(d.shops) ? d.shops : []).filter(
+      (s) => String(s.sparkAddress || "").toLowerCase() === sparkAddress.toLowerCase()
+    );
+    rows.replaceChildren();
+    for (const s of mine) {
+      const row = document.createElement("div");
+      row.className = "pos-row";
+      const main = document.createElement("span");
+      main.className = "pos-row-main";
+      const name = document.createElement("span");
+      name.className = "pos-row-name";
+      name.textContent = s.name || s.tillId;
+      const meta = document.createElement("span");
+      meta.className = "pos-row-meta";
+      const n = (s.catalog || []).length;
+      meta.textContent = [s.town, `${n} ${n === 1 ? t("itemWord") : t("itemsWord")}`].filter(Boolean).join(" \u00b7 ");
+      main.append(name, meta);
+      const off = document.createElement("button");
+      off.type = "button";
+      off.className = "nd-btn ghost rm sm";
+      off.textContent = t("takeOffline");
+      off.addEventListener("click", () => deleteWalletListing(s.tillId, row));
+      const right = document.createElement("span");
+      right.className = "pos-row-right";
+      right.append(off);
+      row.append(main, right);
+      rows.append(row);
+    }
+    empty.hidden = mine.length > 0;
+    box.hidden = false;
+  } catch (e) {
+    $("pub-err").textContent = e && e.message ? e.message : t("tryAgain");
+    $("pub-err").hidden = false;
+  }
+}
+
+async function deleteWalletListing(tillId, row) {
+  $("pub-err").hidden = true;
+  $("pub-ok").hidden = true;
+  try {
+    const sp = await ensureWalletReady({ box: "pub-pin-box", inp: "pub-pin", go: "pub-pin-go" }, $("pub-err"));
+    if (!sp) return;
+    const shopKey = await getShopAuthKey(sp);
+    await postApi("unpublish", { tillId, sparkAddress: walletListingsSpark }, { "X-Ndalashi-Auth": shopKey });
+    row.remove();
+    if (tillId === shopProfile.tillId) {
+      shopProfile.published = false;
+      saveShop();
+      stopBuyerOrdersPoll();
+      renderPublishBar();
+      renderBasketCheckout();
+    }
+    $("wallet-listings-empty").hidden = $("wallet-listings-rows").children.length > 0;
+    $("pub-ok").textContent = t("unpublishedOk");
+    $("pub-ok").hidden = false;
   } catch (e) {
     $("pub-err").textContent = e && e.message ? e.message : t("tryAgain");
     $("pub-err").hidden = false;
@@ -3379,6 +3459,7 @@ function boot() {
   $("btn-pub-save").addEventListener("click", publishShopCatalogue);
   $("btn-pub-poster").addEventListener("click", printCounterQrPoster);
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
+  $("btn-wallet-listings").addEventListener("click", loadWalletListings);
   $("btn-clear-data").addEventListener("click", () => {
     const open = $("clear-data-box").hidden;
     if (open) closeStockDrawers("clear");
