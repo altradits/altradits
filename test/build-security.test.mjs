@@ -1249,7 +1249,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v37"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v38"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
@@ -1364,4 +1364,7 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     const h = read(p);
     assert.ok(h.includes("min-height:0") && h.includes("position:fixed;inset:0"), `${p}: shell overrides ktown 100vh min-height and pins cleanly to the live mobile viewport`);
   }
+  const scSw = read("selfcustody/sw.js");
+  assert.ok(scSw.indexOf('url.pathname === "/self-custody/assets/spark-sdk.js"') < scSw.indexOf('url.pathname.indexOf("/self-custody/assets/") === 0'), "6.7 MB versioned spark-sdk.js is served cache-first ahead of network-first adapter scripts");
+  assert.doesNotMatch(read("selfcustody/.htaccess"), /FilesMatch[^>\n]*spark-sdk/, "selfcustody/.htaccess allows immutable caching of versioned spark-sdk.js?v=10");
 });

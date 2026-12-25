@@ -657,7 +657,21 @@ function buyerWalletAddress() {
   return "";
 }
 
+let sdkPrefetched = false;
+function prefetchSparkSdk() {
+  if (sdkPrefetched || !hasSameDeviceSparkWallet()) return;
+  sdkPrefetched = true;
+  try {
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.as = "script";
+    link.href = "/self-custody/assets/spark-sdk.js?v=10";
+    document.head.append(link);
+  } catch {}
+}
+
 function walletPayHref(order) {
+  prefetchSparkSdk();
   return `/self-custody/spark/#pay=${encodeURIComponent(order.invoicePr)}&order=${encodeURIComponent(order.id)}`;
 }
 
