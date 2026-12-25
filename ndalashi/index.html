@@ -346,6 +346,21 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .send-chip:active{background:var(--nd-purple);color:#f8f0e7}
+body.nd-app select{
+  width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--nd-line-strong);
+  background:var(--nd-field);color:var(--nd-ivory);font:600 .95rem Figtree,system-ui,sans-serif;
+}
+.orders-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dash-seg{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.dash-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:12px;padding-bottom:6px}
+.dash-scroll[hidden]{display:none!important}
+.dash-scroll>*{flex:none}
+.dash-sec{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--nd-surface);border:1px solid var(--nd-line)}
+.right-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.right-chk{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--nd-field);border:1px solid var(--nd-line);font:600 .82rem/1.2 Figtree,system-ui,sans-serif;color:var(--nd-ivory);cursor:pointer;margin:0}
+body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:18px;padding:0;flex:none;margin:0;accent-color:var(--nd-purple);border-radius:4px}
+.icon-sm-btn{min-width:38px;padding:6px 9px}
+.staff-pill{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Altradits letterhead confirmation receipt */
 .alt-receipt{
   width:100%;padding:16px;border-radius:16px;background:#fff;color:#1d1d1f;
@@ -471,8 +486,9 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="nd-head">
       <h1 class="nd-title">POS</h1>
       <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm staff-pill" id="btn-staff-switch" hidden data-i18n="staffSwitchBtn">Staff</button>
         <button type="button" class="nd-btn ghost sm" id="btn-top-wallet" hidden data-i18n="walletBtn">Wallet</button>
-        <button type="button" class="nd-btn ghost sm" id="btn-cat-share" hidden data-i18n="shareBtn">Share</button>
+        <button type="button" class="nd-btn ghost sm icon-sm-btn" id="btn-cat-share" hidden aria-label="Share" title="Share"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></svg></button>
         <button type="button" class="nd-btn ghost sm" id="btn-cat-amount" data-i18n="quickAmount">+ Amount</button>
       </div>
     </div>
@@ -505,6 +521,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
     <p class="nd-sub" id="basket-status" role="status" hidden></p>
     <div class="paid-alert" id="paid-order-alert" role="status" hidden></div>
+    <div class="orders-seg" id="orders-seg" hidden>
+      <button type="button" class="nd-btn sm" id="btn-orders-seg-basket" data-i18n="basketSegLabel">Basket</button>
+      <button type="button" class="nd-btn ghost sm" id="btn-orders-seg-online" data-i18n="onlineSegLabel">Online</button>
+    </div>
     <div class="empty-card" id="basket-empty" hidden>
       <h2 data-i18n="basketEmptyTitle">No active order</h2>
       <p data-i18n="basketEmptySub">Tap items in Catalogue to build an order, or charge a quick amount.</p>
@@ -612,9 +632,15 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <input id="item-stock" inputmode="numeric" autocomplete="off" placeholder="10">
         </div>
       </div>
-      <div>
-        <label for="item-code" data-i18n="code">Barcode (optional)</label>
-        <input id="item-code" autocomplete="off" maxlength="64">
+      <div class="form-duo">
+        <div>
+          <label for="item-code" data-i18n="code">Barcode (optional)</label>
+          <input id="item-code" autocomplete="off" maxlength="64">
+        </div>
+        <div>
+          <label for="item-reorder" data-i18n="reorderAtLabel">Restock alarm at</label>
+          <input id="item-reorder" inputmode="numeric" autocomplete="off" placeholder="2">
+        </div>
       </div>
       <p class="nd-err" id="items-err" role="alert" hidden></p>
       <button type="button" class="nd-btn full" id="btn-add-item" data-i18n="saveItem">Save item</button>
@@ -631,6 +657,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <div class="nd-head">
       <h2 class="nd-title" data-i18n="totalSalesTitle">Total Sales</h2>
       <div class="nd-head-actions">
+        <button type="button" class="nd-btn ghost sm" id="btn-owner-dash" data-i18n="dashboardBtn">Dashboard</button>
         <button type="button" class="nd-btn sm" id="btn-sales-wallet" data-i18n="walletBtn">Wallet</button>
         <div id="export-row" hidden style="display:flex;gap:6px">
           <button type="button" class="nd-btn ghost sm" id="exp-csv" data-i18n="expCsv">CSV</button>
@@ -841,7 +868,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="wallet-kes" id="w-bal-kes"></p>
       <button type="button" class="wallet-addr" id="w-addr-btn" hidden></button>
       <p class="nd-ok" id="w-addr-copied" role="status" hidden></p>
-      <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      <div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
+        <button type="button" class="nd-link" id="btn-wallet-dash" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="dashboardBtn">Dashboard</button>
+        <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
+      </div>
       <div id="w-hide-box" hidden style="width:100%;margin-top:6px;padding:10px;border-radius:10px;background:var(--nd-field);display:flex;flex-direction:column;gap:8px;text-align:left">
         <p class="nd-sub" data-i18n="hideWalletNote">Staff can keep taking payments into your wallet, but cannot open it or send sats. Only your 12 words unlock it again.</p>
         <div class="order-btns">
@@ -918,6 +948,98 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
   </section>
 
+  <section class="nd-pane" id="view-staff-pin" hidden aria-label="Staff sign in">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-staff-pin-back" data-i18n="back">Back</button>
+      <h2 class="nd-title" data-i18n="staffPinTitle">Staff PIN</h2>
+      <span></span>
+    </div>
+    <div class="nd-center-scroll">
+      <div class="ln-claim-card">
+        <p class="nd-sub" data-i18n="staffPinSub">Enter your 4 to 6 digit employee PIN to open your assigned POS duties.</p>
+        <div>
+          <label for="staff-pin-input" data-i18n="staffPinLabel">Employee PIN</label>
+          <input id="staff-pin-input" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="••••">
+        </div>
+        <button type="button" class="nd-btn full" id="btn-staff-pin-go" data-i18n="unlock">Unlock</button>
+        <p class="nd-err" id="staff-pin-err" role="alert" hidden></p>
+        <button type="button" class="nd-link" id="btn-staff-pin-owner" data-i18n="ownerWalletBtn">Owner wallet</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="nd-pane" id="view-dashboard" hidden aria-label="Owner Dashboard">
+    <div class="nd-head centered">
+      <button type="button" class="nd-link" id="btn-dash-back" data-i18n="posBtn">POS</button>
+      <h2 class="nd-title" data-i18n="dashboardTitle">Owner Dashboard</h2>
+      <button type="button" class="nd-link" id="btn-dash-refresh" style="justify-self:end" data-i18n="refresh">Refresh</button>
+    </div>
+    <div class="dash-seg">
+      <button type="button" class="nd-btn sm" id="dash-tab-overview" data-i18n="dashOverviewTab">Overview</button>
+      <button type="button" class="nd-btn ghost sm" id="dash-tab-team" data-i18n="dashTeamTab">Team &amp; Roles</button>
+    </div>
+    <div class="dash-scroll" id="dash-panel-overview">
+      <div class="summary-strip">
+        <span class="summary-val" id="dash-today-kes">KSh 0</span>
+        <span class="summary-meta" id="dash-today-meta"></span>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="lowAlarmsTitle">Low-stock alarms</p>
+        <div id="dash-alarms-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="salesByEmpTitle">Sales by employee</p>
+        <div id="dash-emp-sales" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="recentActivityTitle">Recent activity</p>
+        <div id="dash-activity-list" style="display:flex;flex-direction:column;gap:6px"></div>
+      </div>
+    </div>
+    <div class="dash-scroll" id="dash-panel-team" hidden>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="branchSetupTitle">Industry template &amp; branch</p>
+        <div>
+          <label for="dash-industry" data-i18n="industryLabel">Industry template</label>
+          <select id="dash-industry"></select>
+        </div>
+        <div>
+          <label for="dash-branch-name" data-i18n="branchNameLabel">Branch name</label>
+          <input id="dash-branch-name" autocomplete="off" maxlength="60" placeholder="Main Branch">
+        </div>
+        <button type="button" class="nd-btn ghost full" id="btn-dash-save-setup" data-i18n="saveSetupBtn">Save setup</button>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="addEmpTitle">Add employee</p>
+        <div class="form-duo">
+          <div>
+            <label for="emp-name" data-i18n="empNameLabel">Name</label>
+            <input id="emp-name" autocomplete="off" maxlength="60" placeholder="Amina">
+          </div>
+          <div>
+            <label for="emp-pin" data-i18n="empPinLabel">PIN (4 to 6 digits)</label>
+            <input id="emp-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="6" placeholder="1234">
+          </div>
+        </div>
+        <div>
+          <label for="emp-role" data-i18n="empRoleLabel">Role</label>
+          <select id="emp-role"></select>
+        </div>
+        <div>
+          <p class="nd-sub" style="margin-bottom:4px" data-i18n="empRightsLabel">Allowed duties</p>
+          <div class="right-grid" id="emp-rights"></div>
+        </div>
+        <button type="button" class="nd-btn full" id="btn-emp-add" data-i18n="addEmpBtn">Add employee</button>
+        <p class="nd-err" id="dash-team-err" role="alert" hidden></p>
+        <p class="nd-ok" id="dash-team-ok" role="status" hidden></p>
+      </div>
+      <div class="dash-sec">
+        <p class="section-label" data-i18n="teamListTitle">Employees</p>
+        <div id="dash-team-list" style="display:flex;flex-direction:column;gap:8px"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="nd-pane" id="view-receipt" hidden aria-label="Confirmation receipt">
     <div class="nd-head centered">
       <button type="button" class="nd-link" id="btn-receipt-back" data-i18n="back">Back</button>
@@ -953,8 +1075,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
 <script src="/assets/till-core.js"></script>
 <script src="/assets/stock-core.js"></script>
+<script src="/assets/ndalashi-templates.js"></script>
 <script src="/ndalashi/receipt.js"></script>
 <script src="/ndalashi/wallet.js"></script>
+<script src="/ndalashi/team.js"></script>
 <script src="/ndalashi/app.js"></script>
 </body>
 </html>

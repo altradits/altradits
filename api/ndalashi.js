@@ -39,7 +39,8 @@ function shopAuthFrom(request, body) {
   const shopKey = headerKey || String(body?.shopKey || "").trim();
   if (shopKey) {
     const qTill = new URL(request.url).searchParams.get("tillId") || "";
-    return { shopKey, tillId: String(body?.tillId || qTill).trim(), sparkAddress: String(body?.sparkAddress || "").trim() };
+    const qSpark = new URL(request.url).searchParams.get("sparkAddress") || "";
+    return { shopKey, tillId: String(body?.tillId || qTill).trim(), sparkAddress: String(body?.sparkAddress || qSpark).trim() };
   }
   const qPhone = new URL(request.url).searchParams.get("phone") || "";
   const phone = String(body?.phone || qPhone).trim();
@@ -93,6 +94,19 @@ export async function GET(request) {
       if (!shop) return json({ success: false, error: "That shop isn't published." }, 404);
       return json({ success: true, shop });
     }
+    if (path === "ops/dashboard") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:opsd:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      return json({ success: true, ...(await nd.getOwnerOpsDashboard(shopAuthFrom(request, null))) });
+    }
+    if (path === "ops/roster") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      if ((await hit(`rl:nd:opsr:${ipKey(request)}`, 600)) > 120)
+        return json({ success: false, error: "Too many checks. Try again later." }, 429);
+      const branchId = new URL(request.url).searchParams.get("branchId") || "";
+      return json({ success: true, ...(await nd.getBranchRosterPublic(branchId)) });
+    }
     const ti = path && path.match(/^till-invoice\/([A-Za-z0-9_-]{4,120})$/);
     if (ti) {
       if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
@@ -142,6 +156,20 @@ export async function POST(request) {
       if ((await hit(`rl:nd:ti:${ipKey(request)}`, 600)) > 60)
         return json({ success: false, error: "Too many invoices. Try again later." }, 429);
       return json({ success: true, ...(await nd.createDelegatedTillInvoice(body.lnName, body.amount)) });
+    }
+    if (path === "ops/config") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:opsc:${ipKey(request)}`, 600)) > 60)
+        return json({ success: false, error: "Too many updates. Try again later." }, 429);
+      return json({ success: true, config: await nd.saveShopOpsConfig(shopAuthFrom(request, body), body) });
+    }
+    if (path === "ops/event") {
+      if (!nd.ndWalletOn()) return json({ success: false, error: "Shop wallet checkout isn't open yet." }, 501);
+      const body = await readBody(request);
+      if ((await hit(`rl:nd:opse:${ipKey(request)}`, 600)) > 240)
+        return json({ success: false, error: "Too many updates. Try again later." }, 429);
+      return json({ success: true, ...(await nd.recordBranchOpsEvent(body)) });
     }
     if (path === "publish") {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);

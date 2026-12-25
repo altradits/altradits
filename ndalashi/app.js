@@ -210,6 +210,47 @@ const FACE_STR = {
     walletHiddenOk: "Wallet hidden. Staff mode active.",
     needWordsAndAddr: "Save your 12 words and confirm your Lightning address before hiding the wallet.",
     wrongOwnerWords: "Those 12 words do not match this shop's owner account.",
+    dashboardBtn: "Dashboard",
+    dashboardTitle: "Owner Dashboard",
+    dashOverviewTab: "Overview",
+    dashTeamTab: "Team & Roles",
+    lowAlarmsTitle: "Low-stock alarms",
+    noLowAlarms: "All items are above their restock level.",
+    salesByEmpTitle: "Sales by employee",
+    recentActivityTitle: "Recent activity",
+    noActivityYet: "No activity yet.",
+    branchSetupTitle: "Industry template & branch",
+    industryLabel: "Industry template",
+    branchNameLabel: "Branch name",
+    saveSetupBtn: "Save setup",
+    setupSavedOk: "Branch setup saved.",
+    addEmpTitle: "Add employee",
+    empNameLabel: "Name",
+    empPinLabel: "PIN (4 to 6 digits)",
+    empRoleLabel: "Role",
+    empRightsLabel: "Allowed duties",
+    addEmpBtn: "Add employee",
+    teamListTitle: "Employees",
+    soleOwnerNote: "Sole proprietor mode. Add an employee anytime to delegate POS duties.",
+    customRoleOpt: "Custom role",
+    activeBadge: "Active",
+    pausedBadge: "Paused",
+    pauseEmpBtn: "Pause",
+    resumeEmpBtn: "Resume",
+    noRights: "No duties assigned",
+    staffSwitchBtn: "Staff",
+    staffPinTitle: "Staff PIN",
+    staffPinSub: "Enter your 4 to 6 digit employee PIN to open your assigned POS duties.",
+    staffPinLabel: "Employee PIN",
+    ownerModeBtn: "Switch to Owner",
+    ownerLabel: "Owner",
+    badStaffPin: "PIN must be 4 to 6 digits.",
+    wrongStaffPin: "Wrong or paused employee PIN.",
+    needEmpName: "Enter the employee's name.",
+    needEmpRight: "Select at least one duty for this employee.",
+    reorderAtLabel: "Restock alarm at",
+    basketSegLabel: "Basket",
+    onlineSegLabel: "Online",
   },
   sw: {
     catalogue: "Orodha",
@@ -411,6 +452,47 @@ const FACE_STR = {
     walletHiddenOk: "Pochi imefichwa. Hali ya wafanyakazi imewashwa.",
     needWordsAndAddr: "Hifadhi maneno 12 na uthibitishe anwani yako ya Lightning kabla ya kuficha pochi.",
     wrongOwnerWords: "Maneno hayo 12 hayalingani na akaunti ya mmiliki wa duka hili.",
+    dashboardBtn: "Dashibodi",
+    dashboardTitle: "Dashibodi ya Mmiliki",
+    dashOverviewTab: "Muhtasari",
+    dashTeamTab: "Timu na Majukumu",
+    lowAlarmsTitle: "Onyo la akiba ndogo",
+    noLowAlarms: "Bidhaa zote zina akiba ya kutosha.",
+    salesByEmpTitle: "Mauzo kwa mfanyakazi",
+    recentActivityTitle: "Shughuli za hivi karibuni",
+    noActivityYet: "Hakuna shughuli bado.",
+    branchSetupTitle: "Kiolezo cha sekta na tawi",
+    industryLabel: "Sekta ya biashara",
+    branchNameLabel: "Jina la tawi",
+    saveSetupBtn: "Hifadhi mipangilio",
+    setupSavedOk: "Mipangilio imehifadhiwa.",
+    addEmpTitle: "Ongeza mfanyakazi",
+    empNameLabel: "Jina",
+    empPinLabel: "PIN (tarakimu 4 hadi 6)",
+    empRoleLabel: "Jukumu",
+    empRightsLabel: "Kazi zinazoruhusiwa",
+    addEmpBtn: "Ongeza mfanyakazi",
+    teamListTitle: "Wafanyakazi",
+    soleOwnerNote: "Hali ya mmiliki pekee. Ongeza mfanyakazi wakati wowote kugawa majukumu.",
+    customRoleOpt: "Jukumu maalum",
+    activeBadge: "Hai",
+    pausedBadge: "Imesitishwa",
+    pauseEmpBtn: "Sitisha",
+    resumeEmpBtn: "Endelea",
+    noRights: "Hakuna majukumu",
+    staffSwitchBtn: "Mfanyakazi",
+    staffPinTitle: "PIN ya Mfanyakazi",
+    staffPinSub: "Weka PIN yako ya tarakimu 4 hadi 6 kufungua majukumu yako ya POS.",
+    staffPinLabel: "PIN ya Mfanyakazi",
+    ownerModeBtn: "Rudi kwa Mmiliki",
+    ownerLabel: "Mmiliki",
+    badStaffPin: "PIN lazima iwe tarakimu 4 hadi 6.",
+    wrongStaffPin: "PIN si sahihi au imesitishwa.",
+    needEmpName: "Weka jina la mfanyakazi.",
+    needEmpRight: "Chagua angalau jukumu moja.",
+    reorderAtLabel: "Onyo la kuagiza kwa",
+    basketSegLabel: "Kikapu",
+    onlineSegLabel: "Mtandaoni",
   },
 };
 
@@ -556,17 +638,59 @@ function stopPoll() {
   payPoll = null;
 }
 
-const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-owner-unlock", "view-wallet", "view-receipt"];
+const ALL_PANES = ["pane-catalogue", "pane-sell", "pane-items", "pane-sales", "view-quick", "view-pay", "view-paid", "view-backup", "view-owner-unlock", "view-staff-pin", "view-dashboard", "view-wallet", "view-receipt"];
 const TAB_IDS = { catalogue: "pane-catalogue", sell: "pane-sell", items: "pane-items", sales: "pane-sales" };
+let ordersSeg = "basket"; // basket | online (used only when both exist)
+
+function canDo(rightId) {
+  return window.NdalashiTeam ? window.NdalashiTeam.hasRight(rightId) : true;
+}
+
+function firstAllowedTab() {
+  if (canDo("sell")) return "catalogue";
+  if (canDo("orders_fulfil")) return "sell";
+  if (canDo("stock_edit") || canDo("restock_request") || canDo("shop_publish")) return "items";
+  if (canDo("sales_view")) return "sales";
+  return "catalogue";
+}
 
 function syncRoleUi() {
   const staff = isStaffMode();
-  const ownerReady = !staff && wordsSaved();
+  const emp = window.NdalashiTeam ? window.NdalashiTeam.getActiveStaff() : null;
+  const hasEmps = window.NdalashiTeam ? window.NdalashiTeam.hasRoster() : false;
+  const isOwnerSession = !staff && !emp;
+  const ownerReady = isOwnerSession && wordsSaved();
   $("btn-top-wallet").hidden = !ownerReady;
-  $("btn-sales-wallet").hidden = staff;
-  $("btn-open-recovery").hidden = staff;
-  $("btn-owner-unlock").hidden = !staff;
-  if (staff) {
+  $("btn-owner-dash").hidden = !isOwnerSession;
+  $("btn-sales-wallet").hidden = !isOwnerSession;
+  $("btn-open-recovery").hidden = !isOwnerSession;
+  $("btn-owner-unlock").hidden = isOwnerSession;
+
+  const swBtn = $("btn-staff-switch");
+  swBtn.hidden = !hasEmps;
+  if (hasEmps) {
+    swBtn.textContent = emp ? emp.name : t("ownerLabel");
+  }
+
+  // Enforce least-privilege role visibility on POS tabs & controls
+  const showCat = canDo("sell");
+  const showOrders = canDo("sell") || canDo("orders_fulfil");
+  const showStock = canDo("stock_edit") || canDo("restock_request") || canDo("shop_publish");
+  const showSales = canDo("sales_view");
+  $("nav-catalogue").hidden = !showCat;
+  $("nav-sell").hidden = !showOrders;
+  $("nav-items").hidden = !showStock;
+  $("nav-sales").hidden = !showSales;
+  $("btn-cat-amount").hidden = !canDo("sell");
+  $("btn-empty-amount").hidden = !canDo("sell");
+  $("btn-empty-add").hidden = !canDo("stock_edit");
+  $("btn-toggle-add").hidden = !canDo("stock_edit");
+  $("pub-bar").hidden = !canDo("shop_publish");
+  if (!isOwnerSession) {
+    $("btn-clear-data").hidden = true;
+    $("clear-data-box").hidden = true;
+  }
+  if (staff || emp) {
     $("backup-reminder").hidden = true;
     $("stock-words-nudge").hidden = true;
     $("paid-backup-hint").hidden = true;
@@ -809,7 +933,23 @@ function renderCatalogue() {
   }
 }
 
+function closeStockDrawers(keep) {
+  if (keep !== "add") {
+    $("add-item-box").hidden = true;
+    $("btn-toggle-add").textContent = t("newItem");
+  }
+  if (keep !== "pub") {
+    $("pub-form").hidden = true;
+    renderPublishBar();
+  }
+  if (keep !== "clear") {
+    armedClearScope = "";
+    $("clear-data-box").hidden = true;
+  }
+}
+
 function setAddFormOpen(open) {
+  if (open) closeStockDrawers("add");
   $("add-item-box").hidden = !open;
   $("btn-toggle-add").textContent = open ? t("closeForm") : t("newItem");
   renderItems();
@@ -908,6 +1048,17 @@ function renderItems() {
 
       duo.append(priceWrap, stockWrap);
 
+      const reorderWrap = document.createElement("div");
+      const reorderLbl = document.createElement("label");
+      reorderLbl.textContent = t("reorderAtLabel");
+      const reorderIn = document.createElement("input");
+      reorderIn.value = String(StockBook.reorderLimit ? StockBook.reorderLimit(it) : 2);
+      reorderIn.setAttribute("inputmode", "numeric");
+      reorderIn.setAttribute("autocomplete", "off");
+      reorderIn.setAttribute("aria-label", `${it.name} ${t("reorderAtLabel")}`);
+      reorderIn.dataset.editReorder = it.id;
+      reorderWrap.append(reorderLbl, reorderIn);
+
       const actions = document.createElement("div");
       actions.className = "edit-card-actions";
       const saveBtn = document.createElement("button");
@@ -918,9 +1069,11 @@ function renderItems() {
       saveBtn.addEventListener("click", () => {
         const nextPrice = Math.max(0, Math.round(Number(String(priceIn.value).replace(/[^0-9.]/g, "")) || 0));
         const nextStock = Math.max(0, Math.floor(Number(String(stockIn.value).replace(/[^0-9]/g, "")) || 0));
+        const nextReorder = Math.max(0, Math.floor(Number(String(reorderIn.value).replace(/[^0-9]/g, "")) || 0));
         items = StockBook.setPrice(items, it.id, nextPrice);
         const delta = nextStock - it.stock;
         if (delta !== 0) items = StockBook.adjustStock(items, it.id, delta);
+        if (typeof StockBook.setReorder === "function") items = StockBook.setReorder(items, it.id, nextReorder);
         if (posQty(it.id) > nextStock) {
           if (nextStock <= 0) delete basket[it.id];
           else basket[it.id] = nextStock;
@@ -928,6 +1081,16 @@ function renderItems() {
           updateSellBadge(false);
         }
         saveItems();
+        if (window.NdalashiTeam) {
+          const updated = items.find((x) => x.id === it.id);
+          window.NdalashiTeam.reportEvent({
+            kind: updated && StockBook.lowState(updated) !== "ok" ? "low_stock" : "stock",
+            itemName: it.name,
+            stock: nextStock,
+            reorderAt: nextReorder,
+            note: `${t("stock")} ${nextStock} · ${kesFmt(nextPrice)}`,
+          });
+        }
         editingItemId = null;
         renderCatalogue();
         renderItems();
@@ -946,7 +1109,7 @@ function renderItems() {
       });
       actions.append(saveBtn, rmBtn);
 
-      card.append(head, duo, actions);
+      card.append(head, duo, reorderWrap, actions);
       list.append(card);
       continue;
     }
@@ -979,14 +1142,26 @@ function renderBasketCheckout() {
   const hasBuyerOrders = buyerOrders.length > 0;
   const hasAny = hasLines || hasBuyerOrders;
 
-  $("btn-clear-basket").hidden = !hasLines;
+  const hasBoth = hasLines && hasBuyerOrders;
+  $("orders-seg").hidden = !hasBoth;
+  if (hasBoth) {
+    $("btn-orders-seg-basket").textContent = `${t("basketSegLabel")} (${count})`;
+    $("btn-orders-seg-online").textContent = `${t("onlineSegLabel")} (${buyerOrders.length})`;
+    $("btn-orders-seg-basket").classList.toggle("ghost", ordersSeg !== "basket");
+    $("btn-orders-seg-online").classList.toggle("ghost", ordersSeg !== "online");
+  } else {
+    ordersSeg = hasLines ? "basket" : "online";
+  }
+
+  const showBasketSection = hasLines && (!hasBoth || ordersSeg === "basket");
+  $("btn-clear-basket").hidden = !showBasketSection;
   $("btn-orders-sync").hidden = !(shopProfile.published && shopProfile.tillId);
-  $("btn-quick-open").hidden = hasLines;
+  $("btn-quick-open").hidden = showBasketSection || !canDo("sell");
   $("basket-empty").hidden = hasAny;
   $("orders-scroll").hidden = !hasAny;
-  $("pos-basket-lines").hidden = !hasLines;
-  $("checkout-total").hidden = !hasLines;
-  $("btn-pay-now").hidden = !hasLines;
+  $("pos-basket-lines").hidden = !showBasketSection;
+  $("checkout-total").hidden = !showBasketSection;
+  $("btn-pay-now").hidden = !showBasketSection;
 
   const bErr = $("basket-err");
   bErr.textContent = basketErr;
@@ -1398,7 +1573,8 @@ function renderBuyerOrders() {
   const list = $("buyer-orders-list");
   list.replaceChildren();
   const has = buyerOrders.length > 0;
-  wrap.hidden = !has;
+  const hasBasketNow = StockBook.basketTotal(items, basket).lines.length > 0;
+  wrap.hidden = !has || (hasBasketNow && ordersSeg !== "online");
   if (!has) return;
   $("buyer-orders-count").textContent = String(buyerOrders.length);
 
@@ -1517,13 +1693,30 @@ function addItemFromForm() {
     err.hidden = false;
     return;
   }
+  const rawReorder = $("item-reorder").value.trim();
+  const itemPayload = { name, price, stock, code: $("item-code").value };
+  if (rawReorder !== "") {
+    const ra = Math.max(0, Math.floor(Number(rawReorder.replace(/[^0-9]/g, "")) || 0));
+    itemPayload.reorderAt = ra;
+  }
   err.hidden = true;
-  items = StockBook.addItem(items, { name, price, stock, code: $("item-code").value });
+  items = StockBook.addItem(items, itemPayload);
   saveItems();
+  if (window.NdalashiTeam) {
+    const added = items[items.length - 1];
+    window.NdalashiTeam.reportEvent({
+      kind: added && StockBook.lowState(added) !== "ok" ? "low_stock" : "stock",
+      itemName: name,
+      stock,
+      reorderAt: itemPayload.reorderAt !== undefined ? itemPayload.reorderAt : StockBook.LOW,
+      note: `${t("stock")} ${stock} · ${kesFmt(price)}`,
+    });
+  }
   $("item-name").value = "";
   $("item-price").value = "";
   $("item-stock").value = "";
   $("item-code").value = "";
+  $("item-reorder").value = "";
   setAddFormOpen(false);
   renderCatalogue();
 }
@@ -1914,6 +2107,8 @@ async function startPayment(order) {
 
 function completeSale(order, sats) {
   if (Till.ding) Till.ding();
+  const actor = window.NdalashiTeam ? window.NdalashiTeam.actorMeta() : { staffId: "owner", staffName: t("ownerLabel"), roleName: t("ownerLabel") };
+  const soldIds = order.basketSnapshot ? Object.keys(order.basketSnapshot) : [];
   if (order.basketSnapshot) {
     items = StockBook.applySale(items, order.basketSnapshot);
     saveItems();
@@ -1921,14 +2116,44 @@ function completeSale(order, sats) {
     saveBasket();
     updateSellBadge(false);
   }
-  sales = [{
+  const saleEventId = window.NdalashiTeam
+    ? window.NdalashiTeam.reportEvent({
+      kind: "sale",
+      kes: order.kes,
+      sats,
+      staffId: actor.staffId,
+      staffName: actor.staffName,
+      roleName: actor.roleName,
+      note: orderSummaryText(order.lines),
+    })
+    : "";
+  const saleRec = {
     at: new Date().toISOString(),
+    eventId: saleEventId,
     lines: order.lines,
     total: order.kes,
     kes: order.kes,
     sats,
-  }, ...sales];
+    staffId: actor.staffId,
+    staffName: actor.staffName,
+    roleName: actor.roleName,
+  };
+  sales = [saleRec, ...sales];
   saveSales();
+  if (window.NdalashiTeam) {
+    for (const id of soldIds) {
+      const it = items.find((x) => x.id === id);
+      if (it && StockBook.lowState(it) !== "ok") {
+        window.NdalashiTeam.reportEvent({
+          kind: "low_stock",
+          itemName: it.name,
+          stock: it.stock,
+          reorderAt: StockBook.reorderLimit ? StockBook.reorderLimit(it) : StockBook.LOW,
+          note: `${t("stock")} ${it.stock}`,
+        });
+      }
+    }
+  }
   pendingOrder = null;
   lastPaid = { kes: order.kes, sats, lines: order.lines };
   renderPaid();
@@ -2000,7 +2225,8 @@ function renderSales() {
     sub.className = "sale-row-sub";
     const d = new Date(s.at);
     const when = Number.isNaN(d.getTime()) ? "" : d.toLocaleString();
-    sub.textContent = [when, orderSummaryText(s.lines)].filter(Boolean).join(" · ");
+    const who = s.staffName && s.staffId && s.staffId !== "owner" ? s.staffName : "";
+    sub.textContent = [when, who, orderSummaryText(s.lines)].filter(Boolean).join(" · ");
     row.append(top, sub);
     list.append(row);
   }
@@ -2276,10 +2502,15 @@ async function hideWalletForStaff(errEl) {
     walletUnlocked = false;
     cachedShopKey = "";
     stopBuyerOrdersPoll();
+    if (window.NdalashiTeam) window.NdalashiTeam.setActiveStaff(null);
     syncRoleUi();
-    showView("catalogue");
-    $("cat-ok").textContent = t("walletHiddenOk");
-    $("cat-ok").hidden = false;
+    if (window.NdalashiTeam && window.NdalashiTeam.mustPickStaff()) {
+      window.NdalashiTeam.openStaffPin();
+    } else {
+      showView("catalogue");
+      $("cat-ok").textContent = t("walletHiddenOk");
+      $("cat-ok").hidden = false;
+    }
     return true;
   } catch (e) {
     if (targetErr) {
@@ -2321,6 +2552,7 @@ async function unlockOwnerWallet() {
     if (savedLn) localStorage.setItem("ye-spark-lnname", savedLn);
     localStorage.setItem("nd.wordsSaved", "1");
     localStorage.removeItem("nd.staffMode");
+    if (window.NdalashiTeam) window.NdalashiTeam.setActiveStaff(null);
     walletUnlocked = true;
     cachedShopKey = "";
     $("owner-words").value = "";
@@ -2574,6 +2806,7 @@ function boot() {
   $("pub-rider").value = shopProfile.riderFee ? String(shopProfile.riderFee) : "";
   $("btn-pub-toggle").addEventListener("click", () => {
     const open = $("pub-form").hidden;
+    if (open) closeStockDrawers("pub");
     $("pub-form").hidden = !open;
     $("pub-err").hidden = true;
     $("pub-ok").hidden = true;
@@ -2584,11 +2817,20 @@ function boot() {
   $("btn-pub-off").addEventListener("click", unpublishShopCatalogue);
   $("btn-clear-data").addEventListener("click", () => {
     const open = $("clear-data-box").hidden;
+    if (open) closeStockDrawers("clear");
     armedClearScope = "";
     $("clear-data-box").hidden = !open;
     $("clear-err").hidden = true;
     $("clear-ok").hidden = true;
     renderClearDataPanel();
+  });
+  $("btn-orders-seg-basket").addEventListener("click", () => {
+    ordersSeg = "basket";
+    renderBasketCheckout();
+  });
+  $("btn-orders-seg-online").addEventListener("click", () => {
+    ordersSeg = "online";
+    renderBasketCheckout();
   });
   $("btn-clear-close").addEventListener("click", () => {
     armedClearScope = "";
@@ -2625,7 +2867,7 @@ function boot() {
       showView,
       getActiveTab: () => activeTab,
       getShop: () => shopProfile,
-      isStaffMode,
+      isStaffMode: () => isStaffMode() || !!(window.NdalashiTeam && window.NdalashiTeam.getActiveStaff()),
       openOwnerUnlock,
       hideWalletForStaff,
       ensureWalletReady,
@@ -2638,6 +2880,41 @@ function boot() {
     });
   }
 
+  // Team, Roles, Staff PIN switcher & Owner Dashboard (isolated in ndalashi/team.js)
+  if (window.NdalashiTeam) {
+    window.NdalashiTeam.init({
+      t,
+      getLang: () => lang,
+      showView,
+      firstAllowedTab,
+      isStaffMode,
+      openOwnerUnlock,
+      getShop: () => shopProfile,
+      getItems: () => items,
+      getSales: () => sales,
+      apiFetch,
+      postApi,
+      getShopAuthKey,
+      ensureWalletReadySilent: async () => {
+        const sp = await loadSpark();
+        if (!sp.hasStoredWallet()) return null;
+        if (!walletUnlocked) {
+          if (sp.hasPinWallet && sp.hasPinWallet()) return null;
+          await sp.openStoredWallet();
+          walletUnlocked = true;
+        }
+        return sp;
+      },
+      onRoleChanged: () => {
+        syncRoleUi();
+        renderCatalogue();
+        renderItems();
+        renderBasketCheckout();
+        renderSales();
+      },
+    });
+  }
+
   if (shopProfile.published && shopProfile.tillId) {
     startBuyerOrdersPoll();
     syncBuyerOrders();
@@ -2646,7 +2923,11 @@ function boot() {
   updateSellBadge(false);
   applyLang();
   syncRoleUi();
-  showView("catalogue");
+  if (window.NdalashiTeam && window.NdalashiTeam.mustPickStaff()) {
+    window.NdalashiTeam.openStaffPin();
+  } else {
+    showView(firstAllowedTab());
+  }
 }
 
 function ndScreenMode() {
