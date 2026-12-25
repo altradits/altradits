@@ -47,6 +47,22 @@ test("demo wallet has exactly four controls: wallet, phone, Buy, Send", () => {
   assert.doesNotMatch(js, /amountEl|parseWholeInt/, "no amount parsing left in demo wallet");
 });
 
+test("vuka page embeds the working sandbox wallet", () => {
+  const html = read("vuka.html");
+  for (const id of ["ramp-form", "wallet", "phone", "btn-buy", "btn-send"]) {
+    assert.ok(html.includes(`id="${id}"`), `page control #${id} present`);
+  }
+  assert.doesNotMatch(html, /id="amount"/, "no amount input box on the page wallet");
+  assert.match(html, /<script src="\/vuka-app\.js"><\/script>/, "page loads the wallet script");
+  assert.ok(read("server.mjs").includes("vuka-app\\.js"), "server serves the wallet script");
+  assert.ok(read("server.mjs").includes('api[1] !== "vuka"'), "server routes /api/vuka");
+  assert.ok(fs.existsSync(path.join(ROOT, "api/vuka.js")), "sandbox API exists");
+  assert.ok(fs.existsSync(path.join(ROOT, "vuka-app.js")), "wallet script exists");
+  const app = read("vuka-app.js");
+  assert.match(app, /\/api\/vuka\/quotes/, "wallet calls the sandbox API");
+  assert.doesNotMatch(app, /\/v1\//, "no Go-service paths left in the page wallet");
+});
+
 test("no Tando or Bitika anywhere in the vuka surface", () => {
   const surfaces = [
     read("vuka.html"),
