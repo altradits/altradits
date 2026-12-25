@@ -333,15 +333,20 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     await cdp.evalJs(`document.querySelector('[data-open-shop="ndshop1"]').click()`);
     await waitFor(`document.querySelectorAll("#shops-list [data-pick-item]").length === 25`);
 
-    // Verify 25-item catalogue layout at 390x844 and short 390x560
-    for (const [w, h] of [[390, 844], [390, 560]]) {
+    // Verify 25-item catalogue layout and footer nav visibility at 390x844, narrow 360x640, and short 390x560
+    for (const [w, h] of [[390, 844], [360, 640], [390, 560]]) {
       await cdp.send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: true });
       await new Promise((r) => setTimeout(r, 120));
       const m = await cdp.evalJs(`(() => {
         const list = document.getElementById("shops-list").getBoundingClientRect();
         const firstRow = document.querySelector("#shops-list [data-pick-item]").getBoundingClientRect();
         const nav = document.getElementById("pos-nav").getBoundingClientRect();
+        const btns = [...document.querySelectorAll("#pos-nav .nav-btn")].map((b) => {
+          const r = b.getBoundingClientRect();
+          return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
+        });
         return {
+          bodyMinH: getComputedStyle(document.body).minHeight,
           docScrollH: document.documentElement.scrollHeight,
           docScrollW: document.documentElement.scrollWidth,
           innerH: window.innerHeight,
@@ -350,13 +355,20 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
           listScrollH: document.getElementById("shops-list").scrollHeight,
           firstRowH: firstRow.height,
           navBottom: nav.bottom,
+          btns,
         };
       })()`);
+      assert.equal(m.bodyMinH, "0px", `${w}x${h}: buyer body min-height overrides ktown 100vh`);
       assert.ok(m.docScrollH <= m.innerH + 1, `${w}x${h}: shell must not scroll (${m.docScrollH} <= ${m.innerH})`);
       assert.ok(m.docScrollW <= m.innerW + 1, `${w}x${h}: no horizontal overflow`);
       assert.ok(m.firstRowH >= 54, `${w}x${h}: item rows never squish (${m.firstRowH}px)`);
       assert.ok(m.listScrollH > m.listH, `${w}x${h}: 25-item shelf scrolls internally`);
       assert.ok(m.navBottom <= m.innerH + 1, `${w}x${h}: bottom nav stays inside viewport`);
+      assert.equal(m.btns.length, 3, `${w}x${h}: all 3 buyer footer buttons rendered`);
+      for (const b of m.btns) {
+        assert.ok(b.top >= 0 && b.bottom <= m.innerH + 1 && b.left >= 0 && b.right <= m.innerW + 1, `${w}x${h}: buyer footer button fully visible`);
+        assert.ok(b.height >= 44 && b.width >= 60, `${w}x${h}: buyer footer button keeps touch target`);
+      }
     }
     await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await new Promise((r) => setTimeout(r, 100));

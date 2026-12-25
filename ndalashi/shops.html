@@ -58,8 +58,8 @@
     --nd-warn:#9a5b13;
   }
 }
-html,body{height:100%;margin:0;background:var(--nd-bg);color:var(--nd-ivory)}
-body.nd-app{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden}
+html,body{height:100%;min-height:0;margin:0;background:var(--nd-bg);color:var(--nd-ivory);overflow:hidden}
+body.nd-app{position:fixed;inset:0;width:100%;height:var(--nd-vvh,100dvh);min-height:0;max-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
 body.nd-app :focus-visible{outline:2px solid var(--nd-blush);outline-offset:2px}
 body.nd-app .top{
   flex:none;width:100%;max-width:none;margin:0;min-height:0;
@@ -241,21 +241,22 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .alt-rc-trow.main{font-weight:800;font-size:1rem;color:#1d1d1f}
 .alt-rc-foot{margin:4px 0 0;font-size:.72rem;color:#5d536a;text-align:center}
 @media print{
+  html,body.nd-app{position:static!important;inset:auto!important;height:auto!important;max-height:none!important;overflow:visible!important}
   body>*{display:none!important}
   #receipt-print{display:block!important;background:#fff;padding:12px}
   #receipt-print .alt-receipt{box-shadow:none;border:1px solid #ccc}
 }
 /* Bottom navigation: 3 buyer tabs */
 .pos-nav{
-  flex:none;width:100%;background:var(--nd-surface);border-top:1px solid var(--nd-line);
-  padding:6px max(12px,calc((100vw - 560px)/2)) calc(6px + env(safe-area-inset-bottom)) max(12px,calc((100vw - 560px)/2));
-  display:flex;gap:8px;
+  flex:0 0 auto;width:100%;background:var(--nd-surface);border-top:1px solid var(--nd-line);
+  padding:6px max(10px,calc((100vw - 560px)/2)) calc(10px + env(safe-area-inset-bottom)) max(10px,calc((100vw - 560px)/2));
+  display:flex;gap:6px;
 }
 .pos-nav[hidden]{display:none!important}
 .nav-btn{
-  flex:1 1 0;min-height:52px;border:0;border-radius:12px;background:transparent;color:var(--nd-lilac);
-  font:700 .78rem Figtree,system-ui,sans-serif;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;gap:3px;cursor:pointer;
+  flex:1 1 0;min-width:0;min-height:52px;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:var(--nd-lilac);
+  font:700 .76rem Figtree,system-ui,sans-serif;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:3px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .nav-ic{position:relative;display:inline-flex;align-items:center;justify-content:center}
 .nav-btn svg{width:21px;height:21px}

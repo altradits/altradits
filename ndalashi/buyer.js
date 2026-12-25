@@ -1040,4 +1040,12 @@ function boot() {
   }
 }
 
+function syncBuyerViewport() {
+  const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+  if (h > 0) document.documentElement.style.setProperty("--nd-vvh", `${Math.round(h)}px`);
+}
+window.addEventListener("resize", syncBuyerViewport);
+window.addEventListener("orientationchange", syncBuyerViewport);
+if (window.visualViewport) window.visualViewport.addEventListener("resize", syncBuyerViewport);
+syncBuyerViewport();
 boot();

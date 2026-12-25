@@ -1360,4 +1360,8 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
   assert.doesNotMatch(app, /\beval\s*\(|new\s+Function\b/, "ndalashi/app.js never uses eval or Function");
   assert.ok(rcJs.includes("paidToLabel") && rcJs.includes("paidFromLabel"), "ndalashi/receipt.js displays Paid to and Paid from payment addresses");
   assert.match(lib, /function cleanPayerAddress\(/, "lib/ndalashi.js strictly validates payerAddress");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const h = read(p);
+    assert.ok(h.includes("min-height:0") && h.includes("position:fixed;inset:0"), `${p}: shell overrides ktown 100vh min-height and pins cleanly to the live mobile viewport`);
+  }
 });
