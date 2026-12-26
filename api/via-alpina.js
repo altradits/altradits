@@ -58,7 +58,7 @@ async function book(request) {
   const contact = clean(body.contact, 120).replace(/\s+/g, " ").trim();
   if (!name) return fail("Add the lead guest's name.");
   if (!contact || contact.length < 7) return fail("Add a phone number or email so the lodge can reach you.");
-  // The lodge receives into its YeBente wallet. Until that wallet is set
+  // The lodge receives into its Ye₿ente wallet. Until that wallet is set
   // up (bin/via-alpina-setup-wallet.mjs), booking refuses honestly.
   const pointer = await getJSON("va:lodge");
   const wallet = pointer?.handle ? await yw.walletByHandle(pointer.handle) : null;

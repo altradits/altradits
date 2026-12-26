@@ -131,7 +131,7 @@ amount for the chosen dates.
 
 ## Bitcoin booking design
 
-The lodge receives into its own YeBente wallet. That was Stanley's call on
+The lodge receives into its own Ye₿ente wallet. That was Stanley's call on
 2026-12-26 ("we can have the yebente wallet setup for them... just something
 to receive payments and bookings"). kTown was considered and set aside: its
 pay page lets the payer type any amount into a till that settles to M-Pesa,
@@ -139,7 +139,7 @@ which is the wrong shape for a pre-priced stay with dates and a receipt.
 
 - lib/via-alpina.js holds the room catalog, nightly KES rates and date and
   guest validation. Pure functions, unit tested.
-- bin/via-alpina-setup-wallet.mjs creates the lodge YeBente wallet once
+- bin/via-alpina-setup-wallet.mjs creates the lodge Ye₿ente wallet once
   (handle viaalpina by default, PIN supplied by Stanley through his own
   shell environment) and stores a va:lodge pointer the booking API reads.
 - api/via-alpina.js: GET rooms; POST book creates a booking and a wallet
@@ -151,9 +151,9 @@ which is the wrong shape for a pre-priced stay with dates and a receipt.
 - If the node is offline, or the lodge wallet is not set up yet, the API
   refuses honestly (503). It never confirms a booking on an unverified
   payment. There is no manual payout step: sats land in the lodge wallet
-  and the lodge cashes out through normal YeBente rails.
+  and the lodge cashes out through normal Ye₿ente rails.
 - Keys: invoice creation and reads use the invoice macaroon only, exactly
-  as YeBente receives do. No admin macaroon is read anywhere here.
+  as Ye₿ente receives do. No admin macaroon is read anywhere here.
 
 Live payment proof: bin/via-alpina-live-test.mjs runs against a server
 with its node connected and the lodge wallet set up. Start such a server

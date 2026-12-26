@@ -1,4 +1,4 @@
-// Create the Via Alpina lodge YeBente wallet and point booking at it.
+// Create the Via Alpina lodge Ye₿ente wallet and point booking at it.
 //
 // Run ONCE, on the machine whose store the live server uses (production),
 // with wallets switched on:
@@ -42,7 +42,7 @@ if (!pin) {
   process.exit(1);
 }
 if (!yw.walletsOn()) {
-  console.error("YeBente wallets are off here. Re-run with YEBENTE_WALLETS=on in the environment.");
+  console.error("Ye₿ente wallets are off here. Re-run with YEBENTE_WALLETS=on in the environment.");
   process.exit(1);
 }
 

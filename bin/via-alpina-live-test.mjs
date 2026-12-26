@@ -7,8 +7,8 @@
 // with the lodge wallet set up (bin/via-alpina-setup-wallet.mjs). For a
 // cheap test, start that server with VIA_ALPINA_DOUBLE_KES=100 so one
 // night prices at about 770 sats, then pay the printed invoice from any
-// Lightning wallet (a YeBente wallet sending to the invoice works too).
-// The sats settle into the lodge YeBente wallet. This script polls the
+// Lightning wallet (a Ye₿ente wallet sending to the invoice works too).
+// The sats settle into the lodge Ye₿ente wallet. This script polls the
 // booking until the node reports the invoice settled, then prints the
 // VA receipt code.
 // Exit codes: 0 confirmed, 1 refused or offline, 2 still unpaid at timeout.

@@ -1,4 +1,4 @@
-// Via Alpina booking: room quotes, a real YeBente lodge wallet in a
+// Via Alpina booking: room quotes, a real Ye₿ente lodge wallet in a
 // throwaway local store, and honest refusals. No fake node: this suite
 // runs with no LND configured, so invoice creation must refuse (503)
 // and nothing may ever confirm. The real-payment path is exercised live
@@ -81,7 +81,7 @@ test("booking refuses until the lodge wallet is set up", async () => {
   assert.equal(body.bolt11, undefined);
 });
 
-test("lodge wallet setup: a real YeBente wallet, pointed to by booking", async () => {
+test("lodge wallet setup: a real Ye₿ente wallet, pointed to by booking", async () => {
   const { wallet, recovery } = await yw.createWallet({ pin: "739284", handle: "viaalpina" });
   assert.equal(wallet.handle, "viaalpina");
   assert.equal(wallet.address, "viaalpina@altradits.test");
