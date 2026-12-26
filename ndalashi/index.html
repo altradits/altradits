@@ -537,6 +537,15 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
     <p class="nd-sub" id="basket-status" role="status" hidden></p>
+    <div class="backup-nudge" id="orders-pin-nudge" hidden>
+      <span data-i18n="ordersPinNudge">Wallet locked. Unlock to load online orders.</span>
+      <button type="button" class="nd-btn sm" id="btn-orders-unlock" data-i18n="unlock">Unlock</button>
+    </div>
+    <div class="pin-card" id="orders-pin-box" hidden style="align-self:center">
+      <label for="orders-pin" data-i18n="ordersPinAsk">Enter wallet PIN to load online orders</label>
+      <input id="orders-pin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="button" class="nd-btn full" id="orders-pin-go" data-i18n="unlock">Unlock</button>
+    </div>
     <div class="orders-seg" id="orders-seg" hidden>
       <button type="button" class="nd-btn sm" id="btn-orders-seg-basket" data-i18n="basketSegLabel">Basket</button>
       <button type="button" class="nd-btn ghost sm" id="btn-orders-seg-online" data-i18n="onlineSegLabel">Online</button>
