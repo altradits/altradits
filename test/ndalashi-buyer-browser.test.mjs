@@ -125,6 +125,28 @@ function startBuyerTestServer() {
       });
       return;
     }
+    const ordConfirmM = req.method === "POST" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)\/confirm-delivery$/);
+    if (ordConfirmM) {
+      const id = decodeURIComponent(ordConfirmM[1]);
+      let raw = "";
+      req.on("data", (c) => { raw += c; });
+      req.on("end", () => {
+        const body = JSON.parse(raw || "{}");
+        const base = orders.get(id);
+        if (!base) { res.writeHead(404, { "Content-Type": "application/json" }); res.end(JSON.stringify({ error: "Not found" })); return; }
+        if (String(body.pickupCode || "").toUpperCase() !== base.pickupCode) {
+          res.writeHead(403, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ error: "Wrong handover code" }));
+          return;
+        }
+        const now = new Date().toISOString();
+        const done = { ...base, status: "done", riderName: "Otis Rider", riderPhone: "0722000111", paidAt: now, dispatchedAt: now, doneAt: now, confirmedBy: "buyer" };
+        orders.set(id, done);
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, order: done }));
+      });
+      return;
+    }
     const ordM = req.method === "GET" && url.pathname.match(/^\/api\/ndalashi\/order\/([^/]+)$/);
     if (ordM) {
       const id = decodeURIComponent(ordM[1]);
@@ -132,6 +154,11 @@ function startBuyerTestServer() {
       if (!base) {
         res.writeHead(404, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "Not found" }));
+        return;
+      }
+      if (base.status === "done") {
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ ok: true, order: base }));
         return;
       }
       orderPolls++;
@@ -423,12 +450,19 @@ test("Ndalashi Buyer App flow (Shops -> Cart -> My Orders QR -> Paid) and phone 
     assert.ok(await cdp.evalJs(`!!document.querySelector('#od-receipt img[src="/assets/logo.png"]')`), "Buyer receipt carries Altradits logo letterhead");
     assert.match(await cdp.evalJs(`document.querySelector("#od-receipt .alt-receipt").textContent`), /mamanjeri@altradits\.com/, "Buyer receipt displays shop payment address");
 
-    // 5. Out for delivery -> Real-Time Tracker displays assigned rider name & clickable call link
+    // 5. Out for delivery -> Real-Time Tracker displays assigned rider name, clickable call + WhatsApp rider links, and Confirm received
     await cdp.evalJs(`document.getElementById("od-refresh").click()`);
     await waitFor(`document.getElementById("od-pill")?.textContent === "Out for delivery"`);
     assert.match(await cdp.evalJs(`document.getElementById("od-tracker").textContent`), /Otis Rider/);
     assert.equal(await cdp.evalJs(`document.querySelector('#od-tracker a[href^="tel:"]').getAttribute("href")`), "tel:0722000111");
+    assert.match(await cdp.evalJs(`document.querySelector('#od-tracker a[href^="https://wa.me/"]')?.getAttribute("href") || ""`), /^https:\/\/wa\.me\/254722000111\?text=/, "Buyer live tracker includes WhatsApp rider link");
+    assert.equal(await cdp.evalJs(`document.getElementById("od-confirm-done").hidden`), false, "Buyer sees Confirm received button when out for delivery");
     await snap("06-order-tracking-receipt-390x844");
+
+    // Buyer taps Confirm received -> verifies 6-char handover code -> order completes on tracker!
+    await cdp.evalJs(`document.getElementById("od-confirm-done").click()`);
+    await waitFor(`document.getElementById("od-pill")?.textContent === "Completed" && document.getElementById("od-confirm-done")?.hidden === true`);
+    await snap("06b-order-delivered-confirmed-390x844");
 
     // 5. Direct /ndalashi/orders landing opens straight on My Orders with saved order listed
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/orders` });
