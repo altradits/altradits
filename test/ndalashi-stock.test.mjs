@@ -77,7 +77,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v60/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v61/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
