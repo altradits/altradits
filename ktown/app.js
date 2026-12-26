@@ -127,6 +127,9 @@ function showOk(id) {
 
 function showScreen(which) {
   if (!merchant) which = "settings";
+  // No account, no code: the QR tab hides until register or log in puts a
+  // merchant in place, so it never sits there doing nothing.
+  $("tab-qr").hidden = !merchant;
   $("screen-qr").hidden = which !== "qr";
   $("screen-settings").hidden = which !== "settings";
   $("tab-qr").setAttribute("aria-selected", String(which === "qr"));
