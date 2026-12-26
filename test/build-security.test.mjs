@@ -44,15 +44,15 @@ test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored 
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
-    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "vuka/index.html"]) {
+    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|vuka)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
   }
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "vuka/index.html", "yebente/app/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -76,6 +76,7 @@ const FIXED_FETCH = {
   "api/admin.js": ["`${base}${path}`"], // Developer service on loopback; path is one of two fixed literals, host from env only
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
+  "lib/vuka.js": ["`${DARAJA_PROD_BASE}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA_PROD_BASE}${endpointPath}`"], // Vuka live Safaricom Daraja production API (fixed host)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
   "lib/yebente-bridge.mjs": ["u", "current", "`${MEMPOOL_API}/v1/prices`", '"https://api.kraken.com/0/public/Ticker?pair=XBTUSD"', '"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"', '"https://www.bitstamp.net/api/v2/ticker/btcusd"', '"https://blockchain.info/ticker"', '"https://open.er-api.com/v6/latest/USD"'], // Self-Custody bridge: current is the loopback-http LNURL hop only (guardedUrl admits http for loopback names, no credentials; every non-loopback hop uses publicFetch) behind the loopback+token gate; the rest are fixed public price feeds for /api/rates
 };
@@ -185,7 +186,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "vuka"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody and Vuka hold only web content
   const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
   const htaccess = read(".htaccess");
   for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
@@ -241,6 +242,7 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("data").filter((f) => f.endsWith(".js")),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
     ...walk("ndalashi").filter((f) => /\.(html|js)$/.test(f)),
+    ...walk("vuka").filter((f) => /\.(html|js|css)$/.test(f)),
     "assets/till-core.js",
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
@@ -813,7 +815,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js"])
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "vuka/index.html", "vuka/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js", "lib/vuka.js", "api/vuka.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("admin.html"), new RegExp(`placeholder="${EMAIL}"`), "admin.html: the erase-box placeholder is Stanley's test email");
