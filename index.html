@@ -64,7 +64,6 @@ a{color:var(--blue)}
 .btn.ghost{background:transparent;border-color:var(--ink)}
 ::selection{background:#F7931A66}
 h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:3.5rem 0 .5rem}
-.intro{color:var(--muted);margin:0 0 1.4rem;max-width:42rem}
 .steps{list-style:none;padding:0;margin:0;display:grid;gap:1rem;max-width:46rem}
 .steps li{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.1rem 1.25rem;display:flex;gap:1rem;align-items:baseline}
 .steps .n{font:800 1.4rem 'Bricolage Grotesque',sans-serif;color:var(--btc-text);flex:none}
@@ -80,6 +79,9 @@ h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:
 .faq summary{font-weight:700;cursor:pointer}
 .faq p{margin:.5rem 0 0;color:var(--muted)}
 .also{margin-top:1.2rem;color:var(--muted)}
+.closing{margin-top:5rem;padding:4.5rem 0 4rem;border-top:1px solid var(--line)}
+.closing h2{margin:0 0 .9rem}
+.closing p{margin:0 0 2rem;color:var(--muted);max-width:36rem}
 .sitefoot{padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);margin-top:3rem}
 .sitefoot a{color:var(--muted);display:inline-block;padding:.5rem 0}.soc{color:var(--muted)}a.soc:hover{color:var(--ink)}.soc svg{width:20px;height:20px;vertical-align:-4px}
 .sitefoot .wp{margin:0 0 .6rem}
@@ -156,9 +158,11 @@ h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:
     <details><summary>What if kTown stops?</summary><p>The pilot is free and may stop. If it stops, the shop's address with the payout partner keeps working, because money never passes through kTown.</p></details>
   </div>
 
-  <h2>Join the Kisumu pilot</h2>
-  <p class="intro">One QR on the counter. Exact shillings in M-Pesa.</p>
-  <div class="ctas"><a class="btn" href="/ktown">Get kTown for your shop</a></div>
+  <section class="closing" aria-labelledby="pilot-cta">
+    <h2 id="pilot-cta">Ready when you are</h2>
+    <p>Setup fits between customers.</p>
+    <a class="btn" href="/ktown">Get kTown for your shop</a>
+  </section>
 
 </div>
 
