@@ -177,7 +177,8 @@ a{color:var(--blue)}
 /* Form controls */
 .vk-field{margin:0 0 .85rem;min-width:0}
 .vk-field-duo{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin-bottom:0}
-.vk-label-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.3rem}
+.vk-label-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.3rem;flex-wrap:wrap}
+.vk-label-tools{display:flex;align-items:center;gap:.45rem}
 label{display:block;font-weight:700;font-size:.92rem;color:var(--ink);margin:0 0 .3rem}
 .vk-label-row label{margin:0}
 .vk-limit-hint{font-size:.8rem;color:var(--muted);font-weight:600}

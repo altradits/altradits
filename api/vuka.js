@@ -47,6 +47,9 @@ function resolveCaller(request) {
   return { ownerId: "web", via: "web" };
 }
 
+const IDEM_IN_PROGRESS_STALE_MS = 60_000;
+const IDEM_TTL_MS = 24 * 3600_000;
+
 async function withIdempotency(request, ownerId, action, body, fn) {
   const idem = String(request.headers.get("idempotency-key") || "").trim();
   if (idem.length < 8 || idem.length > 255) {
@@ -55,7 +58,8 @@ async function withIdempotency(request, ownerId, action, body, fn) {
   const key = `vkidem:${ownerId}:${action}:${sha(idem).slice(0, 32)}`;
   const bodyHash = sha(JSON.stringify(body || {}));
   const prior = await getJSON(key);
-  if (prior) {
+  const ageMs = prior?.at ? Date.now() - Date.parse(prior.at) : Infinity;
+  if (prior && ageMs < IDEM_TTL_MS && !(prior.inProgress && ageMs > IDEM_IN_PROGRESS_STALE_MS)) {
     if (prior.bodyHash !== bodyHash) {
       return fail(409, "idempotency_key_reuse", "Idempotency-Key was already used with a different request.");
     }

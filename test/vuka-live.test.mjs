@@ -434,3 +434,64 @@ test("off-ramp B2C definitive failure cancels hold invoice and refunds payer sat
   assert.equal(refunded.failure_code, "insufficient_funds");
   assert.equal(cancelledHash, o.payment_hash);
 });
+
+test("amountless BOLT11 is refused before STK push, off-ramp fails closed on null inbound, and target-KES off-ramp delivers exact shillings", async () => {
+  let stkCalled = 0;
+  vuka.setVukaDeps({
+    stkConfigured: () => true,
+    b2cConfigured: () => true,
+    lndMode: () => "lnd",
+    lndCanPay: () => true,
+    btcKes: async () => 12_000_000,
+    outboundSats: async () => 2_000_000,
+    inboundSats: async () => null, // LND inbound unreadable -> must fail closed
+    deadmanActive: () => false,
+    bolt11Msats: () => null, // amountless invoice
+    stkPush: async () => { stkCalled++; return { checkoutRequestId: "should_not_fire" }; },
+  });
+
+  // 1. Off-ramp fails closed when LND inbound capacity cannot be read
+  const noInbound = await api.POST(req("POST", "quotes", {
+    headers: idem(),
+    body: { direction: "offramp_phone", kes_amount_cents: 50_000 },
+  }));
+  assert.equal(noInbound.status, 503);
+  assert.equal((await noInbound.json()).error.code, "liquidity_unavailable");
+
+  // 2. Amountless BOLT11 rejected on on-ramp BEFORE any STK push fires
+  const qBuy = await (await api.POST(req("POST", "quotes", {
+    headers: idem(),
+    body: { direction: "onramp", kes_amount_cents: 100_000 },
+  }))).json();
+  const amtLess = await api.POST(req("POST", "orders", {
+    headers: idem(),
+    body: { quote_id: qBuy.id, phone_number: "0707172370", bolt11_invoice: "lnbc1amountlessinvoice" },
+  }));
+  assert.equal(amtLess.status, 400);
+  assert.equal((await amtLess.json()).error.code, "invalid_bolt11");
+  assert.equal(stkCalled, 0, "STK push must never fire for an amountless BOLT11");
+
+  // 3. Target-KES off-ramp quotes exact KES 500 with sufficient sats
+  vuka.setVukaDeps({
+    stkConfigured: () => true,
+    b2cConfigured: () => true,
+    lndMode: () => "lnd",
+    lndCanPay: () => true,
+    btcKes: async () => 12_000_000,
+    outboundSats: async () => 2_000_000,
+    inboundSats: async () => 2_000_000,
+    deadmanActive: () => false,
+  });
+  const qKes = await api.POST(req("POST", "quotes", {
+    headers: idem(),
+    body: { direction: "offramp_till", kes_amount_cents: 50_000 },
+  }));
+  assert.equal(qKes.status, 201);
+  const body = await qKes.json();
+  assert.equal(body.kes_amount_cents, 50_000);
+  assert.ok(body.sats_amount >= 4200, "sats includes spread and 1% fee so till gets exact KES 500");
+  // Verify forward offrampMath on the returned sats yields at least KES 500
+  const verify = vuka.offrampMath(body.sats_amount, 1_200_000_000, 50, 100);
+  assert.ok(verify.wholeNet >= 50_000);
+});
+

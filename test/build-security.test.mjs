@@ -1435,3 +1435,30 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     assert.ok(ordersHtml.includes(`id="${id}"`), `ndalashi/orders.html carries #${id}`);
   }
 });
+
+test("Vuka live PWA: CSP parity on both stacks, slashed scope redirect, precached shell exists, zero DOM innerHTML injection", () => {
+  const html = read("vuka/index.html");
+  const ht = read("vuka/.htaccess");
+  const rootHt = read(".htaccess");
+  const srv = read("server.mjs");
+  const sw = read("vuka/sw.js");
+  const js = read("vuka/app.js");
+  const man = JSON.parse(read("vuka/manifest.webmanifest"));
+  const stripFrame = (x) => x.replace(/frame-ancestors 'none';?/, "").replace(/;\s*$/, "").trim();
+  const metaCsp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  const htCsp = ht.match(/Content-Security-Policy "([^"]+)"/)[1];
+  assert.equal(stripFrame(htCsp), stripFrame(metaCsp), "vuka/.htaccess CSP matches vuka/index.html meta policy");
+  assert.ok(rootHt.includes("RewriteRule ^vuka$ /vuka/ [R=301,L]"), ".htaccess redirects bare /vuka to /vuka/");
+  assert.ok(srv.includes('url.pathname === "/vuka"'), "server.mjs redirects bare /vuka to /vuka/");
+  assert.equal(man.scope, "/vuka/", "manifest scope matches slashed /vuka/ worker scope");
+  assert.equal(man.start_url, "/vuka/", "manifest start_url matches slashed /vuka/");
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, icon.src.replace(/^\//, ""))), `Vuka manifest icon ships: ${icon.src}`);
+  const shellBlock = sw.slice(sw.indexOf("const SHELL = ["), sw.indexOf("];", sw.indexOf("const SHELL = [")));
+  for (const m of shellBlock.matchAll(/"(\/[^"]+)"/g)) {
+    const p = m[1] === "/vuka/" ? "vuka/index.html" : m[1].replace(/^\//, "");
+    assert.ok(fs.existsSync(path.join(root, p)), `vuka/sw.js precached asset exists: ${m[1]}`);
+  }
+  assert.doesNotMatch(js, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "vuka/app.js renders via DOM nodes and validated SVG only");
+  for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `vuka/app.js: #${id} exists in vuka/index.html`);
+});

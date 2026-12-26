@@ -1,10 +1,10 @@
 {
-  "id": "/vuka",
+  "id": "/vuka/",
   "name": "Vuka: KES to Sats",
   "short_name": "Vuka",
   "description": "Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning.",
-  "start_url": "/vuka",
-  "scope": "/vuka",
+  "start_url": "/vuka/",
+  "scope": "/vuka/",
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",

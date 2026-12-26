@@ -13,6 +13,7 @@
   var state = {
     direction: "onramp",        // "onramp" | "offramp_phone" | "offramp_till" | "offramp_paybill"
     offrampKind: "offramp_phone",
+    offrampUnit: "kes",         // "kes" (target KES to recipient) | "sats" (exact sats to spend)
     mobileTab: "trade",         // "trade" | "activity" | "status"
     sideTab: "order",           // "order" | "activity" | "status"
     health: null,
@@ -79,7 +80,7 @@
   // ----------------------------------------------------------- PWA install & service worker
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/vuka/sw.js", { scope: "/vuka" }).catch(function () {});
+      navigator.serviceWorker.register("/vuka/sw.js").catch(function () {});
     });
   }
 
@@ -109,6 +110,14 @@
     syncViewport();
   });
 
+  function closeIosModal() {
+    var modal = $("ios-install-modal");
+    if (modal.hidden) return;
+    modal.hidden = true;
+    var opener = $("btn-install");
+    if (opener && !opener.hidden) opener.focus();
+  }
+
   $("btn-install").addEventListener("click", function () {
     if (state.deferredInstall) {
       state.deferredInstall.prompt();
@@ -118,11 +127,16 @@
       });
     } else if (isIosSafari()) {
       $("ios-install-modal").hidden = false;
+      $("btn-close-ios").focus();
     }
   });
 
-  $("btn-close-ios").addEventListener("click", function () {
-    $("ios-install-modal").hidden = true;
+  $("btn-close-ios").addEventListener("click", closeIosModal);
+  $("ios-install-modal").addEventListener("click", function (ev) {
+    if (ev.target === $("ios-install-modal")) closeIosModal();
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") closeIosModal();
   });
 
   function syncOnline() {
@@ -212,6 +226,21 @@
     return { netKes: Math.round(wholeNet / 100), feeKesCents: afterSpread - wholeNet };
   }
 
+  function offrampSatsForKesPreview(targetKes, rateCents, spreadBps, feeBps) {
+    var target = BigInt(targetKes) * 100n;
+    var rc = BigInt(rateCents);
+    var denom = rc * BigInt(BPS - spreadBps) * BigInt(BPS - feeBps);
+    var numer = target * BigInt(SATS_PER_BTC) * BigInt(BPS) * BigInt(BPS);
+    var sats = Number((numer + denom - 1n) / denom);
+    if (sats < 1000) sats = 1000;
+    for (var i = 0; i < 16; i++) {
+      var chk = offrampPreview(sats, rateCents, spreadBps, feeBps);
+      if (chk.netKes >= targetKes) return { sats: sats, netKes: targetKes };
+      sats++;
+    }
+    return { sats: sats, netKes: targetKes };
+  }
+
   // ----------------------------------------------------------- live health & rate
   function fetchHealth() {
     return fetch("/api/vuka/health", { cache: "no-store" })
@@ -281,7 +310,7 @@
 
   function updateLimitLabel() {
     var lim = (state.health && state.health.limits) || { min_kes: 15, max_kes: 50000, min_sats: 1000, max_sats: 250000000 };
-    if (state.direction === "onramp") {
+    if (state.direction === "onramp" || state.offrampUnit === "kes") {
       $("amount-limit").textContent = "KES " + groupInt(lim.min_kes) + " to " + groupInt(lim.max_kes);
     } else {
       $("amount-limit").textContent = groupInt(lim.min_sats) + " to " + groupInt(lim.max_sats) + " sats";
@@ -292,9 +321,10 @@
   function renderPresets() {
     var box = $("amount-presets");
     box.textContent = "";
-    var vals = state.direction === "onramp" ? [100, 500, 1000, 5000] : [5000, 10000, 50000, 100000];
-    var suffix = state.direction === "onramp" ? "KES " : "";
-    var tail = state.direction === "onramp" ? "" : " sats";
+    var useKes = state.direction === "onramp" || state.offrampUnit === "kes";
+    var vals = useKes ? [100, 500, 1000, 5000] : [5000, 10000, 50000, 100000];
+    var suffix = useKes ? "KES " : "";
+    var tail = useKes ? "" : " sats";
     vals.forEach(function (v) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -314,17 +344,20 @@
     if (dir !== "onramp") state.offrampKind = dir;
 
     var isBuy = dir === "onramp";
+    var useKes = isBuy || state.offrampUnit === "kes";
     $("dir-buy").setAttribute("aria-selected", isBuy ? "true" : "false");
     $("dir-send").setAttribute("aria-selected", !isBuy ? "true" : "false");
     $("offramp-kinds").hidden = isBuy;
+    $("btn-unit-toggle").hidden = isBuy;
+    $("btn-unit-toggle").textContent = state.offrampUnit === "kes" ? "Enter sats" : "Enter KES";
 
     document.querySelectorAll("#offramp-kinds .vk-chip").forEach(function (c) {
       c.setAttribute("aria-pressed", c.getAttribute("data-kind") === state.offrampKind ? "true" : "false");
     });
 
-    $("amount-label").textContent = isBuy ? "Amount to pay (KES)" : "Amount to send (sats)";
-    $("amount-unit").textContent = isBuy ? "KES" : "sats";
-    $("amount").placeholder = isBuy ? "1000" : "10000";
+    $("amount-label").textContent = isBuy ? "Amount to pay (KES)" : (useKes ? "Amount to send (KES)" : "Amount to send (sats)");
+    $("amount-unit").textContent = useKes ? "KES" : "sats";
+    $("amount").placeholder = useKes ? "1000" : "10000";
     $("field-dest").hidden = !isBuy;
     $("field-phone").hidden = !(isBuy || dir === "offramp_phone");
     $("field-till").hidden = dir !== "offramp_till";
@@ -339,13 +372,13 @@
       $("phone-label").textContent = "M-Pesa phone to receive KES";
       $("phone-hint").textContent = "Shillings land directly on this M-Pesa number once you pay the invoice.";
       $("btn-submit").textContent = "Get Lightning invoice";
-      $("quote-out-label").textContent = "Recipient receives";
+      $("quote-out-label").textContent = useKes ? "You pay" : "Recipient receives";
     } else if (dir === "offramp_till") {
       $("btn-submit").textContent = "Get Lightning invoice";
-      $("quote-out-label").textContent = "Till receives";
+      $("quote-out-label").textContent = useKes ? "You pay" : "Till receives";
     } else {
       $("btn-submit").textContent = "Get Lightning invoice";
-      $("quote-out-label").textContent = "Paybill receives";
+      $("quote-out-label").textContent = useKes ? "You pay" : "Paybill receives";
     }
 
     clearAllFieldErrors();
@@ -355,6 +388,12 @@
     renderHealth();
     updateQuotePreview();
   }
+
+  $("btn-unit-toggle").addEventListener("click", function () {
+    state.offrampUnit = state.offrampUnit === "kes" ? "sats" : "kes";
+    $("amount").value = "";
+    setDirection(state.direction);
+  });
 
   $("dir-buy").addEventListener("click", function () { setDirection("onramp"); });
   $("dir-send").addEventListener("click", function () { setDirection(state.offrampKind); });
@@ -399,6 +438,10 @@
       var m = onrampPreview(n, h.rate_cents_per_btc, sp, fp);
       valEl.textContent = groupInt(m.netSats) + " sats";
       metaEl.textContent = "Includes " + groupInt(m.feeSats) + " sats fee (1.00%) · locked for " + ttl + "s on submit";
+    } else if (state.offrampUnit === "kes") {
+      var k = offrampSatsForKesPreview(n, h.rate_cents_per_btc, sp, fp);
+      valEl.textContent = groupInt(k.sats) + " sats";
+      metaEl.textContent = "Recipient gets exact KES " + groupInt(n) + " after spread and 1.00% fee · locked for " + ttl + "s";
     } else {
       var o = offrampPreview(n, h.rate_cents_per_btc, sp, fp);
       valEl.textContent = "KES " + groupInt(o.netKes);
@@ -477,8 +520,9 @@
 
     var lim = (state.health && state.health.limits) || { min_kes: 15, max_kes: 50000, min_sats: 1000, max_sats: 250000000 };
     var amt = parseWhole($("amount").value);
+    var useKes = state.direction === "onramp" || state.offrampUnit === "kes";
     if (!amt) {
-      markFieldErr("amount", "amount-err", state.direction === "onramp" ? "Enter whole Kenyan shillings." : "Enter a whole number of sats.");
+      markFieldErr("amount", "amount-err", useKes ? "Enter whole Kenyan shillings." : "Enter a whole number of sats.");
       return;
     }
 
@@ -510,11 +554,19 @@
       if (isBolt11) orderBody.bolt11_invoice = dest;
       else orderBody.lightning_address = dest;
     } else {
-      if (amt < lim.min_sats || amt > lim.max_sats) {
-        markFieldErr("amount", "amount-err", "Send between " + groupInt(lim.min_sats) + " and " + groupInt(lim.max_sats) + " sats.");
-        return;
+      if (state.offrampUnit === "kes") {
+        if (amt < lim.min_kes || amt > lim.max_kes) {
+          markFieldErr("amount", "amount-err", "Send between KES " + groupInt(lim.min_kes) + " and KES " + groupInt(lim.max_kes) + ".");
+          return;
+        }
+        quoteBody.kes_amount_cents = amt * 100;
+      } else {
+        if (amt < lim.min_sats || amt > lim.max_sats) {
+          markFieldErr("amount", "amount-err", "Send between " + groupInt(lim.min_sats) + " and " + groupInt(lim.max_sats) + " sats.");
+          return;
+        }
+        quoteBody.sats_amount = amt;
       }
-      quoteBody.sats_amount = amt;
       if (state.direction === "offramp_phone") {
         var rPhone = normalizePhone($("phone").value);
         if (!rPhone) {

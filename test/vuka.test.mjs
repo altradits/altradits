@@ -33,10 +33,10 @@ test("vuka app is routed on both stacks, installable, and free of mock/demo copy
   assert.doesNotMatch(read("llms.txt"), /Vuka demo|sandbox API/i, "llms.txt describes live Vuka");
   assert.doesNotMatch(html, /—/, "no em-dashes on the page");
 
-  // PWA manifest, icons, and service worker
+  // PWA manifest, icons, and service worker (slashed scope so SW controls /vuka/)
   assert.match(html, /rel="manifest" href="\/vuka\/manifest\.webmanifest"/, "manifest linked");
-  assert.equal(man.start_url, "/vuka");
-  assert.equal(man.scope, "/vuka");
+  assert.equal(man.start_url, "/vuka/");
+  assert.equal(man.scope, "/vuka/");
   assert.equal(man.display, "standalone");
   assert.equal(man.orientation, "any", "adapts to portrait, landscape, tablet, and desktop");
   for (const icon of man.icons) {
@@ -45,6 +45,7 @@ test("vuka app is routed on both stacks, installable, and free of mock/demo copy
   assert.match(sw, /const CACHE = "vuka-v\d+"/, "versioned service worker cache");
   assert.match(sw, /u\.pathname\.startsWith\("\/api\/"\)/, "service worker never caches live API calls");
   assert.match(sw, /u\.origin !== self\.location\.origin/, "service worker is same-origin only");
+  assert.ok(!sw.includes('"/vuka",'), "service worker precache avoids 301 bare /vuka redirect");
 
   // Responsive to screen size on installation (viewport, safe areas, keyboard, wide layouts)
   assert.match(html, /viewport-fit=cover, interactive-widget=resizes-content/, "viewport adapts to notch and soft keyboard");
@@ -56,7 +57,8 @@ test("vuka app is routed on both stacks, installable, and free of mock/demo copy
   assert.match(css, /@media \(display-mode:standalone\)/, "standalone installed display styling");
   assert.match(js, /window\.visualViewport/, "tracks visualViewport changes");
   assert.match(js, /beforeinstallprompt/, "supports PWA install prompt");
-  assert.match(js, /serviceWorker\.register\("\/vuka\/sw\.js"/, "registers service worker");
+  assert.match(js, /serviceWorker\.register\("\/vuka\/sw\.js"\)/, "registers service worker with natural /vuka/ scope");
+  assert.match(js, /ev\.key === "Escape"/, "Escape closes the iOS install modal");
 });
 
 test("wallet picker links live Vuka without hijacking saved choices", () => {

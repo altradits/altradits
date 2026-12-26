@@ -3,9 +3,9 @@
 // Offline, the last cached shell still opens and shows the offline banner.
 // Fonts, icons and images stay cache-first. Live API calls never touch cache.
 // Bump CACHE when any cached file changes.
-const CACHE = "vuka-v1";
+const CACHE = "vuka-v2";
 const SHELL = [
-  "/vuka",
+  "/vuka/",
   "/vuka/index.html",
   "/vuka/style.css",
   "/vuka/app.js",
@@ -20,7 +20,6 @@ const SHELL = [
   "/assets/bricolage-grotesque-latin-ext.woff2",
 ];
 const SHELL_CODE = new Set([
-  "/vuka",
   "/vuka/",
   "/vuka/index.html",
   "/vuka/style.css",
@@ -54,7 +53,7 @@ self.addEventListener("fetch", (ev) => {
           }
           return res;
         })
-        .catch(() => caches.match(ev.request).then((hit) => hit || caches.match("/vuka/index.html"))),
+        .catch(() => caches.match(ev.request).then((hit) => hit || caches.match("/vuka/"))),
     );
     return;
   }
@@ -68,7 +67,7 @@ self.addEventListener("fetch", (ev) => {
           }
           return res;
         })
-        .catch(() => caches.match("/vuka/index.html")),
+        .catch(() => caches.match("/vuka/")),
     ),
   );
 });

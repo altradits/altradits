@@ -91,7 +91,10 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <div class="vk-field">
             <div class="vk-label-row">
               <label for="amount" id="amount-label">Amount in KES</label>
-              <span class="vk-limit-hint" id="amount-limit">KES 15 to 50,000</span>
+              <div class="vk-label-tools">
+                <button type="button" class="vk-mini-btn" id="btn-unit-toggle" hidden>Use sats</button>
+                <span class="vk-limit-hint" id="amount-limit">KES 15 to 50,000</span>
+              </div>
             </div>
             <div class="vk-input-wrap">
               <input type="text" id="amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="1000" aria-describedby="amount-err">

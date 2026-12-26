@@ -241,10 +241,10 @@ const server = http.createServer(async (req, res) => {
     const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|roam|bluechat|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)\/?$/);
     // Developer: the OpenAPI contract as JSON, for agents and codegen.
     const oas = url.pathname.match(/^\/developer\/openapi\.json$/) ? "/docs/developer-openapi.json" : null;
-    // Both wallet workers are scoped to their slashed address (/yebente/,
-    // /self-custody/), so the bare address redirects there first; otherwise
+    // Both wallet workers and Vuka are scoped to their slashed address (/yebente/,
+    // /self-custody/, /vuka/), so the bare address redirects there first; otherwise
     // the offline shell never controls the page people actually open.
-    if ((url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+    if ((url.pathname === "/yebente" || url.pathname === "/self-custody" || url.pathname === "/vuka") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
     // Ye₿ente: /yebente opens the wallet choice; the built custodial app lives in yebente/app, served at /yebente/app.
     const yb = url.pathname.match(/^\/yebente(?:\/(?:index\.html)?)?$/) ? "/yebente/choose.html" : url.pathname.match(/^\/yebente\/app(?:\/(?:index\.html)?)?$/) ? "/yebente/app/index.html" : url.pathname.match(/^\/yebente\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const ybChoose = url.pathname.match(/^\/yebente\/(choose\.(?:html|js|css))$/)?.[1];
@@ -255,8 +255,8 @@ const server = http.createServer(async (req, res) => {
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
     // Ndalashi: the phone-number till at /ndalashi.
     const nd = url.pathname.match(/^\/ndalashi\/orders\/?$/) ? "/ndalashi/orders.html" : url.pathname.match(/^\/ndalashi\/shops\/?$/) ? "/ndalashi/shops.html" : url.pathname.match(/^\/ndalashi(?:\/(?:index\.html)?)?$/) ? "/ndalashi/index.html" : null;
-    // Vuka: live KES <-> sats installable app at /vuka.
-    const vk = url.pathname.match(/^\/vuka(?:\/(?:index\.html)?)?$/) ? "/vuka/index.html" : null;
+    // Vuka: live KES <-> sats installable app at /vuka/.
+    const vk = url.pathname.match(/^\/vuka\/(?:index\.html)?$/) ? "/vuka/index.html" : null;
     // Self-Custody: the Wavelength wallet in selfcustody/, served at /self-custody.
     const scFile = url.pathname.match(/^\/self-custody\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const sc = url.pathname.match(/^\/self-custody(?:\/(?:spark\/)?(?:index\.html)?)?$/) ? "/selfcustody/index.html" : scFile ? `/selfcustody/${scFile}` : null;

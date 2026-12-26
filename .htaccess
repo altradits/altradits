@@ -49,8 +49,9 @@ ErrorDocument 404 /404.html
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
   RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
   RewriteRule ^ndalashi/orders/?$ ndalashi/orders.html [L]
-  # Vuka: live KES <-> sats installable app at /vuka.
-  RewriteRule ^vuka\.html$ /vuka [R=301,L]
+  # Vuka: live KES <-> sats installable app at /vuka/.
+  RewriteRule ^vuka\.html$ /vuka/ [R=301,L]
+  RewriteRule ^vuka$ /vuka/ [R=301,L]
   RewriteRule ^vuka/?$ vuka/index.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   # (Developer pages removed 2026-12-18: only the three apps remain as pages.)
