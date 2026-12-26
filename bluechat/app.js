@@ -58,7 +58,7 @@ window.BlueChatApp = (() => {
     peers: $("bcPeers"), threadView: $("bcThreadView"),
     backBtn: $("bcBackBtn"), threadName: $("bcThreadName"), threadSub: $("bcThreadSub"),
     renameBtn: $("bcRenameBtn"), renameBar: $("bcRenameBar"), renameInput: $("bcRenameInput"), renameSave: $("bcRenameSave"),
-    messages: $("bcMessages"), plusBtn: $("bcPlusBtn"), extras: $("bcExtras"),
+    messages: $("bcMessages"), extras: $("bcExtras"),
     kind: $("bcKind"), promiseAmt: $("bcPromiseAmt"), promiseMemo: $("bcPromiseMemo"), promiseBtn: $("bcPromiseBtn"),
     text: $("bcText"), sendBtn: $("bcSendBtn"),
     newGroupBtn: $("bcNewGroupBtn"), inviteBtn: $("bcInviteBtn"),
@@ -66,7 +66,7 @@ window.BlueChatApp = (() => {
     groupMembers: $("bcGroupMembers"), groupCreate: $("bcGroupCreate"), groupCancel: $("bcGroupCancel"),
     groupInviteBtn: $("bcGroupInviteBtn"), replyBar: $("bcReplyBar"), replyText: $("bcReplyText"), replyCancel: $("bcReplyCancel"),
     emojiBtn: $("bcEmojiBtn"), gifBtn: $("bcGifBtn"), emojiPanel: $("bcEmojiPanel"), gifPanel: $("bcGifPanel"),
-    deleteChatBtn: $("bcDeleteChatBtn"), disconnectBtn: $("bcDisconnectBtn"), resetAllBtn: $("bcResetAllBtn"),
+    deleteChatBtn: $("bcDeleteChatBtn"), disconnectBtn: $("bcDisconnectBtn"), resetAllBtn: $("bcResetAllBtn"), chatMenuBtn: $("bcChatMenuBtn"), chatMenu: $("bcChatMenu"),
     threadOptions: $("bcThreadOptions"), pinBtn: $("bcPinBtn"), muteBtn: $("bcMuteBtn"), blockBtn: $("bcBlockBtn"), exportBtn: $("bcExportBtn"),
     callBtn: $("bcCallBtn"), videoCallBtn: $("bcVideoBtn"), expirySelect: $("bcExpirySelect"), searchInput: $("bcSearch"), statusRow: $("bcStatusRow"),
     statusText: $("bcStatusText"), statusPostBtn: $("bcStatusPostBtn"), photoBtn: $("bcPhotoBtn"), photoInput: $("bcPhotoInput"), voiceBtn: $("bcVoiceBtn"),
@@ -129,6 +129,7 @@ window.BlueChatApp = (() => {
   let editContext = null;
   let typingFrom = null;
   let searchTerm = "";
+  let suppressReplyUntil = 0;
   let typingUntil = 0;
   let callState = null;
   let pendingCall = null;
@@ -309,7 +310,7 @@ window.BlueChatApp = (() => {
   const displayText = (body) => { if (unwrapCard(body)) return "Connected"; if (unwrapGif(body)) return "GIF"; if (unwrapImg(body)) return "Photo"; if (unwrapLoc(body)) return "Location"; if (unwrapVoice(body)) return "Voice message"; const poll = unwrapPoll(body); if (poll) return `Poll: ${poll.q}`; const d = unwrapReply(body); if (d) return d.t; try { const m = JSON.parse(body || ""); if (m && m.bcm === 1 && typeof m.t === "string") return m.t; } catch {} return body || ""; };
   function setReply(ctx) {
     replyContext = ctx;
-    els.replyText.textContent = `Reply to ${ctx.n}: ${ctx.x}`;
+    els.replyText.replaceChildren(mk("span", "bc-reply-name", ctx.n), mk("span", "bc-reply-snippet", ctx.x));
     els.replyBar.hidden = false;
     els.text.focus();
   }
@@ -322,7 +323,11 @@ window.BlueChatApp = (() => {
 
   function when(iso) {
     const d = new Date(iso);
-    return Number.isFinite(d.getTime()) ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "";
+    if (!Number.isFinite(d.getTime())) return "";
+    let h = d.getHours();
+    const suffix = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return `${h}:${String(d.getMinutes()).padStart(2, "0")} ${suffix}`;
   }
 
   async function copyText(text, btn) {
@@ -414,7 +419,10 @@ window.BlueChatApp = (() => {
     selectedGroup = null;
     els.groupInviteBtn.hidden = true;
     els.renameBtn.hidden = false;
-    els.renameBtn.textContent = "Name";
+    els.renameBtn.textContent = "Options";
+    document.body.classList.add("bc-in-thread");
+    els.chatMenu.hidden = true;
+    els.chatMenuBtn.setAttribute("aria-expanded", "false");
     els.threadOptions.hidden = true;
     clearReply();
     unreadByPeer.delete(peerId);
@@ -440,6 +448,8 @@ window.BlueChatApp = (() => {
     els.renameBtn.hidden = false;
     clearReply();
     els.threadOptions.hidden = true;
+    document.body.classList.remove("bc-in-thread");
+    els.chatMenu.hidden = true;
     els.threadView.hidden = true;
     els.listView.hidden = false;
     els.renameBar.hidden = true;
@@ -692,7 +702,7 @@ window.BlueChatApp = (() => {
     const showMain = () => {
       wrap.replaceChildren();
       const mkBtn = (label, fn) => { const b = mk("button", "bc-btn sm", label); b.type = "button"; b.addEventListener("click", (e) => { e.stopPropagation(); fn(); }); return b; };
-      wrap.append(mkBtn("React", showReact), ...(opts.canEdit ? [mkBtn("Edit", () => opts.onEdit())] : []), mkBtn("Forward", showForward), mkBtn("Delete", showDelete));
+      wrap.append(mkBtn("React", showReact), mkBtn("Reply", () => opts.onReply && opts.onReply()), ...(opts.canEdit ? [mkBtn("Edit", () => opts.onEdit())] : []), mkBtn("Forward", showForward), mkBtn("Delete", showDelete));
     };
     const choiceRow = (items) => {
       wrap.replaceChildren();
@@ -716,6 +726,19 @@ window.BlueChatApp = (() => {
       if (!items.length) items.push(["No contacts yet", () => {}]);
       choiceRow(items);
     };
+    bubble.addEventListener("contextmenu", (e) => { e.preventDefault(); suppressReplyUntil = Date.now() + 900; bubble.classList.add("bc-menu-open"); });
+    let pressTimer = null;
+    bubble.addEventListener("pointerdown", () => { pressTimer = setTimeout(() => { suppressReplyUntil = Date.now() + 900; bubble.classList.add("bc-menu-open"); }, 450); });
+    const cancelPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+    bubble.addEventListener("pointerup", cancelPress);
+    bubble.addEventListener("pointerleave", cancelPress);
+    bubble.addEventListener("click", (e) => { if (Date.now() < suppressReplyUntil) { e.stopPropagation(); bubble.classList.remove("bc-menu-open"); } }, true);
+    if (!window.__bcMenuCloseWired) {
+      window.__bcMenuCloseWired = true;
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest(".bc-bubble")) document.querySelectorAll(".bc-bubble.bc-menu-open").forEach((b) => b.classList.remove("bc-menu-open"));
+      });
+    }
     showMain();
     bubble.append(wrap);
   }
@@ -726,6 +749,7 @@ window.BlueChatApp = (() => {
     const sealed = Boolean(peers[selected]?.pub);
     els.threadName.textContent = peerName(selected);
     els.threadSub.textContent = typingFrom === selected && Date.now() < typingUntil ? "typing…" : `${live ? "Bluetooth connected" : "Mesh store-and-forward"} · ${sealed ? "Sealed" : "Needs card"} · ${shortId(selected)}`;
+    els.threadSub.classList.toggle("live", live);
     els.sendBtn.disabled = false;
 
     const [inbox, history] = await Promise.all([bc.inbox(), bc.history()]);
@@ -739,8 +763,16 @@ window.BlueChatApp = (() => {
       els.messages.append(mk("p", "bc-muted", "No messages yet. Sealed messages send immediately over Bluetooth or wait in your outbox for the next hop."));
       return;
     }
+    let prevSenderKey = null;
     for (const m of thread) {
       const bubble = mk("article", `bc-bubble ${m.dir}`);
+      const senderKey = m.dir;
+      const firstOfRun = prevSenderKey !== senderKey;
+      if (firstOfRun && prevSenderKey !== null) bubble.classList.add("bc-new-sender");
+      if (firstOfRun) bubble.classList.add("bc-first");
+      prevSenderKey = senderKey;
+      const senderName = embeddedName(m.body) || (m.dir === "out" ? myName() : peerName(selected));
+      if (firstOfRun && m.dir === "in") bubble.append(mk("span", "bc-sender", senderName));
       const promise = bc.parsePromise(m.env || { kind: m.kind, body: m.body });
       if (m.kind && m.kind !== "chat") bubble.append(mk("span", "bc-bubble-tag", m.kind === "email" ? "Mail" : m.kind));
       const cardWrap = unwrapCard(m.body);
@@ -785,20 +817,22 @@ window.BlueChatApp = (() => {
       const stateLabel = m.dir === "out"
         ? (m.state === "delivered" ? "Delivered" : m.state === "expired" ? "Expired" : "Held")
         : "";
-      const senderName = embeddedName(m.body) || (m.dir === "out" ? myName() : peerName(selected));
-      const metaText = [senderName, when(m.at), editsMap[`e:${m.id}`] ? "Edited" : "", m.dir === "out" && readByPeer.has(`e:${m.id}`) ? "Read" : stateLabel].filter(Boolean).join(" · ");
+      const metaName = firstOfRun ? senderName : "";
+      const metaText = [metaName, when(m.at), editsMap[`e:${m.id}`] ? "Edited" : "", m.dir === "out" && readByPeer.has(`e:${m.id}`) ? "Read" : stateLabel].filter(Boolean).join(" · ");
       bubble.append(mk("span", "bc-bubble-meta", metaText));
       bubble.title = "Tap to reply";
-      bubble.addEventListener("click", () => setReply({
+      const replyFn = () => setReply({
         from: m.dir === "out" ? myId : selected,
-        n: m.dir === "out" ? myName() : peerName(selected),
+        n: senderName,
         x: String(shownText).slice(0, 80),
-      }));
+      });
+      bubble.addEventListener("click", replyFn);
       attachMessageControls(bubble, {
         canEdit: m.dir === "out" && !gifUrl && !imgUrl && !loc && !voiceUrl && !pollWrap && !cardWrap && !promise,
         onDelete: (fe) => deleteDirectMessage(m, fe),
         onReact: (emoji) => reactDirectMessage(m, emoji),
         onEdit: () => startEditDirect(m),
+        onReply: replyFn,
         onForward: (tid, isGroup) => forwardMessage({ text: shownText, gifUrl, imgUrl, voiceUrl, fnName: senderName }, tid, isGroup),
       });
       els.messages.append(bubble);
@@ -811,17 +845,26 @@ window.BlueChatApp = (() => {
     if (!g) { closeThread(); return; }
     els.threadName.textContent = g.name;
     els.threadSub.textContent = `${g.members.length} member${g.members.length === 1 ? "" : "s"}`;
+    els.threadSub.classList.remove("live");
     els.sendBtn.disabled = false;
     els.messages.replaceChildren();
     if (!g.msgs.length) {
       els.messages.append(mk("p", "bc-muted", "No messages yet. Say hello to the group."));
       return;
     }
+    let prevSenderKey = null;
     for (const m of g.msgs) {
       if (deletedKeys.has(groupMsgKey(m)) || msgExpired(m.exp)) continue;
-      if (m.sys) { els.messages.append(mk("p", "bc-muted", m.body)); continue; }
+      if (m.sys) { prevSenderKey = null; els.messages.append(mk("p", "bc-muted", m.body)); continue; }
       const out = m.from === myId;
       const bubble = mk("article", `bc-bubble ${out ? "out" : "in"}`);
+      const senderKey = m.from;
+      const firstOfRun = prevSenderKey !== senderKey;
+      if (firstOfRun && prevSenderKey !== null) bubble.classList.add("bc-new-sender");
+      if (firstOfRun) bubble.classList.add("bc-first");
+      prevSenderKey = senderKey;
+      const gSender = m.sn || (out ? myName() : peerName(m.from));
+      if (firstOfRun && !out) bubble.append(mk("span", "bc-sender", gSender));
       if (m.q) bubble.append(mk("span", "bc-bubble-tag", `Reply to ${m.q.n}: ${m.q.x}`));
       if (m.fwd) bubble.append(mk("span", "bc-bubble-tag", "Forwarded"));
       const gShown = editsMap[groupMsgKey(m)] ?? (m.body || "");
@@ -855,19 +898,21 @@ window.BlueChatApp = (() => {
       } else {
         appendLinked(bubble, gShown);
       }
-      const metaText = [m.sn || (out ? myName() : peerName(m.from)), when(m.at), editsMap[groupMsgKey(m)] ? "Edited" : ""].filter(Boolean).join(" · ");
+      const metaText = [firstOfRun ? gSender : "", when(m.at), editsMap[groupMsgKey(m)] ? "Edited" : ""].filter(Boolean).join(" · ");
       bubble.append(mk("span", "bc-bubble-meta", metaText));
       bubble.title = "Tap to reply";
-      bubble.addEventListener("click", () => setReply({
+      const replyFn = () => setReply({
         from: m.from,
-        n: m.sn || (out ? myName() : peerName(m.from)),
+        n: gSender,
         x: m.gif ? "GIF" : m.img ? "Photo" : m.voice ? "Voice message" : m.loc ? "Location" : m.poll ? `Poll: ${m.poll.q}` : String(gShown).slice(0, 80),
-      }));
+      });
+      bubble.addEventListener("click", replyFn);
       attachMessageControls(bubble, {
         canEdit: out && !m.gif && !m.img && !m.voice && !m.loc && !m.poll,
         onDelete: (fe) => deleteGroupMessage(m, fe),
         onReact: (emoji) => reactGroupMessage(m, emoji),
         onEdit: () => startEditGroup(m),
+        onReply: replyFn,
         onForward: (tid, isGroup) => forwardMessage({ text: gShown, gifUrl: m.gif || null, imgUrl: m.img || null, voiceUrl: m.voice || null, fnName: m.sn || peerName(m.from) }, tid, isGroup),
       });
       els.messages.append(bubble);
@@ -885,6 +930,9 @@ window.BlueChatApp = (() => {
     els.renameBar.hidden = true;
     els.renameBtn.hidden = false;
     els.renameBtn.textContent = "Options";
+    document.body.classList.add("bc-in-thread");
+    els.chatMenu.hidden = true;
+    els.chatMenuBtn.setAttribute("aria-expanded", "false");
     els.groupInviteBtn.hidden = false;
     clearReply();
     els.threadOptions.hidden = true;
@@ -1717,12 +1765,14 @@ window.BlueChatApp = (() => {
     const open = els.emojiPanel.hidden;
     els.emojiPanel.hidden = !open;
     els.gifPanel.hidden = true;
+    els.extras.hidden = true;
     els.gifBtn.setAttribute("aria-expanded", "false");
     els.emojiBtn.setAttribute("aria-expanded", String(open));
   });
   els.gifBtn.addEventListener("click", () => {
     const open = els.gifPanel.hidden;
     els.gifPanel.hidden = !open;
+    els.extras.hidden = !open;
     els.emojiPanel.hidden = true;
     els.emojiBtn.setAttribute("aria-expanded", "false");
     els.gifBtn.setAttribute("aria-expanded", String(open));
@@ -1778,11 +1828,20 @@ window.BlueChatApp = (() => {
   }));
 
   els.backBtn.addEventListener("click", closeThread);
+  els.chatMenuBtn.addEventListener("click", () => {
+    const open = els.chatMenu.hidden;
+    els.chatMenu.hidden = !open;
+    els.chatMenuBtn.setAttribute("aria-expanded", String(open));
+  });
+  els.chatMenu.addEventListener("click", (e) => {
+    if (e.target.closest("button")) { els.chatMenu.hidden = true; els.chatMenuBtn.setAttribute("aria-expanded", "false"); }
+  });
   els.renameBtn.addEventListener("click", () => {
     if (!selected && !selectedGroup) return;
     if (selected) els.renameBar.hidden = !els.renameBar.hidden;
     els.threadOptions.hidden = !els.threadOptions.hidden;
     if (!els.threadOptions.hidden) refreshThreadOptions();
+    els.chatMenu.hidden = true;
     if (!els.renameBar.hidden) {
       els.renameInput.value = peers[selected]?.label || "";
       els.renameInput.focus();
@@ -1795,11 +1854,6 @@ window.BlueChatApp = (() => {
     await refresh();
   }));
 
-  els.plusBtn.addEventListener("click", () => {
-    const open = els.extras.hidden;
-    els.extras.hidden = !open;
-    els.plusBtn.setAttribute("aria-expanded", String(open));
-  });
 
   els.sendBtn.addEventListener("click", () => busy(els.sendBtn, async () => {
     sayErr("");
@@ -1859,7 +1913,7 @@ window.BlueChatApp = (() => {
     els.promiseAmt.value = "";
     els.promiseMemo.value = "";
     els.extras.hidden = true;
-    els.plusBtn.setAttribute("aria-expanded", "false");
+    els.gifBtn.setAttribute("aria-expanded", "false");
     await refresh();
   }));
 
