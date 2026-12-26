@@ -160,6 +160,8 @@ const FACE_STR = {
     confirmedByBuyer: "Confirmed by buyer",
     needStockToPublish: "Add at least one item in Stock before publishing.",
     handoverCodeLabel: "Handover code",
+    ordersPinNudge: "Wallet locked. Unlock to load online orders.",
+    ordersPinAsk: "Enter wallet PIN to load online orders",
     receiveBtn: "Receive",
     sendBtn: "Send",
     historyTitle: "History",
@@ -595,6 +597,8 @@ const FACE_STR = {
     confirmedByBuyer: "Imethibitishwa na mnunuzi",
     needStockToPublish: "Ongeza angalau bidhaa moja kwenye Akiba kabla ya kuchapisha.",
     handoverCodeLabel: "Msimbo wa kukabidhi",
+    ordersPinNudge: "Pochi imefungwa. Fungua kupakia oda za mtandaoni.",
+    ordersPinAsk: "Weka PIN ya pochi kupakia oda za mtandaoni",
     receiveBtn: "Pokea",
     sendBtn: "Tuma",
     historyTitle: "Historia",
@@ -2101,15 +2105,32 @@ function settleOrderLocally(order) {
   renderSales();
 }
 
-async function syncBuyerOrders() {
+async function syncBuyerOrders(interactive) {
   if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
   try {
-    const sp = await loadSpark();
+    let sp = await loadSpark();
     if (!walletUnlocked) {
-      if (!sp.hasStoredWallet() || (sp.hasPinWallet && sp.hasPinWallet())) return;
-      await sp.openStoredWallet();
-      walletUnlocked = true;
+      if (!sp.hasStoredWallet()) return;
+      if (sp.hasPinWallet && sp.hasPinWallet()) {
+        if (!interactive) {
+          $("orders-pin-nudge").hidden = false;
+          return;
+        }
+        $("orders-pin-nudge").hidden = true;
+        $("basket-err").hidden = true;
+        sp = await ensureWalletReady({ box: "orders-pin-box", inp: "orders-pin", go: "orders-pin-go" }, $("basket-err"));
+        if (!sp) {
+          $("orders-pin-nudge").hidden = false;
+          return;
+        }
+        syncPublishedCatalogSilent();
+      } else {
+        await sp.openStoredWallet();
+        walletUnlocked = true;
+      }
     }
+    $("orders-pin-nudge").hidden = true;
+    $("orders-pin-box").hidden = true;
     const shopKey = await getShopAuthKey(sp);
     const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}&paidOnly=1`, {
       headers: { "X-Ndalashi-Auth": shopKey },
@@ -3621,7 +3642,8 @@ function boot() {
   }
   $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
   $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
-  $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
+  $("btn-orders-sync").addEventListener("click", () => syncBuyerOrders(true));
+  $("btn-orders-unlock").addEventListener("click", () => syncBuyerOrders(true));
   $("paid-order-alert").addEventListener("click", () => {
     $("paid-order-alert").hidden = true;
     ordersSeg = "online";

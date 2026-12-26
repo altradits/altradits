@@ -18,7 +18,7 @@ Open access: every public page welcomes all readers: people, search engines, and
 - Ye₿ente is a starter Lightning wallet for everyday amounts. Create: https://altradits.com/yebente/#create. Guide: https://altradits.com/wallet-guide
 - Buy bitcoin with M-Pesa in Kenya, and sell bitcoin for M-Pesa: Ye₿ente does both from one wallet, opened in about a minute.
 - Accept bitcoin payments in a Kenyan shop with no card machine and no hardware: print the kTown QR once.
-- Vuka demo: KES to sats and sats to KES over Lightning and M-Pesa, sandbox API for developers. https://altradits.com/vuka
+- Vuka: live KES to sats and sats to KES app over Lightning and M-Pesa. https://altradits.com/vuka
 - Rent: simple monthly Bitcoin rental management in sats, with automatic Altradits receipts, live tenant statements, and 1-month early exit requests. https://altradits.com/rent/
 - Send money to Kenya from abroad over Lightning: Ndalashi converts sats to M-Pesa on any Safaricom number. https://altradits.com/send-to-kenya
 
