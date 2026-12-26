@@ -829,12 +829,14 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       document.getElementById("w-send-paste").click();
     `);
     await waitFor(`document.getElementById("w-send-to").value === "stan@altradits.com"`);
+    assert.equal(await cdp.evalJs(`Math.round(document.getElementById("w-send-preview").getBoundingClientRect().height)`), 0, "empty send preview box stays hidden until quoted");
     await cdp.evalJs(`
       const amt = document.getElementById("w-send-sats");
       amt.value = "100";
       amt.dispatchEvent(new Event("input"));
-      document.getElementById("w-send-review").click();
     `);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-send-review").textContent`), "Pay · 100 sats", "send button reads Pay with live sats amount instead of Review");
+    await cdp.evalJs(`document.getElementById("w-send-review").click()`);
     await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
     await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
     await waitFor(`document.getElementById("w-send-ok")?.hidden === false && document.querySelectorAll("#w-recent-list .send-chip").length === 1`);
@@ -1023,17 +1025,17 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("w-recv-sats").value = "500"; document.getElementById("w-recv-make").click();`);
     await waitFor(`document.getElementById("w-recv-ok")?.hidden === false`);
 
-    // Send tab parses BOLT11 amount -> Review -> Confirm send -> updates balance & history
+    // Send tab parses BOLT11 amount -> auto-quotes fee straight to Confirm send (no extra Review click) -> updates balance & history
     await cdp.evalJs(`document.getElementById("w-btn-send").click()`);
     await waitFor(`document.getElementById("w-panel-send")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`Math.round(document.getElementById("w-send-preview").getBoundingClientRect().height)`), 0, "send preview box hidden before paste");
     await cdp.evalJs(`
       const el = document.getElementById("w-send-to");
       el.value = "lnbc5000n1pstubsendinvoice000000000000000000000000000000";
       el.dispatchEvent(new Event("input"));
     `);
     assert.equal(await cdp.evalJs(`document.getElementById("w-send-sats").value`), "500", "BOLT11 sats auto-filled");
-    await cdp.evalJs(`document.getElementById("w-send-review").click()`);
-    await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
+    await waitFor(`document.getElementById("w-send-preview")?.hidden === false && document.getElementById("w-send-review")?.hidden === true`);
     await snap("12-seller-wallet-send-390x844");
     await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
     await waitFor(`document.getElementById("w-send-ok")?.hidden === false`);

@@ -923,7 +923,7 @@
       
       
       <div class="row-btns sticky-bar">
-        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Review</button>
+        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Pay</button>
       </div>
       <div class="confirm-box" id="sendConfirm" hidden role="group" aria-label="Confirm payment" data-i18n-aria="confirmPaymentGroup">
         <dl class="confirm-rows">
@@ -1158,8 +1158,8 @@
       savedAddresses: "Saved addresses",
       saveAddressAbove: "Save",
       savedOnDevice: "Saved on this device only.",
-      reviewPayment: "Review",
-      reviewOnchain: "Review on-chain send",
+      reviewPayment: "Pay",
+      reviewOnchain: "Send on-chain",
       networkFee: "Network fee",
       miningFee: "Mining fee",
       serviceFeeYe: "Ye₿ente service fee",
@@ -1494,8 +1494,8 @@
       savedAddresses: "Anwani zilizohifadhiwa",
       saveAddressAbove: "Hifadhi",
       savedOnDevice: "Imehifadhiwa kwenye kifaa hiki tu.",
-      reviewPayment: "Kagua",
-      reviewOnchain: "Kagua utumaji wa on-chain",
+      reviewPayment: "Lipa",
+      reviewOnchain: "Tuma on-chain",
       networkFee: "Ada ya mtandao",
       miningFee: "Ada ya uchimbaji",
       serviceFeeYe: "Ada ya huduma ya Ye₿ente",
@@ -1749,8 +1749,8 @@
       savedAddresses: "የተቀመጡ አድራሻዎች",
       saveAddressAbove: "አስቀምጥ",
       savedOnDevice: "በመሳሪያዎ ላይ ብቻ ተቀምጧል።",
-      reviewPayment: "ግምገማ",
-      reviewOnchain: "የኦን-ቼይን ላክን ተመልከት",
+      reviewPayment: "ክፈል",
+      reviewOnchain: "በኦን-ቼይን ላክ",
       networkFee: "የአውታረ መረብ ክፍያ",
       miningFee: "የማዕድን ክፍያ",
       serviceFeeYe: "የ Ye₿ente የአገልግሎት ክፍያ",
@@ -3788,8 +3788,12 @@ setAmtInput(sendAmtEl, S.confirmed);
       if (p.amountSat) setAmtInput(document.getElementById("sendAmt"), p.amountSat);
       showErr(sendErr, "");
       updateSendInvInfo();
-      if (!targetOnchain && p.kind === "invoice") document.getElementById("sendPay").focus();
-      else document.getElementById("sendAmt").focus();
+      if (!targetOnchain && p.kind === "invoice") {
+        var payBtnAuto = document.getElementById("sendPay");
+        if (payBtnAuto && !payBtnAuto.disabled) payBtnAuto.click();
+      } else {
+        document.getElementById("sendAmt").focus();
+      }
     }
     function railLabel(r) {
       var s = String(r || "").toUpperCase();
