@@ -418,6 +418,36 @@
   .home-activity .sheet-title { font-weight: 600; }
   .home-activity .tx-chip { min-height: 36px; padding: 0 0.7rem; font-size: 0.84rem; }
   .home-activity .tx-tools .tx-tool { min-height: 36px; }
+  /* Switch Wallet bottom sheet: inside the app, existing wallet routes */
+  #walletBadge { cursor: pointer; }
+  .ws-overlay { position: fixed; inset: 0; background: rgba(3, 2, 6, 0.62); z-index: 60; }
+  .ws-overlay[hidden], .ws-sheet[hidden] { display: none; }
+  .ws-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #14111A; border-top: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px 20px 0 0; padding: 18px 18px calc(72px + env(safe-area-inset-bottom)); font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; animation: ws-up 0.26s ease; }
+  .ws-sheet > * { width: min(100%, 26.5rem); margin-inline: auto; }
+  @keyframes ws-up { from { transform: translateY(30px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+  .ws-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .ws-title { margin: 0; font-size: 1.15rem; font-weight: 600; color: #FFFFFF; }
+  .ws-sub { margin: 3px 0 0; font-size: 0.85rem; color: #A1A1AA; }
+  .ws-close { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #F4F1F6; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+  .ws-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-top: 14px; padding: 14px 16px; min-height: 72px; border-radius: 16px; background: #1D1722; border: 1px solid rgba(255, 255, 255, 0.09); color: #F4F1F6; font: inherit; cursor: pointer; }
+  .ws-card.ws-active { border-color: #9333EA; background: rgba(147, 51, 234, 0.13); box-shadow: 0 0 0 1px rgba(147, 51, 234, 0.35); }
+  .ws-badge { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 1px; }
+  .ws-badge-spark { background: linear-gradient(135deg, #9333EA, #7E22CE); }
+  .ws-badge-spark svg { width: 20px; height: 20px; }
+  .ws-badge-wave { background: #241E2E; border: 1px solid rgba(255, 255, 255, 0.08); }
+  .ws-card.ws-active .ws-badge-wave { background: linear-gradient(135deg, #9333EA, #7E22CE); }
+  .ws-badge-wave svg { width: 15px; height: 15px; }
+  .ws-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .ws-name { font-size: 1rem; font-weight: 600; color: #FFFFFF; display: inline-flex; align-items: center; gap: 6px; }
+  .ws-dot { display: none; width: 7px; height: 7px; border-radius: 999px; background: #34D399; }
+  .ws-active .ws-dot { display: inline-block; }
+  .ws-active-label { display: none; font-size: 0.8rem; font-weight: 500; color: #C9BFD8; }
+  .ws-active .ws-active-label { display: inline; }
+  .ws-sub2 { font-size: 0.82rem; color: #A1A1AA; }
+  .ws-bal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .ws-bal-sats { font-size: 1rem; font-weight: 700; color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ws-bal-kesh { font-size: 0.78rem; color: #A1A1AA; font-variant-numeric: tabular-nums; }
+  .ws-add { display: block; width: 100%; margin-top: 14px; min-height: 52px; border-radius: 14px; background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.22); color: #D4D4D8; font: inherit; font-size: 0.94rem; font-weight: 500; cursor: pointer; }
 
   .listing details { border-top: 1px solid var(--line); padding: 0.55rem 0; }
   .listing summary { cursor: pointer; font-weight: 600; }
@@ -750,6 +780,39 @@
       </div>
     </section>
     </div>
+    <div class="ws-overlay" id="walletSheetOverlay" hidden></div>
+    <section class="ws-sheet" id="walletSheet" hidden role="dialog" aria-modal="true" aria-labelledby="walletSheetTitle">
+      <div class="ws-head">
+        <div>
+          <h2 class="ws-title" id="walletSheetTitle">Switch Wallet</h2>
+          <p class="ws-sub">Choose your active wallet on YeBente</p>
+        </div>
+        <button type="button" class="ws-close" id="walletSheetClose" aria-label="Close">×</button>
+      </div>
+      <button type="button" class="ws-card" id="wsCardSpark">
+        <span class="ws-badge ws-badge-spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#F5B544" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+        <span class="ws-meta">
+          <span class="ws-name">Spark<span class="ws-dot" aria-hidden="true"></span><span class="ws-active-label">• Active</span></span>
+          <span class="ws-sub2">Lightning Wallet • Default</span>
+        </span>
+        <span class="ws-bal">
+          <span class="ws-bal-sats" id="wsSparkBal">—</span>
+          <span class="ws-bal-kesh" id="wsSparkKesh" hidden></span>
+        </span>
+      </button>
+      <button type="button" class="ws-card" id="wsCardWave">
+        <span class="ws-badge ws-badge-wave" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#C9BFD8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg viewBox="0 0 24 24" fill="#F5B544" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+        <span class="ws-meta">
+          <span class="ws-name">Wavelength<span class="ws-dot" aria-hidden="true"></span><span class="ws-active-label">• Active</span></span>
+          <span class="ws-sub2">Self-custodial Bitcoin</span>
+        </span>
+        <span class="ws-bal">
+          <span class="ws-bal-sats" id="wsWaveBal">—</span>
+          <span class="ws-bal-kesh" id="wsWaveKesh" hidden></span>
+        </span>
+      </button>
+      <button type="button" class="ws-add" id="wsAddBtn">+ Add or restore another wallet</button>
+    </section>
     <nav class="home-footer" aria-label="Home">
       <button type="button" class="foot-btn" id="footHome" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
       <button type="button" class="foot-btn" id="footActivity" aria-label="Activity" aria-expanded="false" aria-controls="homeActivity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="foot-dot" id="activityCount"></span></button>
@@ -907,7 +970,7 @@
       <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
       <div class="login-links" id="loginLinks">
         <button type="button" class="login-link" data-pin-proxy="sparkPinWords">Recover with seed phrase</button>
-        <button type="button" class="login-link" data-pin-proxy="sparkPinBack">Switch or add wallet</button>
+        <button type="button" class="login-link" data-pin-proxy="walletSheet">Switch or add wallet</button>
         <button type="button" class="login-link" data-pin-proxy="sparkPinEmail">Forgot passcode?</button>
       </div>
       <p class="err" id="sparkPinErr" role="alert" hidden></p>
@@ -2664,6 +2727,78 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     }
   }
   window.yeSetActivityOpen = setActivityOpen;
+  function wsFmtSats(n) { return n === null || n === undefined || !Number.isFinite(n) ? "—" : Math.round(n).toLocaleString("en-US") + " sats"; }
+  function wsKeshText(sats) {
+    if (sats === null || sats === undefined || !Number.isFinite(sats)) return "";
+    var b = document.getElementById("balance"), eq = document.getElementById("balanceEquiv");
+    if (!b || !eq) return "";
+    var sm = String(b.textContent || "").replace(/,/g, "").match(/([\d.]+)\s*sats/i);
+    var km = String(eq.textContent || "").replace(/,/g, "").match(/([\d.]+)/);
+    if (!sm || !km) return "";
+    var rate = Number(km[1]) / Number(sm[1]);
+    if (!Number.isFinite(rate) || rate <= 0) return "";
+    return "KSh " + (sats * rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function wsWaveSats() {
+    var b = document.getElementById("balance");
+    if (!b) return null;
+    var t = String(b.textContent || "").replace(/,/g, "");
+    var m = t.match(/([\d.]+)\s*sats/i);
+    if (m) return Number(m[1]);
+    var t2 = t.match(/([\d.]+)\s*(BTC|₿)/i);
+    return t2 ? Math.round(Number(t2[1]) * 1e8) : null;
+  }
+  function openWalletSheet() {
+    var overlay = document.getElementById("walletSheetOverlay");
+    var sheet = document.getElementById("walletSheet");
+    if (!overlay || !sheet) return;
+    var sparkSats = null;
+    try { if (sparkAdapter && sparkAdapter.cachedBalanceSats) sparkSats = sparkAdapter.cachedBalanceSats(); } catch (e) {}
+    if (sparkSats === null || sparkSats === undefined) {
+      try { var raw = localStorage.getItem("ye-spark-balance"); sparkSats = raw === null ? null : Number(raw); if (!Number.isFinite(sparkSats)) sparkSats = null; } catch (e) { sparkSats = null; }
+    }
+    var waveSats = SPARK_PAGE ? null : wsWaveSats();
+    document.getElementById("wsSparkBal").textContent = wsFmtSats(sparkSats);
+    document.getElementById("wsWaveBal").textContent = wsFmtSats(waveSats);
+    var sk = document.getElementById("wsSparkKesh"), wk = document.getElementById("wsWaveKesh");
+    sk.textContent = wsKeshText(sparkSats); sk.hidden = !sk.textContent;
+    wk.textContent = wsKeshText(waveSats); wk.hidden = !wk.textContent;
+    document.getElementById("wsCardSpark").classList.toggle("ws-active", !!SPARK_PAGE);
+    document.getElementById("wsCardWave").classList.toggle("ws-active", !SPARK_PAGE);
+    overlay.hidden = false;
+    sheet.hidden = false;
+    var closeBtn = document.getElementById("walletSheetClose");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeWalletSheet() {
+    var overlay = document.getElementById("walletSheetOverlay");
+    var sheet = document.getElementById("walletSheet");
+    if (overlay) overlay.hidden = true;
+    if (sheet) sheet.hidden = true;
+  }
+  window.openWalletSheet = openWalletSheet;
+  var wsBadge = document.getElementById("walletBadge");
+  if (wsBadge) wsBadge.addEventListener("click", openWalletSheet);
+  var wsOverlayEl = document.getElementById("walletSheetOverlay");
+  if (wsOverlayEl) wsOverlayEl.addEventListener("click", closeWalletSheet);
+  var wsCloseEl = document.getElementById("walletSheetClose");
+  if (wsCloseEl) wsCloseEl.addEventListener("click", closeWalletSheet);
+  document.addEventListener("keydown", function (e) {
+    var sh = document.getElementById("walletSheet");
+    if (e.key === "Escape" && sh && !sh.hidden) closeWalletSheet();
+  });
+  var wsSparkCard = document.getElementById("wsCardSpark");
+  if (wsSparkCard) wsSparkCard.addEventListener("click", function () { if (SPARK_PAGE) closeWalletSheet(); else location.href = "/self-custody/spark/"; });
+  var wsWaveCard = document.getElementById("wsCardWave");
+  if (wsWaveCard) wsWaveCard.addEventListener("click", function () { if (SPARK_PAGE) location.href = "/self-custody/"; else closeWalletSheet(); });
+  var wsAddBtn = document.getElementById("wsAddBtn");
+  if (wsAddBtn) wsAddBtn.addEventListener("click", function () {
+    closeWalletSheet();
+    var pin = document.getElementById("screen-spark-pin");
+    var bk = document.getElementById("sparkPinBack");
+    if (pin && !pin.hidden && bk) bk.click();
+    else if (window.showScreen) window.showScreen("home");
+  });
   if (homeActivityToggle) homeActivityToggle.addEventListener("click", function () {
     setActivityOpen(homeActivityPanel.hidden);
   });
@@ -5072,6 +5207,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   });
   document.querySelectorAll("[data-pin-proxy]").forEach(function (b) {
     b.addEventListener("click", function () {
+      if (b.getAttribute("data-pin-proxy") === "walletSheet") { if (window.openWalletSheet) window.openWalletSheet(); return; }
       var t = document.getElementById(b.getAttribute("data-pin-proxy"));
       if (t) t.click();
     });
