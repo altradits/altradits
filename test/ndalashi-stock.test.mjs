@@ -77,7 +77,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v56/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v57/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
@@ -88,6 +88,12 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
   assert.match(page, /html,body\{height:100%/, "the height chain fills the viewport");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const html = read(p);
+    assert.match(html, /interactive-widget=resizes-content/, `${p} requests viewport resize when mobile keyboard opens`);
+    assert.match(html, /html\.nd-kb /, `${p} adapts layout for open mobile keyboard`);
+  }
+  assert.match(read("assets/till-core.js"), /nd-kb-form/, "till core tracks keyboard-open form state for mobile visibility");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {

@@ -16,13 +16,53 @@ function scrollTop() {
   if (main) main.scrollTop = 0;
 }
 
-// With the keyboard open the content area scrolls, never the page: keep
-// the focused field in view.
+// With the keyboard open the content area scrolls, never the page: track the
+// real visual viewport (height + offsetTop on iOS/Android), collapse bottom
+// nav/background lists while typing in forms, and re-center the focused field
+// after the soft keyboard finishes animating.
 function keepFocusedVisible() {
+  const isEditable = (el) => Boolean(
+    el && el.matches && el.matches("input,textarea,select")
+    && !/^(checkbox|radio|button|submit|reset|file|hidden)$/i.test(el.type || "")
+  );
+  const bringIntoView = (el) => {
+    try { el.scrollIntoView({ block: "nearest" }); } catch {}
+  };
+  const syncKb = () => {
+    const vv = window.visualViewport;
+    const h = vv ? vv.height : window.innerHeight;
+    const top = vv ? vv.offsetTop : 0;
+    const root = document.documentElement;
+    if (h > 0) root.style.setProperty("--nd-vvh", `${Math.round(h)}px`);
+    root.style.setProperty("--nd-vvt", `${Math.max(0, Math.round(top))}px`);
+    const active = document.activeElement;
+    const editing = isEditable(active);
+    root.classList.toggle("nd-kb", editing);
+    root.classList.toggle("nd-kb-form", editing && Boolean(active.closest(".item-form")));
+  };
+  let blurTimer = null;
   document.addEventListener("focusin", (ev) => {
     const el = ev.target;
-    if (el && el.matches && el.matches("input,select")) el.scrollIntoView({ block: "nearest" });
+    if (!isEditable(el)) return;
+    if (blurTimer) { clearTimeout(blurTimer); blurTimer = null; }
+    syncKb();
+    bringIntoView(el);
+    setTimeout(() => { if (document.activeElement === el) { syncKb(); bringIntoView(el); } }, 180);
+    setTimeout(() => { if (document.activeElement === el) { syncKb(); bringIntoView(el); } }, 380);
   });
+  document.addEventListener("focusout", () => {
+    if (blurTimer) clearTimeout(blurTimer);
+    // Short delay prevents form jump when tapping a submit button or next input.
+    blurTimer = setTimeout(() => { blurTimer = null; syncKb(); }, 120);
+  });
+  if (window.visualViewport) {
+    const onVv = () => {
+      syncKb();
+      if (isEditable(document.activeElement)) bringIntoView(document.activeElement);
+    };
+    window.visualViewport.addEventListener("resize", onVv);
+    window.visualViewport.addEventListener("scroll", onVv);
+  }
 }
 
 async function copyText(text) {

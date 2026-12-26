@@ -1703,6 +1703,54 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /GRANT-2026-KSM \(1\)KSh 500/, "Owner Dashboard displays Grant / Project audit summary");
     await snap("28-ngo-grant-audit-390x844");
 
+    // 12e. Mobile soft-keyboard visibility (390x340): Publish form inputs & CTA stay unobstructed above keyboard
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`if (document.getElementById("pub-form").hidden) document.getElementById("btn-pub-toggle").click()`);
+    await waitFor(`document.getElementById("pub-form")?.hidden === false`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 340, deviceScaleFactor: 2, mobile: true });
+    await cdp.evalJs(`(() => {
+      const el = document.getElementById("pub-name");
+      el.focus();
+      el.value = "Othis Fish Rumours";
+      el.dispatchEvent(new Event("input"));
+    })()`);
+    await waitFor(`document.documentElement.classList.contains("nd-kb") && document.documentElement.classList.contains("nd-kb-form")`);
+    await new Promise((r) => setTimeout(r, 220));
+    const kbName = await cdp.evalJs(`(() => {
+      const r = document.getElementById("pub-name").getBoundingClientRect();
+      const nav = document.querySelector(".pos-nav").getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), navH: Math.round(nav.height), innerH: window.innerHeight };
+    })()`);
+    assert.equal(kbName.navH, 0, "bottom nav hides while typing so keyboard never covers inputs");
+    assert.ok(kbName.top >= 0 && kbName.bottom <= kbName.innerH, `Shop name input stays visible above 340px keyboard (${kbName.top}..${kbName.bottom} in 0..${kbName.innerH})`);
+    await cdp.evalJs(`(() => {
+      const el = document.getElementById("pub-town");
+      el.focus();
+      el.value = "Kisumu";
+      el.dispatchEvent(new Event("input"));
+    })()`);
+    await new Promise((r) => setTimeout(r, 220));
+    const kbTown = await cdp.evalJs(`(() => {
+      const r = document.getElementById("pub-town").getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), innerH: window.innerHeight };
+    })()`);
+    assert.ok(kbTown.top >= 0 && kbTown.bottom <= kbTown.innerH, `Town input stays visible above 340px keyboard (${kbTown.top}..${kbTown.bottom} in 0..${kbTown.innerH})`);
+    await snap("29-publish-keyboard-390x340");
+    const kbBtn = await cdp.evalJs(`(() => {
+      const b = document.getElementById("btn-pub-save");
+      b.scrollIntoView({ block: "nearest" });
+      const r = b.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), innerH: window.innerHeight };
+    })()`);
+    assert.ok(kbBtn.top >= 0 && kbBtn.bottom <= kbBtn.innerH, `Publish Catalogue button scrolls cleanly above keyboard (${kbBtn.top}..${kbBtn.bottom} in 0..${kbBtn.innerH})`);
+    await cdp.evalJs(`document.activeElement?.blur()`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await waitFor(`!document.documentElement.classList.contains("nd-kb")`);
+    assert.ok(await cdp.evalJs(`document.querySelector(".pos-nav").getBoundingClientRect().height > 40`), "bottom nav restores cleanly after keyboard closes");
+
     // 13. Buyer POS Discovery, Proof-of-Trade Trust Badges, Pharmacy Generic Search, Wholesale MOQ/Bulk Tiers & B2B Supplier Bridge
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops.html` });
     await waitFor(`document.querySelectorAll("#shops-list .shop-row").length === 3`);
