@@ -1,0 +1,25 @@
+# BlueChat installable PWA: same policy as server.mjs BLUECHAT_CSP and
+# bluechat/index.html. Bluetooth GATT and camera QR scanning are scoped to
+# this app only; nothing leaves the device over the network.
+<IfModule mod_mime.c>
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+<FilesMatch "^index\.html$">
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'sha256-WgVYYBX4W+d0RG89ln2OrKtVH9elMhr/2XQOrfz0fvQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+    Header always set Permissions-Policy "bluetooth=(self), camera=(self), microphone=(), geolocation=()"
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(sdk|app)\.js$">
+    Header set Cache-Control "public, max-age=0, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "^sw\.js$">
+    Header set Cache-Control "no-cache"
+  </FilesMatch>
+</IfModule>

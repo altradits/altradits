@@ -56,7 +56,8 @@ export function withPolicy(html) {
 
 export const pages = () => [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")),
   ...fs.readdirSync(path.join(ROOT, "ktown")).filter((f) => f.endsWith(".html")).map((f) => `ktown/${f}`),
-  ...fs.readdirSync(path.join(ROOT, "ndalashi")).filter((f) => f.endsWith(".html")).map((f) => `ndalashi/${f}`)].sort();
+  ...fs.readdirSync(path.join(ROOT, "ndalashi")).filter((f) => f.endsWith(".html")).map((f) => `ndalashi/${f}`),
+  ...fs.readdirSync(path.join(ROOT, "bluechat")).filter((f) => f.endsWith(".html")).map((f) => `bluechat/${f}`)].sort();
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const check = process.argv.includes("--check");

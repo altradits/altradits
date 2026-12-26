@@ -49,6 +49,9 @@ ErrorDocument 404 /404.html
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
   RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
   RewriteRule ^ndalashi/orders/?$ ndalashi/orders.html [L]
+  # BlueChat: installable Bluetooth mesh PWA lives in bluechat/.
+  RewriteRule ^bluechat(\.html)?$ /bluechat/ [R=301,L]
+  RewriteRule ^bluechat/?$ bluechat/index.html [L]
   # Developer: the page at /developer, the reference and the dashboard below it.
   # (Developer pages removed 2026-12-18: only the three apps remain as pages.)
   RewriteRule ^developer/openapi\.json$ docs/developer-openapi.json [L]
@@ -129,12 +132,5 @@ RedirectMatch 404 ^/tmp(?:/|$)
 <Files admin.html>
   <IfModule mod_headers.c>
     Header always set Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; frame-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
-  </IfModule>
-</Files>
-
-# BlueChat scans cards and codes with the camera on its own page only.
-<Files bluechat.html>
-  <IfModule mod_headers.c>
-    Header always set Permissions-Policy "camera=(self), microphone=(), geolocation=()"
   </IfModule>
 </Files>

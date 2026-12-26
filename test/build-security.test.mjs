@@ -44,15 +44,15 @@ test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored 
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html"]) {
-    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html"]) {
+    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|bluechat)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
   }
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "yebente/app/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "yebente/app/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -185,7 +185,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody"]); // pages' own scripts, styles and images; kTown, Ndalashi and Self-Custody hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "bluechat"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody and BlueChat hold only web content
   const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
   const htaccess = read(".htaccess");
   for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
@@ -241,7 +241,9 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("data").filter((f) => f.endsWith(".js")),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
     ...walk("ndalashi").filter((f) => /\.(html|js)$/.test(f)),
+    ...walk("bluechat").filter((f) => /\.(html|js)$/.test(f)),
     "assets/till-core.js",
+    "assets/bluechat-core.js",
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
 });
@@ -1007,7 +1009,7 @@ test("Ndalashi: switched off by default, rate-limited, isolated from kTown, same
 test("clicking the Altradits logo on any page or application returns home", () => {
   const htmlFiles = [
     ...fs.readdirSync(root).filter((f) => f.endsWith(".html")),
-    ...["ktown", "ndalashi"]
+    ...["ktown", "ndalashi", "bluechat"]
       .flatMap((d) => fs.readdirSync(path.join(root, d)).filter((f) => f.endsWith(".html")).map((f) => `${d}/${f}`)),
   ];
   for (const f of htmlFiles) {
@@ -1056,7 +1058,7 @@ test("wallet creation links: same-origin hrefs on wallet pages resolve, deep lin
   const resolves = (p) => {
     if (p === "/" || p === "") return true;
     if (cleanPages.includes(p.slice(1))) return true;
-    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/ndalashi/shops", "/ndalashi/orders", "/yebente/app/", "/roam", "/bluechat", "/self-custody/spark/"].includes(p)) return true;
+    if (["/yebente", "/yebente/", "/self-custody", "/self-custody/", "/ktown", "/ktown/", "/ktown/terms", "/ndalashi", "/ndalashi/shops", "/ndalashi/orders", "/yebente/app/", "/roam", "/bluechat", "/bluechat/", "/self-custody/spark/"].includes(p)) return true;
     if (p.startsWith("/assets/")) return fs.existsSync(path.join(root, p.slice(1)));
     if (p.startsWith("/self-custody/")) return fs.existsSync(path.join(root, "selfcustody", p.slice("/self-custody/".length)));
     if (p.startsWith("/yebente/")) return fs.existsSync(path.join(root, "yebente/app", p.slice("/yebente/".length)));
@@ -1432,4 +1434,36 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     assert.ok(shopsHtml.includes(`id="${id}"`), `ndalashi/shops.html carries #${id}`);
     assert.ok(ordersHtml.includes(`id="${id}"`), `ndalashi/orders.html carries #${id}`);
   }
+});
+
+test("BlueChat: installable PWA (not a web page), Bluetooth mesh SDK, CSP parity on both stacks", () => {
+  assert.ok(!fs.existsSync(path.join(root, "bluechat.html")), "old bluechat.html web page is retired; BlueChat lives in bluechat/");
+  const html = read("bluechat/index.html");
+  const app = read("bluechat/app.js");
+  const sdk = read("bluechat/sdk.js");
+  const sw = read("bluechat/sw.js");
+  const srv = read("server.mjs");
+  const ht = read(".htaccess");
+  const bcHt = read("bluechat/.htaccess");
+  const man = JSON.parse(read("bluechat/manifest.webmanifest"));
+  assert.equal(man.display, "standalone", "BlueChat manifest installs as a standalone app");
+  assert.equal(man.start_url, "/bluechat/", "BlueChat starts inside service worker scope");
+  assert.equal(man.scope, "/bluechat/", "BlueChat scope matches /bluechat/");
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, icon.src.replace(/^\//, ""))), `BlueChat icon ships: ${icon.src}`);
+  assert.match(html, /rel="manifest" href="\/bluechat\/manifest\.webmanifest"/, "bluechat/index.html links its manifest");
+  assert.match(html, /src="\/bluechat\/sdk\.js"/, "bluechat/index.html loads the Bluetooth mesh SDK");
+  assert.match(html, /src="\/bluechat\/app\.js"/, "bluechat/index.html loads the PWA controller");
+  assert.match(app, /navigator\.serviceWorker\.register\("\/bluechat\/sw\.js"/, "bluechat/app.js registers its offline service worker");
+  assert.doesNotMatch(app, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "bluechat/app.js never injects HTML");
+  assert.doesNotMatch(sdk, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "bluechat/sdk.js never injects HTML");
+  assert.ok(sw.includes('u.pathname.startsWith("/api/")'), "bluechat/sw.js never caches /api/");
+  assert.ok(sw.includes('caches.match("/bluechat/index.html")'), "bluechat/sw.js falls back offline to the app shell");
+  const metaCsp = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]*)">/)?.[1] || "";
+  assert.ok(metaCsp && srv.includes("BLUECHAT_CSP") && srv.includes(metaCsp), "server.mjs: BLUECHAT_CSP mirrors bluechat/index.html");
+  assert.ok(bcHt.includes(metaCsp), "bluechat/.htaccess: Apache mirrors the same BlueChat CSP");
+  assert.ok(srv.includes('Permissions-Policy": "bluetooth=(self), camera=(self), microphone=(), geolocation=()"'), "server.mjs grants Bluetooth and camera only to BlueChat");
+  assert.ok(bcHt.includes('Permissions-Policy "bluetooth=(self), camera=(self), microphone=(), geolocation=()"'), "bluechat/.htaccess mirrors Bluetooth and camera permissions");
+  assert.ok(srv.includes('url.pathname === "/bluechat" || url.pathname === "/bluechat.html"'), "server.mjs redirects /bluechat into worker scope");
+  assert.match(ht, /RewriteRule \^bluechat\(\\\.html\)\?\$ \/bluechat\/ \[R=301,L\]/, ".htaccess redirects /bluechat into worker scope");
+  assert.match(read("sitemap.xml"), /<loc>https:\/\/altradits\.com\/bluechat\/<\/loc><lastmod>20\d\d-\d\d-\d\d<\/lastmod>/, "sitemap.xml lists /bluechat/");
 });

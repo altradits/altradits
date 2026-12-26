@@ -1,7 +1,6 @@
-// BlueChat app screen (assets/bluechat-app.js on bluechat.html): the tool
-// a visitor actually uses. Two phones run the whole journey through the
-// app's own helpers: add by signed card, send, carry the compact code,
-// receive, and the delivery note settles the sender's held copy.
+// BlueChat installable PWA (bluechat/index.html + bluechat/app.js + bluechat/sdk.js):
+// standalone mobile-first chat app (not a marketing web page) wired to the
+// real Web Bluetooth GATT mesh SDK and sealed-envelope core.
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -12,7 +11,8 @@ import vm from "node:vm";
 globalThis.window = globalThis;
 const read = (p) => fs.readFileSync(path.join(import.meta.dirname, "..", p), "utf8");
 vm.runInThisContext(read("assets/bluechat-core.js"));
-vm.runInThisContext(read("assets/bluechat-app.js"));
+vm.runInThisContext(read("bluechat/sdk.js"));
+vm.runInThisContext(read("bluechat/app.js"));
 const BC = window.BlueChat;
 const App = window.BlueChatApp;
 
@@ -22,45 +22,54 @@ const mem = () => {
 };
 const phone = () => BC.create({ storage: mem() });
 
-test("page opens the tool: app first, core and app scripts loaded, honest transport", () => {
-  const page = read("bluechat.html");
-  assert.match(page, /<section id="bc-app"/, "BlueChat app section is on the page");
-  assert.ok(page.indexOf('id="bc-app"') < page.indexOf('id="how-h"'), "tool comes before the story");
-  assert.ok(page.indexOf('id="bc-app"') < page.indexOf('<header class="hero"'), "chat opens before any story on the page");
-  assert.doesNotMatch(page, /Your message travels as a sealed code/, "no explanation inside the chat itself");
-  assert.match(page, /src="\/assets\/bluechat-core\.js"/, "page loads the sealed-envelope core");
-  assert.match(page, /src="\/assets\/bluechat-app\.js\?v=2"/, "page loads the app wiring");
-  assert.match(page, /src="\/ktown\/qrcode-generator-1\.4\.4\.js"/, "page loads the QR vendor for card and code QRs");
-  assert.match(page, /href="#bc-app"/, "hero button lands on the tool");
-  assert.match(page, /The app above works now/, "status says the app works today");
-  assert.doesNotMatch(page, /Phones in the shop connect over Bluetooth\./, "no present-tense Bluetooth claim");
-  for (const id of ["bcMyShort", "bcCopyId", "bcName", "bcCardBtn", "bcMyCard", "bcPeerInput", "bcAddBtn", "bcPeers", "bcText", "bcSendBtn", "bcOutbox", "bcIncoming", "bcReceiveBtn", "bcInbox", "bcKind", "bcPromiseAmt", "bcPromiseMemo", "bcPromiseBtn", "bcFrames", "bcFramesBtn", "bcScanCard", "bcScanCode", "bcScanBox"]) {
-    assert.ok(page.includes(`id="${id}"`), `page carries #${id}`);
+test("BlueChat is an installable standalone app, not a marketing web page", () => {
+  const html = read("bluechat/index.html");
+  const man = JSON.parse(read("bluechat/manifest.webmanifest"));
+  const sw = read("bluechat/sw.js");
+  assert.equal(man.display, "standalone", "manifest installs as standalone app");
+  assert.equal(man.start_url, "/bluechat/", "manifest start_url is inside SW scope");
+  assert.equal(man.scope, "/bluechat/", "manifest scope is /bluechat/");
+  assert.match(html, /rel="manifest" href="\/bluechat\/manifest\.webmanifest"/, "app links its manifest");
+  assert.match(html, /src="\/assets\/bluechat-core\.js"/, "app loads sealed-envelope core");
+  assert.match(html, /src="\/bluechat\/sdk\.js"/, "app loads Bluetooth mesh SDK");
+  assert.match(html, /src="\/bluechat\/app\.js"/, "app loads PWA controller");
+  assert.match(html, /src="\/ktown\/qrcode-generator-1\.4\.4\.js"/, "app loads QR vendor for offline pairing");
+  assert.doesNotMatch(html, /<footer class="sitefoot"/, "no site marketing footer in the app");
+  assert.doesNotMatch(html, /How BlueChat works/, "no marketing article copy in the app");
+  assert.doesNotMatch(html, /class="topnav"/, "no website navigation bar in the app");
+  assert.match(sw, /"\/bluechat\/sdk\.js"/, "service worker precaches the mesh SDK for offline boot");
+  assert.match(sw, /"\/bluechat\/app\.js"/, "service worker precaches the app controller");
+  assert.match(sw, /"\/assets\/bluechat-core\.js"/, "service worker precaches the crypto core");
+});
+
+test("every DOM id referenced by bluechat/app.js exists in bluechat/index.html", () => {
+  const html = read("bluechat/index.html");
+  const app = read("bluechat/app.js");
+  const ids = [...app.matchAll(/\$\("([A-Za-z0-9_-]+)"\)/g)].map((m) => m[1]);
+  assert.ok(ids.length >= 30, "app binds its UI controls");
+  for (const id of ids) {
+    assert.ok(html.includes(`id="${id}"`), `bluechat/index.html carries #${id}`);
   }
 });
 
-test("two phones run the app journey: card add, send code, receive, delivery note home", async () => {
+test("two phones run the app helpers journey: signed card add, send code, receive, delivery note home", async () => {
   const a = phone(), b = phone();
   const bid = await b.deviceId();
-  // Add by signed card: the claim must verify before the id is accepted.
   const card = await b.identityCard("Rider");
   const added = await App.parsePeerInput(JSON.stringify(card));
   assert.equal(added.deviceId, bid);
   assert.equal(added.name, "Rider");
-  assert.equal(added.pub, (await b.identity()).boxPubHex, "the card carries the sealing key for sealed sends");
+  assert.equal(added.pub, (await b.identity()).boxPubHex, "card carries X25519 sealing key");
   await assert.rejects(() => App.parsePeerInput(JSON.stringify({ ...card, name: "Not Rider" })), /did not pass its seal/);
-  await a.noteEncounter(added.deviceId);
-  await b.noteEncounter(await a.deviceId());
-  // Bare ids parse too, junk does not.
+  await a.noteEncounter(added.deviceId, { pub: added.pub });
+  await b.noteEncounter(await a.deviceId(), { pub: (await a.identity()).boxPubHex });
   assert.equal((await App.parsePeerInput(bid.toUpperCase())).deviceId, bid);
   await assert.rejects(() => App.parsePeerInput("not a phone"), /Paste a phone ID/);
-  // Send, carry the compact code, receive on the other phone.
   const env = await a.send(bid, "chat", "Your order is ready");
   const code = BC.compactEncode(env);
   const got = await b.receive(App.decodeAnyEnvelope(code));
   assert.equal(got.action, "delivered");
   assert.equal((await b.inbox())[0].body, "Your order is ready");
-  // The delivery note rides home the same way and settles the held copy.
   const [receipt] = (await b.outbox()).filter((e) => e.kind === "receipt");
   assert.ok(receipt, "receiver queued a delivery note");
   const back = await a.receive(App.decodeAnyEnvelope(BC.compactEncode(receipt)));
@@ -70,20 +79,17 @@ test("two phones run the app journey: card add, send code, receive, delivery not
   assert.deepEqual(await a.heldFor(), []);
 });
 
-test("app wiring sends and receives through the core and never builds HTML from message text", () => {
-  const src = read("assets/bluechat-app.js");
-  assert.match(src, /bc\.send\(selected, els\.kind\.value/, "send carries the composer's chosen kind");
-  assert.match(src, /Pair by card first so this message stays sealed/, "unsealed sends are refused until card pairing");
-  assert.match(src, /bc\.sendPromise\(selected/, "promises send from the composer");
-  assert.match(src, /bc\.handOff\(env\.id, giveSel\.value\)/, "held copies hand off from the tracker");
-  assert.match(src, /fragmentText\(code\.value\)/, "long codes copy as frames");
-  assert.match(src, /createAssembler\(\)/, "frames reassemble on receive");
-  assert.match(src, /BarcodeDetector/, "camera scan is offered where supported");
-  assert.match(src, /bc\.history\(\)/, "threads read the sender history log");
+test("app wiring drives Bluetooth mesh SDK, offline worker, install prompt, and safe text rendering", () => {
+  const src = read("bluechat/app.js");
+  assert.match(src, /SDK\(\)\.createMeshNode\(/, "boots via BlueChatSDK.createMeshNode");
+  assert.match(src, /mesh\.connectBluetooth\(/, "wires real Bluetooth connect action");
+  assert.match(src, /mesh\.reconnectBluetooth\(/, "wires reconnect for known BLE peripherals");
+  assert.match(src, /mesh\.flushOutbox\(/, "wires manual mesh sync");
+  assert.match(src, /mesh\.sendMessage\(selected/, "sends messages through mesh SDK");
+  assert.match(src, /mesh\.sendPromise\(selected/, "sends payment promises through mesh SDK");
+  assert.match(src, /beforeinstallprompt/, "handles PWA install prompt");
+  assert.match(src, /navigator\.serviceWorker\.register\("\/bluechat\/sw\.js"/, "registers offline service worker");
   const adapterAt = src.indexOf("localStorageAdapter");
-  assert.doesNotMatch(src.slice(adapterAt, src.indexOf("if (typeof document", adapterAt)), /catch/, "storage failures are never swallowed by the adapter");
-  assert.match(src, /bc\.receive\(env\)/, "receive goes through the core");
-  assert.match(src, /compactEncode\(env\)/, "held copies offer the compact code");
-  assert.match(src, /parsePeerInput\(els\.peerInput\.value\)/, "add-a-phone verifies cards first");
+  assert.doesNotMatch(src.slice(adapterAt, src.indexOf("if (typeof document", adapterAt)), /catch/, "storage failures are never swallowed");
   assert.doesNotMatch(src, /\.innerHTML\s*=/, "message bodies render as text, never HTML");
 });
