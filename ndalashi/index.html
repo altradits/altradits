@@ -320,7 +320,7 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .rider-row input{min-height:40px;padding:6px 10px;font-size:.9rem}
 .rider-stack{display:flex;flex-direction:column;gap:6px}
 .paid-alert{
-  flex:none;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
+  flex:none;width:100%;text-align:left;cursor:pointer;margin-bottom:8px;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
   border:1px solid rgba(52,211,153,.45);color:var(--nd-ok);font:700 .88rem Figtree,system-ui,sans-serif;
 }
 .clear-opts{display:flex;flex-direction:column;gap:8px}
@@ -479,6 +479,7 @@ html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:
 html.nd-kb .item-form{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:28px}
 html.nd-kb .nd-scroll,html.nd-kb .nd-center-scroll,html.nd-kb .dash-scroll,html.nd-kb .wallet-panel{padding-bottom:28px}
 html.nd-kb-form #pane-items .pub-bar,html.nd-kb-form #pane-items #stock-words-nudge,html.nd-kb-form #pane-items #shelf-value,html.nd-kb-form #pane-items #sell-search-row,html.nd-kb-form #pane-items #pos-list{display:none!important}
+[hidden]{display:none!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
@@ -494,6 +495,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </div>
 </header>
 <main class="wrap">
+  <button type="button" class="paid-alert" id="paid-order-alert" role="status" hidden></button>
   <section class="nd-pane" id="pane-catalogue" data-pos-pane="catalogue" aria-label="Catalogue">
     <div class="nd-head">
       <div style="display:flex;align-items:center;gap:6px;min-width:0">
@@ -535,7 +537,6 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
     <p class="nd-sub" id="basket-status" role="status" hidden></p>
-    <div class="paid-alert" id="paid-order-alert" role="status" hidden></div>
     <div class="orders-seg" id="orders-seg" hidden>
       <button type="button" class="nd-btn sm" id="btn-orders-seg-basket" data-i18n="basketSegLabel">Basket</button>
       <button type="button" class="nd-btn ghost sm" id="btn-orders-seg-online" data-i18n="onlineSegLabel">Online</button>
@@ -975,6 +976,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="nd-ok" id="w-addr-copied" role="status" hidden></p>
       <div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
         <button type="button" class="nd-link" id="btn-wallet-dash" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="dashboardBtn">Dashboard</button>
+        <a class="nd-link" id="btn-wallet-shops" href="/ndalashi/shops" style="display:inline-flex;align-items:center;font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="shopsLinkBtn">Shops</a>
         <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
       </div>
       <div id="w-hide-box" hidden style="width:100%;margin-top:6px;padding:10px;border-radius:10px;background:var(--nd-field);display:flex;flex-direction:column;gap:8px;text-align:left">
