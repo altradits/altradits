@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -191,8 +192,15 @@ test("every top-level folder is either public on purpose or denied to the web se
   const htaccess = read(".htaccess");
   for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
   assert.ok(htaccess.includes("RedirectMatch 404 ^/tmp(?:/|$)"), "tmp/: cron runtime folder must 404 on Apache");
+  // Only folders a commit can ship are guarded here. Untracked top-level
+  // folders (local tooling state such as .muse/, generated output) vary
+  // per machine and made this test fail locally while CI stayed green;
+  // staged files count as tracked, and without git the old walk stands.
+  let tracked = null;
+  try { tracked = new Set(execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map((f) => f.split("/")[0])); } catch { tracked = null; }
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOTDENIED.includes(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
+    if (tracked && !tracked.has(d)) continue; // untracked local folder: nothing a commit ships, nothing to deny
     const ht = path.join(root, d, ".htaccess");
     assert.ok(fs.existsSync(ht) && /Require all denied/.test(fs.readFileSync(ht, "utf8")), `${d}/: add an .htaccess that denies the web server (copy deploy/deny.htaccess), or list it as public here`);
   }
