@@ -178,6 +178,29 @@
   #sparkPinBack { position: absolute; top: 10px; left: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
   #sparkPinBack[hidden] { display: none; }
   #screen-spark-pin .login-panel { flex: 1; display: flex; flex-direction: column; border-top: 0; margin-top: 0; padding-top: 0; width: 100%; }
+  .login-min-logo, .login-min-stage { display: none; }
+  body.spark-login-minimal .site-header { display: none; }
+  #screen-spark-pin.login-minimal { background: #0B0812; }
+  #screen-spark-pin.login-minimal .login-min-logo { display: block; text-align: center; padding-top: 9vh; }
+  #screen-spark-pin.login-minimal .login-min-logo .wordmark { font-size: 1.7rem; }
+  #screen-spark-pin.login-minimal .login-min-stage { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; }
+  .login-min-btc { font-size: min(64vw, 320px); line-height: 1; font-weight: 700; color: #7C3AED; opacity: .10; }
+  #screen-spark-pin.login-minimal .login-head,
+  #screen-spark-pin.login-minimal #loginVisual,
+  #screen-spark-pin.login-minimal #loginWalletCard,
+  #screen-spark-pin.login-minimal #sparkPinNewRow,
+  #screen-spark-pin.login-minimal #sparkPinCurrentRow,
+  #screen-spark-pin.login-minimal #sparkPinConfirmRow,
+  #screen-spark-pin.login-minimal #loginBioRow,
+  #screen-spark-pin.login-minimal #loginLinks,
+  #screen-spark-pin.login-minimal .login-secbar,
+  #screen-spark-pin.login-minimal .login-go-row,
+  #screen-spark-pin.login-minimal .login-legacy-skip,
+  #screen-spark-pin.login-minimal #sparkPinEmail { display: none; }
+  #screen-spark-pin.login-minimal #sparkPinWords { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; border-radius: 14px; background: #9333EA; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  #screen-spark-pin.login-minimal .login-words-row { display: block; }
+  #screen-spark-pin.login-minimal #sparkPinWords:hover { background: #7E22CE; }
+  #screen-spark-pin.login-minimal #sparkPinWords:active { background: #7E22CE; }
   .login-head { text-align: center; margin-top: 6px; }
   #screen-spark-pin .login-title { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; color: #FFFFFF; }
   #screen-spark-pin .login-sub { margin: 4px 0 0; font-size: 0.875rem; color: #A1A1AA; line-height: 1.35; }
@@ -913,6 +936,8 @@
   <section class="screen" id="screen-spark-pin" hidden>
     <button type="button" class="back-btn" id="sparkPinBack" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
     <section class="panel login-panel">
+      <div class="login-min-logo" aria-hidden="true"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></div>
+      <div class="login-min-stage" aria-hidden="true"><span class="login-min-btc">₿</span></div>
       <div class="login-head">
         <h2 class="panel-title login-title" id="sparkPinTitle">Log in to your wallet</h2>
         <p class="panel-text login-sub" id="sparkPinText"></p>
@@ -964,9 +989,9 @@
         <button type="button" class="login-bio-btn" id="loginBioBtn">Use Face ID to unlock</button>
         <button type="button" class="login-bio-link" id="loginBioLink">Use biometric login</button>
       </div>
-      <div class="row-btns"><button type="button" class="login-go" id="sparkPinGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg><span id="sparkPinGoText">Log in to Wallet</span></button></div>
+      <div class="row-btns login-go-row"><button type="button" class="login-go" id="sparkPinGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg><span id="sparkPinGoText">Log in to Wallet</span></button></div>
       <div class="row-btns login-legacy login-legacy-skip"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
-      <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
+      <div class="row-btns login-legacy login-words-row"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
       <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
       <div class="login-links" id="loginLinks">
         <button type="button" class="login-link" data-pin-proxy="sparkPinWords">Recover with seed phrase</button>
@@ -1546,6 +1571,7 @@
       sparkPinGoRemove: "Remove PIN",
       sparkPinSkip: "Not now",
       sparkPinWords: "Use recovery words instead",
+      sparkPinRecoverSeed: "Recover with seed phrase",
       sparkPinEmail: "Recover with email backup",
       sparkOffline: "You're offline. Connect to the internet and try again.",
       invoiceNoAmountHint: "This invoice has no amount. Enter the amount to pay.",
@@ -5068,6 +5094,9 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   var sparkPinNext = "enter";
   function showSparkPin(mode) {
     sparkPinMode = mode;
+    var pinScreenEl = document.getElementById("screen-spark-pin");
+    if (pinScreenEl) pinScreenEl.classList.toggle("login-minimal", mode === "login");
+    document.body.classList.toggle("spark-login-minimal", mode === "login");
     var title = document.getElementById("sparkPinTitle");
     var text = document.getElementById("sparkPinText");
     var go = document.getElementById("sparkPinGo");
@@ -5102,7 +5131,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var goTarget = document.getElementById("sparkPinGoText") || go;
     if (goTarget) goTarget.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
     if (skip) skip.textContent = t("sparkPinSkip");
-    if (words) words.textContent = t("sparkPinWords");
+    if (words) words.innerHTML = mode === "login" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.8 12.2 9.2-9.2"/><path d="M16 7l3 3"/></svg><span>' + t("sparkPinRecoverSeed") + "</span>" : t("sparkPinWords");
     var curLabel = document.getElementById("sparkPinCurrentLabel");
     if (curLabel) curLabel.textContent = t("sparkPinCurrent");
     var newLabel = document.getElementById("sparkPinNewLabel");
@@ -5561,6 +5590,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (name === "settings") { yeOpenMenu(); return; }
     YE_SCREENS.forEach(function (s) { if (s === "settings") return; var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");
+    if (name !== "spark-pin") document.body.classList.remove("spark-login-minimal");
     window.yeCloseMenu();
     var scr = document.getElementById("screen-" + name); if (scr) scr.scrollTop = 0;
   };
