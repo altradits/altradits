@@ -77,7 +77,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v57/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v58/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
@@ -88,6 +88,10 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
   assert.match(page, /html,body\{height:100%/, "the height chain fills the viewport");
+  assert.match(page, /\.send-preview\[hidden\]\{display:none!important\}/, "wallet send preview stays genuinely hidden before quote");
+  assert.match(page, /id="w-send-preview" class="send-preview" hidden/, "wallet send preview has no inline display:flex overriding hidden");
+  assert.match(page, /id="w-send-review" data-i18n="reviewSend">Pay</, "wallet send button reads Pay instead of Review");
+  assert.match(read("selfcustody/index.html"), /id="sendPay" data-i18n="reviewPayment">Pay</, "Your Keys send button reads Pay instead of Review");
   for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
     const html = read(p);
     assert.match(html, /interactive-widget=resizes-content/, `${p} requests viewport resize when mobile keyboard opens`);

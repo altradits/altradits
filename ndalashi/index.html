@@ -471,6 +471,8 @@ body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:
 .tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
 .tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden],.item-form[hidden],.form-duo[hidden]{display:none!important}
 .col-stack{display:flex;flex-direction:column;gap:8px}
+.send-preview{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--nd-field)}
+.send-preview[hidden]{display:none!important}
 html.nd-kb body.nd-app{top:var(--nd-vvt,0px);bottom:auto;height:var(--nd-vvh,100dvh);max-height:var(--nd-vvh,100dvh)}
 html.nd-kb .pos-nav{display:none!important}
 html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
@@ -1026,14 +1028,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           </div>
           <p class="nd-sub" id="w-send-kes" hidden style="margin-top:4px"></p>
         </div>
-        <div id="w-send-preview" hidden style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--nd-field)">
+        <div id="w-send-preview" class="send-preview" hidden>
           <p class="nd-sub" id="w-send-summary" style="color:var(--nd-ivory);font-weight:700"></p>
           <div class="order-btns">
             <button type="button" class="nd-btn" id="w-send-confirm" data-i18n="confirmSend">Confirm send</button>
             <button type="button" class="nd-btn ghost" id="w-send-cancel" data-i18n="cancel">Cancel</button>
           </div>
         </div>
-        <button type="button" class="nd-btn full" id="w-send-review" data-i18n="reviewSend">Review</button>
+        <button type="button" class="nd-btn full" id="w-send-review" data-i18n="reviewSend">Pay</button>
         <p class="nd-ok" id="w-send-ok" role="status" hidden></p>
         <p class="nd-err" id="w-send-err" role="alert" hidden></p>
       </div>
