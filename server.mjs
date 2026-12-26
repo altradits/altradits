@@ -37,7 +37,7 @@ if (!SERVER) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg", ".pdf": "application/pdf", ".wasm": "application/wasm" };
 // Only these paths are ever served: never .git, .env, lib/, data files.
-const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|vuka\/(?:index\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.(?:js|css)|icons\/[\w.-]+\.(?:png|svg))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
+const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|bluechat\/(?:index\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.(?:js|css)|icons\/[\w.-]+\.(?:png|svg))|vuka\/(?:index\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.(?:js|css)|icons\/[\w.-]+\.(?:png|svg))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
 // HSTS: browsers that have visited once only ever use HTTPS here (no includeSubDomains,
 // so other subdomains such as mail are unaffected). COOP: no other site keeps a handle
 // on our windows.
@@ -238,13 +238,15 @@ const server = http.createServer(async (req, res) => {
     if (/^\/(?:r|h)\/[a-z0-9]{4,12}\/?$/.test(url.pathname) && req.method === "GET") { res.writeHead(301, { Location: "/" }).end(); return; }
     const oldPage = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|roam|bluechat|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|vuka|lightning|merchant-licensing)\.html$/);
     if (oldPage && req.method === "GET") { res.writeHead(301, { Location: `/${oldPage[1]}${url.search}` }).end(); return; }
-    const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|roam|bluechat|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|lightning|merchant-licensing)\/?$/);
+    const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|roam|bluechat|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|vuka|lightning|merchant-licensing)\/?$/);
     // Developer: the OpenAPI contract as JSON, for agents and codegen.
     const oas = url.pathname.match(/^\/developer\/openapi\.json$/) ? "/docs/developer-openapi.json" : null;
     // Both wallet workers and Vuka are scoped to their slashed address (/yebente/,
     // /self-custody/, /vuka/), so the bare address redirects there first; otherwise
     // the offline shell never controls the page people actually open.
     if ((url.pathname === "/vuka" || url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+    // BlueChat worker is scoped to /bluechat/ so the installed app boots offline.
+    if ((url.pathname === "/bluechat" || url.pathname === "/bluechat.html") && req.method === "GET") { res.writeHead(301, { Location: `/bluechat/${url.search}` }).end(); return; }
     // Ye₿ente: /yebente opens the wallet choice; the built custodial app lives in yebente/app, served at /yebente/app.
     const yb = url.pathname.match(/^\/yebente(?:\/(?:index\.html)?)?$/) ? "/yebente/choose.html" : url.pathname.match(/^\/yebente\/app(?:\/(?:index\.html)?)?$/) ? "/yebente/app/index.html" : url.pathname.match(/^\/yebente\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const ybChoose = url.pathname.match(/^\/yebente\/(choose\.(?:html|js|css))$/)?.[1];
@@ -255,12 +257,14 @@ const server = http.createServer(async (req, res) => {
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
     // Ndalashi: the phone-number till at /ndalashi.
     const nd = url.pathname.match(/^\/ndalashi\/orders\/?$/) ? "/ndalashi/orders.html" : url.pathname.match(/^\/ndalashi\/shops\/?$/) ? "/ndalashi/shops.html" : url.pathname.match(/^\/ndalashi(?:\/(?:index\.html)?)?$/) ? "/ndalashi/index.html" : null;
+    // BlueChat: installable Bluetooth mesh PWA in bluechat/, served at /bluechat/.
+    const bcApp = url.pathname.match(/^\/bluechat\/(?:index\.html)?$/) ? "/bluechat/index.html" : null;
     // Vuka: live KES <-> sats installable app at /vuka/.
     const vk = url.pathname.match(/^\/vuka\/(?:index\.html)?$/) ? "/vuka/index.html" : null;
     // Self-Custody: the Wavelength wallet in selfcustody/, served at /self-custody.
     const scFile = url.pathname.match(/^\/self-custody\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const sc = url.pathname.match(/^\/self-custody(?:\/(?:spark\/)?(?:index\.html)?)?$/) ? "/selfcustody/index.html" : scFile ? `/selfcustody/${scFile}` : null;
-    const rel = kt ? kt : nd ? nd : vk ? vk : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
+    const rel = kt ? kt : nd ? nd : bcApp ? bcApp : vk ? vk : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
     // Unknown addresses: a page miss answers our 404 page (still a 404); a
     // missing file answers plain text, as before.
     if (!PUBLIC.test(rel)) {

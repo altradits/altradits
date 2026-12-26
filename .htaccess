@@ -49,6 +49,9 @@ ErrorDocument 404 /404.html
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
   RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
   RewriteRule ^ndalashi/orders/?$ ndalashi/orders.html [L]
+  # BlueChat: installable Bluetooth mesh PWA lives in bluechat/.
+  RewriteRule ^bluechat(\.html)?$ /bluechat/ [R=301,L]
+  RewriteRule ^bluechat/?$ bluechat/index.html [L]
   # Vuka: live KES <-> sats installable app at /vuka/.
   RewriteRule ^vuka\.html$ /vuka/ [R=301,L]
   RewriteRule ^vuka$ /vuka/ [R=301,L]
