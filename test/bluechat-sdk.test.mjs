@@ -387,7 +387,7 @@ test("forged HELLO identity card over Bluetooth is rejected and never paired", a
   good.on("error", (e) => errors.push(String(e?.message || e)));
 
   bus.link(epGood.epId, epEvil.epId);
-  await settle(10);
+  for (let i = 0; i < 200 && epEvil.transport.links().length === 0; i++) await settle(5);
 
   // Forge a card by altering the claimed name after signing.
   const realCard = await victim.identityCard("Real Name");
@@ -396,7 +396,7 @@ test("forged HELLO identity card over Bluetooth is rejected and never paired", a
   for (const frame of SDK.Wire.encodeFrames(SDK.PACKET_TYPES.HELLO, JSON.stringify({ card: forged, summary: {}, heldFor: [] }))) {
     await epEvil.transport.send(linkId, frame);
   }
-  await settle(30);
+  for (let i = 0; i < 200 && !errors.some((e) => /invalid identity card/i.test(e)); i++) await settle(10);
 
   assert.equal(Object.keys(await good.core.peers()).length, 0, "forged peer never added to peers");
   assert.ok(errors.some((e) => /invalid identity card/i.test(e)), "forged card rejection reported");
@@ -470,8 +470,10 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
     const linkListeners = new Set();
     const discListeners = new Set();
     let connected = false;
+    let sentCount = 0;
     const entry = {
       name: clientName,
+      sentCount: () => sentCount,
       emitChunk: (bytes) => { for (const fn of chunkListeners) fn("esp32-hub", bytes); },
     };
     const transport = {
@@ -479,6 +481,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
       isSupported: () => true,
       async send(_linkId, bytes) {
         if (!connected) throw new Error("not connected");
+        sentCount += 1;
         // Hub validates magic+version only, forwards blind to all OTHER connected phones.
         if (bytes.length < 12 || bytes[0] !== 0xbc || bytes[1] !== 0x01) return;
         for (const [k, peer] of hubClients) {
@@ -495,6 +498,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
     };
     return {
       transport,
+      entry,
       connect() {
         connected = true;
         hubClients.set(clientName, entry);
@@ -513,7 +517,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
 
   // Phone B joins the ESP32 hub first (alone; its initial HELLO goes to nobody).
   hB.connect();
-  await settle(20);
+  for (let i = 0; i < 200 && hB.entry.sentCount() === 0; i++) await settle(5);
 
   // Later, Phone A and Phone C join the same ESP32 hub.
   const bId = await phoneB.core.deviceId();

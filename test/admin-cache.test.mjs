@@ -47,9 +47,12 @@ test("an older copy is answered at once and marked stale while a fresh one is ma
     const s = await get("?view=emails");
     assert.equal(s._stale, true);
     assert.equal(s.emails.length, old.emails.length, "the old copy, at once");
-    await new Promise((r) => setTimeout(r, 50));
     admin.setAdminCacheTimings({ fresh: 60e3 });
-    const next = await get("?view=emails");
+    let next = await get("?view=emails");
+    for (let i = 0; i < 100 && next.emails.length !== old.emails.length + 1; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      next = await get("?view=emails");
+    }
     assert.equal(next.emails.length, old.emails.length + 1, "the background refresh landed");
   } finally { admin.setAdminCacheTimings({ fresh: 60e3 }); }
 });
