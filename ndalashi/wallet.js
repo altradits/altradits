@@ -14,6 +14,8 @@ let walletRecvText = "";
 let walletSendDraft = null;
 let lastKesRate = 0;
 let lastBalanceSats = 0;
+let autoQuoteTimer = null;
+let quoting = false;
 
 function loadRecentRecipients() {
   try {
@@ -54,9 +56,18 @@ function renderRecentRecipients() {
   }
 }
 
+function updatePayBtnLabel() {
+  if (!ctx) return;
+  const btn = $("w-send-review");
+  if (!btn || quoting) return;
+  const sats = Math.floor(Number(String($("w-send-sats").value || "").replace(/[^0-9]/g, "")) || 0);
+  btn.textContent = sats > 0 ? `${ctx.t("reviewSend")} · ${sats.toLocaleString("en-US")} ${ctx.t("satsUnit")}` : ctx.t("reviewSend");
+}
+
 function updateSendKesPreview() {
   const el = $("w-send-kes");
   const sats = Math.floor(Number(String($("w-send-sats").value || "").replace(/[^0-9]/g, "")) || 0);
+  updatePayBtnLabel();
   if (!(sats > 0) || !(lastKesRate > 0)) {
     el.hidden = true;
     return;
@@ -64,6 +75,11 @@ function updateSendKesPreview() {
   const approxKes = Math.round((sats / 1e8) * lastKesRate);
   el.textContent = `≈ ${kesFmt(approxKes)}`;
   el.hidden = false;
+}
+
+function isFullBolt11(raw) {
+  const clean = String(raw || "").trim().replace(/^lightning:/i, "");
+  return /^lnbc\d+[munp]?1[0-9a-z]{20,}$/i.test(clean);
 }
 
 function bolt11Sats(raw) {
@@ -185,13 +201,17 @@ async function open(initialMode, prefillDest) {
   $("w-send-preview").hidden = true;
   $("w-send-review").hidden = false;
   walletSendDraft = null;
+  if (autoQuoteTimer) { clearTimeout(autoQuoteTimer); autoQuoteTimer = null; }
   renderRecentRecipients();
+  updatePayBtnLabel();
   const mode = initialMode === "send" || initialMode === "receive" ? initialMode : "history";
   setWalletMode(mode);
   await refreshData();
   if (mode === "send" && prefillDest) {
     $("w-send-to").value = String(prefillDest).trim();
-    $("w-send-to").dispatchEvent(new Event("input"));
+    const autoSats = bolt11Sats($("w-send-to").value);
+    if (autoSats > 0) $("w-send-sats").value = String(autoSats);
+    updateSendKesPreview();
     await reviewSend();
   } else if (mode === "send") {
     $("w-send-to").focus();
@@ -235,7 +255,8 @@ async function resolveExternalLnAddress(to, sats) {
 }
 
 async function reviewSend() {
-  if (ctx.isStaffMode && ctx.isStaffMode()) return;
+  if ((ctx.isStaffMode && ctx.isStaffMode()) || quoting) return;
+  if (autoQuoteTimer) { clearTimeout(autoQuoteTimer); autoQuoteTimer = null; }
   const t = ctx.t;
   $("w-send-ok").hidden = true;
   $("w-send-err").hidden = true;
@@ -247,7 +268,9 @@ async function reviewSend() {
   }
   const enteredSats = Math.floor(Number(String($("w-send-sats").value || "").replace(/[^0-9]/g, "")) || 0);
   const btn = $("w-send-review");
+  quoting = true;
   btn.disabled = true;
+  btn.textContent = t("checkingFee");
   try {
     const sp = await ctx.ensureWalletReady({ box: "w-pin-box", inp: "w-pin", go: "w-pin-go" }, $("w-send-err"));
     if (!sp) return;
@@ -279,7 +302,9 @@ async function reviewSend() {
     $("w-send-err").textContent = e && e.message ? e.message : t("tryAgain");
     $("w-send-err").hidden = false;
   } finally {
+    quoting = false;
     btn.disabled = false;
+    updatePayBtnLabel();
   }
 }
 
@@ -434,12 +459,19 @@ function init(options) {
     $("w-recv-ok").hidden = false;
   });
   $("w-send-to").addEventListener("input", () => {
-    const autoSats = bolt11Sats($("w-send-to").value);
+    const val = $("w-send-to").value;
+    const autoSats = bolt11Sats(val);
     if (autoSats > 0) $("w-send-sats").value = String(autoSats);
     updateSendKesPreview();
     $("w-send-preview").hidden = true;
     $("w-send-review").hidden = false;
     walletSendDraft = null;
+    if (autoQuoteTimer) { clearTimeout(autoQuoteTimer); autoQuoteTimer = null; }
+    // Pasting a complete BOLT11 invoice auto-quotes the fee (read-only) so the
+    // user lands directly on Confirm send without an extra tap.
+    if (isFullBolt11(val) && autoSats > 0) {
+      autoQuoteTimer = setTimeout(() => { autoQuoteTimer = null; reviewSend(); }, 120);
+    }
   });
   $("w-send-review").addEventListener("click", reviewSend);
   $("w-send-confirm").addEventListener("click", confirmSend);

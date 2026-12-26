@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Orders · Ndalashi</title>
@@ -303,6 +303,10 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .trust-badge.ok{background:rgba(52,211,153,.14);color:var(--nd-ok);border-color:rgba(52,211,153,.4)}
 .trust-badge.pay{background:rgba(118,54,152,.25);color:var(--nd-blush);border-color:rgba(118,54,152,.55)}
 .shop-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
+html.nd-kb body.nd-app{top:var(--nd-vvt,0px);bottom:auto;height:var(--nd-vvh,100dvh);max-height:var(--nd-vvh,100dvh)}
+html.nd-kb .pos-nav{display:none!important}
+html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+html.nd-kb .nd-scroll,html.nd-kb .nd-center-scroll{padding-bottom:28px}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Orders · Ndalashi","url":"https://altradits.com/ndalashi/orders"}</script>
 </head>
