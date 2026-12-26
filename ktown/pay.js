@@ -13,7 +13,7 @@ const STR = {
     scanWith: "Scan with your wallet",
     copy: "Copy", copied: "Copied.", openWallet: "Open in wallet",
     waitingPay: "Waiting for payment…", stillWaiting: "Still waiting.",
-    checkAgain: "Check again", newAmount: "New amount",
+    checkAgain: "Check again", newAmount: "New amount", newPayment: "New payment",
     paid: "Paid", paidRecv: "Merchant received", failedPay: "Payment failed. Try a new amount.",
     tandoFee: "Conversion fee", about: "about", pctNote: "(1%)",
     youPaid: "You paid", satsUnit: "sats",
@@ -31,7 +31,7 @@ const STR = {
     scanWith: "Skani na pochi yako",
     copy: "Nakili", copied: "Imenakiliwa.", openWallet: "Fungua kwenye pochi",
     waitingPay: "Inasubiri malipo…", stillWaiting: "Bado inasubiri.",
-    checkAgain: "Angalia tena", newAmount: "Kiasi kipya",
+    checkAgain: "Angalia tena", newAmount: "Kiasi kipya", newPayment: "Malipo mapya",
     paid: "Imelipwa", paidRecv: "Muuzaji alipokea", failedPay: "Malipo yameshindikana. Jaribu kiasi kipya.",
     tandoFee: "Ada ya kubadilisha", about: "takriban", pctNote: "(asilimia 1)",
     youPaid: "Umelipa", satsUnit: "sats",
@@ -323,6 +323,13 @@ async function boot() {
   $("link-amount").addEventListener("click", () => {
     stopPoll();
     $("view-invoice").hidden = true;
+    $("view-pay").hidden = false;
+    refreshReceive();
+    toTop();
+  });
+
+  $("link-again").addEventListener("click", () => {
+    $("view-paid").hidden = true;
     $("view-pay").hidden = false;
     refreshReceive();
     toTop();
