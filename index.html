@@ -75,6 +75,12 @@ h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:
 .plain p b,.plain li b{color:var(--ink)}
 .plain ul{margin:.6rem 0;padding-left:1.2rem;color:var(--muted)}
 .plain li{margin:.35rem 0}
+.names{margin:1.8rem 0 0;max-width:46rem}
+.names div{display:grid;gap:.2rem;padding:1.5rem 0;border-top:1px solid var(--line)}
+.names div:last-child{border-bottom:1px solid var(--line)}
+.names dt{font:800 1.35rem 'Bricolage Grotesque',Figtree,sans-serif;letter-spacing:-.01em}
+.names dd{margin:0;color:var(--muted);max-width:34rem}
+@media (min-width:44rem){.names div{grid-template-columns:10rem 1fr;gap:1.5rem;align-items:baseline}}
 .faq{margin-top:3.5rem;max-width:46rem}
 .faq details{border-bottom:1px solid var(--line);padding:.9rem 0}
 .faq summary{font-weight:700;cursor:pointer}
@@ -134,13 +140,20 @@ h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:
   </div>
 
   <h2>Three names, one project</h2>
-  <div class="plain">
-    <ul>
-      <li><b>Altradits</b> is the project. Free Bitcoin tools and learning. <a href="/portfolio">See both products</a></li>
-      <li><b>Ye₿ente</b> is the wallet. Open one in a minute, send and receive. <a href="/wallet-guide">Read the guide</a></li>
-      <li><b>kTown</b> is the till. Shops take bitcoin and get M-Pesa. <a href="/ktown">Get kTown</a></li>
-    </ul>
-  </div>
+  <dl class="names">
+    <div>
+      <dt><b>Altradits</b></dt>
+      <dd>The project. Free Bitcoin tools and learning. <a href="/portfolio">See both products</a></dd>
+    </div>
+    <div>
+      <dt><b>Ye₿ente</b></dt>
+      <dd>The wallet. Open one in a minute, send and receive. <a href="/wallet-guide">Read the guide</a></dd>
+    </div>
+    <div>
+      <dt><b>kTown</b></dt>
+      <dd>The till. <a href="/ktown">Get kTown</a></dd>
+    </div>
+  </dl>
 
   <div class="faq" id="answers">
   <h2>Questions</h2>
