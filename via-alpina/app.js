@@ -8,7 +8,9 @@ const $ = (id) => document.getElementById(id);
 const kes = (n) => `KSh ${Number(n).toLocaleString("en-US")}`;
 const satsFmt = (n) => `${Number(n).toLocaleString("en-US")} sats`;
 const rates = { double: 6500, twin: 6000 }; // defaults until the API answers
-let waNumber = null; // lodge WhatsApp digits from the API; WhatsApp buttons stay hidden until set
+let waNumber = null; // lodge WhatsApp digits from the API
+let waState = "unknown"; // unknown | set | unset | error, from the rooms answer; clicks reveal the real state
+let lastReceiptMsg = null; // built at confirmation so the receipt link arms whenever rooms resolves
 
 const roomSel = $("f-room"), guestsSel = $("f-guests"), inSel = $("f-checkin"), outSel = $("f-checkout");
 const totalLine = $("total-line"), formError = $("form-error"), submitBtn = $("book-submit");
@@ -51,13 +53,36 @@ fetch("/api/via-alpina/rooms")
     }
     if (/^\d{7,15}$/.test(data.whatsapp || "")) {
       waNumber = data.whatsapp;
+      waState = "set";
       const float = $("wa-float");
       float.href = `https://wa.me/${waNumber}?text=${encodeURIComponent("Hello Via Alpina Lodge Makuti, I would like to ask about a stay.")}`;
-      float.hidden = false;
+      if (lastReceiptMsg) $("wa-receipt").href = `https://wa.me/${waNumber}?text=${encodeURIComponent(lastReceiptMsg)}`;
+    } else {
+      waState = "unset";
     }
     preview();
   })
-  .catch(() => { /* hardcoded defaults stay on screen */ });
+  .catch(() => { waState = "error"; /* hardcoded defaults stay on screen */ });
+
+// WhatsApp buttons always show; until the lodge number is configured a
+// click answers with the real reason instead of opening an empty chat.
+$("wa-float").addEventListener("click", (event) => {
+  if (waState === "set") return;
+  event.preventDefault();
+  showError(waState === "unset"
+    ? "WhatsApp chat is not set up yet. Use the booking form below or contact the lodge."
+    : "WhatsApp chat is not available right now. Try again in a moment.");
+  $("book").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+$("wa-receipt").addEventListener("click", (event) => {
+  if (waState === "set") return;
+  event.preventDefault();
+  const err = $("wa-receipt-err");
+  err.textContent = waState === "unset"
+    ? "WhatsApp is not set up yet. Please contact the lodge with your receipt code."
+    : "WhatsApp is not available right now. Keep your receipt code and contact the lodge.";
+  err.hidden = false;
+});
 
 const today = new Date().toISOString().slice(0, 10);
 inSel.min = today;
@@ -90,12 +115,8 @@ async function poll(bookingId, hash, expiresAt) {
       $("done-panel").hidden = false;
       $("done-receipt").textContent = data.receipt || "";
       $("done-summary").textContent = `${data.room}, ${data.nights} night${data.nights === 1 ? "" : "s"}, ${data.checkin} to ${data.checkout}, ${data.guests} guest${data.guests === 1 ? "" : "s"}. Total paid: ${kes(data.kes)}.`;
-      if (waNumber) {
-        const msg = `Hello Via Alpina Lodge Makuti, I just paid on altradits.com/via-alpina. Receipt ${data.receipt || ""}. ${data.room}, ${data.checkin} to ${data.checkout}, ${data.guests} guest${data.guests === 1 ? "" : "s"}.`;
-        const link = $("wa-receipt");
-        link.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
-        link.hidden = false;
-      }
+      lastReceiptMsg = `Hello Via Alpina Lodge Makuti, I just paid on altradits.com/via-alpina. Receipt ${data.receipt || ""}. ${data.room}, ${data.checkin} to ${data.checkout}, ${data.guests} guest${data.guests === 1 ? "" : "s"}.`;
+      if (waNumber) $("wa-receipt").href = `https://wa.me/${waNumber}?text=${encodeURIComponent(lastReceiptMsg)}`;
       $("done-panel").scrollIntoView({ behavior: "smooth", block: "center" });
       submitBtn.disabled = false;
       submitBtn.textContent = "Book another room";

@@ -955,14 +955,14 @@
       </div>
       <div class="field login-passrow" id="sparkPinNewRow">
         <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="••••••"></label>
-        <button type="button" class="login-face-btn" id="loginFaceBtn" disabled aria-label="Face ID" title="Face ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v2M15 10v2M12 11.5V14M9.5 16.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg></button>
+        <button type="button" class="login-face-btn" id="loginFaceBtn" aria-label="Face ID" title="Face ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v2M15 10v2M12 11.5V14M9.5 16.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg></button>
       </div>
       <div class="field" id="sparkPinConfirmRow" hidden>
         <label><span id="sparkPinConfirmLabel">Repeat PIN</span> <input id="sparkPinConfirm" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
       </div>
       <div class="login-bio-row" id="loginBioRow">
-        <button type="button" class="login-bio-btn" disabled>Use Face ID to unlock</button>
-        <button type="button" class="login-bio-link" disabled>Use biometric login</button>
+        <button type="button" class="login-bio-btn" id="loginBioBtn">Use Face ID to unlock</button>
+        <button type="button" class="login-bio-link" id="loginBioLink">Use biometric login</button>
       </div>
       <div class="row-btns"><button type="button" class="login-go" id="sparkPinGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg><span id="sparkPinGoText">Log in to Wallet</span></button></div>
       <div class="row-btns login-legacy login-legacy-skip"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
@@ -5204,6 +5204,19 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     window.showScreen("spark-restore");
     var recPw = document.getElementById("sparkRecoverPass");
     if (recPw) recPw.focus();
+  });
+  function bioUnavailable() {
+    var err = document.getElementById("sparkPinErr");
+    var msg = (typeof window !== "undefined" && window.PublicKeyCredential)
+      ? "Biometric unlock is not set up yet. Use your PIN instead."
+      : "Face ID is not available on this device. Use your PIN instead.";
+    if (err) showErr(err, msg);
+    var pin = document.getElementById("sparkPinNew");
+    if (pin) pin.focus({ preventScroll: true });
+  }
+  ["loginFaceBtn", "loginBioBtn", "loginBioLink"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("click", bioUnavailable);
   });
   document.querySelectorAll("[data-pin-proxy]").forEach(function (b) {
     b.addEventListener("click", function () {
