@@ -64,6 +64,9 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
   const [satsAmountStr, setSatsAmountStr] = useState<string>('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [invoice, setInvoice] = useState<string>('');
+  // True only when our own node watches this invoice. An invoice made through
+  // a saved outside address is never watched, so it gets a Done state instead.
+  const [trackingPayment, setTrackingPayment] = useState(false);
   const [qrCodeUrl, setQrCodeUrl] = useState<string>('');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const { copied, copy } = useCopy();
@@ -110,7 +113,7 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
 
   const handleBack = () => {
     stopPolling();
-    if (step === 'invoice') setStep('amount');
+    if (step === 'invoice') { setTrackingPayment(false); setStep('amount'); }
     else if ((step === 'amount' || step === 'error') && ownAddress) { setStep('address'); setErrorMessage(''); }
     else onClose();
   };
@@ -179,6 +182,7 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
 
       const qrData = await templateQrDataUrl(res.invoice.toUpperCase());
       setQrCodeUrl(qrData);
+      setTrackingPayment(Boolean(res.paymentHash));
       setStep('invoice');
 
       if (res.paymentHash) {
@@ -210,6 +214,7 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
 
   const triggerSuccess = (hash: string, sats: number) => {
     celebrate({ kind: 'receive', sats, label: 'Lightning', ref: hash });
+    setTrackingPayment(false);
     setStep('success');
     onSuccess({
       type: 'receive_btc',
@@ -344,7 +349,20 @@ export const ReceiveBtcModal: React.FC<ReceiveBtcModalProps> = ({
                 <Share2 className="w-5 h-5" />
               </button>
             </div>
-            <Loader2 className="w-5 h-5 animate-spin text-[var(--yb-primary)]" aria-label="Waiting for payment" />
+            {trackingPayment ? (
+              <Loader2 className="w-5 h-5 animate-spin text-[var(--yb-primary)]" aria-label="Waiting for payment" />
+            ) : (
+              <>
+                <p className="text-xs text-[var(--yb-on-surface-variant)] max-w-xs">Pay this invoice from any wallet. This screen does not track the payment.</p>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="w-full max-w-sm h-12 rounded-full bg-[var(--yb-primary-container)] hover:bg-[var(--yb-primary-container-hover)] text-[var(--yb-on-surface)] font-bold text-sm flex items-center justify-center"
+                >
+                  Done
+                </button>
+              </>
+            )}
           </>
         )}
 
