@@ -37,7 +37,7 @@ if (!SERVER) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg", ".pdf": "application/pdf", ".wasm": "application/wasm" };
 // Only these paths are ever served: never .git, .env, lib/, data files.
-const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|vuka\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|via-alpina\/(?:index\.html|app\.js|style\.css|img\/[\w.-]+\.(?:jpg|png|svg))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
+const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|via-alpina\/(?:index\.html|app\.js|style\.css|img\/[\w.-]+\.(?:jpg|png|svg))|bluechat\/(?:index\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.(?:js|css)|icons\/[\w.-]+\.(?:png|svg))|vuka\/(?:index\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.(?:js|css)|icons\/[\w.-]+\.(?:png|svg))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
 // HSTS: browsers that have visited once only ever use HTTPS here (no includeSubDomains,
 // so other subdomains such as mail are unaffected). COOP: no other site keeps a handle
 // on our windows.
@@ -95,7 +95,7 @@ function sendStatic(req, res, file, headers) {
 }
 
 const YEBENTE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.blink.sv https://api.coinbase.com https://open.er-api.com https://bitcoin.co.ke wss://relay.getalby.com wss://nos.lol wss://relay.primal.net wss://relay.snort.social; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
-const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-n6oEOA2upGJ1O/R5vfBdDEm5WTVGpb6h1A6NQt2PFCA='; worker-src 'self'; style-src 'self'  https://fonts.googleapis.com 'sha256-LTxdXsOHgGU0/S8Rf+5iJORuj5I+ecOsImzgVpN7/gQ='; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+const SELFCUSTODY_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HqohXxkSF8P6Uwo55j5bQce+K4zbAI/tYogK7fbLzC4=' 'sha256-rP27yJE3y42XhOmpxGytnLv2Z9aZQ2V5mPPJrflHaQE='; worker-src 'self'; style-src 'self'  https://fonts.googleapis.com 'sha256-S5b5pD3tmTcWQ/y1uta9m7b2ilwtk5XVt/KBbLeXDQY='; img-src 'self' data:; font-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 const NDALASHI_CSP = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 function publicUrl(req) {
@@ -176,9 +176,9 @@ const server = http.createServer(async (req, res) => {
       const bridge = await import("./lib/yebente-bridge.mjs");
       return bridge.handleRates(res);
     }
-    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Via Alpina's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
-    const api = url.pathname.match(/^\/api\/([a-z-]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "via-alpina" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
+    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
+    const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
@@ -241,10 +241,12 @@ const server = http.createServer(async (req, res) => {
     const page = url.pathname.match(/^\/(library|players|friends|portfolio|admin|donate|roam|bluechat|bitcoin|bitcoin-core|contact|receipt|wallet-guide|bitcoin-core-checklist|whitepaper-companion|lightning-node|send-to-kenya|vuka|lightning|merchant-licensing)\/?$/);
     // Developer: the OpenAPI contract as JSON, for agents and codegen.
     const oas = url.pathname.match(/^\/developer\/openapi\.json$/) ? "/docs/developer-openapi.json" : null;
-    // Both wallet workers are scoped to their slashed address (/yebente/,
-    // /self-custody/), so the bare address redirects there first; otherwise
+    // Both wallet workers and Vuka are scoped to their slashed address (/yebente/,
+    // /self-custody/, /vuka/), so the bare address redirects there first; otherwise
     // the offline shell never controls the page people actually open.
-    if ((url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+    if ((url.pathname === "/vuka" || url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+    // BlueChat worker is scoped to /bluechat/ so the installed app boots offline.
+    if ((url.pathname === "/bluechat" || url.pathname === "/bluechat.html") && req.method === "GET") { res.writeHead(301, { Location: `/bluechat/${url.search}` }).end(); return; }
     // Ye₿ente: /yebente opens the wallet choice; the built custodial app lives in yebente/app, served at /yebente/app.
     const yb = url.pathname.match(/^\/yebente(?:\/(?:index\.html)?)?$/) ? "/yebente/choose.html" : url.pathname.match(/^\/yebente\/app(?:\/(?:index\.html)?)?$/) ? "/yebente/app/index.html" : url.pathname.match(/^\/yebente\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const ybChoose = url.pathname.match(/^\/yebente\/(choose\.(?:html|js|css))$/)?.[1];
@@ -255,13 +257,17 @@ const server = http.createServer(async (req, res) => {
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
     // Ndalashi: the phone-number till at /ndalashi.
     const nd = url.pathname.match(/^\/ndalashi\/orders\/?$/) ? "/ndalashi/orders.html" : url.pathname.match(/^\/ndalashi\/shops\/?$/) ? "/ndalashi/shops.html" : url.pathname.match(/^\/ndalashi(?:\/(?:index\.html)?)?$/) ? "/ndalashi/index.html" : null;
+    // BlueChat: installable Bluetooth mesh PWA in bluechat/, served at /bluechat/.
+    const bcApp = url.pathname.match(/^\/bluechat\/(?:index\.html)?$/) ? "/bluechat/index.html" : null;
+    // Vuka: live KES <-> sats installable app at /vuka/.
+    const vk = url.pathname.match(/^\/vuka\/(?:index\.html)?$/) ? "/vuka/index.html" : null;
     // Self-Custody: the Wavelength wallet in selfcustody/, served at /self-custody.
     const scFile = url.pathname.match(/^\/self-custody\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const sc = url.pathname.match(/^\/self-custody(?:\/(?:spark\/)?(?:index\.html)?)?$/) ? "/selfcustody/index.html" : scFile ? `/selfcustody/${scFile}` : null;
     // Via Alpina: the lodge's own booking site at /via-alpina, hosted here
     // like kTown; its API creates the bitcoin invoices (api/via-alpina.js).
     const va = url.pathname.match(/^\/via-alpina(?:\/(?:index\.html)?)?$/) ? "/via-alpina/index.html" : null;
-    const rel = va ? va : kt ? kt : nd ? nd : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
+    const rel = va ? va : kt ? kt : nd ? nd : bcApp ? bcApp : vk ? vk : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
     // Unknown addresses: a page miss answers our 404 page (still a 404); a
     // missing file answers plain text, as before.
     if (!PUBLIC.test(rel)) {
@@ -283,6 +289,7 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/selfcustody/index.html") Object.assign(headers, { "Content-Security-Policy": SELFCUSTODY_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Permissions-Policy": "camera=(self), microphone=(), geolocation=()" });
     // Ndalashi: shop-wallet checkout calls only the pinned Spark hosts (same policy as ndalashi/.htaccess).
     if (rel === "/ndalashi/index.html") Object.assign(headers, { "Content-Security-Policy": NDALASHI_CSP, "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" });
+    if (rel === "/vuka/index.html") Object.assign(headers, { "Content-Security-Policy": cspFor(file), "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer" });
     if (rel === "/ndalashi/shops.html" || rel === "/ndalashi/orders.html") Object.assign(headers, { "Permissions-Policy": "camera=(), microphone=(), geolocation=(self)" });
     // Dynamic HTML-escaped Open Graph preview for shared shop or item links (/ndalashi/shops?id=...&item=...).
     if (rel === "/ndalashi/shops.html" && req.method === "GET" && url.searchParams.get("id")) {
@@ -329,7 +336,7 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     if (rel === "/selfcustody/index.html") headers.Link = "</self-custody/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     // Font files never change under the same name: keep them a year.
-    headers["Cache-Control"] = rel.startsWith("/selfcustody/assets/") && rel.endsWith(".js") ? "public, max-age=0, must-revalidate" : rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") || rel.startsWith("/via-alpina/img/") ? "public, max-age=2592000" : "no-cache";
+    headers["Cache-Control"] = rel.startsWith("/selfcustody/assets/") && rel.endsWith(".js") ? "public, max-age=0, must-revalidate" : rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") || rel.startsWith("/vuka/icons/") || rel.startsWith("/via-alpina/img/") ? "public, max-age=2592000" : "no-cache";
     if (rel.endsWith(".html")) import("./lib/visits.js").then((v) => v.recordVisit(req, url, rel)).catch(() => {});
     sendStatic(req, res, file, headers);
   } catch (err) {
@@ -383,6 +390,8 @@ setInterval(() => {
   import("./lib/mpesa-b2c.js").then((b) => b.b2cConfigured() && import("./lib/ywallet.js").then((y) => y.reconcileMobile())).catch((e) => console.error("yebente b2c", e.message));
   // Open M-Pesa buys the callback never answered: ask Daraja, or expire them.
   import("./api/yebente.js").then((a) => a.reconcileBuys()).catch((e) => console.error("yebente buys", e.message));
+  // Vuka live ramp: reconcile open STK pushes, hold invoices, LND payouts and B2C/B2B payouts.
+  import("./lib/vuka.js").then((v) => v.reconcileVuka()).catch((e) => console.error("vuka reconcile", e.message));
 }, 2 * 60 * 1000).unref();
 // Every 5 minutes (and on every /healthz ping from deploy/cron.sh): Deadman's
 // Switch file/.htaccess integrity check and node total balance check.
@@ -405,5 +414,6 @@ function dueJobs() {
   // Developer webhooks: retry queued deliveries (a cheap no-op when the queue is empty).
   const devWebhooks = fetch(`${process.env.DEVELOPER_SERVICE_URL || "http://127.0.0.1:8643"}/v1/admin/pump-webhooks`, { method: "POST", headers: { Authorization: `Bearer ${process.env.ADMIN_TOKEN || ""}`, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(15000) }).then(async (r) => { if (!r.ok) throw new Error(`dev service ${r.status}`); }).catch((e) => console.error("dev webhooks", e.message));
   const builderReminder = import("./lib/builder-reminder.js").then((b) => b.maybeSendBuilderReminder()).catch((e) => console.error("builder reminder", e.message));
-  Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), devWebhooks, builderReminder]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
+  const vukaReconcile = import("./lib/vuka.js").then((v) => v.reconcileVuka()).catch((e) => console.error("vuka reconcile", e.message));
+  Promise.allSettled([maybeRunDaily(), maybeRunHourly(), maybeRunDeadmanChecks(), devWebhooks, builderReminder, vukaReconcile]).then((r) => r.forEach((x) => x.status === "rejected" && console.error("due jobs", x.reason))).finally(() => { checking = false; });
 }

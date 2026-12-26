@@ -829,12 +829,14 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       document.getElementById("w-send-paste").click();
     `);
     await waitFor(`document.getElementById("w-send-to").value === "stan@altradits.com"`);
+    assert.equal(await cdp.evalJs(`Math.round(document.getElementById("w-send-preview").getBoundingClientRect().height)`), 0, "empty send preview box stays hidden until quoted");
     await cdp.evalJs(`
       const amt = document.getElementById("w-send-sats");
       amt.value = "100";
       amt.dispatchEvent(new Event("input"));
-      document.getElementById("w-send-review").click();
     `);
+    assert.equal(await cdp.evalJs(`document.getElementById("w-send-review").textContent`), "Pay · 100 sats", "send button reads Pay with live sats amount instead of Review");
+    await cdp.evalJs(`document.getElementById("w-send-review").click()`);
     await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
     await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
     await waitFor(`document.getElementById("w-send-ok")?.hidden === false && document.querySelectorAll("#w-recent-list .send-chip").length === 1`);
@@ -981,12 +983,15 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-buyer-order]').length`), 0, "unpaid orders never appear in Seller Orders (eliminates fake clients)");
     assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-accept], [data-ord-decline], [data-ord-paid]').length`), 0, "no Accept/Decline/Mark paid confirmation buttons exist");
 
-    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Altradits receipt
+    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Message buyer + Altradits receipt
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/test-settle`, { method: "POST" });
     await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
     assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), false, "emerald paid-order notification banner appears automatically");
     assert.match(await cdp.evalJs(`document.getElementById("paid-order-alert").textContent`), /ALT-261225-B9X4K2/);
+    assert.match(await cdp.evalJs(`document.querySelector('[data-ord-msg-buyer="no_e2e_1"]')?.getAttribute("href") || ""`), /^https:\/\/wa\.me\/254711000001\?text=/, "Seller order card offers 1-tap WhatsApp buyer coordination");
+    await cdp.evalJs(`document.getElementById("paid-order-alert").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), true, "tapping global paid-order banner jumps to Online orders and clears alert");
     await snap("09-seller-incoming-order-390x844");
 
     // Verify unique Altradits confirmation receipt on Seller POS
@@ -1023,17 +1028,17 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await cdp.evalJs(`document.getElementById("w-recv-sats").value = "500"; document.getElementById("w-recv-make").click();`);
     await waitFor(`document.getElementById("w-recv-ok")?.hidden === false`);
 
-    // Send tab parses BOLT11 amount -> Review -> Confirm send -> updates balance & history
+    // Send tab parses BOLT11 amount -> auto-quotes fee straight to Confirm send (no extra Review click) -> updates balance & history
     await cdp.evalJs(`document.getElementById("w-btn-send").click()`);
     await waitFor(`document.getElementById("w-panel-send")?.hidden === false`);
+    assert.equal(await cdp.evalJs(`Math.round(document.getElementById("w-send-preview").getBoundingClientRect().height)`), 0, "send preview box hidden before paste");
     await cdp.evalJs(`
       const el = document.getElementById("w-send-to");
       el.value = "lnbc5000n1pstubsendinvoice000000000000000000000000000000";
       el.dispatchEvent(new Event("input"));
     `);
     assert.equal(await cdp.evalJs(`document.getElementById("w-send-sats").value`), "500", "BOLT11 sats auto-filled");
-    await cdp.evalJs(`document.getElementById("w-send-review").click()`);
-    await waitFor(`document.getElementById("w-send-preview")?.hidden === false`);
+    await waitFor(`document.getElementById("w-send-preview")?.hidden === false && document.getElementById("w-send-review")?.hidden === true`);
     await snap("12-seller-wallet-send-390x844");
     await cdp.evalJs(`document.getElementById("w-send-confirm").click()`);
     await waitFor(`document.getElementById("w-send-ok")?.hidden === false`);
@@ -1702,6 +1707,54 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     await waitFor(`document.getElementById("view-dashboard")?.hidden === false && document.getElementById("svc-dash-card")?.hidden === false`);
     assert.match(await cdp.evalJs(`document.getElementById("svc-dash-list").textContent`), /GRANT-2026-KSM \(1\)KSh 500/, "Owner Dashboard displays Grant / Project audit summary");
     await snap("28-ngo-grant-audit-390x844");
+
+    // 12e. Mobile soft-keyboard visibility (390x340): Publish form inputs & CTA stay unobstructed above keyboard
+    await cdp.evalJs(`document.getElementById("btn-dash-back").click()`);
+    await waitFor(`document.getElementById("pane-catalogue")?.hidden === false`);
+    await cdp.evalJs(`document.getElementById("nav-items").click()`);
+    await waitFor(`document.getElementById("pane-items")?.hidden === false`);
+    await cdp.evalJs(`if (document.getElementById("pub-form").hidden) document.getElementById("btn-pub-toggle").click()`);
+    await waitFor(`document.getElementById("pub-form")?.hidden === false`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 340, deviceScaleFactor: 2, mobile: true });
+    await cdp.evalJs(`(() => {
+      const el = document.getElementById("pub-name");
+      el.focus();
+      el.value = "Othis Fish Rumours";
+      el.dispatchEvent(new Event("input"));
+    })()`);
+    await waitFor(`document.documentElement.classList.contains("nd-kb") && document.documentElement.classList.contains("nd-kb-form")`);
+    await new Promise((r) => setTimeout(r, 220));
+    const kbName = await cdp.evalJs(`(() => {
+      const r = document.getElementById("pub-name").getBoundingClientRect();
+      const nav = document.querySelector(".pos-nav").getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), navH: Math.round(nav.height), innerH: window.innerHeight };
+    })()`);
+    assert.equal(kbName.navH, 0, "bottom nav hides while typing so keyboard never covers inputs");
+    assert.ok(kbName.top >= 0 && kbName.bottom <= kbName.innerH, `Shop name input stays visible above 340px keyboard (${kbName.top}..${kbName.bottom} in 0..${kbName.innerH})`);
+    await cdp.evalJs(`(() => {
+      const el = document.getElementById("pub-town");
+      el.focus();
+      el.value = "Kisumu";
+      el.dispatchEvent(new Event("input"));
+    })()`);
+    await new Promise((r) => setTimeout(r, 220));
+    const kbTown = await cdp.evalJs(`(() => {
+      const r = document.getElementById("pub-town").getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), innerH: window.innerHeight };
+    })()`);
+    assert.ok(kbTown.top >= 0 && kbTown.bottom <= kbTown.innerH, `Town input stays visible above 340px keyboard (${kbTown.top}..${kbTown.bottom} in 0..${kbTown.innerH})`);
+    await snap("29-publish-keyboard-390x340");
+    const kbBtn = await cdp.evalJs(`(() => {
+      const b = document.getElementById("btn-pub-save");
+      b.scrollIntoView({ block: "nearest" });
+      const r = b.getBoundingClientRect();
+      return { top: Math.round(r.top), bottom: Math.round(r.bottom), innerH: window.innerHeight };
+    })()`);
+    assert.ok(kbBtn.top >= 0 && kbBtn.bottom <= kbBtn.innerH, `Publish Catalogue button scrolls cleanly above keyboard (${kbBtn.top}..${kbBtn.bottom} in 0..${kbBtn.innerH})`);
+    await cdp.evalJs(`document.activeElement?.blur()`);
+    await cdp.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await waitFor(`!document.documentElement.classList.contains("nd-kb")`);
+    assert.ok(await cdp.evalJs(`document.querySelector(".pos-nav").getBoundingClientRect().height > 40`), "bottom nav restores cleanly after keyboard closes");
 
     // 13. Buyer POS Discovery, Proof-of-Trade Trust Badges, Pharmacy Generic Search, Wholesale MOQ/Bulk Tiers & B2B Supplier Bridge
     await cdp.send("Page.navigate", { url: `http://127.0.0.1:${server.port}/ndalashi/shops.html` });

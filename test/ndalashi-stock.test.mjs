@@ -77,7 +77,7 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(app, /name\.textContent = it\.name/, "item rows render as text");
   const sw = read("ndalashi/sw.js");
   assert.match(sw, /\/assets\/stock-core\.js/, "offline shell carries the stock core");
-  assert.match(sw, /ndalashi-v56/, "service worker cache bumped past the old shell");
+  assert.match(sw, /ndalashi-v60/, "service worker cache bumped past the old shell");
   assert.match(sw, /\/assets\/ndalashi-templates\.js/, "offline shell carries the industry templates");
   assert.match(sw, /\/ndalashi\/restock\.js/, "offline shell carries the restock & supplier controller");
   assert.match(sw, /\/ndalashi\/supply\.js/, "offline shell carries the supply-chain controller");
@@ -88,6 +88,25 @@ test("the POS page wires stock core, silent Spark payments, exports, and offline
   assert.match(page, /background:#fff;border-bottom:/, "top header bar is white so the logo reads clearly");
   assert.match(page, /--nd-bg:#120e16/, "the page backdrop is the dark app colour");
   assert.match(page, /html,body\{height:100%/, "the height chain fills the viewport");
+  assert.match(page, /\.send-preview\[hidden\]\{display:none!important\}/, "wallet send preview stays genuinely hidden before quote");
+  assert.match(page, /id="w-send-preview" class="send-preview" hidden/, "wallet send preview has no inline display:flex overriding hidden");
+  assert.match(page, /id="w-send-review" data-i18n="reviewSend">Pay</, "wallet send button reads Pay instead of Review");
+  assert.match(page, /id="btn-wallet-shops" href="\/ndalashi\/shops"/, "Seller POS Wallet links directly to Shops directory");
+  assert.match(page, /<button type="button" class="paid-alert" id="paid-order-alert"/, "Paid order alert is a global clickable banner");
+  assert.match(page, /id="orders-pin-nudge"/, "Orders pane shows inline unlock nudge when shop wallet is PIN-locked");
+  assert.match(page, /id="orders-pin-box"/, "Orders pane carries inline PIN unlock card");
+  assert.match(app, /function scheduleCatalogSync\(/, "Seller POS auto-syncs published shelf on stock edits");
+  assert.match(app, /function waPhoneDigits\(/, "Seller POS formats WhatsApp rider/buyer dispatch links");
+  assert.match(read("ndalashi/shops.html"), /id="od-confirm-done"/, "Buyer shops page carries Confirm received button");
+  assert.match(read("ndalashi/orders.html"), /id="od-confirm-done"/, "Buyer orders page carries Confirm received button");
+  assert.match(read("selfcustody/index.html"), /id="sendPay" data-i18n="reviewPayment">Pay</, "Your Keys send button reads Pay instead of Review");
+  assert.doesNotMatch(read("selfcustody/index.html"), /class="eye-slash"[^>]*style="/, "Self-Custody eye-slash avoids inline style CSP violations");
+  for (const p of ["ndalashi/index.html", "ndalashi/shops.html", "ndalashi/orders.html"]) {
+    const html = read(p);
+    assert.match(html, /interactive-widget=resizes-content/, `${p} requests viewport resize when mobile keyboard opens`);
+    assert.match(html, /html\.nd-kb /, `${p} adapts layout for open mobile keyboard`);
+  }
+  assert.match(read("assets/till-core.js"), /nd-kb-form/, "till core tracks keyboard-open form state for mobile visibility");
 });
 
 test("basket totals name their lines and a settled sale floors at zero", () => {
