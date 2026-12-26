@@ -151,14 +151,25 @@ const FACE_STR = {
     deliveryWord: "Delivery",
     pickupCodeShort: "Code",
     walletBtn: "Wallet",
+    shopsLinkBtn: "Shops",
     wordsShort: "Words",
+    msgRiderBtn: "Message rider",
+    callRiderBtn: "Call rider",
+    msgBuyerBtn: "Message buyer",
+    callBuyerBtn: "Call buyer",
+    confirmedByBuyer: "Confirmed by buyer",
+    needStockToPublish: "Add at least one item in Stock before publishing.",
+    handoverCodeLabel: "Handover code",
+    ordersPinNudge: "Wallet locked. Unlock to load online orders.",
+    ordersPinAsk: "Enter wallet PIN to load online orders",
     receiveBtn: "Receive",
     sendBtn: "Send",
     historyTitle: "History",
     amountSats: "Amount (sats)",
     makeInvoice: "Invoice",
     sendToLabel: "Invoice or address",
-    reviewSend: "Review",
+    reviewSend: "Pay",
+    checkingFee: "Checking fee...",
     confirmSend: "Confirm send",
     sending: "Sending...",
     sentOk: "Payment sent.",
@@ -577,14 +588,25 @@ const FACE_STR = {
     deliveryWord: "Uwasilishaji",
     pickupCodeShort: "Msimbo",
     walletBtn: "Pochi",
+    shopsLinkBtn: "Maduka",
     wordsShort: "Maneno",
+    msgRiderBtn: "Tuma ujumbe dereva",
+    callRiderBtn: "Piga dereva",
+    msgBuyerBtn: "Tuma ujumbe mnunuzi",
+    callBuyerBtn: "Piga mnunuzi",
+    confirmedByBuyer: "Imethibitishwa na mnunuzi",
+    needStockToPublish: "Ongeza angalau bidhaa moja kwenye Akiba kabla ya kuchapisha.",
+    handoverCodeLabel: "Msimbo wa kukabidhi",
+    ordersPinNudge: "Pochi imefungwa. Fungua kupakia oda za mtandaoni.",
+    ordersPinAsk: "Weka PIN ya pochi kupakia oda za mtandaoni",
     receiveBtn: "Pokea",
     sendBtn: "Tuma",
     historyTitle: "Historia",
     amountSats: "Kiasi (sats)",
     makeInvoice: "Ankara",
     sendToLabel: "Ankara au anwani",
-    reviewSend: "Kagua",
+    reviewSend: "Lipa",
+    checkingFee: "Inakagua ada...",
     confirmSend: "Thibitisha kutuma",
     sending: "Inatuma...",
     sentOk: "Malipo yametumwa.",
@@ -892,7 +914,46 @@ if (!orderLocks || typeof orderLocks !== "object" || Array.isArray(orderLocks)) 
 let seenPaidOrders = loadJson("nd.seenPaidOrders", []);
 if (!Array.isArray(seenPaidOrders)) seenPaidOrders = [];
 
-const saveItems = () => saveJson("nd.items", items);
+let catalogSyncTimer = null;
+function scheduleCatalogSync() {
+  if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
+  if (catalogSyncTimer) clearTimeout(catalogSyncTimer);
+  catalogSyncTimer = setTimeout(() => {
+    catalogSyncTimer = null;
+    syncPublishedCatalogSilent();
+  }, 600);
+}
+
+async function syncPublishedCatalogSilent() {
+  if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
+  try {
+    const sp = await loadSpark();
+    if (!sp.hasStoredWallet()) return;
+    if (!walletUnlocked) {
+      if (sp.hasPinWallet && sp.hasPinWallet()) return;
+      await sp.openStoredWallet();
+      walletUnlocked = true;
+    }
+    const shopKey = await getShopAuthKey(sp);
+    const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress().catch(() => "") : "";
+    const lightningAddress = shopProfile.lightningAddress || await ensureShopLightningAddress(sp, shopProfile.name);
+    const catalog = buildPublishCatalog();
+    const industry = window.NdalashiTeam ? window.NdalashiTeam.getConfig().industry : "retail";
+    const brandName = window.NdalashiBrand ? window.NdalashiBrand.getBrand().brandName : "";
+    await postApi("publish", {
+      name: shopProfile.name,
+      town: shopProfile.town || "",
+      industry,
+      brandName,
+      riderFee: shopProfile.riderFee || 0,
+      sparkAddress,
+      lightningAddress,
+      catalog,
+    }, { "X-Ndalashi-Auth": shopKey });
+  } catch { /* non-blocking background catalog sync */ }
+}
+
+const saveItems = () => { saveJson("nd.items", items); scheduleCatalogSync(); };
 const saveBasket = () => saveJson("nd.basket", basket);
 const saveSales = () => saveJson("nd.sales", sales);
 const saveShop = () => saveJson("nd.shop", shopProfile);
@@ -1834,6 +1895,12 @@ async function publishShopCatalogue() {
     $("pub-err").hidden = false;
     return;
   }
+  const catalog = buildPublishCatalog();
+  if (!catalog.length) {
+    $("pub-err").textContent = t("needStockToPublish");
+    $("pub-err").hidden = false;
+    return;
+  }
   const btn = $("btn-pub-save");
   btn.disabled = true;
   btn.textContent = t("publishing");
@@ -1843,7 +1910,6 @@ async function publishShopCatalogue() {
     const shopKey = await getShopAuthKey(sp);
     const sparkAddress = typeof sp.sparkAddress === "function" ? await sp.sparkAddress() : "";
     const lightningAddress = await ensureShopLightningAddress(sp, name);
-    const catalog = buildPublishCatalog();
     const industry = window.NdalashiTeam ? window.NdalashiTeam.getConfig().industry : "retail";
     const brandName = window.NdalashiBrand ? window.NdalashiBrand.getBrand().brandName : "";
     const res = await postApi("publish", {
@@ -2039,15 +2105,32 @@ function settleOrderLocally(order) {
   renderSales();
 }
 
-async function syncBuyerOrders() {
+async function syncBuyerOrders(interactive) {
   if (!shopProfile.published || !shopProfile.tillId || isStaffMode()) return;
   try {
-    const sp = await loadSpark();
+    let sp = await loadSpark();
     if (!walletUnlocked) {
-      if (!sp.hasStoredWallet() || (sp.hasPinWallet && sp.hasPinWallet())) return;
-      await sp.openStoredWallet();
-      walletUnlocked = true;
+      if (!sp.hasStoredWallet()) return;
+      if (sp.hasPinWallet && sp.hasPinWallet()) {
+        if (!interactive) {
+          $("orders-pin-nudge").hidden = false;
+          return;
+        }
+        $("orders-pin-nudge").hidden = true;
+        $("basket-err").hidden = true;
+        sp = await ensureWalletReady({ box: "orders-pin-box", inp: "orders-pin", go: "orders-pin-go" }, $("basket-err"));
+        if (!sp) {
+          $("orders-pin-nudge").hidden = false;
+          return;
+        }
+        syncPublishedCatalogSilent();
+      } else {
+        await sp.openStoredWallet();
+        walletUnlocked = true;
+      }
     }
+    $("orders-pin-nudge").hidden = true;
+    $("orders-pin-box").hidden = true;
     const shopKey = await getShopAuthKey(sp);
     const res = await apiFetch(`orders?tillId=${encodeURIComponent(shopProfile.tillId)}&paidOnly=1`, {
       headers: { "X-Ndalashi-Auth": shopKey },
@@ -2144,6 +2227,24 @@ function openSellerReceipt(order) {
   showView("receipt");
 }
 
+function waPhoneDigits(raw) {
+  let d = String(raw || "").replace(/[^0-9]/g, "");
+  if (/^0[17]\d{8}$/.test(d)) d = `254${d.slice(1)}`;
+  return d.length >= 10 && d.length <= 15 ? d : "";
+}
+
+function makeCommLink(href, label, external) {
+  const a = document.createElement("a");
+  a.className = "nd-btn ghost sm";
+  a.href = href;
+  a.textContent = label;
+  if (external) {
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+  }
+  return a;
+}
+
 function renderBuyerOrders() {
   const wrap = $("buyer-orders-wrap");
   const list = $("buyer-orders-list");
@@ -2192,6 +2293,12 @@ function renderBuyerOrders() {
       rInfo.textContent = [o.riderName, o.riderPhone].filter(Boolean).join(" · ");
       card.append(rInfo);
     }
+    if (o.status === "done" && o.confirmedBy === "buyer") {
+      const cf = document.createElement("div");
+      cf.className = "order-meta";
+      cf.textContent = `✓ ${t("confirmedByBuyer")}`;
+      card.append(cf);
+    }
     if (o.note) {
       const note = document.createElement("div");
       note.className = "order-meta";
@@ -2207,6 +2314,49 @@ function renderBuyerOrders() {
       pinA.textContent = t("openMapPin");
       card.append(pinA);
     }
+
+    // 1-tap Seller <-> Rider <-> Buyer dispatch & coordination links
+    const commBtns = document.createElement("div");
+    commBtns.className = "order-btns";
+    const itemsText = (o.items || []).map((it) => `${it.qty} x ${it.name}`).join(", ");
+    if (o.status === "out" && o.riderPhone) {
+      const rDigits = waPhoneDigits(o.riderPhone);
+      if (rDigits) {
+        const dispatchMsg = [
+          `${shopProfile.name || "POS"} · Delivery ${o.receiptNo || o.pickupCode || ""}`,
+          `Items: ${itemsText}`,
+          `Buyer: ${[o.customerName, o.customerPhone].filter(Boolean).join(" · ")}`,
+          o.deliveryPin ? `Pin: ${o.deliveryPin}` : "",
+          o.pickupCode ? `${t("handoverCodeLabel")}: ${o.pickupCode}` : "",
+        ].filter(Boolean).join("\n");
+        const waR = makeCommLink(`https://wa.me/${rDigits}?text=${encodeURIComponent(dispatchMsg)}`, t("msgRiderBtn"), true);
+        waR.dataset.ordMsgRider = o.id;
+        commBtns.append(waR);
+      }
+      if (/^[0-9+\s-]{6,20}$/.test(o.riderPhone)) {
+        const callR = makeCommLink(`tel:${o.riderPhone.replace(/\s+/g, "")}`, t("callRiderBtn"), false);
+        callR.dataset.ordCallRider = o.id;
+        commBtns.append(callR);
+      }
+    }
+    if (["paid", "ready", "out"].includes(o.status) && o.customerPhone) {
+      const bDigits = waPhoneDigits(o.customerPhone);
+      if (bDigits) {
+        const buyerMsg = [
+          `${shopProfile.name || "POS"} · ${o.receiptNo || o.pickupCode || ""}`,
+          o.status === "out" && o.riderName
+            ? `Your order is on the way with ${o.riderName}${o.riderPhone ? ` (${o.riderPhone})` : ""}.`
+            : o.status === "ready"
+              ? "Your order is ready for pickup."
+              : "Payment received. We are preparing your order.",
+          o.pickupCode ? `${t("handoverCodeLabel")}: ${o.pickupCode}` : "",
+        ].filter(Boolean).join("\n");
+        const waB = makeCommLink(`https://wa.me/${bDigits}?text=${encodeURIComponent(buyerMsg)}`, t("msgBuyerBtn"), true);
+        waB.dataset.ordMsgBuyer = o.id;
+        commBtns.append(waB);
+      }
+    }
+    if (commBtns.childNodes.length) card.append(commBtns);
 
     const btns = document.createElement("div");
     btns.className = "order-btns";
@@ -3492,7 +3642,14 @@ function boot() {
   }
   $("btn-pub-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("pub-ok")));
   $("btn-cat-share").addEventListener("click", () => runShare(catalogueSharePayload(), $("cat-ok")));
-  $("btn-orders-sync").addEventListener("click", syncBuyerOrders);
+  $("btn-orders-sync").addEventListener("click", () => syncBuyerOrders(true));
+  $("btn-orders-unlock").addEventListener("click", () => syncBuyerOrders(true));
+  $("paid-order-alert").addEventListener("click", () => {
+    $("paid-order-alert").hidden = true;
+    ordersSeg = "online";
+    showView("sell");
+    renderBasketCheckout();
+  });
   $("btn-receipt-back").addEventListener("click", () => showView(activeTab));
   $("btn-receipt-pdf").addEventListener("click", () => {
     if (viewingReceiptOrder && window.NdalashiReceipt) {

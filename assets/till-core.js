@@ -18,7 +18,7 @@ function scrollTop() {
 
 // With the keyboard open the content area scrolls, never the page: track the
 // real visual viewport (height + offsetTop on iOS/Android), collapse bottom
-// nav/background lists while typing in forms, and re-center the focused field
+// nav/background lists while typing in forms, and re-scroll the focused field
 // after the soft keyboard finishes animating.
 function keepFocusedVisible() {
   const isEditable = (el) => Boolean(

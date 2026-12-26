@@ -245,10 +245,11 @@
   #screen-settings .sheet-head .panel-title { margin: 0; }
   #screen-settings .sheet-links { display: grid; gap: 0.45rem; margin-top: 1.4rem; }
   #screen-settings .sheet-links .menu-item { min-height: 52px; padding: 0 0.9rem; border: 1px solid transparent; border-bottom: 0; border-radius: 12px; background: var(--field); font-size: 0.95rem; font-weight: 600; }
-  #screen-settings .menu-foot { margin-top: 1rem; }
+  #screen-settings[data-group] .sheet-head { display: none; }
   /* Home footer: five icon groups; words appear only inside the sheets they pop. */
   .home-footer { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 85; width: min(100vw, 460px); box-sizing: border-box; display: flex; gap: 0.35rem; padding: 0.4rem 0.6rem calc(env(safe-area-inset-bottom) + 0.4rem); background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid var(--glass-line); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.35); }
   .home-footer .foot-btn { position: relative; flex: 1; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--lilac); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+  .home-footer .foot-btn[hidden] { display: none; }
   .home-footer .foot-btn svg { width: 22px; height: 22px; }
   .home-footer .foot-btn[aria-expanded="true"], .home-footer .foot-btn.active { color: var(--ivory); background: var(--field); box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .home-footer .foot-dot { position: absolute; top: 6px; right: calc(50% - 18px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--purple); color: #f8f0e7; font-size: 0.62rem; font-weight: 800; line-height: 16px; text-align: center; }
@@ -259,6 +260,7 @@
   /* Settings rail: icons first; a name and its one control appear only after its icon is tapped. */
   #screen-settings .sheet-body { display: flex; gap: 0.9rem; align-items: flex-start; }
   #screen-settings #sheetRail { flex: 0 0 64px; display: flex; flex-direction: column; gap: 0.45rem; overflow-y: auto; scrollbar-gutter: stable; padding-right: 0.9rem; border-right: 1px solid var(--line); position: sticky; top: 0.2rem; max-height: calc(55dvh - 3.5rem); }
+  #screen-settings #sheetRail[hidden] { display: none; }
   #screen-settings .rail-btn { width: 52px; height: 52px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; background: var(--field); color: var(--lilac); font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
   #screen-settings .rail-btn svg { width: 22px; height: 22px; }
   #screen-settings .rail-btn.active { box-shadow: inset 0 0 0 2px var(--purple-hover); color: var(--ivory); }
@@ -268,6 +270,7 @@
   #screen-settings .sheet-item { display: grid; gap: 0.45rem; }
   #screen-settings .sheet-item > .eye-btn { width: 100%; height: 52px; border: 1px solid transparent; border-radius: 12px; background: var(--field); }
   #screen-settings .sheet-item .settings-row { margin-top: 0; }
+  #screen-settings .sheet-item .settings-h, #screen-settings .sheet-item .settings-h-row, #screen-settings .sheet-item .settings-row > .row-icon, #screen-settings .sheet-item .settings-row > .icon-glyph { display: none; }
   @media (max-height: 760px) {
     .balance-block { padding: 1.2rem 0 1.7rem; }
     .balance { font-size: clamp(2.5rem, 12vw, 3.4rem); }
@@ -417,8 +420,6 @@
   .menu-head { display: flex; justify-content: flex-end; }
   .menu-items { display: flex; flex-direction: column; }
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
-  .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
-  .menu-note { line-height: 1.5; }
   .recv-qr-wrap { position: relative; width: min(84vw, 58vh, 480px); aspect-ratio: 1 / 1; margin: 0; box-sizing: border-box; }
   .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(84vw, 58vh, 480px); margin: 0; }
   .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
@@ -923,7 +924,7 @@
       
       
       <div class="row-btns sticky-bar">
-        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Review</button>
+        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Pay</button>
       </div>
       <div class="confirm-box" id="sendConfirm" hidden role="group" aria-label="Confirm payment" data-i18n-aria="confirmPaymentGroup">
         <dl class="confirm-rows">
@@ -1043,7 +1044,7 @@
         </div>
         <div class="sheet-item" id="si-eye" hidden>
     <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="true" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16" style="display:none"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg>
         </button>
         </div>
     <div id="sparkSettings" hidden>
@@ -1106,10 +1107,6 @@
       <div class="sheet-item" id="si-support" hidden>
       <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
         </div>
-    <div class="menu-foot">
-      <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
-      <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
-    </div>
       </div>
     </div>
   </section>
@@ -1158,8 +1155,8 @@
       savedAddresses: "Saved addresses",
       saveAddressAbove: "Save",
       savedOnDevice: "Saved on this device only.",
-      reviewPayment: "Review",
-      reviewOnchain: "Review on-chain send",
+      reviewPayment: "Pay",
+      reviewOnchain: "Send on-chain",
       networkFee: "Network fee",
       miningFee: "Mining fee",
       serviceFeeYe: "Ye₿ente service fee",
@@ -1494,8 +1491,8 @@
       savedAddresses: "Anwani zilizohifadhiwa",
       saveAddressAbove: "Hifadhi",
       savedOnDevice: "Imehifadhiwa kwenye kifaa hiki tu.",
-      reviewPayment: "Kagua",
-      reviewOnchain: "Kagua utumaji wa on-chain",
+      reviewPayment: "Lipa",
+      reviewOnchain: "Tuma on-chain",
       networkFee: "Ada ya mtandao",
       miningFee: "Ada ya uchimbaji",
       serviceFeeYe: "Ada ya huduma ya Ye₿ente",
@@ -1749,8 +1746,8 @@
       savedAddresses: "የተቀመጡ አድራሻዎች",
       saveAddressAbove: "አስቀምጥ",
       savedOnDevice: "በመሳሪያዎ ላይ ብቻ ተቀምጧል።",
-      reviewPayment: "ግምገማ",
-      reviewOnchain: "የኦን-ቼይን ላክን ተመልከት",
+      reviewPayment: "ክፈል",
+      reviewOnchain: "በኦን-ቼይን ላክ",
       networkFee: "የአውታረ መረብ ክፍያ",
       miningFee: "የማዕድን ክፍያ",
       serviceFeeYe: "የ Ye₿ente የአገልግሎት ክፍያ",
@@ -3788,8 +3785,12 @@ setAmtInput(sendAmtEl, S.confirmed);
       if (p.amountSat) setAmtInput(document.getElementById("sendAmt"), p.amountSat);
       showErr(sendErr, "");
       updateSendInvInfo();
-      if (!targetOnchain && p.kind === "invoice") document.getElementById("sendPay").focus();
-      else document.getElementById("sendAmt").focus();
+      if (!targetOnchain && p.kind === "invoice") {
+        var payBtnAuto = document.getElementById("sendPay");
+        if (payBtnAuto && !payBtnAuto.disabled) payBtnAuto.click();
+      } else {
+        document.getElementById("sendAmt").focus();
+      }
     }
     function railLabel(r) {
       var s = String(r || "").toUpperCase();
@@ -4500,6 +4501,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var fb0 = document.getElementById("feesBlock"); if (fb0 && SPARK_PAGE) fb0.hidden = true;
     var bt0 = document.getElementById("bridgeTools"); if (bt0) bt0.hidden = SPARK_PAGE;
     var ss0 = document.getElementById("sparkSettings"); if (ss0 && !SPARK_PAGE && S.backend !== "spark") ss0.hidden = true;
+    if (typeof refreshSheetRail === "function") refreshSheetRail();
   }
   var sparkAdapter = null;
   var sparkBootFailed = false;
@@ -4531,6 +4533,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (homeSpark) homeSpark.classList.remove("prelogin");
     var jpSpark = document.getElementById("joinPaths");
     if (jpSpark) jpSpark.hidden = true;
+    if (typeof refreshSheetRail === "function") refreshSheetRail();
     try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
   }
   function enterSparkMode() {
@@ -5156,10 +5159,10 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     { key: "eye", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>', name: function () { return sheetAriaName("eyeToggle", t("hideDigits")); }, wraps: ["si-eye"], avail: sheetAlways, danger: false },
     { key: "pin", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>', name: function () { return (function () { var b = document.getElementById("sparkPinBtn"); var sp = b ? b.querySelector("span") : null; return sp ? sp.textContent : t("pinSetBtn"); })(); }, wraps: ["si-pin"], avail: sheetSparkAvail, danger: false },
     { key: "words", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2.5 2.5"/></svg>', name: function () { return t("sparkWordsAgain"); }, wraps: ["si-words"], avail: sheetSparkAvail, danger: false },
+    { key: "email", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>', name: function () { return t("sparkEmailTitle"); }, wraps: ["si-email"], avail: sheetSparkAvail, danger: false },
     { key: "lock", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>', name: function () { return t("lockWallet"); }, wraps: ["si-lock"], avail: sheetSparkAvail, danger: false },
     { key: "forget", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg>', name: function () { return t("sparkForget"); }, wraps: ["si-forget"], avail: sheetSparkAvail, danger: true },
     { key: "ln", icon: '<span aria-hidden="true">@</span>', name: function () { return t("sparkLnAddrTitle"); }, wraps: ["si-ln"], avail: sheetSparkAvail, danger: false },
-    { key: "email", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>', name: function () { return t("sparkEmailTitle"); }, wraps: ["si-email"], avail: sheetSparkAvail, danger: false },
     { key: "collect", icon: '<span aria-hidden="true">%</span>', name: function () { return t("collectAt"); }, wraps: ["si-collect"], avail: sheetFeesAvail, danger: false },
     { key: "forgetwave", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg>', name: function () { return t("waveForget"); }, wraps: ["si-forgetwave"], avail: sheetFeesAvail, danger: true },
     { key: "questions", icon: '<span aria-hidden="true">?</span>', name: function () { return t("questions"); }, wraps: ["si-questions"], avail: sheetAlways, danger: false },
@@ -5172,9 +5175,27 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   SHEET_ITEMS.forEach(function (item) { item.group = SHEET_ITEM_GROUPS[item.key] || null; });
   var sheetGroup = null;
   function setSheetGroup(group) { sheetGroup = group || null; refreshSheetRail(); }
+  function syncFooterGroups() {
+    var gmap = { display: "footDisplay", security: "footSecurity", address: "footAddress" };
+    Object.keys(gmap).forEach(function (g) {
+      var fb = document.getElementById(gmap[g]); if (!fb) return;
+      fb.hidden = !SHEET_ITEMS.some(function (i) { return i.group === g && i.avail(); });
+    });
+  }
   function refreshSheetRail() {
-    SHEET_ITEMS.forEach(function (item) { var btn = sheetRailBtns[item.key]; if (btn) btn.hidden = !item.avail() || !!(sheetGroup && item.group && item.group !== sheetGroup); });
-    if (sheetSelected) { var cur = null; SHEET_ITEMS.forEach(function (i) { if (i.key === sheetSelected) cur = i; }); if (cur && (!cur.avail() || (sheetGroup && cur.group && cur.group !== sheetGroup))) selectSheetItem(sheetSelected, true); }
+    var vis = 0;
+    SHEET_ITEMS.forEach(function (item) {
+      var btn = sheetRailBtns[item.key];
+      var hide = !item.avail() || !!(sheetGroup && item.group !== sheetGroup);
+      if (btn) btn.hidden = hide;
+      if (!hide) vis++;
+    });
+    var rail = document.getElementById("sheetRail");
+    if (rail) rail.hidden = !!(sheetGroup && vis <= 1);
+    var sh = document.getElementById("screen-settings");
+    if (sh) { if (sheetGroup) sh.dataset.group = sheetGroup; else delete sh.dataset.group; }
+    syncFooterGroups();
+    if (sheetSelected) { var cur = null; SHEET_ITEMS.forEach(function (i) { if (i.key === sheetSelected) cur = i; }); if (cur && (!cur.avail() || (sheetGroup && cur.group !== sheetGroup))) selectSheetItem(null, true); }
   }
   function selectSheetItem(key, force) {
     var next = force ? key : (sheetSelected === key ? null : key);
@@ -5231,7 +5252,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   var yeReturnFocus = null;
   var yeMenuBtn = document.getElementById("menuBtn");
   function yeOpenMenu() { yeReturnFocus = document.activeElement; if (yeSheet) { yeSheet.classList.add("open"); yeSheet.style.transform = ""; yeSheet.scrollTop = 0; refreshSheetRail(); } if (yeScrim) yeScrim.hidden = false; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "true"); var mc = document.getElementById("menuClose"); if (mc) mc.focus({ preventScroll: true }); }
-  window.yeCloseMenu = function () { var wasOpen = !!yeSheet && yeSheet.classList.contains("open"); if (yeSheet) { yeSheet.classList.remove("open"); yeSheet.style.transform = ""; } if (yeScrim) yeScrim.hidden = true; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "false"); if (wasOpen) setFootActive(document.getElementById("homeActivity") && !document.getElementById("homeActivity").hidden ? "activity" : "home"); if (wasOpen && yeReturnFocus && document.contains(yeReturnFocus) && yeReturnFocus.offsetParent !== null) { try { yeReturnFocus.focus({ preventScroll: true }); } catch (e) {} } yeReturnFocus = null; };
+  window.yeCloseMenu = function () { var wasOpen = !!yeSheet && yeSheet.classList.contains("open"); sheetGroup = null; if (yeSheet) { yeSheet.classList.remove("open"); yeSheet.style.transform = ""; delete yeSheet.dataset.group; } if (yeScrim) yeScrim.hidden = true; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "false"); if (wasOpen) setFootActive(document.getElementById("homeActivity") && !document.getElementById("homeActivity").hidden ? "activity" : "home"); if (wasOpen && yeReturnFocus && document.contains(yeReturnFocus) && yeReturnFocus.offsetParent !== null) { try { yeReturnFocus.focus({ preventScroll: true }); } catch (e) {} } yeReturnFocus = null; };
   var yeMenuClose = document.getElementById("menuClose"); if (yeMenuClose) yeMenuClose.addEventListener("click", window.yeCloseMenu);
   if (yeScrim) yeScrim.addEventListener("click", window.yeCloseMenu);
   function setFootActive(key) {
@@ -5244,6 +5265,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     });
   }
   function footOpenSettings(group, key, fallbackKey) {
+    if (yeSheet && yeSheet.classList.contains("open") && sheetGroup === group) { window.yeCloseMenu(); return; }
     if (window.yeSetActivityOpen) window.yeSetActivityOpen(false);
     sheetGroup = group;
     window.showScreen("settings");
@@ -5253,9 +5275,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (b && !b.hidden) applied = key;
     else if (fallbackKey) { var b2 = sheetRailBtns[fallbackKey]; if (b2 && !b2.hidden) applied = fallbackKey; }
     if (!applied) {
-      var anyGroup = false;
-      SHEET_ITEMS.forEach(function (i) { if (i.group === group) { var bb = sheetRailBtns[i.key]; if (bb && !bb.hidden) anyGroup = true; } });
-      if (!anyGroup) { sheetGroup = null; refreshSheetRail(); var b3 = sheetRailBtns[key]; if (b3 && !b3.hidden) applied = key; }
+      SHEET_ITEMS.some(function (i) { if (i.group === group && sheetRailBtns[i.key] && !sheetRailBtns[i.key].hidden) { applied = i.key; return true; } return false; });
     }
     if (applied) selectSheetItem(applied, true);
     setFootActive(group);
