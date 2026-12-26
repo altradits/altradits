@@ -483,6 +483,144 @@ window.BlueChatSDK = (() => {
   }
 
   // --- BlueChat Mesh Node (SDK entry point) ---
+  // --- Online Relay Transport (presence + sealed-frame mailboxes) ---
+  // Browsers cannot advertise over Bluetooth, so two installed web apps
+  // can never pair radio-to-radio. This transport rendezvouses through
+  // the server's ephemeral presence/mailbox endpoints (/api/bluechat):
+  // apps register their public device id while open, discover peers, and
+  // exchange the same binary mesh frames (signed HELLO cards, sealed
+  // envelopes, ACKs). The server only carries ciphertext and public
+  // cards; every record expires in minutes and nothing is stored.
+  const relayB64encode = (bytes) => {
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  };
+  const relayB64decode = (text) => {
+    const bin = atob(text);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  };
+
+  function createRelayTransport(opts = {}) {
+    const base = String(opts.endpoint || "/api/bluechat").replace(/\/+$/, "");
+    const fetchImpl = opts.fetch !== undefined ? opts.fetch : (typeof fetch === "function" ? fetch : null);
+    const getDeviceId = opts.getDeviceId || (async () => null);
+    const pollMs = Math.max(200, Math.floor(opts.pollMs || 2500));
+    const presenceMs = Math.max(1000, Math.floor(opts.presenceMs || 15000));
+    const chunkListeners = new Set();
+    const linkListeners = new Set();
+    const disconnectListeners = new Set();
+    const errorListeners = new Set();
+    const peerLinks = new Map(); // peerId -> linkId
+    const linkPeers = new Map(); // linkId -> peerId
+    let selfId = null;
+    let started = false;
+    let stopped = false;
+    let failing = false;
+    let presenceTimer = null;
+    let pollTimer = null;
+    const emitChunk = (linkId, bytes) => { for (const fn of chunkListeners) fn(linkId, bytes); };
+    const emitLink = (info) => { for (const fn of linkListeners) fn(info); };
+    const emitDisconnect = (linkId, reason) => { for (const fn of disconnectListeners) fn(linkId, reason); };
+    const emitError = (err) => { for (const fn of errorListeners) fn(err); };
+    function failOnce(err) { if (!failing) { failing = true; emitError(err); } }
+    function isSupported() { return Boolean(fetchImpl); }
+    async function call(path, init) {
+      const r = await fetchImpl(base + path, init);
+      if (!r.ok) throw new Error(`BlueChat relay answered ${r.status}.`);
+      return r.json();
+    }
+    function ensureLink(peerId) {
+      if (!peerId || peerId === selfId || peerLinks.has(peerId)) return;
+      const linkId = `relay-${peerId}`;
+      peerLinks.set(peerId, linkId);
+      linkPeers.set(linkId, peerId);
+      emitLink({ linkId, name: "BlueChat peer", profile: "relay", transport: "relay" });
+    }
+    async function register() {
+      if (!selfId) { try { selfId = await getDeviceId(); } catch { selfId = null; } }
+      if (!selfId || stopped) return;
+      const data = await call("/presence", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: selfId }) });
+      failing = false;
+      for (const peer of (data && data.peers) || []) ensureLink(String(peer));
+    }
+    async function poll() {
+      await register(); // presence rides the fast poll loop: peers appear within seconds, not a presence interval
+      if (!selfId || stopped) return;
+      const data = await call(`/frames?id=${encodeURIComponent(selfId)}`);
+      failing = false;
+      for (const f of (data && data.frames) || []) {
+        const from = String(f.from || "");
+        if (!from || from === selfId) continue;
+        ensureLink(from);
+        try { emitChunk(peerLinks.get(from), relayB64decode(String(f.frame || ""))); } catch {}
+      }
+    }
+    async function loopPresence() {
+      if (stopped) return;
+      try { await register(); } catch (e) { failOnce(e); }
+      if (!stopped) presenceTimer = setTimeout(loopPresence, presenceMs);
+    }
+    async function loopPoll() {
+      if (stopped) return;
+      try { await poll(); } catch (e) { failOnce(e); }
+      if (!stopped) pollTimer = setTimeout(loopPoll, pollMs);
+    }
+    function start() {
+      if (started || !fetchImpl) return;
+      started = true;
+      stopped = false;
+      loopPresence();
+      loopPoll();
+    }
+    async function stop() {
+      stopped = true;
+      started = false;
+      if (presenceTimer) clearTimeout(presenceTimer);
+      if (pollTimer) clearTimeout(pollTimer);
+      presenceTimer = pollTimer = null;
+      if (selfId && fetchImpl) {
+        try { await fetchImpl(`${base}/presence?id=${encodeURIComponent(selfId)}`, { method: "DELETE" }); } catch {}
+      }
+    }
+    async function send(linkId, bytes) {
+      const peerId = linkPeers.get(linkId);
+      if (!peerId || !selfId) throw new Error("BlueChatSDK: relay link is not connected.");
+      await call("/frame", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ from: selfId, to: peerId, frame: relayB64encode(toBytes(bytes)) }) });
+      failing = false;
+    }
+    async function disconnect(linkId) {
+      const peerId = linkPeers.get(linkId);
+      if (!peerId) return;
+      linkPeers.delete(linkId);
+      peerLinks.delete(peerId);
+      emitDisconnect(linkId, "manual");
+    }
+    async function disconnectAll() {
+      for (const id of [...linkPeers.keys()]) await disconnect(id);
+      await stop();
+    }
+    function links() {
+      return [...linkPeers.entries()].map(([linkId]) => ({ linkId, name: "BlueChat peer", profile: "relay", transport: "relay" }));
+    }
+    return {
+      id: "relay",
+      isSupported,
+      start,
+      stop,
+      send,
+      disconnect,
+      disconnectAll,
+      links,
+      onChunk: (fn) => { chunkListeners.add(fn); return () => chunkListeners.delete(fn); },
+      onLink: (fn) => { linkListeners.add(fn); return () => linkListeners.delete(fn); },
+      onDisconnect: (fn) => { disconnectListeners.add(fn); return () => disconnectListeners.delete(fn); },
+      onError: (fn) => { errorListeners.add(fn); return () => errorListeners.delete(fn); },
+    };
+  }
+
   function createMeshNode(opts = {}) {
     const BC = window.BlueChat;
     if (!BC) throw new Error("BlueChatSDK requires assets/bluechat-core.js to be loaded first.");
@@ -826,6 +964,18 @@ window.BlueChatSDK = (() => {
       bleTransport = createBleTransport({ bluetooth: opts.bluetooth, mtu });
       addTransport(bleTransport);
     }
+    let relayTransport = null;
+    if (opts.relay) {
+      relayTransport = createRelayTransport({
+        endpoint: opts.relayEndpoint,
+        fetch: opts.relayFetch,
+        pollMs: opts.relayPollMs,
+        presenceMs: opts.relayPresenceMs,
+        getDeviceId: () => core.deviceId(),
+      });
+      addTransport(relayTransport);
+      relayTransport.start();
+    }
 
     async function sendMessage(peerId, body, { kind = "chat", ttl, copies } = {}) {
       const env = await core.send(peerId, kind, body, { ttl, copies });
@@ -951,7 +1101,9 @@ window.BlueChatSDK = (() => {
     return {
       core,
       ble: bleTransport,
+      relay: relayTransport,
       isBluetoothSupported: () => Boolean(bleTransport && bleTransport.isSupported()),
+      isRelaySupported: () => Boolean(relayTransport && relayTransport.isSupported()),
       connectBluetooth: (o) => {
         if (!bleTransport) throw new Error("BlueChatSDK: no Bluetooth transport configured.");
         return bleTransport.connect(o);
@@ -989,6 +1141,7 @@ window.BlueChatSDK = (() => {
     PACKET_TYPES,
     Wire,
     createBleTransport,
+    createRelayTransport,
     createMemoryBus,
     createMeshNode,
   });
