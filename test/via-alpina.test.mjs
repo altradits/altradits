@@ -57,6 +57,17 @@ test("rooms endpoint lists both rooms at their direct rates", async () => {
   assert.ok(publicRooms().every((x) => x.img.startsWith("/via-alpina/img/")));
 });
 
+test("rooms carries lodge WhatsApp digits from env only, digits only, else null", async () => {
+  const call = async () => (await api.GET(new Request("https://altradits.test/api/via-alpina/rooms"))).json();
+  delete process.env.VIA_ALPINA_WHATSAPP;
+  assert.equal((await call()).whatsapp, null, "unset: no WhatsApp buttons on the site");
+  process.env.VIA_ALPINA_WHATSAPP = "+254 712-345 678";
+  assert.equal((await call()).whatsapp, "254712345678", "formatted international number: digits only");
+  process.env.VIA_ALPINA_WHATSAPP = "not-a-number";
+  assert.equal((await call()).whatsapp, null, "malformed: hidden, never a broken wa.me link");
+  delete process.env.VIA_ALPINA_WHATSAPP;
+});
+
 test("impossible stays and missing guest details are refused before any invoice", async () => {
   const cases = [
     [{ room: "double", checkin: day(-1), checkout: day(1), guests: 1, name: "X Y", contact: "0712000000" }, "10.1.0.20"],

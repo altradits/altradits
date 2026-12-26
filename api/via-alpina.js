@@ -46,7 +46,11 @@ function publicView(rec) {
 }
 
 async function rooms() {
-  return json({ success: true, currency: CURRENCY, rooms: publicRooms() });
+  // Lodge WhatsApp digits (international format, digits only) from env.
+  // The site shows its WhatsApp buttons only when this is set, so an
+  // unset or malformed number never renders a broken link.
+  const wa = String(process.env.VIA_ALPINA_WHATSAPP || "").replace(/\D/g, "");
+  return json({ success: true, currency: CURRENCY, rooms: publicRooms(), whatsapp: wa.length >= 7 && wa.length <= 15 ? wa : null });
 }
 
 async function book(request) {
