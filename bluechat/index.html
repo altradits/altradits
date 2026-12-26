@@ -201,6 +201,20 @@ body.bc-shell{position:fixed;inset:0;width:100%;height:var(--bc-vvh,100dvh);max-
 .bc-bubble.out{align-self:flex-end;background:var(--bubble-out);color:var(--bubble-out-ink);border-bottom-right-radius:4px}
 .bc-bubble-meta{font-size:.72rem;opacity:.78;display:flex;gap:6px;align-items:center;justify-content:flex-end}
 .bc-bubble-tag{font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;opacity:.85}
+.bc-del-wrap{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
+.bc-del-btn{opacity:.85}
+.bc-callbox{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;width:min(92vw,360px);background:var(--surface);border:1px solid var(--line-strong);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.bc-call-title{font-weight:700;text-align:center}
+.bc-call-video{width:100%;border-radius:12px;background:#000;min-height:120px}
+.bc-call-local{width:92px;border-radius:10px;background:#000;align-self:flex-end}
+.bc-poll-opt{display:block;width:100%;text-align:left;margin-top:4px}
+.bc-gif{display:block;width:220px;max-width:100%;border-radius:10px}
+.bc-emoji-panel{display:flex;flex-wrap:wrap;gap:2px;padding:4px 2px;max-height:172px;overflow-y:auto}
+.bc-emoji{font-size:1.3rem;line-height:1.45;background:none;border:0;padding:3px 6px;cursor:pointer}
+.bc-gif-panel{display:flex;flex-wrap:wrap;gap:6px;padding:4px 2px}
+.bc-gif-thumb{background:none;border:0;padding:0;cursor:pointer}
+.bc-gif-thumb img{width:102px;height:70px;object-fit:cover;border-radius:8px;display:block}
+.bc-composer-input{min-width:0}
 .bc-composer{
   flex:none;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
   border-top:1px solid var(--line);background:var(--surface);display:flex;flex-direction:column;gap:8px;
@@ -272,13 +286,15 @@ body.bc-kb-open .bc-tabs{display:none}
     <section id="pane-chats" class="bc-pane" aria-label="Chats">
       <div id="bcListView" class="bc-scroll">
         <div id="bcEmptyState" class="bc-empty">
-          <h1>BlueChat</h1>
+          <h1 id="bcEmptyTitle">BlueChat</h1>
           <p>Chat with nearby BlueChat apps.</p>
           <div class="bc-row">
             <button id="bcEmptyBleBtn" class="bc-btn primary" type="button">Connect</button>
             <button id="bcEmptyPairBtn" class="bc-btn" type="button">Add contact</button>
           </div>
         </div>
+        <input id="bcSearch" class="bc-input" type="search" placeholder="Search chats" aria-label="Search chats">
+        <div id="bcStatusRow" class="bc-card" hidden></div>
         <div class="bc-row">
           <button id="bcNewGroupBtn" class="bc-btn" type="button">New group</button>
           <button id="bcInviteBtn" class="bc-btn" type="button">Invite friends</button>
@@ -304,10 +320,25 @@ body.bc-kb-open .bc-tabs{display:none}
           </div>
           <button id="bcRenameBtn" class="bc-btn sm" type="button">Name</button>
           <button id="bcGroupInviteBtn" class="bc-btn sm" type="button" hidden>Invite</button>
+          <button id="bcDeleteChatBtn" class="bc-btn sm" type="button">Clear chat</button>
         </div>
         <div id="bcRenameBar" class="bc-thread-head" hidden>
           <input id="bcRenameInput" class="bc-input" type="text" placeholder="Save a local name" aria-label="Local contact name">
           <button id="bcRenameSave" class="bc-btn primary sm" type="button">Save</button>
+        </div>
+        <div id="bcThreadOptions" class="bc-row" hidden>
+          <button id="bcPinBtn" class="bc-btn sm" type="button">Pin chat</button>
+          <button id="bcMuteBtn" class="bc-btn sm" type="button">Mute</button>
+          <button id="bcBlockBtn" class="bc-btn sm" type="button">Block</button>
+          <button id="bcExportBtn" class="bc-btn sm" type="button">Export chat</button>
+          <button id="bcCallBtn" class="bc-btn sm" type="button">Call</button>
+          <button id="bcVideoBtn" class="bc-btn sm" type="button">Video call</button>
+          <select id="bcExpirySelect" class="bc-select" aria-label="Disappearing messages">
+            <option value="0">Disappearing: off</option>
+            <option value="1">Disappearing: 24 hours</option>
+            <option value="7">Disappearing: 7 days</option>
+            <option value="90">Disappearing: 90 days</option>
+          </select>
         </div>
         <div id="bcMessages" class="bc-messages" aria-label="Messages"></div>
         <div class="bc-composer">
@@ -322,12 +353,42 @@ body.bc-kb-open .bc-tabs{display:none}
               <input id="bcPromiseMemo" class="bc-input" type="text" placeholder="Memo" aria-label="Promise memo">
               <button id="bcPromiseBtn" class="bc-btn accent sm" type="button">Send promise</button>
             </div>
+            <button id="bcLocationBtn" class="bc-btn sm" type="button">Send location</button>
+            <button id="bcPollBtn" class="bc-btn sm" type="button">Poll</button>
+            <div id="bcPollForm" hidden>
+              <input id="bcPollQ" class="bc-input" type="text" placeholder="Poll question" aria-label="Poll question">
+              <input id="bcPollA" class="bc-input" type="text" placeholder="Option 1" aria-label="Poll option 1">
+              <input id="bcPollB" class="bc-input" type="text" placeholder="Option 2" aria-label="Poll option 2">
+              <div class="bc-row">
+                <button id="bcPollCreate" class="bc-btn primary sm" type="button">Create poll</button>
+                <button id="bcPollCancel" class="bc-btn sm" type="button">Cancel</button>
+              </div>
+            </div>
           </div>
+          <div id="bcEmojiPanel" class="bc-emoji-panel" hidden>
+            <button type="button" class="bc-emoji" data-emoji="😀" aria-label="Insert 😀">😀</button><button type="button" class="bc-emoji" data-emoji="😁" aria-label="Insert 😁">😁</button><button type="button" class="bc-emoji" data-emoji="😂" aria-label="Insert 😂">😂</button><button type="button" class="bc-emoji" data-emoji="🤣" aria-label="Insert 🤣">🤣</button><button type="button" class="bc-emoji" data-emoji="😊" aria-label="Insert 😊">😊</button><button type="button" class="bc-emoji" data-emoji="😍" aria-label="Insert 😍">😍</button><button type="button" class="bc-emoji" data-emoji="😎" aria-label="Insert 😎">😎</button><button type="button" class="bc-emoji" data-emoji="🤔" aria-label="Insert 🤔">🤔</button>
+            <button type="button" class="bc-emoji" data-emoji="😴" aria-label="Insert 😴">😴</button><button type="button" class="bc-emoji" data-emoji="😭" aria-label="Insert 😭">😭</button><button type="button" class="bc-emoji" data-emoji="😡" aria-label="Insert 😡">😡</button><button type="button" class="bc-emoji" data-emoji="😮" aria-label="Insert 😮">😮</button><button type="button" class="bc-emoji" data-emoji="🥲" aria-label="Insert 🥲">🥲</button><button type="button" class="bc-emoji" data-emoji="😉" aria-label="Insert 😉">😉</button><button type="button" class="bc-emoji" data-emoji="👍" aria-label="Insert 👍">👍</button><button type="button" class="bc-emoji" data-emoji="👏" aria-label="Insert 👏">👏</button>
+            <button type="button" class="bc-emoji" data-emoji="🙏" aria-label="Insert 🙏">🙏</button><button type="button" class="bc-emoji" data-emoji="💪" aria-label="Insert 💪">💪</button><button type="button" class="bc-emoji" data-emoji="🔥" aria-label="Insert 🔥">🔥</button><button type="button" class="bc-emoji" data-emoji="❤️" aria-label="Insert ❤️">❤️</button><button type="button" class="bc-emoji" data-emoji="🎉" aria-label="Insert 🎉">🎉</button><button type="button" class="bc-emoji" data-emoji="⚡" aria-label="Insert ⚡">⚡</button><button type="button" class="bc-emoji" data-emoji="₿" aria-label="Insert ₿">₿</button><button type="button" class="bc-emoji" data-emoji="💯" aria-label="Insert 💯">💯</button>
+            <button type="button" class="bc-emoji" data-emoji="✅" aria-label="Insert ✅">✅</button><button type="button" class="bc-emoji" data-emoji="🚀" aria-label="Insert 🚀">🚀</button><button type="button" class="bc-emoji" data-emoji="🌍" aria-label="Insert 🌍">🌍</button><button type="button" class="bc-emoji" data-emoji="🫶" aria-label="Insert 🫶">🫶</button><button type="button" class="bc-emoji" data-emoji="🙌" aria-label="Insert 🙌">🙌</button><button type="button" class="bc-emoji" data-emoji="👋" aria-label="Insert 👋">👋</button><button type="button" class="bc-emoji" data-emoji="🤝" aria-label="Insert 🤝">🤝</button><button type="button" class="bc-emoji" data-emoji="💡" aria-label="Insert 💡">💡</button>
+          </div>
+          <div id="bcGifPanel" class="bc-gif-panel" hidden>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/bitcoin-pulse.gif" aria-label="Send Bitcoin GIF"><img src="/bluechat/gif/bitcoin-pulse.gif" alt="Bitcoin" loading="lazy"></button>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/bounce.gif" aria-label="Send bouncing ball GIF"><img src="/bluechat/gif/bounce.gif" alt="Bounce" loading="lazy"></button>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/heart.gif" aria-label="Send heart GIF"><img src="/bluechat/gif/heart.gif" alt="Heart" loading="lazy"></button>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/confetti.gif" aria-label="Send confetti GIF"><img src="/bluechat/gif/confetti.gif" alt="Confetti" loading="lazy"></button>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/wave.gif" aria-label="Send wave GIF"><img src="/bluechat/gif/wave.gif" alt="Wave" loading="lazy"></button>
+            <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/rocket.gif" aria-label="Send rocket GIF"><img src="/bluechat/gif/rocket.gif" alt="Rocket" loading="lazy"></button>
+          </div>
+          <input id="bcPhotoInput" type="file" accept="image/*" hidden>
           <div id="bcReplyBar" class="bc-thread-head" hidden>
             <span id="bcReplyText" class="bc-muted"></span>
             <button id="bcReplyCancel" class="bc-btn sm" type="button">Cancel</button>
           </div>
           <div class="bc-composer-row">
+            <button id="bcEmojiBtn" class="bc-btn sm" type="button" aria-label="Insert emoji" aria-expanded="false">😀</button>
+            <button id="bcGifBtn" class="bc-btn sm" type="button" aria-label="Send a GIF" aria-expanded="false">GIF</button>
+            <button id="bcPhotoBtn" class="bc-btn sm" type="button" aria-label="Send a photo">📷</button>
+            <button id="bcVoiceBtn" class="bc-btn sm" type="button" aria-label="Record a voice message" aria-expanded="false">🎤</button>
             <button id="bcPlusBtn" class="bc-btn sm" type="button" aria-expanded="false" aria-label="More message options">+</button>
             <textarea id="bcText" class="bc-composer-input" rows="1" placeholder="Message" aria-label="Message"></textarea>
             <button id="bcSendBtn" class="bc-btn primary sm" type="button" disabled>Send</button>
@@ -381,6 +442,13 @@ body.bc-kb-open .bc-tabs{display:none}
             <button id="bcCopyId" class="bc-btn sm" type="button">Copy ID</button>
           </div>
           <input id="bcName" class="bc-input" type="text" placeholder="Your display name" aria-label="Your display name" autocomplete="name">
+          <div class="bc-row">
+            <button id="bcResetNameBtn" class="bc-btn sm" type="button">Reset username</button>
+          </div>
+          <input id="bcStatusText" class="bc-input" type="text" placeholder="Share a status for today" aria-label="Your status text">
+          <div class="bc-row">
+            <button id="bcStatusPostBtn" class="bc-btn sm" type="button">Post status</button>
+          </div>
           <div id="bcMyQr" class="bc-qr" aria-label="My BlueChat card QR"></div>
           <div class="bc-row">
             <button id="bcCardBtn" class="bc-btn primary" type="button">Copy my card</button>
@@ -417,6 +485,15 @@ body.bc-kb-open .bc-tabs{display:none}
             <button id="bcInstallCardBtn" class="bc-btn accent" type="button" hidden>Install app</button>
           </div>
         </div>
+
+        <div class="bc-card">
+          <h2 class="bc-h">Disconnect and reset</h2>
+          <p class="bc-muted">Disconnect goes offline until you reopen BlueChat. Reset deletes this device identity and every message stored on it, then starts fresh.</p>
+          <div class="bc-row">
+            <button id="bcDisconnectBtn" class="bc-btn" type="button">Disconnect</button>
+            <button id="bcResetAllBtn" class="bc-btn accent" type="button">Reset all data</button>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -427,6 +504,20 @@ body.bc-kb-open .bc-tabs{display:none}
     <button id="tab-me" class="bc-tab" role="tab" type="button" aria-selected="false" aria-controls="pane-me">Me</button>
   </nav>
 
+<div id="bcCallBox" class="bc-callbox" hidden>
+  <div id="bcCallTitle" class="bc-call-title">Calling…</div>
+  <video id="bcRemoteVideo" class="bc-call-video" autoplay playsinline></video>
+  <video id="bcLocalVideo" class="bc-call-local" autoplay playsinline muted></video>
+  <div class="bc-row" id="bcCallIncomingBtns" hidden>
+    <button id="bcCallAnswerBtn" class="bc-btn primary sm" type="button">Answer</button>
+    <button id="bcCallDeclineBtn" class="bc-btn sm" type="button">Decline</button>
+  </div>
+  <div class="bc-row" id="bcCallActiveBtns" hidden>
+    <button id="bcCallMuteBtn" class="bc-btn sm" type="button">Mute</button>
+    <button id="bcCallVideoBtn" class="bc-btn sm" type="button">Camera off</button>
+    <button id="bcCallEndBtn" class="bc-btn accent sm" type="button">End call</button>
+  </div>
+</div>
 <script src="/assets/bluechat-core.js"></script>
 <script src="/bluechat/sdk.js"></script>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
