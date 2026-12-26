@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EEF2F6">
 <meta name="robots" content="noindex">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-KSQQ8Rf4Gi/KhAb4Wz24YyRvlMnGEKkhO/S6ee2IsVQ='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gnVmVvOlbJPw4QxO5LiqBTrdJK7OfIqiiXQlYkylGB0=' 'sha256-OLyQRISkvlBqSD3+IxSDkKERGSBS5+RHXHpDLULxIyU='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
 <script src="/assets/report.js"></script>
 <title>Receipt · Altradits</title>
 <meta name="description" content="Your Altradits payment receipt. Opened from the download link in your email.">
@@ -56,7 +56,7 @@ a{color:var(--navy)}
       <dt>For</dt><dd id="rFor"></dd>
       <dt>Amount</dt><dd id="rSats"></dd>
       <dt>Paid by</dt><dd id="rPayer"></dd>
-      <dt>Received by</dt><dd>Altradits, over Lightning</dd>
+      <dt>Received by</dt><dd id="rRail">Altradits, over Lightning</dd>
     </dl>
     <p class="rcpt-foot">Thank you. Every payment supports open-source Bitcoin and Lightning work, and funds the node that carries Ye₿ente payments.</p>
   </div>
@@ -80,6 +80,7 @@ addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY
     document.getElementById("rFor").textContent = r.for;
     document.getElementById("rSats").textContent = `${Number(r.sats).toLocaleString("en-US")} sats`;
     document.getElementById("rPayer").textContent = r.payer;
+    document.getElementById("rRail").textContent = r.channel === "onchain" ? "Altradits, over Bitcoin (on-chain)" : "Altradits, over Lightning";
     document.title = `Receipt ${r.no} · Altradits`;
     document.getElementById("rcpt").hidden = false;
     document.getElementById("print").hidden = false;

@@ -44,15 +44,15 @@ test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored 
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html"]) {
-    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|bluechat|vuka|via-alpina)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html", "rent/index.html"]) {
+    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|bluechat|vuka|via-alpina|rent)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
   }
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
-  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html", "yebente/app/index.html"]) {
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html", "rent/index.html", "yebente/app/index.html"]) {
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -186,7 +186,7 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
-  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "bluechat", "vuka", "via-alpina"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody, BlueChat and Vuka hold only web content
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "bluechat", "vuka", "via-alpina", "rent"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody, BlueChat and Vuka hold only web content
   const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
   const htaccess = read(".htaccess");
   for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
@@ -245,6 +245,7 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("bluechat").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("vuka").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("via-alpina").filter((f) => /\.(html|js|css)$/.test(f)),
+    ...walk("rent").filter((f) => /\.(html|js|css)$/.test(f)),
     "assets/till-core.js",
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
@@ -1037,7 +1038,7 @@ test("selfcustody worker: relay and API traffic never cached, offline fallback i
   assert.ok(!sw.includes('caches.match("/")'), "selfcustody/sw.js: the fallback must not point at the home page");
   assert.ok(read("server.mjs").includes("worker-src 'self'"), "server.mjs: the self-custody CSP lets the worker load (worker-src falls back to the hash-only script-src, which blocks it)");
   assert.ok(read("selfcustody/.htaccess").includes("worker-src 'self'"), "selfcustody/.htaccess: same worker allowance on the Apache stack");
-  assert.ok(read("server.mjs").includes('url.pathname === "/self-custody") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
+  assert.ok(read("server.mjs").includes('url.pathname === "/self-custody" || url.pathname === "/rent") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
   assert.ok(read(".htaccess").includes("RewriteRule ^self-custody$ /self-custody/ [R=301,L]"), ".htaccess: same canonical redirect on the Apache stack (absolute target: a relative one expands to a filesystem path and 404s)");
   assert.ok(read(".htaccess").includes("RewriteRule ^yebente$ /yebente/ [R=301,L]"), ".htaccess: the custodial bare address redirects the same way");
 });

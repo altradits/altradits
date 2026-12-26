@@ -383,7 +383,7 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
 
   <div class="panel" id="nodeBanner" role="alert" hidden style="border-color:var(--crit)"></div>
 
-  <nav class="tabs" aria-label="Dashboard sections"><span class="tabgroup" aria-hidden="true">Today</span><button type="button" data-tab="overview">Overview</button><span class="tabgroup" aria-hidden="true">Node</span><button type="button" data-tab="node">Node & network</button><button type="button" data-tab="channels">Channels</button><span class="tabgroup" aria-hidden="true">Money</span><button type="button" data-tab="money">Money</button><span class="tabgroup" aria-hidden="true">Products</span><button type="button" data-tab="yebente">Ye₿ente</button><button type="button" data-tab="ktown">kTown</button><button type="button" data-tab="developer">Developer</button><span class="tabgroup" aria-hidden="true">Team</span><button type="button" data-tab="choumi">Choumi</button><button type="button" data-tab="marketing">Marketing</button><span class="tabgroup" aria-hidden="true">Safety</span><button type="button" data-tab="security">Security</button><span class="tabgroup" aria-hidden="true">Learn</span><button type="button" data-tab="learn">Learn</button></nav>
+  <nav class="tabs" aria-label="Dashboard sections"><span class="tabgroup" aria-hidden="true">Today</span><button type="button" data-tab="overview">Overview</button><span class="tabgroup" aria-hidden="true">Node</span><button type="button" data-tab="node">Node & network</button><button type="button" data-tab="channels">Channels</button><span class="tabgroup" aria-hidden="true">Money</span><button type="button" data-tab="money">Money</button><span class="tabgroup" aria-hidden="true">Products</span><button type="button" data-tab="yebente">Ye₿ente</button><button type="button" data-tab="ktown">kTown</button><button type="button" data-tab="rent">Rent</button><button type="button" data-tab="developer">Developer</button><span class="tabgroup" aria-hidden="true">Team</span><button type="button" data-tab="choumi">Choumi</button><button type="button" data-tab="marketing">Marketing</button><span class="tabgroup" aria-hidden="true">Safety</span><button type="button" data-tab="security">Security</button><span class="tabgroup" aria-hidden="true">Learn</span><button type="button" data-tab="learn">Learn</button></nav>
   <div class="pane" data-pane="overview">
   <section class="panel" aria-labelledby="hCockpit">
     <div class="ck-head"><h2 id="hCockpit">At a glance</h2><p class="sm muted" id="ckAge"></p></div>
@@ -745,6 +745,28 @@ dialog::backdrop{background:rgba(15,27,45,.45)}
       <div class="learn"><p>Every shop that signed up. Print its poster on A4: "Bitcoin accepted here" with the shop's own QR. The QR pays into that shop's M-Pesa. Check the shop name before you print. Printing secures the shop: its number can no longer be taken over after 48 hours. Reset PIN gives a forgotten-PIN shop a temporary PIN, shown once; the shop keeps its QR. Delete removes a shop after you type its name: its QR stops working, its record is archived and its payments are kept.</p></div>
       <div class="row"><button type="button" class="btn primary" id="ktownPrintAll">Print all posters</button><button type="button" class="btn" id="ktownPdfAll">All posters as PDF</button><button type="button" class="btn" id="ktownReload">Refresh</button></div>
       <div id="ktownList"><p class="sm muted">Loading…</p></div>
+    </section>
+  </div>
+  <div class="pane" data-pane="rent">
+    <section class="panel" aria-labelledby="hRent">
+      <h2 id="hRent">Rent ledger <span class="muted sm" id="rentSummaryCount"></span></h2>
+      <div class="learn"><p>Monthly rent in Bitcoin sats. See who paid for any month, approve new tenant sign-ups, pull any tenant statement (or download CSV), and handle 1-month early exit requests (stay final month rent-free or refund the deposit in sats).</p></div>
+      <div class="row">
+        <input id="rentMonth" type="month" aria-label="Rent month" style="max-width:11rem">
+        <button type="button" class="btn primary" id="rentReload">Refresh</button>
+        <a class="btn" href="/rent/#landlord" target="_blank" rel="noopener">Open Rent PWA</a>
+      </div>
+      <div class="kpis" id="rentKpis" style="margin-top:.75rem"></div>
+      <p class="sm muted" id="rentNodeLine"></p>
+      <div id="rentPendingBox"></div>
+      <div id="rentExitBox"></div>
+      <h3 class="sub">Paid this month</h3>
+      <div id="rentPaidBox"><p class="sm muted">Loading…</p></div>
+      <h3 class="sub">Unpaid &amp; rent-free this month</h3>
+      <div id="rentUnpaidBox"></div>
+      <h3 class="sub">All tenants</h3>
+      <div id="rentTenantsBox"></div>
+      <div id="rentStmtBox" hidden style="margin-top:1rem;padding-top:1rem;border-top:1px solid var(--line)"></div>
     </section>
   </div>
   <div class="pane" data-pane="security">

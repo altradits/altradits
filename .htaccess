@@ -49,6 +49,9 @@ ErrorDocument 404 /404.html
   RewriteRule ^ndalashi/?$ ndalashi/index.html [L]
   RewriteRule ^ndalashi/shops/?$ ndalashi/shops.html [L]
   RewriteRule ^ndalashi/orders/?$ ndalashi/orders.html [L]
+  # Rent: simple monthly Bitcoin rental management PWA at /rent/.
+  RewriteRule ^rent$ /rent/ [R=301,L]
+  RewriteRule ^rent/?$ rent/index.html [L]
   # Via Alpina: the lodge booking site at /via-alpina.
   RewriteRule ^via-alpina/?$ via-alpina/index.html [L]
   # BlueChat: installable Bluetooth mesh PWA lives in bluechat/.
