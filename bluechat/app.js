@@ -255,6 +255,9 @@ window.BlueChatApp = (() => {
     try { const d = JSON.parse(body || ""); if (d && typeof d.sn === "string" && d.sn.trim()) return d.sn.slice(0, 60); } catch {}
     return "";
   }
+  function groupGifUrl(m) { return typeof m?.gif === "string" && m.gif.startsWith("/bluechat/gif/") ? m.gif : null; }
+  function groupImgUrl(m) { return typeof m?.img === "string" && m.img.startsWith("data:image/") ? m.img : null; }
+  function groupVoiceUrl(m) { return typeof m?.voice === "string" && m.voice.startsWith("data:audio/") ? m.voice : null; }
   function unwrapImg(body) {
     try { const d = JSON.parse(body || ""); if (d && d.bcimg === 1 && typeof d.data === "string" && d.data.startsWith("data:image/")) return d.data; } catch {}
     return null;
@@ -804,10 +807,13 @@ window.BlueChatApp = (() => {
       const grx = reactionsFor(groupMsgKey(m));
       if (grx.length) bubble.append(mk("span", "bc-bubble-tag", grx.join(" ")));
       const gLoc = m.loc ? unwrapLoc(JSON.stringify({ bcloc: 1, lat: m.loc.lat, lng: m.loc.lng })) : null;
-      if (m.gif || m.img) {
+      const gGif = groupGifUrl(m);
+      const gImg = groupImgUrl(m);
+      const gVoice = groupVoiceUrl(m);
+      if (gGif || gImg) {
         const img = mk("img", "bc-gif");
-        img.src = m.gif || m.img;
-        img.alt = m.gif ? "GIF" : "Photo";
+        img.src = gGif || gImg;
+        img.alt = gGif ? "GIF" : "Photo";
         bubble.append(img);
       } else if (gLoc) {
         const a = mk("a", "bc-bubble-tag");
@@ -817,10 +823,10 @@ window.BlueChatApp = (() => {
         a.rel = "noopener noreferrer";
         a.textContent = "📍 Location";
         bubble.append(a);
-      } else if (m.voice) {
+      } else if (gVoice) {
         const au = mk("audio", "bc-gif");
         au.controls = true;
-        au.src = m.voice;
+        au.src = gVoice;
         bubble.append(au);
       } else if (m.poll) {
         bubble.append(mk("span", null, gShown || `Poll: ${m.poll.q}`));
