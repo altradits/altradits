@@ -196,3 +196,14 @@ quotes, validation, wallet setup and both honest refusals.
   listing photos, the canopy rooms, garden, restaurant and bar, and the
   Google review links guests can verify themselves. That replaces
   invented testimonials.
+- Deeper check the same day: Google Maps refuses automated fetches
+  (403), Bing returned no results for the lodge with reviews or rating,
+  and no Booking.com guest score could be found. The only rating datum
+  anywhere remains the single third-party mirror snippet (1.0 from 1
+  review, text unavailable, page itself garbled), which is not treated
+  as verified and never published. TripAdvisor still shows no reviews.
+  The site therefore carries a Reviews section that sends guests to the
+  live Google listing to read and write reviews, with no quoted or
+  counted claims. As real reviews accumulate, verbatim quotes with
+  attribution can be added; until then there is nothing positive to
+  quote and none is invented.
