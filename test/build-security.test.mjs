@@ -746,7 +746,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
   const yht = read("yebente/app/.htaccess");
-  assert.ok(yht.indexOf("sw\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/app/.htaccess: the worker is never cached long");
+  assert.ok(yht.indexOf("(sw|sw-update)\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/app/.htaccess: the worker and its update checker are never cached long");
   assert.ok(fs.existsSync(path.join(root, "yebente/app/sw.js")), "yebente/app: the built worker is shipped (rebuild: cd yebente && npm run build)");
 });
 
