@@ -811,7 +811,8 @@ window.BlueChatApp = (() => {
         bubble.append(img);
       } else if (gLoc) {
         const a = mk("a", "bc-bubble-tag");
-        a.href = `https://www.openstreetmap.org/?mlat=${gLoc.lat}&mlon=${gLoc.lng}#map=16/${gLoc.lat}/${gLoc.lng}`;
+        const u = new URL(`https://www.openstreetmap.org/?mlat=${gLoc.lat}&mlon=${gLoc.lng}#map=16/${gLoc.lat}/${gLoc.lng}`);
+        if (u.protocol === "https:") a.href = u.href;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "📍 Location";
