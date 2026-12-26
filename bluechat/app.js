@@ -803,16 +803,15 @@ window.BlueChatApp = (() => {
       const gShown = editsMap[groupMsgKey(m)] ?? (m.body || "");
       const grx = reactionsFor(groupMsgKey(m));
       if (grx.length) bubble.append(mk("span", "bc-bubble-tag", grx.join(" ")));
+      const gLoc = m.loc ? unwrapLoc(JSON.stringify({ bcloc: 1, lat: m.loc.lat, lng: m.loc.lng })) : null;
       if (m.gif || m.img) {
         const img = mk("img", "bc-gif");
         img.src = m.gif || m.img;
         img.alt = m.gif ? "GIF" : "Photo";
         bubble.append(img);
-      } else if (m.loc) {
+      } else if (gLoc) {
         const a = mk("a", "bc-bubble-tag");
-        const lat = Number(m.loc.lat);
-        const lng = Number(m.loc.lng);
-        a.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
+        a.href = `https://www.openstreetmap.org/?mlat=${gLoc.lat}&mlon=${gLoc.lng}#map=16/${gLoc.lat}/${gLoc.lng}`;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "📍 Location";
