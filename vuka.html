@@ -67,23 +67,6 @@ h3{font:800 1.15rem/1.25 'Bricolage Grotesque',sans-serif;margin:0}
 .sitefoot{padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);margin-top:3rem}
 .sitefoot a{color:var(--muted);display:inline-block;padding:.5rem 0}.soc{color:var(--muted)}a.soc:hover{color:var(--ink)}.soc svg{width:20px;height:20px;vertical-align:-4px}
 .sitefoot .wp{margin:0 0 .6rem}
-.panel{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.2rem;max-width:44rem;margin:1rem 0 2rem}
-.field{margin:0 0 1rem}
-.panel label{display:block;font-weight:700;margin:0 0 .35rem}
-.hint{color:var(--muted);font-size:.92rem;margin:.3rem 0 0}
-.panel input[type=text],.panel input[type=tel]{width:100%;min-height:3rem;padding:.6rem .8rem;border:2px solid var(--line);border-radius:.6rem;font:400 1.05rem Figtree,system-ui,sans-serif;color:var(--ink);background:#fff}
-.panel input[disabled]{background:var(--bg);color:var(--muted)}
-.panel input[aria-invalid=true]{border-color:#B3261E}
-.ferr{color:#B3261E;font-size:.92rem;font-weight:600;margin:.3rem 0 0;display:none}
-.ferr.on{display:block}
-.unit{font-weight:800;color:var(--btc-text)}
-.btns{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.2rem}
-.btn[disabled]{opacity:.55;cursor:wait}
-.status{margin:1.1rem 0 0;padding:.8rem 1rem;border:1px solid var(--line);border-radius:.7rem;background:var(--bg);min-height:3rem}
-.status.err{border-color:#B3261E;color:#B3261E}
-.status.ok{border-color:var(--ok);color:var(--ok)}
-pre.invoice{background:#0F1B2D;color:#E7EEF6;border-radius:.7rem;padding:.8rem 1rem;overflow-x:auto;max-width:44rem;white-space:pre-wrap;word-break:break-all}
-.reqid{color:var(--muted);font-size:.85rem;margin-top:.4rem}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.top,.tabs{transition:box-shadow .25s ease}body.scrolled .top,body.scrolled .tabs{box-shadow:0 8px 22px -12px rgba(15,27,45,.45)}.btn,.topnav a{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}.cards .links a,.more a,.foot nav a,.pager a{transition:color .18s ease}.more a{display:inline-block;transition:transform .18s ease,color .18s ease}.more a:hover{transform:translateX(4px)}details{interpolate-size:allow-keywords}details::details-content{transition:height .25s ease}}
@@ -130,39 +113,9 @@ summary{font-weight:700;cursor:pointer}
 
   <header class="hero">
     <h1>Vuka: <em>KES to sats, sats to KES.</em></h1>
-    <p class="lead">The Lightning to M-Pesa API Altradits sells to developers. This page is the sandbox demonstration. No real money moves here.</p>
+    <p class="lead">The Lightning to M-Pesa API Altradits sells to developers. Production trading is gated until licensed rails, Daraja production apps, and funded float are live. No real money moves on this page.</p>
   </header>
 
-
-  <h2 id="demo">Try the sandbox wallet</h2>
-  <p class="intro">This is the working demo of the API described below, running in your browser against the sandbox service on this site. Buy sats with M-Pesa or send sats out to M-Pesa (fake prompt, fake Lightning node). Sandbox mode: no real money moves. The demo amount is fixed: KES 1,000 to buy, 10,000 sats to send.</p>
-  <form class="panel" id="ramp-form" novalidate>
-    <div class="field">
-      <p class="hint" id="amount-line">Demo amount: <span class="unit" id="amount-fixed">KES 1,000</span></p>
-    </div>
-    <div class="field">
-      <label for="wallet" id="wallet-label">Lightning address or invoice, where sats go</label>
-      <input type="text" id="wallet" name="wallet" autocomplete="off" placeholder="name@wallet.com or lnbc…" aria-describedby="wallet-hint wallet-err">
-      <p class="hint" id="wallet-hint">Any standard Lightning wallet address or invoice works.</p>
-      <p class="ferr" id="wallet-err" role="alert"></p>
-    </div>
-    <div class="field">
-      <label for="phone" id="phone-label">M-Pesa phone to pay from</label>
-      <input type="tel" id="phone" name="phone" autocomplete="off" inputmode="tel" placeholder="2547…" aria-describedby="phone-hint phone-err">
-      <p class="hint" id="phone-hint">The phone that receives the M-Pesa prompt.</p>
-      <p class="ferr" id="phone-err" role="alert"></p>
-    </div>
-    <div class="btns">
-      <button type="submit" class="btn" id="btn-buy" value="buy">Buy sats from KES</button>
-      <button type="submit" class="btn ghost" id="btn-send" value="send">Send sats to KES</button>
-    </div>
-    <p class="status" id="status" role="status" aria-live="polite">Fill the two fields, then tap Buy or Send.</p>
-    <div id="invoice-box" hidden>
-      <p><strong>Pay this invoice from your wallet to continue:</strong></p>
-      <pre class="invoice" id="invoice-text"></pre>
-    </div>
-    <p class="reqid" id="reqid"></p>
-  </form>
 
   <h2 id="quote">1. Quote</h2>
   <p>An integrator locks a price first: KES in, sats out, or sats in, KES out. Vuka quotes integer amounts only. The spread is 0.50 percent. The fee is 1 percent, and it is Altradits revenue on every transaction.</p>
@@ -179,7 +132,7 @@ summary{font-weight:700;cursor:pointer}
     <li>Production is gated: licensed rails, funded float, and proven probe payments come before any live key. Until then, sandbox only.</li>
   </ul>
   <h2>Run the demo</h2>
-  <div class="note"><p><b>Sandbox service:</b> the wallet above runs against the sandbox API on this site. The same service also runs locally: run <code>make sandbox</code> in <code>yebente-ramp/</code> and open <code>http://localhost:8090/vuka</code>.</p></div>
+  <div class="note"><p><b>Production status:</b> live KES to sats trading opens once licensed rails, Daraja production apps, and funded float are in place and proven by probe payments. No buy or sell button appears here until then.</p></div>
   <p>Developer contract, errors, and webhook signing are documented in the <a href="https://github.com/altradits/altradits/tree/main/yebente-ramp">yebente-ramp</a> service.</p>
   <h2>Sources</h2>
   <ul class="links">
@@ -194,6 +147,5 @@ summary{font-weight:700;cursor:pointer}
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
 addEventListener("scroll",()=>{document.body.classList.toggle("scrolled",scrollY>24)},{passive:true});document.body.classList.toggle("scrolled",scrollY>24); // nav shadow on scroll
 </script>
-<script src="/vuka-app.js"></script>
 </body>
 </html>
