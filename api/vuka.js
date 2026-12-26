@@ -20,7 +20,7 @@ import {
   getOrderAuthorized,
   handleDarajaCallback,
   callbackSecretFor,
-  validateApiKey,
+  resolveIntegratorTenant,
   normalizePhone,
 } from "../lib/vuka.js";
 
@@ -38,21 +38,21 @@ const reply = (data, status = 200, extraHeaders = {}) => new Response(JSON.strin
 const fail = (status, code, message, extraHeaders = {}) => reply(errBody(code, message), status, extraHeaders);
 
 function resolveCaller(request) {
-  const apiKey = request.headers.get("x-api-key");
-  if (apiKey) {
-    const check = validateApiKey(apiKey);
+  const header = request.headers.get("x-api-key");
+  if (header) {
+    const check = resolveIntegratorTenant(header);
     if (!check?.ok) return { error: fail(401, "invalid_api_key", check?.reason === "test_key_refused" ? "Test API keys are refused on the live ramp." : "Invalid API key.") };
-    return { ownerId: check.keyId, via: "api_key" };
+    return { ownerId: check.tenantId, via: "api_key" };
   }
   return { ownerId: "web", via: "web" };
 }
 
-async function withIdempotency(request, scope, body, fn) {
+async function withIdempotency(request, ownerId, action, body, fn) {
   const idem = String(request.headers.get("idempotency-key") || "").trim();
   if (idem.length < 8 || idem.length > 255) {
     return fail(400, "idempotency_key_required", "Idempotency-Key header (8 to 255 characters) is required.");
   }
-  const key = `vkidem:${sha(`${scope}:${idem}`).slice(0, 32)}`;
+  const key = `vkidem:${ownerId}:${action}:${sha(idem).slice(0, 32)}`;
   const bodyHash = sha(JSON.stringify(body || {}));
   const prior = await getJSON(key);
   if (prior) {
@@ -153,7 +153,7 @@ export async function POST(request) {
   const body = await readBody(request);
 
   if (p === "quotes" || p === "v1/quotes") {
-    return withIdempotency(request, `${caller.ownerId}:quotes`, body, async () => {
+    return withIdempotency(request, caller.ownerId, "quotes", body, async () => {
       try {
         const q = await createQuote({
           direction: body.direction,
@@ -178,7 +178,7 @@ export async function POST(request) {
       return fail(429, "rate_limited", "Too many orders from this network. Try again later.", { "Retry-After": "600" });
     }
     const expectedGroup = (p === "onramp" || p === "v1/onramp") ? "onramp" : (p === "offramp" || p === "v1/offramp") ? "offramp" : null;
-    return withIdempotency(request, `${caller.ownerId}:orders`, body, async () => {
+    return withIdempotency(request, caller.ownerId, "orders", body, async () => {
       try {
         const { order, order_token } = await createOrder({
           quote_id: body.quote_id,
