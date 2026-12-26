@@ -983,12 +983,15 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
     assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-buyer-order]').length`), 0, "unpaid orders never appear in Seller Orders (eliminates fake clients)");
     assert.equal(await cdp.evalJs(`document.querySelectorAll('[data-ord-accept], [data-ord-decline], [data-ord-paid]').length`), 0, "no Accept/Decline/Mark paid confirmation buttons exist");
 
-    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Altradits receipt
+    // Buyer pays Lightning invoice -> server marks paid -> Seller gets Paid notification + Ready for pickup + Message buyer + Altradits receipt
     await fetch(`http://127.0.0.1:${server.port}/api/ndalashi/test-settle`, { method: "POST" });
     await cdp.evalJs(`document.getElementById("btn-orders-sync").click()`);
     await waitFor(`document.querySelector('[data-ord-advance="no_e2e_1"]')?.textContent === "Ready for pickup"`);
     assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), false, "emerald paid-order notification banner appears automatically");
     assert.match(await cdp.evalJs(`document.getElementById("paid-order-alert").textContent`), /ALT-261225-B9X4K2/);
+    assert.match(await cdp.evalJs(`document.querySelector('[data-ord-msg-buyer="no_e2e_1"]')?.getAttribute("href") || ""`), /^https:\/\/wa\.me\/254711000001\?text=/, "Seller order card offers 1-tap WhatsApp buyer coordination");
+    await cdp.evalJs(`document.getElementById("paid-order-alert").click()`);
+    assert.equal(await cdp.evalJs(`document.getElementById("paid-order-alert").hidden`), true, "tapping global paid-order banner jumps to Online orders and clears alert");
     await snap("09-seller-incoming-order-390x844");
 
     // Verify unique Altradits confirmation receipt on Seller POS
