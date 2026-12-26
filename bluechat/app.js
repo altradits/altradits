@@ -255,9 +255,30 @@ window.BlueChatApp = (() => {
     try { const d = JSON.parse(body || ""); if (d && typeof d.sn === "string" && d.sn.trim()) return d.sn.slice(0, 60); } catch {}
     return "";
   }
-  function groupGifUrl(m) { return typeof m?.gif === "string" && m.gif.startsWith("/bluechat/gif/") ? m.gif : null; }
-  function groupImgUrl(m) { return typeof m?.img === "string" && m.img.startsWith("data:image/") ? m.img : null; }
-  function groupVoiceUrl(m) { return typeof m?.voice === "string" && m.voice.startsWith("data:audio/") ? m.voice : null; }
+  function groupGifUrl(m) {
+    if (typeof m?.gif !== "string") return null;
+    try {
+      const u = new URL(m.gif, location.origin);
+      if ((u.protocol === "https:" || u.protocol === "http:") && u.pathname.startsWith("/bluechat/gif/")) return u.href;
+    } catch {}
+    return null;
+  }
+  function groupImgUrl(m) {
+    if (typeof m?.img !== "string") return null;
+    try {
+      const u = new URL(m.img);
+      if (u.protocol === "data:" && /^data:image\//.test(m.img)) return u.href;
+    } catch {}
+    return null;
+  }
+  function groupVoiceUrl(m) {
+    if (typeof m?.voice !== "string") return null;
+    try {
+      const u = new URL(m.voice);
+      if (u.protocol === "data:" && /^data:audio\//.test(m.voice)) return u.href;
+    } catch {}
+    return null;
+  }
   function unwrapImg(body) {
     try { const d = JSON.parse(body || ""); if (d && d.bcimg === 1 && typeof d.data === "string" && d.data.startsWith("data:image/")) return d.data; } catch {}
     return null;
