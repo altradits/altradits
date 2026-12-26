@@ -638,12 +638,16 @@ window.BlueChatApp = (() => {
     const parts = String(text || "").split(/(https?:\/\/[^\s]+)/g);
     for (const part of parts) {
       if (/^https?:\/\//.test(part)) {
-        const a = mk("a");
-        a.href = part;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.textContent = part;
-        parent.append(a);
+        let u = null;
+        try { u = new URL(part); } catch {}
+        if (u && (u.protocol === "http:" || u.protocol === "https:")) {
+          const a = mk("a");
+          a.href = u.href;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.textContent = part;
+          parent.append(a);
+        } else if (part) parent.append(mk("span", null, part));
       } else if (part) parent.append(mk("span", null, part));
     }
   }
@@ -806,7 +810,9 @@ window.BlueChatApp = (() => {
         bubble.append(img);
       } else if (m.loc) {
         const a = mk("a", "bc-bubble-tag");
-        a.href = `https://www.openstreetmap.org/?mlat=${m.loc.lat}&mlon=${m.loc.lng}#map=16/${m.loc.lat}/${m.loc.lng}`;
+        const lat = Number(m.loc.lat);
+        const lng = Number(m.loc.lng);
+        a.href = `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;
         a.target = "_blank";
         a.rel = "noopener noreferrer";
         a.textContent = "📍 Location";
