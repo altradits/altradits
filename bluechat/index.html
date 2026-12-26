@@ -273,10 +273,23 @@ body.bc-kb-open .bc-tabs{display:none}
       <div id="bcListView" class="bc-scroll">
         <div id="bcEmptyState" class="bc-empty">
           <h1>BlueChat</h1>
-          <p>Bluetooth mesh chat. Connect a nearby BlueChat node over Bluetooth or scan a contact card to start.</p>
+          <p>Chat with nearby BlueChat apps.</p>
           <div class="bc-row">
-            <button id="bcEmptyBleBtn" class="bc-btn primary" type="button">Connect Bluetooth</button>
+            <button id="bcEmptyBleBtn" class="bc-btn primary" type="button">Connect</button>
             <button id="bcEmptyPairBtn" class="bc-btn" type="button">Add contact</button>
+          </div>
+        </div>
+        <div class="bc-row">
+          <button id="bcNewGroupBtn" class="bc-btn" type="button">New group</button>
+          <button id="bcInviteBtn" class="bc-btn" type="button">Invite friends</button>
+        </div>
+        <div id="bcGroupForm" class="bc-card" hidden>
+          <h2 class="bc-h" id="bcGroupTitle">New group</h2>
+          <input id="bcGroupName" class="bc-input" type="text" placeholder="Group name" aria-label="Group name">
+          <div id="bcGroupMembers"></div>
+          <div class="bc-row">
+            <button id="bcGroupCreate" class="bc-btn primary" type="button">Create group</button>
+            <button id="bcGroupCancel" class="bc-btn" type="button">Cancel</button>
           </div>
         </div>
         <div id="bcPeers"></div>
@@ -290,6 +303,7 @@ body.bc-kb-open .bc-tabs{display:none}
             <div id="bcThreadSub" class="bc-thread-sub"></div>
           </div>
           <button id="bcRenameBtn" class="bc-btn sm" type="button">Name</button>
+          <button id="bcGroupInviteBtn" class="bc-btn sm" type="button" hidden>Invite</button>
         </div>
         <div id="bcRenameBar" class="bc-thread-head" hidden>
           <input id="bcRenameInput" class="bc-input" type="text" placeholder="Save a local name" aria-label="Local contact name">
@@ -326,12 +340,12 @@ body.bc-kb-open .bc-tabs{display:none}
             <h2 class="bc-h">Bluetooth Mesh</h2>
             <span id="bcBleBadge" class="bc-badge">Checking</span>
           </div>
-          <p id="bcBleNote" class="bc-muted"></p>
+          <p id="bcBleNote" class="bc-muted" hidden></p>
           <div class="bc-row">
-            <button id="bcConnectBleBtn" class="bc-btn primary" type="button">Connect Bluetooth</button>
-            <button id="bcConnectAllBleBtn" class="bc-btn" type="button">Scan all BLE</button>
-            <button id="bcReconnectBleBtn" class="bc-btn" type="button">Reconnect known</button>
-            <button id="bcSyncBtn" class="bc-btn" type="button">Sync now</button>
+            <button id="bcConnectBleBtn" class="bc-btn primary" type="button">Connect</button>
+            <button id="bcConnectAllBleBtn" class="bc-btn" type="button" hidden>Scan all BLE</button>
+            <button id="bcReconnectBleBtn" class="bc-btn" type="button" hidden>Reconnect known</button>
+            <button id="bcSyncBtn" class="bc-btn" type="button" hidden>Sync now</button>
           </div>
         </div>
 

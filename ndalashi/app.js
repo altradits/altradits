@@ -4,7 +4,15 @@
    Lightning directly on this phone through the integrated Spark wallet.
    Keys stay local on the device; Ndalashi only ever receives. */
 "use strict";
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ndalashi/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ndalashi/sw.js").then((reg) => {
+  // Background updates: check every minute, on focus, and on return to the
+  // tab. The till never reloads itself mid-sale; a ready update applies on
+  // the next load instead of interrupting a queue.
+  const check = () => { reg.update().catch(() => {}); };
+  setInterval(check, 60_000);
+  window.addEventListener("focus", check);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}).catch(() => {});
 
 const $ = Till.$;
 const kesFmt = Till.kesFmt;

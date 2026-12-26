@@ -80,7 +80,14 @@
   // ----------------------------------------------------------- PWA install & service worker
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/vuka/sw.js").catch(function () {});
+      // Background updates: check every minute, on focus, and on return to
+      // the tab. A ready update applies on the next load, never mid-flow.
+      navigator.serviceWorker.register("/vuka/sw.js").then(function (reg) {
+        var check = function () { reg.update().catch(function () {}); };
+        setInterval(check, 60_000);
+        window.addEventListener("focus", check);
+        document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+      }).catch(function () {});
     });
   }
 

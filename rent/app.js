@@ -111,7 +111,15 @@ document.body.classList.toggle("scrolled", scrollY > 24);
 
   // Service worker + install prompt + offline indicator
   if ("serviceWorker" in navigator) {
-    navigator.serviceWorker.register("/rent/sw.js", { scope: "/rent/" }).catch(() => {});
+    // Background updates: check every minute, on focus, and on return to
+    // the tab. A ready update applies on the next load; the open form is
+    // never reloaded from under the tenant.
+    navigator.serviceWorker.register("/rent/sw.js", { scope: "/rent/" }).then((reg) => {
+      const check = () => { reg.update().catch(() => {}); };
+      setInterval(check, 60_000);
+      window.addEventListener("focus", check);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+    }).catch(() => {});
   }
   let deferredInstall = null;
   window.addEventListener("beforeinstallprompt", (ev) => {
