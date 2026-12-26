@@ -325,7 +325,15 @@ test("webhooks: register, signed delivery, retries with backoff, then dead", asy
   const made3 = await call("POST", "v1/invoices", { token: c.key, body: { destinationId: d.id, sats: 602 } });
   wallet.settled.set(made3.json.invoice.paymentHash, true);
   await call("GET", `v1/invoices/${made3.json.invoice.id}`, { token: c.key });
-  await new Promise((r) => setTimeout(r, 300));
+  // Absence cannot be polled into existence, so watch the whole window:
+  // any delivery for the disabled endpoint fails the test the moment it appears.
+  const deadline = Date.now() + 600;
+  for (;;) {
+    const now = await dev.listDeliveries(c.account.id, reg.json.webhook.id, {});
+    assert.ok(!now.deliveries.some((x) => x.invoiceId === made3.json.invoice.id), "disabled endpoints get nothing new");
+    if (Date.now() >= deadline) break;
+    await new Promise((r) => setTimeout(r, 25));
+  }
   const after = await dev.listDeliveries(c.account.id, reg.json.webhook.id, {});
   assert.ok(!after.deliveries.some((x) => x.invoiceId === made3.json.invoice.id), "disabled endpoints get nothing new");
   assert.ok(after.deliveries.length >= 2, "the old deliveries stay in the log");
