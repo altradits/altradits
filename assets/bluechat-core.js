@@ -167,8 +167,17 @@ window.BlueChat = (() => {
         return { boxPubHex: hex(await crypto.subtle.exportKey("raw", pair.publicKey)), boxPrivJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) };
       } catch { return { boxPubHex: "", boxPrivJwk: null }; }
     }
+    // Single-flight: concurrent first calls must mint ONE identity.
+    // Two racing mints could leave the saved card, the cached me, and
+    // callers holding different device ids, so a peer recorded under
+    // one id is later addressed under another and send() refuses it.
+    let identityPromise = null;
     async function identity() {
       if (me) return me;
+      identityPromise ??= mintIdentity();
+      return identityPromise;
+    }
+    async function mintIdentity() {
       const saved = await load("bc:id", null);
       if (saved) {
         const priv = await crypto.subtle.importKey("jwk", saved.privJwk, { name: "Ed25519" }, true, ["sign"]);
