@@ -289,6 +289,32 @@ body.bc-in-thread .bc-top{display:none}
 .bc-del-wrap{display:none;position:absolute;right:8px;bottom:calc(100% - 2px);z-index:40;background:#16213a;border:1px solid #2b3a55;border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .bc-bubble:hover .bc-del-wrap{display:flex}
 .bc-bubble.bc-menu-open .bc-del-wrap{display:flex}
+/* Me tab: minimalist identity card and accordions */
+.bc-pill{background:#151f33;border-color:#263650;color:#cbd5e1}
+.bc-pill.live{background:#151f33;border-color:#263650;color:#e2e8f0}
+.bc-err{background:#151f33;color:#fecaca;border:1px solid #3f2a35;margin:6px 12px 0;padding:7px 10px;font-size:.8rem;font-weight:500}
+.bc-me-card{background:#101827;text-align:center}
+.bc-me-qr{margin:2px auto 10px}
+.bc-me-name{font-size:1.3rem;font-weight:700;color:#fff;margin:2px 0 4px}
+.bc-me-idrow{display:flex;align-items:center;justify-content:center;gap:8px;color:#94a3b8;font-size:.82rem;margin-bottom:10px}
+.bc-me-statusrow{display:flex;gap:8px;margin-bottom:10px}
+.bc-me-statusrow .bc-input{flex:1;min-width:0;text-align:left}
+.bc-me-statusbtn{flex:0 0 auto}
+.bc-me-actions .bc-btn{flex:1}
+.bc-me-divider{display:flex;align-items:center;gap:10px;color:#94a3b8;font-size:.78rem;margin:12px 2px 8px}
+.bc-me-divider::before,.bc-me-divider::after{content:"";flex:1;border-top:1px solid #263650}
+.bc-me-peerlabel{margin-bottom:8px;text-align:left}
+.bc-me-add{margin-top:10px}
+.bc-acc{background:#101827;padding:0}
+.bc-acc summary{list-style:none;display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;font-weight:600;color:#fff}
+.bc-acc summary::-webkit-details-marker{display:none}
+.bc-acc-chev{margin-left:auto;color:#94a3b8;font-size:1.15rem;line-height:1;transition:transform .15s ease}
+.bc-acc[open] .bc-acc-chev{transform:rotate(90deg)}
+.bc-acc-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:10px}
+.bc-me-lab{text-align:left;font-size:.8rem;color:#94a3b8}
+#bcMeGear{color:#334155}
+.bc-me-qr{width:184px;max-width:62vw}
+.bc-me-qr svg,.bc-me-qr img{width:100%;height:auto;display:block}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -300,6 +326,7 @@ body.bc-in-thread .bc-top{display:none}
     </div>
     <div class="bc-top-actions">
       <button id="bcBlePill" class="bc-pill" type="button" aria-label="Bluetooth mesh status"><span class="bc-dot" aria-hidden="true"></span><span id="bcBlePillText">Bluetooth</span></button>
+      <button id="bcMeGear" class="bc-icon-btn" type="button" aria-label="Profile and account settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" width="20" height="20"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg></button>
       <button id="bcInstallBtn" class="bc-install-btn" type="button" hidden>Install</button>
     </div>
   </header>
@@ -468,65 +495,62 @@ body.bc-in-thread .bc-top{display:none}
     <!-- Pane 3: Me, Pair & Offline Fallback -->
     <section id="pane-me" class="bc-pane" aria-label="Identity and pairing" hidden>
       <div class="bc-scroll">
-        <div class="bc-card">
-          <h2 class="bc-h">This device</h2>
-          <div class="bc-row between">
+        <div class="bc-card bc-me-card">
+          <div id="bcMyQr" class="bc-qr bc-me-qr" aria-label="My BlueChat card QR"></div>
+          <div class="bc-me-name" id="bcMeName">BlueChat</div>
+          <div class="bc-me-idrow">
+            <span>Device ID:</span>
             <span id="bcMyShort" class="bc-mono">...</span>
-            <button id="bcCopyId" class="bc-btn sm" type="button">Copy ID</button>
+            <button id="bcCopyId" class="bc-btn sm" type="button">Copy</button>
           </div>
-          <input id="bcName" class="bc-input" type="text" placeholder="Your display name" aria-label="Your display name" autocomplete="name">
-          <div class="bc-row">
-            <button id="bcResetNameBtn" class="bc-btn sm" type="button">Reset username</button>
+          <div class="bc-me-statusrow">
+            <input id="bcStatusText" class="bc-input" type="text" placeholder="Share a status for today..." aria-label="Your status text">
+            <button id="bcStatusPostBtn" class="bc-btn primary sm bc-me-statusbtn" type="button" aria-label="Post status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></button>
           </div>
-          <input id="bcStatusText" class="bc-input" type="text" placeholder="Share a status for today" aria-label="Your status text">
-          <div class="bc-row">
-            <button id="bcStatusPostBtn" class="bc-btn sm" type="button">Post status</button>
+          <div class="bc-row bc-me-actions">
+            <button id="bcCardBtn" class="bc-btn primary" type="button">Share my code</button>
+            <button id="bcScanCard" class="bc-btn" type="button" hidden>Scan QR code</button>
           </div>
-          <div id="bcMyQr" class="bc-qr" aria-label="My BlueChat card QR"></div>
-          <div class="bc-row">
-            <button id="bcCardBtn" class="bc-btn primary" type="button">Copy my card</button>
-            <button id="bcShareCardBtn" class="bc-btn" type="button" hidden>Share card</button>
-          </div>
+          <button id="bcShareCardBtn" class="bc-btn" type="button" hidden>Share card</button>
           <textarea id="bcMyCard" class="bc-textarea bc-code" rows="3" readonly hidden aria-label="My BlueChat card"></textarea>
+          <div class="bc-me-divider"><span>or paste a code</span></div>
+          <input id="bcPeerLabel" class="bc-input bc-me-peerlabel" type="text" placeholder="Name you know them by (optional)" aria-label="Contact name">
+          <input id="bcPeerInput" class="bc-input bc-code" type="text" placeholder="Paste contact card or ID" aria-label="BlueChat card or ID">
+          <button id="bcAddBtn" class="bc-btn primary wide bc-me-add" type="button">Add friend</button>
         </div>
 
-        <div class="bc-card">
-          <h2 class="bc-h">Add contact</h2>
-          <input id="bcPeerLabel" class="bc-input" type="text" placeholder="Name you know them by" aria-label="Contact name">
-          <textarea id="bcPeerInput" class="bc-textarea bc-code" rows="2" placeholder="Paste their BlueChat card or ID" aria-label="BlueChat card or ID"></textarea>
-          <div class="bc-row">
-            <button id="bcAddBtn" class="bc-btn primary" type="button">Add contact</button>
-            <button id="bcScanCard" class="bc-btn" type="button" hidden>Scan QR</button>
+        <details class="bc-card bc-acc">
+          <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Receive offline message (BC1 code)</span><span class="bc-acc-chev" aria-hidden="true">›</span></summary>
+          <div class="bc-acc-body">
+            <p class="bc-muted">When no Bluetooth node is nearby, scan or paste a sealed BC1 code.</p>
+            <textarea id="bcIncoming" class="bc-textarea bc-code" rows="2" placeholder="Paste BC1 message code or frames" aria-label="Incoming message code"></textarea>
+            <div class="bc-row">
+              <button id="bcReceiveBtn" class="bc-btn primary" type="button">Receive</button>
+              <button id="bcScanCode" class="bc-btn" type="button" hidden>Scan code</button>
+            </div>
+            <p id="bcReceiveState" class="bc-muted" aria-live="polite"></p>
           </div>
-        </div>
+        </details>
 
-        <div class="bc-card">
-          <h2 class="bc-h">Offline QR or code receive</h2>
-          <p class="bc-muted">When no Bluetooth node is nearby, scan or paste a sealed BC1 code.</p>
-          <textarea id="bcIncoming" class="bc-textarea bc-code" rows="2" placeholder="Paste BC1 message code or frames" aria-label="Incoming message code"></textarea>
-          <div class="bc-row">
-            <button id="bcReceiveBtn" class="bc-btn primary" type="button">Receive</button>
-            <button id="bcScanCode" class="bc-btn" type="button" hidden>Scan code</button>
+        <details class="bc-card bc-acc" id="bcProfileAcc">
+          <summary><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg><span>Profile &amp; account settings</span><span class="bc-acc-chev" aria-hidden="true">›</span></summary>
+          <div class="bc-acc-body">
+            <label class="bc-me-lab" for="bcName">Display name</label>
+            <input id="bcName" class="bc-input" type="text" placeholder="Your display name" aria-label="Your display name" autocomplete="name">
+            <div class="bc-row">
+              <button id="bcResetNameBtn" class="bc-btn sm" type="button">Reset username</button>
+            </div>
+            <p id="bcInstallHint" class="bc-muted">Install BlueChat to your home screen so it opens offline with no internet.</p>
+            <div class="bc-row">
+              <button id="bcInstallCardBtn" class="bc-btn accent" type="button" hidden>Install app</button>
+            </div>
+            <p class="bc-muted">Disconnect goes offline until you reopen BlueChat. Reset deletes this device identity and every message stored on it, then starts fresh.</p>
+            <div class="bc-row">
+              <button id="bcDisconnectBtn" class="bc-btn" type="button">Disconnect</button>
+              <button id="bcResetAllBtn" class="bc-btn accent" type="button">Reset all data</button>
+            </div>
           </div>
-          <p id="bcReceiveState" class="bc-muted" aria-live="polite"></p>
-        </div>
-
-        <div class="bc-card">
-          <h2 class="bc-h">Install BlueChat</h2>
-          <p id="bcInstallHint" class="bc-muted">Install BlueChat to your home screen so it opens offline with no internet.</p>
-          <div class="bc-row">
-            <button id="bcInstallCardBtn" class="bc-btn accent" type="button" hidden>Install app</button>
-          </div>
-        </div>
-
-        <div class="bc-card">
-          <h2 class="bc-h">Disconnect and reset</h2>
-          <p class="bc-muted">Disconnect goes offline until you reopen BlueChat. Reset deletes this device identity and every message stored on it, then starts fresh.</p>
-          <div class="bc-row">
-            <button id="bcDisconnectBtn" class="bc-btn" type="button">Disconnect</button>
-            <button id="bcResetAllBtn" class="bc-btn accent" type="button">Reset all data</button>
-          </div>
-        </div>
+        </details>
       </div>
     </section>
   </main>
