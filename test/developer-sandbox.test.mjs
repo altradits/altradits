@@ -11,10 +11,10 @@ process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-dev4-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR", "JOBS_ALLOW_LOCAL", "PASSENGER_APP_ENV", "NODE_ENV", "DEVAPI", "DEVAPI_SANDBOX", "ADMIN_TOKEN", "LND_REST_URL", "LND_INVOICE_MACAROON"]) delete process.env[k];
 Object.assign(process.env, { DEVAPI: "on", DEVAPI_SANDBOX: "on", SITE_URL: "https://altradits.test", ADMIN_TOKEN: "dev-test-admin-token" });
 
-const dev = await import("../lib/devapi.js");
-const api = await import("../api/dev.js");
-const store = await import("../lib/store.js");
-const email = await import("../lib/email.js");
+const dev = await import("../services/developer/lib/devapi.js");
+const api = await import("../services/developer/handler.js");
+const store = await import("../services/developer/lib/store.js");
+const email = await import("../services/developer/lib/email.js");
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 
 const outbox = [];

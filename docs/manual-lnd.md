@@ -105,3 +105,45 @@ lncli --lnddir=$HOME/.lnd-altradits --network=mainnet exportchanbackup --all --o
 - sh deploy/node-check.sh (in the Altradits repository): versions, sync, keys on disk, risky settings.
 - synced_to_chain must be true; if it turns false, payments fail (the 2022 btcd parsing bug stalled nodes exactly this way).
 - Upgrade promptly; read release notes for database migrations first.
+
+## 8. Restart
+LND and the tunnel run supervised by launchd (~/Library/LaunchAgents/com.altradits.lnd.plist and com.altradits.ngrok.plist): they start at login and come back after any exit, clean or crash. The agent plist must carry `<key>KeepAlive</key><true/>` (check with `plutil -p ~/Library/LaunchAgents/com.altradits.lnd.plist`); anything weaker lets a clean stop leave the node down.
+
+First, two one-time setup steps (skip them if a Terminal window already has both): the read-only shortcut, and the repository folder:
+```
+alias ln-ro='lncli --lnddir=$HOME/.lnd-altradits --macaroonpath=$HOME/.lnd-altradits/data/chain/bitcoin/mainnet/readonly.macaroon'
+cd $HOME/altradits
+```
+Put the alias line in $HOME/.zshrc too, so every Terminal window has it.
+
+Restart the node:
+```
+launchctl kickstart -k gui/$(id -u)/com.altradits.lnd
+```
+- The wallet unlocks itself at start from the password file (section 3). Channels stay open; peers reconnect on their own.
+- To stop it on purpose (maintenance), unload the agent; a bare `lncli stop` is relaunched within seconds:
+```
+launchctl bootout gui/$(id -u)/com.altradits.lnd
+```
+- Verify it is back:
+```
+launchctl print gui/$(id -u)/com.altradits.lnd | grep "active count"
+ln-ro getinfo
+sh deploy/node-check.sh
+```
+- Active count must be 1, and getinfo must show synced_to_chain true with your channels active again. If it does not come back, read $HOME/.lnd-altradits/logs/launchd-lnd.log and $HOME/.lnd-altradits/logs/bitcoin/mainnet/lnd.log, check free disk space, and check the Bitcoin backend (Neutrino peers, or bitcoind running).
+
+If the agent shows active count 0 while LND answers anyway, a hand-started copy is running unsupervised: stop it first, then start the supervised one:
+```
+lncli --lnddir=$HOME/.lnd-altradits --network=mainnet stop
+launchctl kickstart gui/$(id -u)/com.altradits.lnd
+```
+- Always stop with `lncli stop` and wait for it to exit; never force-quit the process mid-write.
+
+If the agent itself is broken or missing, the manual fallback still works via the wrapper (it unloads the agent if loaded, stops any running copy gracefully, runs LND in the foreground, and puts supervision back when LND exits or the terminal closes):
+```
+sh $HOME/altradits/deploy/node-manual.sh
+```
+- Verify with `ln-ro getinfo` as above. Ctrl-C returns to supervised running; a kill -9 cannot be caught, so then reload the agent by hand (`launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.altradits.lnd.plist`). Without the wrapper, the raw sequence is `launchctl bootout`, `lncli stop`, `lnd --lnddir`, then `lncli stop` plus `bootstrap` to return.
+
+Agents start at login: after a reboot the Mac must reach the desktop (unlock FileVault first if it is on), or the node stays down and the dashboard says so.

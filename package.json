@@ -15,15 +15,19 @@
   "scripts": {
     "start": "node server.mjs",
     "dev": "node server.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "log-review": "node bin/log-review.mjs",
+    "refresh": "node bin/log-review.mjs --refresh"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.1.0",
-    "imapflow": "1.7.8",
-    "nodemailer": "10.2.1",
+    "@anthropic-ai/sdk": "1.21.0",
+    "@branta-ops/branta": "4.8.0",
+    "@buildonspark/spark-sdk": "0.17.0",
+    "imapflow": "2.15.0",
+    "nodemailer": "10.6.7",
     "qrcode": "1.5.4"
   },
   "main": "app.cjs"

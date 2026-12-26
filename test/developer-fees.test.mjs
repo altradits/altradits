@@ -12,10 +12,10 @@ process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-dev3-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR", "JOBS_ALLOW_LOCAL", "PASSENGER_APP_ENV", "NODE_ENV", "DEVAPI", "DEVAPI_SANDBOX", "ADMIN_TOKEN", "LND_REST_URL", "LND_INVOICE_MACAROON"]) delete process.env[k];
 Object.assign(process.env, { DEVAPI: "on", DEVAPI_SANDBOX: "on", SITE_URL: "https://altradits.test", ADMIN_TOKEN: "dev-test-admin-token" });
 
-const dev = await import("../lib/devapi.js");
-const api = await import("../api/dev.js");
-const store = await import("../lib/store.js");
-const email = await import("../lib/email.js");
+const dev = await import("../services/developer/lib/devapi.js");
+const api = await import("../services/developer/handler.js");
+const store = await import("../services/developer/lib/store.js");
+const email = await import("../services/developer/lib/email.js");
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 
 const outbox = [];
@@ -127,12 +127,13 @@ test("top-ups: invoice, credit once, bounds and failures", async () => {
   node.offline = true;
   assert.equal((await call("POST", "v1/topups", { token: c.session, body: { sats: 100 } })).json.code, "node_offline");
   node.offline = false;
-  const deadman = await import("../lib/deadman.js");
-  await deadman.tripDeadman({ trigger: "manual", reason: "Developer API test" });
+  // The lockdown flag lives in the Developer service's own store now; the
+  // main Deadman's Switch writes the same key when they share a store.
+  await store.setJSON("dev:lockdown", { on: true, at: new Date().toISOString() });
   try {
     assert.equal((await call("POST", "v1/topups", { token: c.session, body: { sats: 100 } })).json.code, "lockdown_freeze");
   } finally {
-    await deadman.liftDeadman({ by: "stanley", force: "force", note: "Developer API test over" });
+    await store.deleteKeys(["dev:lockdown"]);
   }
 });
 

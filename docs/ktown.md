@@ -64,8 +64,11 @@ frame check, Security watch reporter) applies unchanged.
   in print and in black and white.
 - `ktown/qrcode-generator-1.4.4.js`: QR encoder by Kazuhiko Arase, MIT
   licence (header kept), vendored so the QR renders locally with no network.
-- English and Kiswahili throughout, from a small word list in each page
-  script. Server error lines stay in English.
+- `assets/till-core.js`: the QR, polling, print, PNG and shared wording
+  the app uses (kTown loads it before its own script). The app keeps its
+  own pack: its words, its screens, its flows.
+- English and Kiswahili throughout, from a small word list in the app
+  pack over the core's shared words. Server error lines stay in English.
 - History converts into the merchant's currency with ≈ (display only; the KES
   figure is exact). Without rates, both pages fall back to KES silently.
   Each settled entry also names what landed and why: the fee the payer
@@ -129,7 +132,7 @@ Before KTOWN=on for the 10-shop pilot, these guard the first strangers:
   a full pilot still lets it through. Health answers { ok, on, full }
   only: never the count.
 
-## Pilot fixes (20 shops)
+## Pilot fixes
 
 - Direct wallet payments are confirmed by the shop's own app. A wallet that
   pays the printed QR's LNURL never opens the pay page, so nothing else asks

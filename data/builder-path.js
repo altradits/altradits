@@ -66,7 +66,6 @@ const R = {
   boss: L("BOSS challenge", "https://bosschallenge.xyz"),
   lab: L("bitcoin-core-lab", "https://github.com/altradits/bitcoin-core-lab"),
   tracker: L("My tracker", "https://altradits.com/tracker"),
-  plan: L("My six-month plan", "https://altradits.com/plan"),
   practice: L("Practice plan: the lab drills", "https://altradits.com/assets/learn-5-practice-drills.pdf"),
 };
 
@@ -265,7 +264,7 @@ const PROPOSAL = [
   "Draft what funding changes: what full-time work makes possible that evenings cannot. Read the funder checklist first.",
 ];
 const thursday3 = (date, w, weeksLeft) => (weeksLeft <= 4
-  ? day(date, 3, "log", "Draft the proposal", `${PROPOSAL[(4 - weeksLeft) % PROPOSAL.length]} Commit the draft in your log today.`, [R.fundingGuide, R.plan])
+  ? day(date, 3, "log", "Draft the proposal", `${PROPOSAL[(4 - weeksLeft) % PROPOSAL.length]} Commit the draft in your log today.`, [R.fundingGuide, R.tracker])
   : day(date, 3, "log", "Build toward the next PR",
       "Work your current contribution: code, tests, or review replies. Log what moved today and what is next. Tomorrow you open or update the pull request.",
       [R.lndRepo, R.lndGuide]));

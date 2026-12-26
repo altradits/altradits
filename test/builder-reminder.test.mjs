@@ -16,10 +16,10 @@ delete process.env.BUILDER_REMINDERS;
 const email = await import("../lib/email.js");
 const sent = [];
 email.setMailer({ sendMail: async (m) => { sent.push(m); return { messageId: "x" }; } });
-const { setJSON } = await import("../lib/store.js");
+const { setJSON } = await import("../services/tracker/lib/store.js");
 const { dayAt, phaseAt } = await import("../data/builder-path.js");
 const r = await import("../lib/builder-reminder.js");
-const { VERSION: TRACKER_VERSION } = await import("../lib/tracker.js");
+const { VERSION: TRACKER_VERSION } = await import("../services/tracker/lib/tracker.js");
 
 // 16 Nov 2026 is a Monday log day; 15 Nov is a rest day. Nairobi is UTC+3.
 const at = (date, hour, minute = 2) => Date.parse(`${date}T${String(hour - 3).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00Z`);

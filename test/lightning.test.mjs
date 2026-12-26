@@ -221,3 +221,16 @@ test("Stan: the report says what needs Stanley first, comes from Stan, and the a
   assert.equal((await call(admin.GET, "GET", "/api/admin")).body.stan.subject, r.body.subject);
   noNode();
 });
+
+test("support page: Branta registers the invoice when configured", async () => {
+  const { setBrantaFetch } = await import(new URL("lib/branta.js", root));
+  useNode();
+  setBrantaFetch(async () => new Response(JSON.stringify({ destinations: [{ id: "d1", value: "b1", type: "bolt11" }] }), { status: 200 }));
+  process.env.BRANTA_API_KEY = "test-key";
+  const r = await call(tip.POST, "POST", "/api/tip", { sats: 21000 });
+  assert.equal(r.status, 200);
+  assert.ok((r.body.verifyUrl || "").startsWith("https://"));
+  delete process.env.BRANTA_API_KEY;
+  setBrantaFetch(null);
+  noNode();
+});

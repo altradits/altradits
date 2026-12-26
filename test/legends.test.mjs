@@ -4,15 +4,15 @@
 // Run: node --test test/legends.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { LEGENDS } from "../data/legends.js";
-import { buildBillboard } from "../lib/tracker.js";
+import { LEGENDS } from "../services/tracker/data/legends.js";
+import { buildBillboard } from "../services/tracker/lib/tracker.js";
 
 test("every legend is a linkable GitHub login", () => {
   assert.ok(LEGENDS.length > 0);
   for (const l of LEGENDS) {
     assert.match(l.login, /^[\w-]+$/);
     assert.ok(l.name === null || l.name.length > 0);
-    assert.ok(["lnd", "minmo"].includes(l.project));
+    assert.ok(["lnd", "minmo", "tando"].includes(l.project));
     assert.ok(l.x === null || /^[\w]+$/.test(l.x), "verified X handle or null");
   }
 });
