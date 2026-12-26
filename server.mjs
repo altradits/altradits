@@ -176,9 +176,9 @@ const server = http.createServer(async (req, res) => {
       const bridge = await import("./lib/yebente-bridge.mjs");
       return bridge.handleRates(res);
     }
-    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
-    const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
+    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Via Alpina's, Rent's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
+    const api = url.pathname.match(/^\/api\/([a-z-]+)(\/[\w.\/-]+)?$/);
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "via-alpina" && api[1] !== "rent" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }

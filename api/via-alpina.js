@@ -17,7 +17,7 @@
 // The lodge wallet is created once by bin/via-alpina-setup-wallet.mjs
 // and pointed to by the va:lodge store record.
 import { json, readBody, clean, clientIp } from "../lib/http.js";
-import { hit, getJSON, setJSON, increment } from "../lib/store.js";
+import { hit, getJSON, setJSON, increment, locked } from "../lib/store.js";
 import { qrSvg, btcKes } from "../lib/lightning.js";
 import * as yw from "../lib/ywallet.js";
 import { quote, publicRooms, CURRENCY } from "../lib/via-alpina.js";
@@ -117,12 +117,18 @@ async function bookingStatus(request, id) {
   let state = null;
   try { state = await yw.settleInvoice(rec.hash); } catch { state = null; }
   if (state === "settled") {
-    const paidAt = new Date().toISOString();
-    const year = paidAt.slice(0, 4);
-    const receipt = rec.receipt || `VA-${year}-${String(await increment(`va:receipt:no:${year}`)).padStart(4, "0")}`;
-    const next = { ...rec, status: "confirmed", paidAt, receipt };
-    await setJSON(`va:book:${id}`, next);
-    return json(publicView(next));
+    // Serialize the mint per booking and re-read inside the lock: two
+    // polls landing together must not mint two receipt numbers.
+    return locked(`va-mint:${id}`, async () => {
+      const fresh = (await getJSON(`va:book:${id}`)) || rec;
+      if (fresh.status === "confirmed") return json(publicView(fresh));
+      const paidAt = new Date().toISOString();
+      const year = paidAt.slice(0, 4);
+      const receipt = fresh.receipt || `VA-${year}-${String(await increment(`va:receipt:no:${year}`)).padStart(4, "0")}`;
+      const next = { ...fresh, status: "confirmed", paidAt, receipt };
+      await setJSON(`va:book:${id}`, next);
+      return json(publicView(next));
+    });
   }
   if (state === "expired") {
     const next = { ...rec, status: "expired" };
