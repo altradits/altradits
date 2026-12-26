@@ -241,6 +241,6 @@ phone or email.
 Internal, not a lodge ask: transient failures answer "Bitcoin payments
 are offline right now. Please try again later." and "The bitcoin price
 didn't answer. Try again in a minute." Those are our infrastructure
-retrying, never a lodge action. Likewise the YeBente login Face ID
-controls are disabled placeholders until biometric unlock is built;
-that decision is ours, not the lodge's.
+retrying, never a lodge action. Likewise the Ye₿ente login Face ID
+controls answer with the real not-set-up error until biometric
+unlock is built; that decision is ours, not the lodge's.
