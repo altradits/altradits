@@ -485,6 +485,30 @@ test("footer sticks active, groups partition settings, activity badge clears on 
   assert.match(page, /unseen0 \? /, "badge counts only unseen entries");
 });
 
+test("footer groups show only their own controls with no repeated or unnecessary items", () => {
+  const page = readFileSync(new URL("../selfcustody/index.html", import.meta.url), "utf8");
+  assert.doesNotMatch(page, /class="menu-foot"|Built for a small private circle/, "private-circle footer note and links removed from settings sheets");
+  assert.match(page, /!!\(sheetGroup && item\.group !== sheetGroup\)/, "ungrouped items never repeat inside grouped footer sheets");
+  assert.doesNotMatch(page, /sheetGroup && item\.group && item\.group !== sheetGroup/, "no null-group leak repeats questions/install/support across every group");
+  assert.match(page, /rail\.hidden = !!\(sheetGroup && vis <= 1\)/, "single-item groups hide the redundant 1-icon rail");
+  assert.match(page, /#screen-settings\[data-group\] \.sheet-head \{ display: none; \}/, "redundant Settings heading hides when a footer group is open");
+  assert.match(page, /#screen-settings \.sheet-item \.settings-h, #screen-settings \.sheet-item \.settings-h-row, #screen-settings \.sheet-item \.settings-row > \.row-icon, #screen-settings \.sheet-item \.settings-row > \.icon-glyph \{ display: none; \}/, "redundant in-item headings and duplicate row icons stay hidden");
+  assert.match(page, /function syncFooterGroups\(\)/, "empty footer groups hide in modes that have no items for them");
+  assert.doesNotMatch(page, /if \(!anyGroup\) \{ sheetGroup = null;/, "tapping an empty group never dumps other groups into the rail");
+  assert.match(page, /sheetGroup === group\) \{ window\.yeCloseMenu\(\); return; \}/, "tapping an already-open footer group toggles its sheet closed");
+  const emailAt = page.indexOf('{ key: "email"');
+  const forgetAt = page.indexOf('{ key: "forget"');
+  assert.ok(emailAt > 0 && forgetAt > emailAt, "Email backup sits above danger Forget wallet in the Security rail");
+  const groupsMatch = page.match(/var SHEET_ITEM_GROUPS = \{([^}]+)\};/);
+  assert.ok(groupsMatch, "SHEET_ITEM_GROUPS table exists");
+  const pairs = [...groupsMatch[1].matchAll(/(\w+):\s*"(\w+)"/g)];
+  const seen = new Set();
+  for (const [, k] of pairs) {
+    assert.ok(!seen.has(k), `setting ${k} belongs to at most one footer group`);
+    seen.add(k);
+  }
+});
+
 test("receive status mapper reads SDK receive-request shapes", () => {
   assert.equal(_test.receiveStatusFrom({ status: "COMPLETED" }), "paid");
   assert.equal(_test.receiveStatusFrom({ status: "LIGHTNING_RECEIVE_REQUEST_STATUS_COMPLETED" }), "paid");
