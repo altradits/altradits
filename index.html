@@ -65,11 +65,13 @@ a{color:var(--blue)}
 ::selection{background:#F7931A66}
 h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:3.5rem 0 .5rem}
 .intro{color:var(--muted);margin:0 0 1.4rem;max-width:42rem}
-.steps{list-style:none;padding:0;margin:0;display:grid;gap:1rem;max-width:46rem}
-.steps li{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.1rem 1.25rem;display:flex;gap:1rem;align-items:baseline}
-.steps .n{font:800 1.4rem 'Bricolage Grotesque',sans-serif;color:var(--btc-text);flex:none}
-.steps p{margin:0}
-.steps p b{display:block;font:800 1.1rem 'Bricolage Grotesque',sans-serif}
+.steps{list-style:none;padding:0;margin:1.2rem 0 0;max-width:44rem}
+.steps li{display:grid;grid-template-columns:3.2rem 1fr;gap:1.25rem;align-items:start;padding:1.7rem .25rem;border-top:1px solid var(--line)}
+.steps li:last-child{border-bottom:1px solid var(--line)}
+.steps .n{font:800 2.1rem/1 'Bricolage Grotesque',sans-serif;color:var(--btc-text)}
+.steps p{margin:0;color:var(--muted)}
+.steps p b{display:block;font:800 1.2rem/1.3 'Bricolage Grotesque',sans-serif;color:var(--ink);margin-bottom:.3rem}
+@media (max-width:420px){.steps li{grid-template-columns:2.4rem 1fr;gap:.9rem;padding:1.3rem .15rem}.steps .n{font-size:1.7rem}}
 .plain{max-width:42rem}
 .plain p{margin:.6rem 0;color:var(--muted)}
 .plain p b,.plain li b{color:var(--ink)}
@@ -104,9 +106,9 @@ h2{font:800 clamp(1.5rem,4vw,2rem)/1.15 'Bricolage Grotesque',sans-serif;margin:
 
   <h2>For the shop: three steps</h2>
   <ol class="steps">
-    <li><span class="n">1</span><p><b>Register your M-Pesa number.</b> Add your shop name and a 6-digit PIN. It takes a few minutes.</p></li>
+    <li><span class="n">1</span><p><b>Register your M-Pesa number.</b> Add your shop name and a 6-digit PIN.</p></li>
     <li><span class="n">2</span><p><b>Print your QR.</b> One QR on the counter. Print it, or save it as a picture.</p></li>
-    <li><span class="n">3</span><p><b>Get paid in shillings.</b> Each payment lands in M-Pesa with its code. You see every payment in your history.</p></li>
+    <li><span class="n">3</span><p><b>Money lands in your M-Pesa.</b> Each payment arrives with its code. You see every payment in your history.</p></li>
   </ol>
 
   <h2>For the customer</h2>
