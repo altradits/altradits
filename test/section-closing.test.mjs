@@ -36,7 +36,7 @@ test("the closing is airy: a quiet divider and generous spacing, no banned dress
   const css = (html.match(/<style>([\s\S]*?)<\/style>/) || ["", ""])[1];
   assert.match(css, /\.closing\{[^}]*border-top:1px solid var\(--line\)/, "closing: quiet hairline divider");
   assert.match(css, /\.closing\{[^}]*margin-top:5rem/, "closing: wide gap above the divider");
-  assert.match(css, /\.closing\{[^}]*padding:4\.5rem 0 4rem/, "closing: tall airy padding");
+  assert.match(css, /\.closing\{[^}]*padding:clamp\(4rem,6vw,5rem\) 0/, "closing: tall airy fluid padding");
   for (const banned of ["linear-gradient", "radial-gradient", "backdrop-filter", "scale(1.05)", "uppercase"]) {
     const rules = [...css.matchAll(/\.closing[^{]*\{[^}]*\}/g)].join(" ");
     assert.ok(!rules.includes(banned), `closing CSS: no ${banned}`);
