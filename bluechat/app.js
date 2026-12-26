@@ -65,7 +65,7 @@ window.BlueChatApp = (() => {
     groupForm: $("bcGroupForm"), groupTitle: $("bcGroupTitle"), groupName: $("bcGroupName"),
     groupMembers: $("bcGroupMembers"), groupCreate: $("bcGroupCreate"), groupCancel: $("bcGroupCancel"),
     groupInviteBtn: $("bcGroupInviteBtn"),
-    bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"),
+    bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"), ownerName: $("bcOwnerName"),
     connectBleBtn: $("bcConnectBleBtn"), connectAllBleBtn: $("bcConnectAllBleBtn"), reconnectBleBtn: $("bcReconnectBleBtn"), syncBtn: $("bcSyncBtn"),
     meshStats: $("bcMeshStats"), connectedPeers: $("bcConnectedPeers"),
     outboxCount: $("bcOutboxCount"), outbox: $("bcOutbox"),
@@ -126,6 +126,13 @@ window.BlueChatApp = (() => {
   }
 
   const peerName = (id) => peers[id]?.label || shortId(id);
+  const savedName = () => {
+    try { return (localStorage.getItem("bc:displayName") || "").trim(); } catch { return ""; }
+  };
+  const myName = () => savedName() || "You";
+  function renderOwnerName() {
+    els.ownerName.textContent = savedName() || "BlueChat";
+  }
 
   function when(iso) {
     const d = new Date(iso);
@@ -357,7 +364,8 @@ window.BlueChatApp = (() => {
       const stateLabel = m.dir === "out"
         ? (m.state === "delivered" ? "Delivered" : m.state === "expired" ? "Expired" : "Held")
         : "";
-      const metaText = [when(m.at), stateLabel].filter(Boolean).join(" · ");
+      const senderName = m.dir === "out" ? myName() : peerName(selected);
+      const metaText = [senderName, when(m.at), stateLabel].filter(Boolean).join(" · ");
       bubble.append(mk("span", "bc-bubble-meta", metaText));
       els.messages.append(bubble);
     }
@@ -380,7 +388,7 @@ window.BlueChatApp = (() => {
       const out = m.from === myId;
       const bubble = mk("article", `bc-bubble ${out ? "out" : "in"}`);
       bubble.append(mk("span", null, m.body || ""));
-      const metaText = [out ? "You" : peerName(m.from), when(m.at)].filter(Boolean).join(" · ");
+      const metaText = [out ? myName() : peerName(m.from), when(m.at)].filter(Boolean).join(" · ");
       bubble.append(mk("span", "bc-bubble-meta", metaText));
       els.messages.append(bubble);
     }
@@ -534,6 +542,7 @@ window.BlueChatApp = (() => {
     if (!mesh) return;
     const savedName = localStorage.getItem("bc:displayName") || "";
     if (!els.name.value && savedName) els.name.value = savedName;
+    renderOwnerName();
     mesh.setDisplayName(els.name.value);
     const cardJson = await mesh.exportCard(els.name.value);
     els.myCard.value = cardJson;
@@ -542,7 +551,18 @@ window.BlueChatApp = (() => {
 
   async function refresh() {
     if (!bc || !mesh) return;
+    // Fill a linked peer's claimed name only while you have saved no
+    // label of your own for them; your own saved name always wins.
+    try {
+      const known = await bc.peers();
+      for (const p of mesh.connectedPeers()) {
+        if (p.deviceId && p.name && p.name !== p.bleName && !known[p.deviceId]?.label) {
+          await bc.setLabel(p.deviceId, p.name).catch(() => {});
+        }
+      }
+    } catch {}
     peers = await bc.peers();
+    renderOwnerName();
     updateBleHeader();
     await renderPeerList();
     if (selected) await renderThread();
