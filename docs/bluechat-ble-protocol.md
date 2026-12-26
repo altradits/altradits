@@ -108,6 +108,12 @@ by the same card-signature handshake as BLE. Apps enable it with
 default. Bluetooth remains the transport for peripherals (ESP32 till
 nodes, native companions) and works alongside the relay.
 
+Groups and invites (app layer): the BlueChat web app keeps groups in
+local storage (`bc:groups:v1`: name, member device ids, messages). A
+group message is a JSON wrap `{bcg:1, g, gn, t}` sealed individually to
+each member with the normal 1:1 envelope sender, so group traffic gets
+the same authenticity and per-hop receipts as direct messages; the\ninviting wrap `{bcg:1, g, gn, inv:true}` creates the group on the\ninvitee's device. Friend invites travel as the existing pairing card\ninside a `#invite=` link the app copies for sharing; opening one\nimports the card through the normal sealed-card path. One-click\nConnect in the app reconnects known peripherals, falls back to a\nsingle accept-all scan, syncs the outbox, and lands on Chats.
+
 ## 6. Quick SDK Usage
 
 ```js

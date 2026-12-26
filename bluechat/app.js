@@ -61,6 +61,10 @@ window.BlueChatApp = (() => {
     messages: $("bcMessages"), plusBtn: $("bcPlusBtn"), extras: $("bcExtras"),
     kind: $("bcKind"), promiseAmt: $("bcPromiseAmt"), promiseMemo: $("bcPromiseMemo"), promiseBtn: $("bcPromiseBtn"),
     text: $("bcText"), sendBtn: $("bcSendBtn"),
+    newGroupBtn: $("bcNewGroupBtn"), inviteBtn: $("bcInviteBtn"),
+    groupForm: $("bcGroupForm"), groupTitle: $("bcGroupTitle"), groupName: $("bcGroupName"),
+    groupMembers: $("bcGroupMembers"), groupCreate: $("bcGroupCreate"), groupCancel: $("bcGroupCancel"),
+    groupInviteBtn: $("bcGroupInviteBtn"),
     bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"),
     connectBleBtn: $("bcConnectBleBtn"), connectAllBleBtn: $("bcConnectAllBleBtn"), reconnectBleBtn: $("bcReconnectBleBtn"), syncBtn: $("bcSyncBtn"),
     meshStats: $("bcMeshStats"), connectedPeers: $("bcConnectedPeers"),
@@ -83,6 +87,24 @@ window.BlueChatApp = (() => {
   let scanStream = null;
   let scanTimer = null;
   const unreadByPeer = new Map();
+  const GROUP_KEY = "bc:groups:v1";
+  let groups = {};
+  try { groups = JSON.parse(localStorage.getItem(GROUP_KEY) || "{}") || {}; } catch { groups = {}; }
+  let selectedGroup = null;
+  let groupFormMode = "create";
+  let groupFormTarget = null;
+  function saveGroups() { try { localStorage.setItem(GROUP_KEY, JSON.stringify(groups)); } catch {} }
+  function encodeInviteText(t) {
+    const bytes = new TextEncoder().encode(t);
+    let s = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(s);
+  }
+  function decodeInviteText(t) {
+    const bin = atob(t);
+    const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  }
 
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -196,6 +218,9 @@ window.BlueChatApp = (() => {
 
   function openThread(peerId) {
     selected = peerId;
+    selectedGroup = null;
+    els.groupInviteBtn.hidden = true;
+    els.renameBtn.hidden = false;
     unreadByPeer.delete(peerId);
     updateUnreadTab();
     els.listView.hidden = true;
@@ -212,6 +237,9 @@ window.BlueChatApp = (() => {
 
   function closeThread() {
     selected = null;
+    selectedGroup = null;
+    els.groupInviteBtn.hidden = true;
+    els.renameBtn.hidden = false;
     els.threadView.hidden = true;
     els.listView.hidden = false;
     els.renameBar.hidden = true;
@@ -239,15 +267,32 @@ window.BlueChatApp = (() => {
     els.connectAllBleBtn.disabled = !supported;
     els.reconnectBleBtn.disabled = !supported;
     els.emptyBleBtn.disabled = !supported;
-    els.bleNote.textContent = supported
-      ? "Bluetooth reaches nearby nodes and peripherals. Other BlueChat apps find each other automatically over the relay while online, no pairing needed."
-      : "This browser has no Web Bluetooth. Other BlueChat apps online find each other automatically over the relay, and offline QR and code exchange works here today.";
+    els.bleNote.textContent = "";
   }
 
   async function renderPeerList() {
     els.peers.replaceChildren();
     const ids = Object.keys(peers).sort((x, y) => String(peers[y].lastSeen || "").localeCompare(String(peers[x].lastSeen || "")));
-    els.emptyState.hidden = ids.length > 0;
+    const gids = Object.keys(groups);
+    els.emptyState.hidden = ids.length > 0 || gids.length > 0;
+    for (const gid of gids) {
+      const g = groups[gid];
+      const btn = mk("button", "bc-peer-item");
+      btn.type = "button";
+      const initials = (g.name || "Group").split(/\s+/).map((w) => w[0] || "").join("").slice(0, 2).toUpperCase() || "G";
+      const av = mk("span", "bc-avatar", initials);
+      const meta = mk("span", "bc-peer-meta");
+      meta.append(mk("span", "bc-peer-name", g.name));
+      const lastG = g.msgs && g.msgs[g.msgs.length - 1];
+      const previewG = lastG ? (lastG.sys ? lastG.body : (lastG.out ? "You: " : `${peerName(lastG.from)}: `) + lastG.body) : `${g.members.length} member${g.members.length === 1 ? "" : "s"}`;
+      meta.append(mk("span", "bc-peer-prev", previewG));
+      btn.append(av, meta);
+      const unreadG = unreadByPeer.get(gid) || 0;
+      if (unreadG > 0) btn.append(mk("span", "bc-unread", String(unreadG)));
+      else if (lastG?.at) btn.append(mk("span", "bc-peer-time", when(lastG.at)));
+      btn.addEventListener("click", () => openGroupThread(gid));
+      els.peers.append(btn);
+    }
     if (!ids.length) return;
     const [inbox, history] = await Promise.all([bc.inbox(), bc.history()]);
     const liveIds = connectedDeviceIds();
@@ -317,6 +362,108 @@ window.BlueChatApp = (() => {
       els.messages.append(bubble);
     }
     els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  function renderGroupThread() {
+    const g = groups[selectedGroup];
+    if (!g) { closeThread(); return; }
+    els.threadName.textContent = g.name;
+    els.threadSub.textContent = `${g.members.length} member${g.members.length === 1 ? "" : "s"}`;
+    els.sendBtn.disabled = false;
+    els.messages.replaceChildren();
+    if (!g.msgs.length) {
+      els.messages.append(mk("p", "bc-muted", "No messages yet. Say hello to the group."));
+      return;
+    }
+    for (const m of g.msgs) {
+      if (m.sys) { els.messages.append(mk("p", "bc-muted", m.body)); continue; }
+      const out = m.from === myId;
+      const bubble = mk("article", `bc-bubble ${out ? "out" : "in"}`);
+      bubble.append(mk("span", null, m.body || ""));
+      const metaText = [out ? "You" : peerName(m.from), when(m.at)].filter(Boolean).join(" · ");
+      bubble.append(mk("span", "bc-bubble-meta", metaText));
+      els.messages.append(bubble);
+    }
+    els.messages.scrollTop = els.messages.scrollHeight;
+  }
+
+  function openGroupThread(id) {
+    selected = null;
+    selectedGroup = id;
+    unreadByPeer.delete(id);
+    updateUnreadTab();
+    els.listView.hidden = true;
+    els.threadView.hidden = false;
+    els.renameBar.hidden = true;
+    els.renameBtn.hidden = true;
+    els.groupInviteBtn.hidden = false;
+    renderGroupThread();
+  }
+
+  async function sendGroupMessage(text) {
+    const g = groups[selectedGroup];
+    if (!g) throw new Error("Choose a contact first.");
+    const wrap = JSON.stringify({ bcg: 1, g: selectedGroup, gn: g.name, t: text });
+    let firstErr = null;
+    for (const member of g.members) {
+      if (member === myId) continue;
+      try { await mesh.sendMessage(member, wrap); } catch (e) { if (!firstErr) firstErr = e; }
+    }
+    g.msgs.push({ from: myId, body: text, at: new Date().toISOString(), out: true });
+    saveGroups();
+    renderGroupThread();
+    if (firstErr) sayStatus("Saved here; delivery waits for a member to come online.");
+  }
+
+  function handleGroupWrap(envelope) {
+    let data = null;
+    try { data = JSON.parse(envelope.body || ""); } catch { return false; }
+    if (!data || data.bcg !== 1 || !data.g) return false;
+    let g = groups[data.g];
+    if (!g) {
+      g = { name: String(data.gn || "Group").slice(0, 60), members: [], msgs: [] };
+      groups[data.g] = g;
+    }
+    if (envelope.from !== myId && !g.members.includes(envelope.from)) g.members.push(envelope.from);
+    if (data.inv) {
+      g.msgs.push({ sys: true, body: `You were added to ${g.name}`, at: new Date().toISOString() });
+    } else {
+      g.msgs.push({ from: envelope.from, body: String(data.t || ""), at: new Date().toISOString() });
+    }
+    saveGroups();
+    if (selectedGroup === data.g) {
+      renderGroupThread();
+    } else {
+      unreadByPeer.set(data.g, (unreadByPeer.get(data.g) || 0) + 1);
+      updateUnreadTab();
+      renderPeerList().catch(() => {});
+    }
+    sayStatus(data.inv ? `You were added to ${g.name}.` : `New group message in ${g.name}.`);
+    return true;
+  }
+
+  function openGroupForm(mode) {
+    groupFormMode = mode;
+    groupFormTarget = mode === "add" ? selectedGroup : null;
+    const inGroup = mode === "add" ? (groups[groupFormTarget]?.members || []) : [];
+    const candidates = Object.keys(peers).filter((id) => !inGroup.includes(id));
+    els.groupTitle.textContent = mode === "create" ? "New group" : "Add to group";
+    els.groupCreate.textContent = mode === "create" ? "Create group" : "Add";
+    els.groupName.hidden = mode !== "create";
+    els.groupMembers.replaceChildren();
+    if (!candidates.length) els.groupMembers.append(mk("p", "bc-muted", "No contacts yet. Add a friend first, then make a group."));
+    for (const id of candidates) {
+      const row = mk("label", "bc-row");
+      const cb = mk("input");
+      cb.type = "checkbox";
+      cb.dataset.peer = id;
+      row.append(cb, mk("span", null, peerName(id)));
+      els.groupMembers.append(row);
+    }
+    els.threadView.hidden = true;
+    els.listView.hidden = false;
+    els.groupForm.hidden = false;
+    if (mode === "create") els.groupName.focus();
   }
 
   async function renderMesh() {
@@ -399,6 +546,7 @@ window.BlueChatApp = (() => {
     updateBleHeader();
     await renderPeerList();
     if (selected) await renderThread();
+    else if (selectedGroup) renderGroupThread();
     await renderMesh();
   }
 
@@ -412,9 +560,13 @@ window.BlueChatApp = (() => {
     sayErr("");
     if (btn) btn.disabled = true;
     try {
-      const info = await mesh.connectBluetooth({ acceptAll });
-      sayStatus(`Connected to ${info.name}. Handshaking over Bluetooth...`);
+      const found = await mesh.reconnectBluetooth().catch(() => []);
+      let info = found[0];
+      if (!found.length) info = await mesh.connectBluetooth({ acceptAllDevices: true });
+      await mesh.flushOutbox().catch(() => {});
+      if (info) sayStatus(`Connected to ${info.name || "BlueChat peer"}.`);
       await refresh();
+      setTab("chats");
     } catch (e) {
       // User cancelling the browser Bluetooth chooser is normal, not an error.
       if (e?.name !== "NotFoundError" && !/cancel/i.test(String(e?.message || ""))) {
@@ -491,6 +643,43 @@ window.BlueChatApp = (() => {
     await refresh();
   }));
 
+  els.newGroupBtn.addEventListener("click", () => openGroupForm("create"));
+  els.groupInviteBtn.addEventListener("click", () => openGroupForm("add"));
+  els.groupCancel.addEventListener("click", () => { els.groupForm.hidden = true; });
+  els.groupCreate.addEventListener("click", () => busy(els.groupCreate, async () => {
+    sayErr("");
+    const chosen = [...els.groupMembers.querySelectorAll("input[type=checkbox]:checked")].map((cb) => cb.dataset.peer);
+    if (!chosen.length) throw new Error("Choose at least one friend.");
+    if (groupFormMode === "create") {
+      const name = els.groupName.value.trim().slice(0, 60) || "Group";
+      const id = "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      groups[id] = { name, members: chosen, msgs: [] };
+      saveGroups();
+      const inv = JSON.stringify({ bcg: 1, g: id, gn: name, inv: true });
+      for (const m of chosen) { try { await mesh.sendMessage(m, inv); } catch {} }
+      els.groupForm.hidden = true;
+      els.groupName.value = "";
+      openGroupThread(id);
+      await refresh();
+    } else {
+      const g = groups[groupFormTarget];
+      if (!g) throw new Error("Open a group first.");
+      for (const m of chosen) if (!g.members.includes(m)) g.members.push(m);
+      saveGroups();
+      const inv = JSON.stringify({ bcg: 1, g: groupFormTarget, gn: g.name, inv: true });
+      for (const m of chosen) { try { await mesh.sendMessage(m, inv); } catch {} }
+      els.groupForm.hidden = true;
+      openGroupThread(groupFormTarget);
+      await refresh();
+    }
+  }));
+  els.inviteBtn.addEventListener("click", () => busy(els.inviteBtn, async () => {
+    await refreshMyCardQr();
+    const link = `${location.origin}${location.pathname}#invite=${encodeURIComponent(encodeInviteText(els.myCard.value))}`;
+    await copyText(link, els.inviteBtn);
+    sayStatus("Invite link copied. Send it to a friend; opening it adds you as a contact.");
+  }));
+
   els.backBtn.addEventListener("click", closeThread);
   els.renameBtn.addEventListener("click", () => {
     if (!selected) return;
@@ -517,6 +706,11 @@ window.BlueChatApp = (() => {
     sayErr("");
     const text = els.text.value.trim();
     if (!text) throw new Error("Write a message first.");
+    if (selectedGroup) {
+      await sendGroupMessage(text);
+      els.text.value = "";
+      return;
+    }
     if (!selected) throw new Error("Choose a contact first.");
     if (!peers[selected]?.pub) throw new Error("Pair by card or Bluetooth handshake first so this message stays sealed.");
     await mesh.sendMessage(selected, text, { kind: els.kind.value || "chat" });
@@ -526,6 +720,7 @@ window.BlueChatApp = (() => {
 
   els.promiseBtn.addEventListener("click", () => busy(els.promiseBtn, async () => {
     sayErr("");
+    if (selectedGroup) throw new Error("Promises are one-to-one. Open a chat first.");
     if (!selected) throw new Error("Choose a contact first.");
     if (!peers[selected]?.pub) throw new Error("Pair by card or Bluetooth handshake first so this promise stays sealed.");
     const sats = Number(els.promiseAmt.value);
@@ -614,7 +809,26 @@ window.BlueChatApp = (() => {
   // --- Boot ---
   (async () => {
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/bluechat/sw.js", { scope: "/bluechat/" }).catch(() => {});
+      navigator.serviceWorker.register("/bluechat/sw.js", { scope: "/bluechat/" }).then((reg) => {
+        // Background updates: an installed app checks for a new worker every
+        // minute, on focus, and on returning to the tab, so it never sits on
+        // stale code. A new worker applies only while the tab is hidden and
+        // no draft is typed, so nobody loses a message to an upgrade.
+        const check = () => { reg.update().catch(() => {}); };
+        setInterval(check, 60_000);
+        window.addEventListener("focus", check);
+        document.addEventListener("visibilitychange", () => {
+          if (document.hidden) {
+            if (window.__bcPendingUpdate && !els.text.value.trim()) location.reload();
+          } else {
+            check();
+          }
+        });
+        navigator.serviceWorker.addEventListener("controllerchange", () => {
+          if (document.hidden && !els.text.value.trim()) location.reload();
+          else window.__bcPendingUpdate = true;
+        });
+      }).catch(() => {});
     }
     const standalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
     const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
@@ -645,6 +859,7 @@ window.BlueChatApp = (() => {
       });
       mesh.on("peer:disconnected", () => refresh().catch(() => {}));
       mesh.on("message:received", ({ envelope }) => {
+        if (handleGroupWrap(envelope)) return;
         if (activeTab !== "chats" || selected !== envelope.from) {
           unreadByPeer.set(envelope.from, (unreadByPeer.get(envelope.from) || 0) + 1);
           updateUnreadTab();
@@ -658,6 +873,16 @@ window.BlueChatApp = (() => {
 
       await refresh();
       await refreshMyCardQr();
+      if (location.hash.startsWith("#invite=")) {
+        try {
+          const added = await mesh.importPeer(decodeInviteText(decodeURIComponent(location.hash.slice(8))), "");
+          sayStatus(`Added ${added.name || shortId(added.deviceId)}.`);
+          history.replaceState(null, "", location.pathname + location.search);
+          openThread(added.deviceId);
+        } catch {
+          history.replaceState(null, "", location.pathname + location.search);
+        }
+      }
       // Quietly reconnect any previously authorized BLE peripherals in range.
       mesh.reconnectBluetooth().then((found) => {
         if (found.length) refresh().catch(() => {});
