@@ -311,6 +311,7 @@ html.nd-kb body.nd-app{top:var(--nd-vvt,0px);bottom:auto;height:var(--nd-vvh,100
 html.nd-kb .pos-nav{display:none!important}
 html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
 html.nd-kb .nd-scroll,html.nd-kb .nd-center-scroll{padding-bottom:28px}
+[hidden]{display:none!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Shops · Ndalashi","url":"https://altradits.com/ndalashi/shops"}</script>
 </head>
@@ -449,6 +450,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <span class="pickup-code" id="od-pickup-code"></span>
       </div>
       <div class="track-card" id="od-tracker" hidden></div>
+      <button type="button" class="nd-btn full" id="od-confirm-done" hidden data-i18n="confirmReceivedBtn">Confirm received</button>
       <div id="od-receipt-wrap" hidden style="width:100%;display:flex;flex-direction:column;gap:8px">
         <div id="od-receipt"></div>
         <button type="button" class="nd-btn ghost sm full" id="od-receipt-pdf" data-i18n="downloadReceipt">Download Receipt (PDF)</button>

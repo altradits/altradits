@@ -32,7 +32,6 @@ test("vuka app is routed on both stacks, installable, and free of mock/demo copy
   assert.match(read("llms.txt"), /^.*https:\/\/altradits\.com\/vuka$/m, "llms.txt lists /vuka");
   assert.doesNotMatch(read("llms.txt"), /Vuka demo|sandbox API/i, "llms.txt describes live Vuka");
   assert.doesNotMatch(html, /—/, "no em-dashes on the page");
-
   // PWA manifest, icons, and service worker (slashed scope so SW controls /vuka/)
   assert.match(html, /rel="manifest" href="\/vuka\/manifest\.webmanifest"/, "manifest linked");
   assert.equal(man.start_url, "/vuka/");
