@@ -70,7 +70,7 @@ export const PhonesAndSecurity: React.FC<{ onChanged?: () => void }> = ({ onChan
           ) : (
             <div className="grid grid-cols-[1fr_7rem] gap-2">
               <input type="password" inputMode="numeric" maxLength={6} name="yb-cancel-pin" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true"
-                value={cancelPin} onChange={(e) => setCancelPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN"
+                value={cancelPin} onChange={(e) => setCancelPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN" aria-label="PIN to cancel recovery"
                 className="yb-sensitive w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-2.5 text-xs font-mono text-[var(--yb-on-surface)] focus:outline-none focus:border-[var(--yb-primary)] tracking-[0.3em]" />
               <button type="button" disabled={busy || cancelPin.length !== 6} onClick={cancel}
                 className="w-full h-10 rounded-full border border-red-500/60 text-red-100 font-semibold text-xs flex items-center justify-center disabled:opacity-50">Cancel it</button>
@@ -92,11 +92,11 @@ export const PhonesAndSecurity: React.FC<{ onChanged?: () => void }> = ({ onChan
         <div className="space-y-2">
           <div className="grid grid-cols-3 gap-2">
             <input type="password" inputMode="numeric" maxLength={6} name="yb-pin-old" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true"
-              value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Old PIN" className={pinBox} />
+              value={oldPin} onChange={(e) => setOldPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Old PIN" aria-label="Old PIN" className={pinBox} />
             <input type="password" inputMode="numeric" maxLength={6} name="yb-pin-new" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true"
-              value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="New PIN" className={pinBox} />
+              value={newPin} onChange={(e) => setNewPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="New PIN" aria-label="New PIN" className={pinBox} />
             <input type="password" inputMode="numeric" maxLength={6} name="yb-pin-new2" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true"
-              value={newPin2} onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Again" className={pinBox} />
+              value={newPin2} onChange={(e) => setNewPin2(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="Again" aria-label="New PIN again" className={pinBox} />
           </div>
           <p className="text-[11px] text-[var(--yb-on-surface-variant)] px-1">Use a PIN you haven't used before.</p>
           <button type="button" disabled={busy || oldPin.length !== 6 || newPin.length !== 6 || newPin2.length !== 6} onClick={changePin}
@@ -111,7 +111,7 @@ export const PhonesAndSecurity: React.FC<{ onChanged?: () => void }> = ({ onChan
               <Smartphone className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{d.current ? 'This phone' : `Phone added ${when(d.at)}`}<span className="block text-[10px] text-[var(--yb-on-surface-variant)]">Last used {when(d.lastSeen)}</span></span>
             </span>
-            <button type="button" onClick={() => { setRemoving(removing === d.id ? '' : d.id); setPin(''); setError(''); }} className="text-[11px] font-semibold text-[var(--yb-primary)] hover:underline shrink-0">Remove</button>
+            <button type="button" onClick={() => { setRemoving(removing === d.id ? '' : d.id); setPin(''); setError(''); }} aria-label={d.current ? 'Remove this phone' : `Remove phone added ${when(d.at)}`} className="text-[11px] font-semibold text-[var(--yb-primary)] hover:underline shrink-0">Remove</button>
           </li>
         ))}
       </ul>
@@ -119,7 +119,7 @@ export const PhonesAndSecurity: React.FC<{ onChanged?: () => void }> = ({ onChan
       {removing && (
         <div className="grid grid-cols-[1fr_7rem] gap-2">
           <input type="password" inputMode="numeric" maxLength={6} name="yb-remove-pin" autoComplete="new-password" data-lpignore="true" data-1p-ignore="true"
-            value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN"
+            value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, '').slice(0, 6))} placeholder="PIN" aria-label="PIN to remove phone"
             className="yb-sensitive w-full bg-[var(--yb-surface)] border border-[var(--yb-outline-variant)] rounded-2xl px-4 py-2.5 text-xs font-mono text-[var(--yb-on-surface)] focus:outline-none focus:border-[var(--yb-primary)] tracking-[0.3em]" />
           <button type="button" disabled={busy || pin.length !== 6} onClick={remove}
             className="w-full h-10 rounded-full border border-[var(--yb-outline-variant)] hover:border-red-500/60 text-[var(--yb-on-surface)] font-semibold text-xs flex items-center justify-center disabled:opacity-50">Remove phone</button>
