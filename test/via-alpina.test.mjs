@@ -19,7 +19,7 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const api = await import(`${ROOT}/api/via-alpina.js`);
 const { quote, publicRooms } = await import(`${ROOT}/lib/via-alpina.js`);
 const yw = await import(`${ROOT}/lib/ywallet.js`);
-const { setJSON, getJSON } = await import(`${ROOT}/lib/store.js`);
+const { setJSON, getJSON, locked } = await import(`${ROOT}/lib/store.js`);
 
 const day = (offset) => {
   const d = new Date();
@@ -100,6 +100,17 @@ test("with the wallet set up but no node, booking refuses offline and confirms n
   assert.equal(body.bolt11, undefined, "no invoice is handed out when the node cannot make one");
   const lodge = await yw.walletByHandle("viaalpina");
   assert.equal(lodge.balance, 0, "an unpaid attempt moves no sats");
+});
+
+test("store locked serializes same-key work and survives rejections", async () => {
+  const order = [];
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+  const a = locked("mint-test", async () => { await delay(20); order.push("a"); return 1; });
+  const b = locked("mint-test", async () => { order.push("b"); return 2; });
+  assert.deepEqual(await Promise.all([a, b]), [1, 2]);
+  assert.deepEqual(order, ["a", "b"], "same-key work runs one at a time, in order");
+  await assert.rejects(locked("mint-test", async () => { throw new Error("boom"); }), /boom/);
+  assert.equal(await locked("mint-test", async () => 3), 3, "the chain continues after a rejection");
 });
 
 test("polling needs the invoice hash: unknown bookings answer 404", async () => {
