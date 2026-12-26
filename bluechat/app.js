@@ -231,17 +231,17 @@ window.BlueChatApp = (() => {
     const count = live.length;
     const supported = mesh.isBluetoothSupported();
     els.blePill.classList.toggle("live", count > 0);
-    els.blePillText.textContent = count > 0 ? `BLE ${count}` : (supported ? "Bluetooth" : "Offline");
+    els.blePillText.textContent = count > 0 ? `${count} connected` : (supported ? "Bluetooth" : "Relay");
 
-    els.bleBadge.textContent = count > 0 ? `${count} connected` : (supported ? "Ready" : "Unavailable");
+    els.bleBadge.textContent = count > 0 ? `${count} linked` : (supported ? "Ready" : "Via relay");
     els.bleBadge.classList.toggle("ok", count > 0);
     els.connectBleBtn.disabled = !supported;
     els.connectAllBleBtn.disabled = !supported;
     els.reconnectBleBtn.disabled = !supported;
     els.emptyBleBtn.disabled = !supported;
     els.bleNote.textContent = supported
-      ? "Connects to nearby BlueChat BLE nodes or peripherals over Web Bluetooth GATT and relays sealed envelopes across connected peers."
-      : "This browser does not expose Web Bluetooth (use Chrome on Android or desktop for BLE). Offline QR and code exchange works here today.";
+      ? "Bluetooth reaches nearby nodes and peripherals. Other BlueChat apps find each other automatically over the relay while online, no pairing needed."
+      : "This browser has no Web Bluetooth. Other BlueChat apps online find each other automatically over the relay, and offline QR and code exchange works here today.";
   }
 
   async function renderPeerList() {
@@ -326,7 +326,7 @@ window.BlueChatApp = (() => {
 
     els.connectedPeers.replaceChildren();
     if (!live.length) {
-      els.connectedPeers.append(mk("p", "bc-muted", "No Bluetooth devices connected yet. Tap Connect Bluetooth to pair a nearby node."));
+      els.connectedPeers.append(mk("p", "bc-muted", "No devices connected yet. Other BlueChat apps find each other automatically when online; tap Connect Bluetooth to pair a nearby node."));
     } else {
       for (const p of live) {
         const row = mk("div", "bc-mesh-row");
@@ -634,7 +634,7 @@ window.BlueChatApp = (() => {
     try {
       const savedName = localStorage.getItem("bc:displayName") || "";
       els.name.value = savedName;
-      mesh = SDK().createMeshNode({ storage: localStorageAdapter(), displayName: savedName });
+      mesh = SDK().createMeshNode({ storage: localStorageAdapter(), displayName: savedName, relay: true });
       bc = mesh.core;
       myId = await bc.deviceId();
       els.myShort.textContent = shortId(myId);

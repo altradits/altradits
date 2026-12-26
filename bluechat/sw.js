@@ -3,7 +3,7 @@
 // page never mixes with stale script; offline, the last cached shell opens
 // immediately. Fonts, icons and static assets stay cache-first.
 // Bump CACHE whenever any cached shell file changes.
-const CACHE = "bluechat-v2";
+const CACHE = "bluechat-v3";
 const SHELL = [
   "/bluechat/",
   "/bluechat/index.html",

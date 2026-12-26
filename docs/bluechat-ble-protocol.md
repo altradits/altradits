@@ -88,7 +88,27 @@ and camera scan.
   (NimBLE-Arduino) onto an ESP32/ESP32-S3/ESP32-C3 to bring up an instant
   multi-phone BlueChat BLE mesh relay.
 
-## 5. Quick SDK Usage
+## 5. Online Relay Transport (installed web apps)
+
+Two installed web apps cannot pair over Bluetooth: Web Bluetooth is
+central-only, so a browser (installed PWA on a phone, Chrome on a
+laptop) can scan for peripherals but can never advertise itself as
+one. Neither app will ever appear in the other's device picker.
+
+`createRelayTransport` in `bluechat/sdk.js` closes that gap through
+the server endpoints in `api/bluechat.js` (`POST /api/bluechat/presence`,
+`POST /api/bluechat/frame`, `GET /api/bluechat/frames`): each open app
+registers its public device id, discovers peers registered in the last
+45 seconds, and exchanges the same binary mesh frames (signed HELLO
+cards, sealed envelopes, ACKs) through per-peer in-memory mailboxes
+that expire within minutes. The server carries ciphertext and public
+identity cards only; envelope bodies stay sealed end to end, verified
+by the same card-signature handshake as BLE. Apps enable it with
+`createMeshNode({ relay: true })`; the BlueChat web app does so by
+default. Bluetooth remains the transport for peripherals (ESP32 till
+nodes, native companions) and works alongside the relay.
+
+## 6. Quick SDK Usage
 
 ```js
 const mesh = window.BlueChatSDK.createMeshNode({
