@@ -1,0 +1,33 @@
+{
+  "id": "/vuka/",
+  "name": "Vuka: KES to Sats",
+  "short_name": "Vuka",
+  "description": "Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning.",
+  "start_url": "/vuka/",
+  "scope": "/vuka/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#EEF2F6",
+  "theme_color": "#0F1B2D",
+  "icons": [
+    {
+      "src": "/vuka/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/vuka/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/vuka/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
