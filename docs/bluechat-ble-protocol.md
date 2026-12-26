@@ -67,7 +67,7 @@ handles out-of-order frames, and ignores duplicate sequence numbers.
    delivery receipt addressed to the original sender, which hops home over the
    same mesh links.
 
-## 4. Browser Reality
+## 4. Browser Reality and Ready-to-Flash ESP32 Relay
 
 Web Bluetooth is Central-only and available in Chromium browsers (Android
 Chrome, macOS/Windows/Linux Chrome and Edge). Browsers cannot advertise as BLE
@@ -76,6 +76,17 @@ nodes, Raspberry Pi bridges, or native companions) and bridges between multiple
 simultaneously connected peers. Where Web Bluetooth is unavailable (for example
 iOS Safari or Firefox), the exact same sealed envelopes move offline by QR code
 and camera scan.
+
+- **Adaptive MTU fallback**: the SDK automatically steps down packet MTU per
+  link (`180 -> 64 -> 20` bytes) if a BLE 4.0/4.2 peripheral rejects larger
+  GATT writes.
+- **Multi-phone BLE relay hub**: when multiple phones connect to one ESP32
+  relay peripheral, each newly connected phone sends `HELLO`, and connected
+  phones reply once (`reply: true`) so all phones automatically exchange
+  verified X25519 sealing keys and chat end-to-end encrypted through the hub.
+- **ESP32 reference firmware**: flash `docs/bluechat-esp32-relay.ino`
+  (NimBLE-Arduino) onto an ESP32/ESP32-S3/ESP32-C3 to bring up an instant
+  multi-phone BlueChat BLE mesh relay.
 
 ## 5. Quick SDK Usage
 

@@ -394,3 +394,136 @@ test("forged HELLO identity card over Bluetooth is rejected and never paired", a
   assert.ok(errors.some((e) => /invalid identity card/i.test(e)), "forged card rejection reported");
   await good.destroy();
 });
+
+test("adaptive MTU fallback automatically steps down from 180 to 20 bytes on strict BLE 4.0 peripherals", async () => {
+  // Simulate two peers connected over a strict BLE 4.0 link (max 20-byte GATT writes).
+  const listenersA = { chunk: new Set(), link: new Set(), disc: new Set() };
+  const listenersB = { chunk: new Set(), link: new Set(), disc: new Set() };
+  const makeStrictTransport = (mine, other) => ({
+    id: "ble",
+    isSupported: () => true,
+    async send(linkId, bytes) {
+      if (bytes.length > 20) {
+        const err = new Error("GATT Error: Invalid attribute value length");
+        err.name = "InvalidModificationError";
+        throw err;
+      }
+      const copy = new Uint8Array(bytes.length);
+      copy.set(bytes);
+      queueMicrotask(() => { for (const fn of other.chunk) fn(linkId, copy); });
+    },
+    links: () => [{ linkId: "strict-1", name: "BLE4-Node", transport: "ble" }],
+    onChunk: (fn) => { mine.chunk.add(fn); return () => mine.chunk.delete(fn); },
+    onLink: (fn) => { mine.link.add(fn); return () => mine.link.delete(fn); },
+    onDisconnect: (fn) => { mine.disc.add(fn); return () => mine.disc.delete(fn); },
+  });
+
+  const tA = makeStrictTransport(listenersA, listenersB);
+  const tB = makeStrictTransport(listenersB, listenersA);
+  // Start both nodes at default 180-byte MTU (far above the 20-byte BLE 4.0 limit!).
+  const nodeA = SDK.createMeshNode({ storage: mem(), transports: [tA], displayName: "Phone-A", mtu: 180, relayJitterMs: 0 });
+  const nodeB = SDK.createMeshNode({ storage: mem(), transports: [tB], displayName: "Phone-B", mtu: 180, relayJitterMs: 0 });
+
+  const mtuEvents = [];
+  nodeA.on("link:mtu", (e) => mtuEvents.push(e.mtu));
+  const handshakes = Promise.all([waitFor(nodeA, "peer:handshake"), waitFor(nodeB, "peer:handshake")]);
+
+  for (const fn of listenersA.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+  for (const fn of listenersB.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+  await handshakes;
+
+  assert.ok(mtuEvents.includes(20), "link stepped down automatically to 20-byte BLE 4.0 MTU");
+  const gotMsg = waitFor(nodeB, "message:received");
+  const gotReceipt = waitFor(nodeA, "receipt:received", (r) => r.state === "delivered");
+  const env = await nodeA.sendMessage(await nodeB.core.deviceId(), "Works even on 20-byte BLE 4.0 MTU!");
+  const [msg] = await Promise.all([gotMsg, gotReceipt]);
+  assert.equal(msg.envelope.body, "Works even on 20-byte BLE 4.0 MTU!");
+  assert.equal((await nodeA.core.track(env.id)).state, "delivered");
+
+  await Promise.all([nodeA.destroy(), nodeB.destroy()]);
+});
+
+test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phones via HELLO reply and chat end-to-end sealed", async () => {
+  // Simulate docs/bluechat-esp32-relay.ino: a dumb BLE peripheral hub that
+  // forwards raw 0xBC frames to every OTHER connected phone (split horizon).
+  const hubClients = new Map();
+  const makeHubTransport = (clientName) => {
+    const chunkListeners = new Set();
+    const linkListeners = new Set();
+    const discListeners = new Set();
+    let connected = false;
+    const entry = {
+      name: clientName,
+      emitChunk: (bytes) => { for (const fn of chunkListeners) fn("esp32-hub", bytes); },
+    };
+    const transport = {
+      id: "ble",
+      isSupported: () => true,
+      async send(_linkId, bytes) {
+        if (!connected) throw new Error("not connected");
+        // Hub validates magic+version only, forwards blind to all OTHER connected phones.
+        if (bytes.length < 12 || bytes[0] !== 0xbc || bytes[1] !== 0x01) return;
+        for (const [k, peer] of hubClients) {
+          if (k === clientName) continue;
+          const copy = new Uint8Array(bytes.length);
+          copy.set(bytes);
+          queueMicrotask(() => peer.emitChunk(copy));
+        }
+      },
+      links: () => (connected ? [{ linkId: "esp32-hub", name: "BlueChat-Relay", transport: "ble" }] : []),
+      onChunk: (fn) => { chunkListeners.add(fn); return () => chunkListeners.delete(fn); },
+      onLink: (fn) => { linkListeners.add(fn); return () => linkListeners.delete(fn); },
+      onDisconnect: (fn) => { discListeners.add(fn); return () => discListeners.delete(fn); },
+    };
+    return {
+      transport,
+      connect() {
+        connected = true;
+        hubClients.set(clientName, entry);
+        for (const fn of linkListeners) fn({ linkId: "esp32-hub", name: "BlueChat-Relay", transport: "ble" });
+      },
+    };
+  };
+
+  const hB = makeHubTransport("Phone-B");
+  const hA = makeHubTransport("Phone-A");
+  const hC = makeHubTransport("Phone-C");
+
+  const phoneB = SDK.createMeshNode({ storage: mem(), transports: [hB.transport], displayName: "Phone-B", relayJitterMs: 0 });
+  const phoneA = SDK.createMeshNode({ storage: mem(), transports: [hA.transport], displayName: "Phone-A", relayJitterMs: 0 });
+  const phoneC = SDK.createMeshNode({ storage: mem(), transports: [hC.transport], displayName: "Phone-C", relayJitterMs: 0 });
+
+  // Phone B joins the ESP32 hub first (alone; its initial HELLO goes to nobody).
+  hB.connect();
+  await settle(20);
+
+  // Later, Phone A and Phone C join the same ESP32 hub.
+  const bId = await phoneB.core.deviceId();
+  const cId = await phoneC.core.deviceId();
+  const aSawB = waitFor(phoneA, "peer:handshake", (p) => p.deviceId === bId);
+  const aSawC = waitFor(phoneA, "peer:handshake", (p) => p.deviceId === cId);
+  hA.connect();
+  await aSawB; // Phone B replied with its signed card!
+  hC.connect();
+  await aSawC; // Phone A now tracks BOTH Phone B and Phone C on the same hub link!
+
+  assert.equal(phoneA.stats().verifiedPeers, 2, "Phone A discovered both B and C on one ESP32 hub link");
+
+  // Phone A sends sealed messages to BOTH Phone B and Phone C through the hub.
+  const bGot = waitFor(phoneB, "message:received");
+  const cGot = waitFor(phoneC, "message:received");
+  const aRecB = waitFor(phoneA, "receipt:received", (r) => r.state === "delivered");
+  const envB = await phoneA.sendMessage(bId, "Secret for B");
+  const envC = await phoneA.sendMessage(cId, "Secret for C");
+  const [msgB, msgC] = await Promise.all([bGot, cGot, aRecB]);
+
+  assert.equal(msgB.envelope.body, "Secret for B");
+  assert.equal(msgC.envelope.body, "Secret for C");
+  assert.equal((await phoneB.core.inbox()).length, 1, "Phone B only opens its own message");
+  assert.equal((await phoneC.core.inbox()).length, 1, "Phone C only opens its own message");
+  assert.equal((await phoneA.core.track(envB.id)).state, "delivered");
+  await waitFor(phoneA, "receipt:received", (r) => r.forId === envC.id && r.state === "delivered").catch(() => {});
+  assert.equal((await phoneA.core.track(envC.id)).state, "delivered");
+
+  await Promise.all([phoneA.destroy(), phoneB.destroy(), phoneC.destroy()]);
+});

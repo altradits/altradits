@@ -29,13 +29,23 @@ window.BlueChatApp = (() => {
     return JSON.parse(t);
   }
 
+  function looksLikeFrameLines(text) {
+    if (typeof text !== "string" || !text.includes("\n")) return false;
+    const first = text.split("\n").map((l) => l.trim()).find(Boolean);
+    if (!first) return false;
+    try {
+      const f = JSON.parse(first);
+      return Boolean(f && f.v === 1 && typeof f.fid === "string" && Number.isInteger(f.seq) && Number.isInteger(f.total));
+    } catch { return false; }
+  }
+
   // Storage failures stay loud: never silently mint a fresh identity.
   const localStorageAdapter = () => ({
     get: (k) => { const v = localStorage.getItem(k); return v == null ? null : JSON.parse(v); },
     set: (k, v) => { localStorage.setItem(k, JSON.stringify(v)); },
   });
 
-  if (typeof document === "undefined") return { parsePeerInput, decodeAnyEnvelope, shortId };
+  if (typeof document === "undefined") return { parsePeerInput, decodeAnyEnvelope, looksLikeFrameLines, shortId };
 
   const $ = (id) => document.getElementById(id);
   const els = {
@@ -52,7 +62,7 @@ window.BlueChatApp = (() => {
     kind: $("bcKind"), promiseAmt: $("bcPromiseAmt"), promiseMemo: $("bcPromiseMemo"), promiseBtn: $("bcPromiseBtn"),
     text: $("bcText"), sendBtn: $("bcSendBtn"),
     bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"),
-    connectBleBtn: $("bcConnectBleBtn"), reconnectBleBtn: $("bcReconnectBleBtn"), syncBtn: $("bcSyncBtn"),
+    connectBleBtn: $("bcConnectBleBtn"), connectAllBleBtn: $("bcConnectAllBleBtn"), reconnectBleBtn: $("bcReconnectBleBtn"), syncBtn: $("bcSyncBtn"),
     meshStats: $("bcMeshStats"), connectedPeers: $("bcConnectedPeers"),
     outboxCount: $("bcOutboxCount"), outbox: $("bcOutbox"),
     myShort: $("bcMyShort"), copyId: $("bcCopyId"), name: $("bcName"), myQr: $("bcMyQr"),
@@ -72,6 +82,7 @@ window.BlueChatApp = (() => {
   let frameAssembler = null;
   let scanStream = null;
   let scanTimer = null;
+  const unreadByPeer = new Map();
 
   const mk = (tag, cls, text) => {
     const n = document.createElement(tag);
@@ -185,10 +196,18 @@ window.BlueChatApp = (() => {
 
   function openThread(peerId) {
     selected = peerId;
+    unreadByPeer.delete(peerId);
+    updateUnreadTab();
     els.listView.hidden = true;
     els.threadView.hidden = false;
     els.renameBar.hidden = true;
     renderThread().catch(() => {});
+  }
+
+  function updateUnreadTab() {
+    let total = 0;
+    for (const n of unreadByPeer.values()) total += n;
+    els.tabChats.textContent = total > 0 ? `Chats (${total})` : "Chats";
   }
 
   function closeThread() {
@@ -217,6 +236,7 @@ window.BlueChatApp = (() => {
     els.bleBadge.textContent = count > 0 ? `${count} connected` : (supported ? "Ready" : "Unavailable");
     els.bleBadge.classList.toggle("ok", count > 0);
     els.connectBleBtn.disabled = !supported;
+    els.connectAllBleBtn.disabled = !supported;
     els.reconnectBleBtn.disabled = !supported;
     els.emptyBleBtn.disabled = !supported;
     els.bleNote.textContent = supported
@@ -254,7 +274,9 @@ window.BlueChatApp = (() => {
       }
       meta.append(mk("span", "bc-peer-prev", preview));
       btn.append(av, meta);
-      if (last?.at) btn.append(mk("span", "bc-peer-time", when(last.at)));
+      const unread = unreadByPeer.get(id) || 0;
+      if (unread > 0) btn.append(mk("span", "bc-unread", String(unread)));
+      else if (last?.at) btn.append(mk("span", "bc-peer-time", when(last.at)));
       btn.addEventListener("click", () => openThread(id));
       els.peers.append(btn);
     }
@@ -386,21 +408,30 @@ window.BlueChatApp = (() => {
     if (btn) btn.disabled = false;
   };
 
-  async function doConnectBluetooth(btn) {
+  async function doConnectBluetooth(btn, { acceptAll = false } = {}) {
     sayErr("");
-    await busy(btn, async () => {
-      const info = await mesh.connectBluetooth();
+    if (btn) btn.disabled = true;
+    try {
+      const info = await mesh.connectBluetooth({ acceptAll });
       sayStatus(`Connected to ${info.name}. Handshaking over Bluetooth...`);
       await refresh();
-    });
+    } catch (e) {
+      // User cancelling the browser Bluetooth chooser is normal, not an error.
+      if (e?.name !== "NotFoundError" && !/cancel/i.test(String(e?.message || ""))) {
+        sayErr(String(e?.message || e));
+      }
+    } finally {
+      if (btn) btn.disabled = false;
+      updateBleHeader();
+    }
   }
 
   async function doReceiveInput(rawText) {
     sayErr("");
     const text = String(rawText || "").trim();
     if (!text) throw new Error("Paste or scan a message code first.");
-    // Support either single BC1/JSON envelope or newline-separated frames.
-    if (text.includes("\n") && !text.startsWith("BC1.") && !text.startsWith("{")) {
+    // Support either single BC1/JSON envelope or newline-separated JSON frames.
+    if (looksLikeFrameLines(text)) {
       if (!frameAssembler) frameAssembler = BC().createAssembler();
       let assembled = null;
       for (const line of text.split("\n")) {
@@ -446,6 +477,7 @@ window.BlueChatApp = (() => {
   els.emptyBleBtn.addEventListener("click", () => doConnectBluetooth(els.emptyBleBtn));
   els.emptyPairBtn.addEventListener("click", () => setTab("me"));
   els.connectBleBtn.addEventListener("click", () => doConnectBluetooth(els.connectBleBtn));
+  els.connectAllBleBtn.addEventListener("click", () => doConnectBluetooth(els.connectAllBleBtn, { acceptAll: true }));
   els.reconnectBleBtn.addEventListener("click", () => busy(els.reconnectBleBtn, async () => {
     sayErr("");
     const found = await mesh.reconnectBluetooth();
@@ -585,8 +617,11 @@ window.BlueChatApp = (() => {
       navigator.serviceWorker.register("/bluechat/sw.js", { scope: "/bluechat/" }).catch(() => {});
     }
     const standalone = window.matchMedia?.("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent || "") || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (standalone) {
       els.installHint.textContent = "Installed and ready offline.";
+    } else if (isIos) {
+      els.installHint.textContent = "On iPhone or iPad, tap Share in Safari, then Add to Home Screen so BlueChat opens offline.";
     }
     if (typeof navigator.share === "function") els.shareCardBtn.hidden = false;
     if ("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia) {
@@ -610,6 +645,10 @@ window.BlueChatApp = (() => {
       });
       mesh.on("peer:disconnected", () => refresh().catch(() => {}));
       mesh.on("message:received", ({ envelope }) => {
+        if (activeTab !== "chats" || selected !== envelope.from) {
+          unreadByPeer.set(envelope.from, (unreadByPeer.get(envelope.from) || 0) + 1);
+          updateUnreadTab();
+        }
         sayStatus(`New message from ${peerName(envelope.from)}.`);
         refresh().catch(() => {});
       });
@@ -632,5 +671,5 @@ window.BlueChatApp = (() => {
     }
   })();
 
-  return { parsePeerInput, decodeAnyEnvelope, shortId };
+  return { parsePeerInput, decodeAnyEnvelope, looksLikeFrameLines, shortId };
 })();

@@ -536,35 +536,57 @@ window.BlueChatSDK = (() => {
       return Boolean(sentToLink.get(linkKey)?.has(envId));
     }
 
+    function isLengthError(err) {
+      const name = String(err?.name || "");
+      const msg = String(err?.message || err || "");
+      return name === "InvalidModificationError" || /length|mtu|too long|exceed|invalid attribute/i.test(msg);
+    }
+
     async function sendPacket(linkKey, type, payloadText) {
       const link = links.get(linkKey);
       if (!link) throw new Error("BlueChatSDK: link not connected.");
-      const frames = encodeFrames(type, payloadText, { mtu });
-      for (const frame of frames) {
-        await link.transport.send(link.linkId, frame);
-        link.txFrames += 1;
+      const steps = [link.mtu, 64, GATT.MIN_MTU].filter((v, i, arr) => v >= GATT.MIN_MTU && v <= link.mtu && arr.indexOf(v) === i);
+      let lastErr = null;
+      for (const tryMtu of steps) {
+        const frames = encodeFrames(type, payloadText, { mtu: tryMtu });
+        try {
+          for (const frame of frames) {
+            await link.transport.send(link.linkId, frame);
+            link.txFrames += 1;
+          }
+          if (tryMtu !== link.mtu) {
+            link.mtu = tryMtu;
+            emit("link:mtu", { linkKey, mtu: tryMtu });
+          }
+          return;
+        } catch (err) {
+          lastErr = err;
+          if (!isLengthError(err) || tryMtu === GATT.MIN_MTU) throw err;
+        }
       }
+      if (lastErr) throw lastErr;
     }
 
-    async function sendHello(linkKey) {
+    async function sendHello(linkKey, { reply = false } = {}) {
       const [card, summary, heldFor] = await Promise.all([
         core.identityCard(displayName),
         core.encounterSummary(),
         core.heldFor(),
       ]);
-      await sendPacket(linkKey, PACKET_TYPES.HELLO, JSON.stringify({ card, summary, heldFor }));
+      await sendPacket(linkKey, PACKET_TYPES.HELLO, JSON.stringify({ card, summary, heldFor, reply: Boolean(reply) }));
     }
 
-    async function transmitEnvelope(linkKey, env, { direct = false } = {}) {
+    async function transmitEnvelope(linkKey, env, { direct = false, targetDeviceId = null } = {}) {
       const link = links.get(linkKey);
-      if (!link || !link.deviceId) return false;
+      if (!link || link.peers.size === 0) return false;
       if (wasSent(linkKey, env.id)) return false;
       markSent(linkKey, env.id);
       const compact = BC.compactEncode(env);
-      if (direct) pendingDirect.set(`${linkKey}:${env.id}`, env.to);
+      const destId = targetDeviceId || link.deviceId;
+      if (direct && destId) pendingDirect.set(`${linkKey}:${env.id}`, destId);
       try {
         await sendPacket(linkKey, PACKET_TYPES.ENVELOPE, compact);
-        emit("envelope:sent", { envId: env.id, to: env.to, linkKey, peerDeviceId: link.deviceId, direct });
+        emit("envelope:sent", { envId: env.id, to: env.to, linkKey, peerDeviceId: destId, direct });
         return true;
       } catch (err) {
         sentToLink.get(linkKey)?.delete(env.id);
@@ -575,35 +597,38 @@ window.BlueChatSDK = (() => {
     }
 
     // Flush held outbox envelopes across connected mesh links.
-    // 1. Direct delivery first whenever the destination is connected.
-    // 2. Originator envelopes obey spray-and-wait copy budgets via pickCarriers + handOff.
-    // 3. Relayed envelopes (from !== me, ttl > 0) obey controlled flooding + encounter ranking
-    //    with split horizon (never bounced back to excludeLink or any link that already saw env.id).
+    // Supports both 1-to-1 BLE peer links and multi-phone BLE hub peripherals
+    // (each link tracks all verified peer deviceIds heard over that link).
     async function flushOutbox({ excludeLink = null, onlyLink = null, onlyEnvId = null } = {}) {
       const myId = await core.deviceId();
       const box = await core.outbox();
       if (!box.length) return 0;
 
       const activeLinks = [...links.entries()]
-        .filter(([k, l]) => l.deviceId && k !== excludeLink && (!onlyLink || k === onlyLink));
+        .filter(([k, l]) => l.peers.size > 0 && k !== excludeLink && (!onlyLink || k === onlyLink));
       if (!activeLinks.length) return 0;
 
       let sent = 0;
       for (const env of box) {
         if (onlyEnvId && env.id !== onlyEnvId) continue;
 
-        // Direct delivery to destination if currently connected on any link.
-        const directEntry = activeLinks.find(([, l]) => l.deviceId === env.to);
+        // Direct delivery to destination if currently reachable on any link (1-to-1 or via hub).
+        const directEntry = activeLinks.find(([, l]) => l.peers.has(env.to));
         if (directEntry) {
           const [dKey] = directEntry;
-          if (await transmitEnvelope(dKey, env, { direct: true })) sent += 1;
+          if (await transmitEnvelope(dKey, env, { direct: true, targetDeviceId: env.to })) sent += 1;
           continue;
         }
 
-        // Otherwise choose relay carriers.
-        const candidates = activeLinks
-          .filter(([k, l]) => l.deviceId !== env.from && !wasSent(k, env.id))
-          .map(([k, l]) => ({ id: l.deviceId, linkKey: k, summary: l.summary || {}, lastSeen: l.connectedAt }));
+        // Otherwise choose relay carriers (one candidate per reachable verified peer).
+        const candidates = [];
+        for (const [k, l] of activeLinks) {
+          if (wasSent(k, env.id)) continue;
+          for (const [pid, pinfo] of l.peers) {
+            if (pid === env.from) continue;
+            candidates.push({ id: pid, linkKey: k, summary: pinfo.summary || {}, lastSeen: pinfo.seenAt || l.connectedAt });
+          }
+        }
         if (!candidates.length) continue;
 
         const isOriginator = env.from === myId;
@@ -613,7 +638,7 @@ window.BlueChatSDK = (() => {
             const cand = candidates.find((c) => c.id === pid);
             if (!cand) continue;
             const copy = { ...env, copies: 1 };
-            const ok = await transmitEnvelope(cand.linkKey, copy, { direct: false });
+            const ok = await transmitEnvelope(cand.linkKey, copy, { direct: false, targetDeviceId: pid });
             if (ok) {
               await core.handOff(env.id, pid);
               sent += 1;
@@ -626,7 +651,7 @@ window.BlueChatSDK = (() => {
           for (const pid of ranked) {
             const cand = candidates.find((c) => c.id === pid);
             if (!cand) continue;
-            if (await transmitEnvelope(cand.linkKey, env, { direct: false })) sent += 1;
+            if (await transmitEnvelope(cand.linkKey, env, { direct: false, targetDeviceId: pid })) sent += 1;
           }
         }
       }
@@ -666,10 +691,14 @@ window.BlueChatSDK = (() => {
           emit("error", new Error("BlueChatSDK: rejected peer with invalid identity card."));
           return;
         }
+        const alreadyKnown = link.peers.has(card.deviceId);
         link.deviceId = card.deviceId;
         link.card = card;
-        link.summary = (hello.summary && typeof hello.summary === "object") ? hello.summary : {};
-        link.heldFor = Array.isArray(hello.heldFor) ? hello.heldFor.map(String) : [];
+        const summary = (hello.summary && typeof hello.summary === "object") ? hello.summary : {};
+        const heldFor = Array.isArray(hello.heldFor) ? hello.heldFor.map(String) : [];
+        link.summary = summary;
+        link.heldFor = heldFor;
+        link.peers.set(card.deviceId, { card, summary, heldFor, seenAt: new Date(now()).toISOString() });
         await core.noteEncounter(card.deviceId, { pub: card.boxPubHex || null });
         emit("peer:handshake", {
           linkKey,
@@ -678,6 +707,11 @@ window.BlueChatSDK = (() => {
           bleName: link.bleName,
           transport: link.transport.id,
         });
+        // If a newly joined peer announces over a shared BLE relay hub, reply once
+        // with our own signed card so they immediately discover us too (reply:true stops loops).
+        if (!hello.reply && !alreadyKnown) {
+          await sendHello(linkKey, { reply: true }).catch(() => {});
+        }
         await flushOutbox({ onlyLink: linkKey });
         return;
       }
@@ -687,7 +721,7 @@ window.BlueChatSDK = (() => {
         try { env = BC.compactDecode(pkt.text()); } catch { return; }
         markSent(linkKey, env.id); // split horizon: never bounce back on incoming link
         const res = await core.receive(env);
-        await sendPacket(linkKey, PACKET_TYPES.ACK, JSON.stringify({ id: env.id, action: res.action })).catch(() => {});
+        await sendPacket(linkKey, PACKET_TYPES.ACK, JSON.stringify({ id: env.id, action: res.action, by: myId })).catch(() => {});
 
         if (res.action === "delivered") {
           emit("message:received", { envelope: res.envelope, linkKey });
@@ -711,7 +745,8 @@ window.BlueChatSDK = (() => {
         if (!ack || !ack.id) return;
         const pKey = `${linkKey}:${ack.id}`;
         const expectedDest = pendingDirect.get(pKey);
-        if (expectedDest && link.deviceId === expectedDest && (ack.action === "delivered" || ack.action === "duplicate")) {
+        const ackedByDest = expectedDest && (ack.by ? ack.by === expectedDest : link.peers.has(expectedDest));
+        if (ackedByDest && (ack.action === "delivered" || ack.action === "duplicate")) {
           pendingDirect.delete(pKey);
           // Relays retire their held copy once the destination ACKs direct delivery.
           // Original senders keep their outbox entry until the destination's signed
@@ -736,10 +771,12 @@ window.BlueChatSDK = (() => {
           transport,
           bleName: info.name || "BlueChat node",
           profile: info.profile || transport.id,
+          mtu,
           deviceId: null,
           card: null,
           summary: {},
           heldFor: [],
+          peers: new Map(), // deviceId -> { card, summary, heldFor, seenAt }
           connectedAt: new Date(now()).toISOString(),
           rxFrames: 0,
           txFrames: 0,
@@ -850,18 +887,41 @@ window.BlueChatSDK = (() => {
     }
 
     function connectedPeers() {
-      return [...links.values()].map((l) => ({
-        linkKey: l.linkKey,
-        linkId: l.linkId,
-        deviceId: l.deviceId,
-        name: l.card?.name || l.bleName,
-        bleName: l.bleName,
-        transport: l.transport.id,
-        profile: l.profile,
-        connectedAt: l.connectedAt,
-        rxFrames: l.rxFrames,
-        txFrames: l.txFrames,
-      }));
+      const out = [];
+      for (const l of links.values()) {
+        if (l.peers.size === 0) {
+          out.push({
+            linkKey: l.linkKey,
+            linkId: l.linkId,
+            deviceId: null,
+            name: l.bleName,
+            bleName: l.bleName,
+            transport: l.transport.id,
+            profile: l.profile,
+            mtu: l.mtu,
+            connectedAt: l.connectedAt,
+            rxFrames: l.rxFrames,
+            txFrames: l.txFrames,
+          });
+          continue;
+        }
+        for (const [deviceId, p] of l.peers) {
+          out.push({
+            linkKey: l.linkKey,
+            linkId: l.linkId,
+            deviceId,
+            name: p.card?.name || l.bleName,
+            bleName: l.bleName,
+            transport: l.transport.id,
+            profile: l.profile,
+            mtu: l.mtu,
+            connectedAt: l.connectedAt,
+            rxFrames: l.rxFrames,
+            txFrames: l.txFrames,
+          });
+        }
+      }
+      return out;
     }
 
     async function disconnectPeer(linkKey) {
@@ -908,12 +968,16 @@ window.BlueChatSDK = (() => {
       importEnvelopeCode,
       connectedPeers,
       disconnectPeer,
-      stats: () => ({
-        connectedLinks: links.size,
-        verifiedPeers: [...links.values()].filter((l) => l.deviceId).length,
-        relayedCount,
-        pendingAssemblies: assembler.pending(),
-      }),
+      stats: () => {
+        const verified = new Set();
+        for (const l of links.values()) for (const pid of l.peers.keys()) verified.add(pid);
+        return {
+          connectedLinks: links.size,
+          verifiedPeers: verified.size,
+          relayedCount,
+          pendingAssemblies: assembler.pending(),
+        };
+      },
       on,
       off,
       destroy,

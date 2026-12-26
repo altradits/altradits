@@ -39,7 +39,24 @@ test("BlueChat is an installable standalone app, not a marketing web page", () =
   assert.doesNotMatch(html, /class="topnav"/, "no website navigation bar in the app");
   assert.match(sw, /"\/bluechat\/sdk\.js"/, "service worker precaches the mesh SDK for offline boot");
   assert.match(sw, /"\/bluechat\/app\.js"/, "service worker precaches the app controller");
+  assert.match(sw, /"\/bluechat\/icons\/icon\.svg"/, "service worker precaches the SVG app icon");
   assert.match(sw, /"\/assets\/bluechat-core\.js"/, "service worker precaches the crypto core");
+  const ino = read("docs/bluechat-esp32-relay.ino");
+  assert.ok(ino.includes(window.BlueChatSDK.GATT.SERVICE_UUID), "ESP32 relay sketch advertises pinned BlueChat service UUID");
+  assert.ok(ino.includes(window.BlueChatSDK.GATT.TX_CHAR_UUID), "ESP32 relay sketch matches TX notify UUID");
+  assert.ok(ino.includes(window.BlueChatSDK.GATT.RX_CHAR_UUID), "ESP32 relay sketch matches RX write UUID");
+});
+
+test("offline frame-line detection recognizes newline-separated JSON frames from fragmentText", async () => {
+  const a = phone(), b = phone();
+  const bid = await b.deviceId();
+  await a.noteEncounter(bid, { pub: (await b.identity()).boxPubHex });
+  const env = await a.send(bid, "chat", "Long message ".repeat(40));
+  const code = BC.compactEncode(env);
+  const frameLines = BC.fragmentText(code, 200).map((f) => JSON.stringify(f)).join("\n");
+  assert.equal(App.looksLikeFrameLines(frameLines), true, "newline-separated JSON frames are detected even though they start with {");
+  assert.equal(App.looksLikeFrameLines(code), false, "single compact BC1 code is not treated as frames");
+  assert.equal(App.looksLikeFrameLines(JSON.stringify(env)), false, "single JSON envelope is not treated as frames");
 });
 
 test("every DOM id referenced by bluechat/app.js exists in bluechat/index.html", () => {
@@ -83,6 +100,10 @@ test("app wiring drives Bluetooth mesh SDK, offline worker, install prompt, and 
   const src = read("bluechat/app.js");
   assert.match(src, /SDK\(\)\.createMeshNode\(/, "boots via BlueChatSDK.createMeshNode");
   assert.match(src, /mesh\.connectBluetooth\(/, "wires real Bluetooth connect action");
+  assert.match(src, /acceptAll: true/, "offers Scan all BLE fallback for peripherals omitting 128-bit UUID ads");
+  assert.match(src, /NotFoundError/, "cancelling Bluetooth chooser stays calm without an error banner");
+  assert.match(src, /unreadByPeer/, "tracks unread counts when messages arrive in background tabs");
+  assert.match(src, /Add to Home Screen/, "gives iOS Safari install instructions");
   assert.match(src, /mesh\.reconnectBluetooth\(/, "wires reconnect for known BLE peripherals");
   assert.match(src, /mesh\.flushOutbox\(/, "wires manual mesh sync");
   assert.match(src, /mesh\.sendMessage\(selected/, "sends messages through mesh SDK");

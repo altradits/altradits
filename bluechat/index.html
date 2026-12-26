@@ -177,6 +177,10 @@ body.bc-shell{position:fixed;inset:0;width:100%;height:var(--bc-vvh,100dvh);max-
 .bc-peer-name{font:700 .98rem/1.2 Figtree,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc-peer-prev{font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bc-peer-time{font-size:.76rem;color:var(--muted);flex:none}
+.bc-unread{
+  min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--btc);color:#0F1B2D;
+  font:800 .74rem/20px Figtree,sans-serif;text-align:center;flex:none;
+}
 
 /* Thread view */
 .bc-thread-head{
@@ -260,6 +264,7 @@ body.bc-kb-open .bc-tabs{display:none}
   <div class="bc-banner">
     <p id="bcErr" class="bc-err" role="alert" hidden></p>
     <p id="bcStatus" class="bc-ok" aria-live="polite" hidden></p>
+    <div id="bcScanBox" class="bc-card" hidden></div>
   </div>
 
   <main class="bc-main">
@@ -324,6 +329,7 @@ body.bc-kb-open .bc-tabs{display:none}
           <p id="bcBleNote" class="bc-muted"></p>
           <div class="bc-row">
             <button id="bcConnectBleBtn" class="bc-btn primary" type="button">Connect Bluetooth</button>
+            <button id="bcConnectAllBleBtn" class="bc-btn" type="button">Scan all BLE</button>
             <button id="bcReconnectBleBtn" class="bc-btn" type="button">Reconnect known</button>
             <button id="bcSyncBtn" class="bc-btn" type="button">Sync now</button>
           </div>
@@ -367,7 +373,6 @@ body.bc-kb-open .bc-tabs{display:none}
 
         <div class="bc-card">
           <h2 class="bc-h">Add contact</h2>
-          <div id="bcScanBox" hidden></div>
           <input id="bcPeerLabel" class="bc-input" type="text" placeholder="Name you know them by" aria-label="Contact name">
           <textarea id="bcPeerInput" class="bc-textarea bc-code" rows="2" placeholder="Paste their BlueChat card or ID" aria-label="BlueChat card or ID"></textarea>
           <div class="bc-row">
