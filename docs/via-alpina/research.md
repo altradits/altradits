@@ -218,7 +218,7 @@ pitching. Nothing here is invented; the strings are the live ones.
 | Needed | Shows now as | Ask for |
 | :--- | :--- | :--- |
 | Lodge wallet live for bookings | Booking answers: "Online booking is not set up yet. Please contact the lodge." | A short setup session with the owner or manager: approve the lodge wallet, agree who gets booking receipts, then a small test payment proves it end to end |
-| WhatsApp number | WhatsApp buttons stay hidden (the rooms API returns no number) | The lodge WhatsApp number in international format, with permission to publish the chat button |
+| WhatsApp number | Buttons show; click answers "WhatsApp chat is not set up yet" | The lodge WhatsApp number in international format, with permission to publish the chat button |
 | Confirmed nightly rates | Provisional KSh 6,500 (double) and KSh 6,000 (twin) from competitor anchors | Confirm both nightly rates and whether they change by season |
 | Check-out time | Omitted from the site (a listing claimed 00:00, not trusted) | The normal check-out time to publish |
 | Public contact details | No phone or email on the site; address only | A phone number and email the lodge is happy to publish for direct bookings |
