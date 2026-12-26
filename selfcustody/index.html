@@ -279,7 +279,8 @@
   #screen-home.prelogin .activity-toggle-wrap,
   #screen-home.prelogin .unlock-row { display: none; }
   #joinPaths[hidden] { display: none; }
-  #screen-send.confirming > *:not(#sendConfirm) { display: none !important; }
+  #screen-send.confirming .screen-bar { display: none !important; }
+  #screen-send.confirming #sendPanel > *:not(#sendConfirm):not(#sendErr):not(#sendResult) { display: none !important; }
   #screen-settings .settings-row { margin-top: 1rem; }
   #screen-settings .settings-h { margin-top: 1.05rem; }
   #screen-settings .panel, #screen-settings .listing { margin-top: 1.15rem; padding-top: 1rem; }
