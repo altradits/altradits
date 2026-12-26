@@ -37,7 +37,7 @@ if (!SERVER) {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".json": "application/json", ".ico": "image/x-icon", ".txt": "text/plain", ".xml": "application/xml; charset=utf-8", ".woff2": "font/woff2", ".ttf": "font/ttf", ".webmanifest": "application/manifest+json", ".mp3": "audio/mpeg", ".pdf": "application/pdf", ".wasm": "application/wasm" };
 // Only these paths are ever served: never .git, .env, lib/, data files.
-const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|vuka\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
+const PUBLIC = /^\/(404\.html|index\.html|admin\.html|library\.html|players\.html|friends\.html|portfolio\.html|donate\.html|roam\.html|bluechat\.html|bitcoin\.html|wallet\.html|wallet-guide\.html|bitcoin-core\.html|contact\.html|receipt\.html|bitcoin-core-checklist\.html|whitepaper-companion\.html|lightning-node\.html|send-to-kenya\.html|vuka\.html|lightning\.html|merchant-licensing\.html|docs\/developer-openapi\.json|robots\.txt|sitemap\.xml|llms\.txt|yebente\/choose\.(?:html|js|css)|yebente\/app\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|selfcustody\/(?:index\.html|manifest\.webmanifest|sw\.js|assets\/[\w.-]+|fonts\/[\w.-]+|icons\/[\w.-]+)|ktown\/(?:index\.html|pay\.html|terms\.html|manifest\.webmanifest|icons\/[\w.-]+\.(?:png|svg)|[\w.-]+\.(?:js|css))|ndalashi\/(?:index\.html|shops\.html|orders\.html|manifest\.webmanifest|sw\.js|[\w.-]+\.js|icons\/[\w.-]+\.png)|rent\/(?:index\.html|app\.js|style\.css|manifest\.webmanifest|sw\.js|icons\/[\w.-]+\.(?:png|svg))|assets\/[\w.-]+|assets\/marketing\/(?:(?:\d{4}-\d{2}|templates)\/)?[\w-][\w.-]*|assets\/players\/[\w-]+\.png|\.well-known\/acme-challenge\/[\w-]+)$/;
 // HSTS: browsers that have visited once only ever use HTTPS here (no includeSubDomains,
 // so other subdomains such as mail are unaffected). COOP: no other site keeps a handle
 // on our windows.
@@ -176,9 +176,9 @@ const server = http.createServer(async (req, res) => {
       const bridge = await import("./lib/yebente-bridge.mjs");
       return bridge.handleRates(res);
     }
-    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/lenders/…).
+    // /api/<name>; only Ye₿ente's, kTown's, Ndalashi's, Rent's and the lender sandbox take a sub-path (/api/yebente/mpesa/stkpush…, /api/rent/…, /api/lenders/…).
     const api = url.pathname.match(/^\/api\/([a-z]+)(\/[\w.\/-]+)?$/);
-    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
+    if (api && api[2] && api[1] !== "yebente" && api[1] !== "ktown" && api[1] !== "ndalashi" && api[1] !== "rent" && api[1] !== "lenders") { res.writeHead(404).end("Not found"); return; }
     if (api) {
       const file = path.join(ROOT, "api", `${api[1]}.js`);
       if (!fs.existsSync(file)) { res.writeHead(404).end("Not found"); return; }
@@ -244,7 +244,7 @@ const server = http.createServer(async (req, res) => {
     // Both wallet workers are scoped to their slashed address (/yebente/,
     // /self-custody/), so the bare address redirects there first; otherwise
     // the offline shell never controls the page people actually open.
-    if ((url.pathname === "/yebente" || url.pathname === "/self-custody") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
+    if ((url.pathname === "/yebente" || url.pathname === "/self-custody" || url.pathname === "/rent") && req.method === "GET") { res.writeHead(301, { Location: `${url.pathname}/${url.search}` }).end(); return; }
     // Ye₿ente: /yebente opens the wallet choice; the built custodial app lives in yebente/app, served at /yebente/app.
     const yb = url.pathname.match(/^\/yebente(?:\/(?:index\.html)?)?$/) ? "/yebente/choose.html" : url.pathname.match(/^\/yebente\/app(?:\/(?:index\.html)?)?$/) ? "/yebente/app/index.html" : url.pathname.match(/^\/yebente\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const ybChoose = url.pathname.match(/^\/yebente\/(choose\.(?:html|js|css))$/)?.[1];
@@ -255,10 +255,12 @@ const server = http.createServer(async (req, res) => {
       : url.pathname.match(/^\/k\/[A-Za-z0-9_-]{1,80}\/?$/) ? "/ktown/pay.html" : null;
     // Ndalashi: the phone-number till at /ndalashi.
     const nd = url.pathname.match(/^\/ndalashi\/orders\/?$/) ? "/ndalashi/orders.html" : url.pathname.match(/^\/ndalashi\/shops\/?$/) ? "/ndalashi/shops.html" : url.pathname.match(/^\/ndalashi(?:\/(?:index\.html)?)?$/) ? "/ndalashi/index.html" : null;
+    // Rent: monthly Bitcoin rental management PWA at /rent/.
+    const rn = url.pathname.match(/^\/rent(?:\/(?:index\.html)?)?$/) ? "/rent/index.html" : null;
     // Self-Custody: the Wavelength wallet in selfcustody/, served at /self-custody.
     const scFile = url.pathname.match(/^\/self-custody\/(manifest\.webmanifest|sw\.js|(?:assets|fonts|icons)\/[\w.-]+)$/)?.[1];
     const sc = url.pathname.match(/^\/self-custody(?:\/(?:spark\/)?(?:index\.html)?)?$/) ? "/selfcustody/index.html" : scFile ? `/selfcustody/${scFile}` : null;
-    const rel = kt ? kt : nd ? nd : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
+    const rel = kt ? kt : nd ? nd : rn ? rn : sc ? sc : oas ? oas : ybChoose ? `/yebente/${ybChoose}` : yb ? (yb.startsWith("/") ? yb : `/yebente/app/${yb}`) : page ? `/${page[1]}.html` : url.pathname === "/" ? "/index.html" : url.pathname;
     // Unknown addresses: a page miss answers our 404 page (still a 404); a
     // missing file answers plain text, as before.
     if (!PUBLIC.test(rel)) {
@@ -326,7 +328,7 @@ const server = http.createServer(async (req, res) => {
     if (rel === "/yebente/app/index.html") headers.Link = "</yebente/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     if (rel === "/selfcustody/index.html") headers.Link = "</self-custody/fonts/BananaYeti-Extrabold.woff2>; rel=preload; as=font; type=font/woff2; crossorigin";
     // Font files never change under the same name: keep them a year.
-    headers["Cache-Control"] = rel.startsWith("/selfcustody/assets/") && rel.endsWith(".js") ? "public, max-age=0, must-revalidate" : rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") ? "public, max-age=2592000" : "no-cache";
+    headers["Cache-Control"] = rel.startsWith("/selfcustody/assets/") && rel.endsWith(".js") ? "public, max-age=0, must-revalidate" : rel.endsWith(".woff2") || rel.startsWith("/yebente/app/assets/") || rel.startsWith("/yebente/app/fonts/") || rel.startsWith("/selfcustody/fonts/") ? "public, max-age=31536000, immutable" : rel.endsWith(".webmanifest") ? "public, max-age=86400" : rel.startsWith("/assets/") || rel.startsWith("/yebente/app/icons/") || rel.startsWith("/selfcustody/icons/") || rel.startsWith("/ktown/icons/") || rel.startsWith("/rent/icons/") ? "public, max-age=2592000" : "no-cache";
     if (rel.endsWith(".html")) import("./lib/visits.js").then((v) => v.recordVisit(req, url, rel)).catch(() => {});
     sendStatic(req, res, file, headers);
   } catch (err) {
@@ -364,6 +366,8 @@ async function maybeRunHourly() {
   import("./lib/bounces.js").then((b) => b.checkBounces()).then((r) => r.bounced && console.log("bounces", r)).catch((e) => console.error("bounces", e.message));
   // kTown: confirm recent pending payments for every shop, not only when a shop opens its app.
   import("./lib/ktown.js").then((k) => k.confirmAllPending()).catch((e) => console.error("ktown confirm", e.message));
+  // Rent: confirm pending Bitcoin rent/deposit payments settled after the browser closed.
+  import("./lib/rent.js").then((r) => r.reconcileOpenRentPayments()).catch((e) => console.error("rent confirm", e.message));
 }
 setInterval(() => maybeRunHourly().catch((e) => console.error("hourly", e)), 10 * 60 * 1000).unref();
 // Builder Path reminder to Stanley: once per Nairobi clock hour while today's

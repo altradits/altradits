@@ -25,6 +25,7 @@ never their own domains or accounts.
 - Roam (/roam): the travel face. Rails checked before you pay, abroad.
 - BlueChat (/bluechat): Bluetooth chat for the shop cluster. Nearby phones talk without internet; the internet is the fallback.
 - Ndalashi (/ndalashi): the till face. Phone-number till, sats in, M-Pesa out. Its standalone name is checked (ndalashi.com free); it spins out on Stanley's word.
+- Rent (/rent/): the rental face. Monthly rent in Bitcoin sats, automatic Altradits receipts, live tenant statements, and 1-month early exit requests.
 - Developer (/developer): the builder face. Lightning API, webhooks.
 - Learning (/library, /bitcoin-core, /bitcoin, guides): how money works.
 

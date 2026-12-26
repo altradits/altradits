@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<meta name="theme-color" content="#0F1B2D">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="/rent/icons/icon-192.png">
+<link rel="manifest" href="/rent/manifest.webmanifest">
+<title>Rent in Bitcoin · Altradits</title>
+<meta name="description" content="Simple monthly rent in Bitcoin sats. Instant Altradits receipts, live tenant statements, and 1-month early exit requests.">
+<link rel="canonical" href="https://altradits.com/rent/">
+<meta property="og:title" content="Rent in Bitcoin · Altradits">
+<meta property="og:description" content="Simple monthly rent in Bitcoin sats. Instant Altradits receipts, live tenant statements, and 1-month early exit requests.">
+<meta property="og:url" content="https://altradits.com/rent/">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Altradits Rent">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rent in Bitcoin · Altradits">
+<meta name="twitter:description" content="Simple monthly rent in Bitcoin sats. Instant Altradits receipts, live tenant statements, and 1-month early exit requests.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Altradits Rent">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Altradits Rent","url":"https://altradits.com/rent/","applicationCategory":"FinanceApplication"}</script>
+<link rel="stylesheet" href="/rent/style.css">
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a href="/vuka">Vuka</a><a href="/rent/" aria-current="page">Rent</a><a class="launch" href="/donate">Donate</a></nav></div>
+
+  <header class="hero noprint">
+    <div>
+      <h1>Rent in Bitcoin.</h1>
+      <p class="lead">Monthly rent in sats. Automatic Altradits receipts, live statements anytime, and simple 1-month exit requests.</p>
+    </div>
+    <button type="button" class="btn ghost sm" id="installBtn" hidden>Install app</button>
+  </header>
+
+  <p class="banner noprint" id="offlineBanner" role="status" hidden>You are offline. Showing your last saved statement. Connect to the internet to pay rent or submit requests.</p>
+
+  <!-- SIGNED-OUT ENTRY -->
+  <section id="viewAuth" class="noprint">
+    <div class="tabs" role="tablist" aria-label="Rent access">
+      <button type="button" class="tab" id="tabSignin" role="tab" aria-selected="true">Tenant sign in</button>
+      <button type="button" class="tab" id="tabSignup" role="tab" aria-selected="false">New tenant sign-up</button>
+      <button type="button" class="tab" id="tabLandlord" role="tab" aria-selected="false">Landlord</button>
+    </div>
+
+    <div class="card" id="panelSignin">
+      <h2>Sign in with email code</h2>
+      <p class="hint">No password to remember. We email a 6-digit code to your registered address.</p>
+      <form id="formCode" novalidate>
+        <div class="field">
+          <label for="inEmail">Email address</label>
+          <input id="inEmail" type="email" autocomplete="email" placeholder="tenant@domain.com" required>
+        </div>
+        <button type="submit" class="btn" id="btnSendCode">Send 6-digit code</button>
+        <p class="msg" id="codeMsg" role="status"></p>
+      </form>
+      <form id="formVerify" hidden novalidate>
+        <div class="field">
+          <label for="inCode">6-digit code from your email</label>
+          <input id="inCode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" required>
+        </div>
+        <div class="row">
+          <button type="submit" class="btn navy" id="btnVerify">Sign in</button>
+          <button type="button" class="btn ghost sm" id="btnResend">Send a new code</button>
+        </div>
+        <p class="msg" id="verifyMsg" role="alert"></p>
+      </form>
+    </div>
+
+    <div class="card" id="panelSignup" hidden>
+      <h2>New tenant sign-up</h2>
+      <p class="hint">All amounts are in sats. Payment options adjust automatically to your monthly rent amount. Altradits approves your lease before your first payment.</p>
+      <form id="formSignup" novalidate>
+        <div class="grid-2">
+          <div class="field"><label for="suName">Full name</label><input id="suName" maxlength="80" autocomplete="name" required></div>
+          <div class="field"><label for="suEmail">Email address</label><input id="suEmail" type="email" maxlength="120" autocomplete="email" required></div>
+          <div class="field"><label for="suUnit">Unit / House</label><input id="suUnit" maxlength="60" placeholder="e.g. Unit 4B" required></div>
+          <div class="field"><label for="suRent">Monthly rent (sats)</label><input id="suRent" type="number" min="1" step="1" inputmode="numeric" placeholder="250000" required></div>
+          <div class="field"><label for="suDue">Monthly due day (1 to 28)</label><input id="suDue" type="number" min="1" max="28" value="1" required></div>
+          <div class="field"><label for="suDeposit">1-month security deposit (sats)</label><input id="suDeposit" type="number" min="0" step="1" inputmode="numeric" placeholder="Same as monthly rent"></div>
+          <div class="field"><label for="suStart">Lease start date</label><input id="suStart" type="date" required></div>
+          <div class="field"><label for="suEnd">Lease end date</label><input id="suEnd" type="date" required></div>
+        </div>
+        <div class="rail-preview" id="suRailBox" hidden>
+          <strong id="suRailTitle">Payment options for this rent amount</strong>
+          <ul class="rail-list" id="suRailList"></ul>
+        </div>
+        <button type="submit" class="btn" id="btnSignup">Submit sign-up</button>
+        <p class="msg" id="signupMsg" role="status"></p>
+      </form>
+    </div>
+
+    <div class="card" id="panelLandlordAuth" hidden>
+      <h2>Landlord sign in</h2>
+      <p class="hint">Sign in with your Altradits admin token to see who paid, pull any tenant statement, approve sign-ups, and handle exit requests. You can also manage rentals in <a href="/admin#rent">/admin</a>.</p>
+      <form id="formLandlordAuth" novalidate>
+        <div class="field">
+          <label for="llToken">Admin token</label>
+          <input id="llToken" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn navy" id="btnLandlordLogin">Open landlord view</button>
+        <p class="msg err" id="llAuthMsg" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- TENANT DASHBOARD -->
+  <section id="viewTenant" hidden>
+    <div class="card">
+      <div class="space-between">
+        <div>
+          <h2 id="tHeading">Tenant account</h2>
+          <p class="hint" id="tMeta"></p>
+        </div>
+        <div class="row noprint">
+          <span class="pill" id="tStatusPill"></span>
+          <button type="button" class="btn ghost sm" id="btnTenantRefresh">Refresh</button>
+          <button type="button" class="btn ghost sm" id="btnTenantLogout">Sign out</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="banner noprint" id="tPendingNote" hidden>Your sign-up is waiting for landlord approval from Altradits. You will receive an email as soon as your lease is active.</div>
+
+    <!-- PAY RENT / DEPOSIT -->
+    <div class="card noprint" id="cardPay" hidden>
+      <h2>Pay rent in Bitcoin</h2>
+      <p class="hint" id="payRailHint"></p>
+      <div class="banner" id="depositDueBox" hidden>
+        <div class="space-between">
+          <div>
+            <strong>1-month security deposit due: <span id="depositDueAmt"></span></strong>
+            <div class="hint">Pay your deposit in sats now so it is recorded on your statement.</div>
+          </div>
+          <div class="row" id="depositPayBtns"></div>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="payMonth">Rent month</label>
+          <input id="payMonth" type="month">
+        </div>
+        <div class="field">
+          <label>Monthly rent</label>
+          <div class="mono" id="payRentDisplay"></div>
+        </div>
+      </div>
+      <div class="row" id="rentPayBtns"></div>
+      <p class="msg" id="payMsg" role="status"></p>
+
+      <div class="pay-box" id="activePayBox" hidden>
+        <strong id="apTitle"></strong>
+        <p class="hint" id="apSub"></p>
+        <img class="qr-img" id="apQr" alt="Bitcoin payment QR code">
+        <div class="mono" id="apString"></div>
+        <div class="row" style="justify-content:center;margin-top:.85rem">
+          <button type="button" class="btn sm" id="apCopy">Copy</button>
+          <a class="btn ghost sm" id="apOpenWallet" href="#">Open wallet</a>
+          <button type="button" class="btn ghost sm" id="apCheck">Check payment</button>
+          <button type="button" class="btn ghost sm" id="apClose">Close</button>
+        </div>
+        <p class="msg" id="apStatus" role="status"></p>
+        <p id="apReceiptWrap" hidden><a class="btn navy sm" id="apReceiptLink" target="_blank" rel="noopener" href="#">Download receipt (PDF)</a></p>
+      </div>
+    </div>
+
+    <!-- STATEMENT -->
+    <div class="card" id="cardStatement">
+      <div class="space-between" style="margin-bottom:.75rem">
+        <div>
+          <h2>Rent statement</h2>
+          <p class="hint" id="stSub"></p>
+        </div>
+        <div class="row noprint">
+          <button type="button" class="btn ghost sm" id="btnTenantCsv">Download CSV</button>
+          <button type="button" class="btn ghost sm" id="btnTenantPrint">Print / Save PDF</button>
+        </div>
+      </div>
+      <div class="kpis" id="stKpis"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>Period</th><th>Description</th><th class="num">Amount</th><th>Rail</th><th>Status</th><th>Receipt</th></tr>
+          </thead>
+          <tbody id="stBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EARLY TERMINATION -->
+    <div class="card noprint" id="cardExit" hidden>
+      <h2>Early termination & deposit</h2>
+      <div id="exitStatusBox" hidden></div>
+      <form id="formExit" novalidate>
+        <p class="hint" id="exitHelper">Submit your exit request at least 1 month (30 days) before leaving. Because Altradits holds your 1-month security deposit, you can ask to stay the final month rent-free or request your deposit refunded in sats.</p>
+        <div class="grid-2">
+          <div class="field">
+            <label for="exDate">Planned exit date</label>
+            <input id="exDate" type="date" required>
+            <small id="exDateHint"></small>
+          </div>
+          <div class="field">
+            <label for="exPref">Deposit option</label>
+            <select id="exPref">
+              <option value="rent_free_month">Stay final month rent-free (apply 1-month deposit)</option>
+              <option value="refund_deposit">Refund 1-month deposit in sats</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="exDestWrap" hidden>
+          <label for="exDest">Bitcoin or Lightning address for refund</label>
+          <input id="exDest" maxlength="400" placeholder="bc1q... or name@wallet.com">
+          <small>Altradits sends your deposit refund in sats manually to this address and records proof on your statement.</small>
+        </div>
+        <div class="field">
+          <label for="exReason">Note (optional)</label>
+          <input id="exReason" maxlength="300" placeholder="Optional note for Altradits">
+        </div>
+        <button type="submit" class="btn navy" id="btnExitSubmit">Submit exit request</button>
+        <p class="msg" id="exitMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- LANDLORD VIEW -->
+  <section id="viewLandlord" hidden>
+    <div class="card noprint">
+      <div class="space-between">
+        <div>
+          <h2>Landlord ledger · Altradits</h2>
+          <p class="hint" id="llNodeInfo"></p>
+        </div>
+        <div class="row">
+          <input id="llMonth" type="month" aria-label="Filter month" style="width:auto">
+          <button type="button" class="btn ghost sm" id="btnLlRefresh">Refresh</button>
+          <button type="button" class="btn ghost sm" id="btnLlLogout">Sign out</button>
+        </div>
+      </div>
+      <div class="kpis" id="llKpis" style="margin-top:.85rem"></div>
+    </div>
+
+    <div class="card noprint" id="llPendingCard" hidden>
+      <h2>Pending tenant sign-ups</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tenant</th><th>Unit</th><th class="num">Rent</th><th>Lease</th><th>Actions</th></tr></thead>
+          <tbody id="llPendingBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card noprint" id="llExitCard" hidden>
+      <h2>Exit requests & deposit refunds</h2>
+      <div id="llExitList" class="grid"></div>
+    </div>
+
+    <div class="grid-2 noprint">
+      <div class="card">
+        <h2>Paid this month</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tenant</th><th>Unit</th><th class="num">Sats</th><th>Receipt</th><th></th></tr></thead>
+            <tbody id="llPaidBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Unpaid / Rent-free</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Tenant</th><th>Unit</th><th class="num">Due</th><th>Status</th><th></th></tr></thead>
+            <tbody id="llUnpaidBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="llStmtCard" hidden>
+      <div class="space-between" style="margin-bottom:.75rem">
+        <div>
+          <h2 id="llStmtTitle">Tenant statement</h2>
+          <p class="hint" id="llStmtSub"></p>
+        </div>
+        <div class="row noprint">
+          <button type="button" class="btn ghost sm" id="btnLlStmtCsv">Download CSV</button>
+          <button type="button" class="btn ghost sm" id="btnLlStmtPrint">Print / Save PDF</button>
+          <button type="button" class="btn ghost sm" id="btnLlStmtClose">Close</button>
+        </div>
+      </div>
+      <div class="kpis" id="llStmtKpis"></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Period</th><th>Description</th><th class="num">Amount</th><th>Rail</th><th>Status</th><th>Receipt</th></tr></thead>
+          <tbody id="llStmtBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card noprint">
+      <div class="space-between" style="margin-bottom:.75rem">
+        <h2>All tenants</h2>
+        <button type="button" class="btn sm" id="btnToggleAddTenant">+ Add tenant</button>
+      </div>
+      <form id="formAddTenant" hidden novalidate style="margin-bottom:1rem;padding-bottom:1rem;border-bottom:1px solid var(--line)">
+        <div class="grid-2">
+          <div class="field"><label for="atName">Full name</label><input id="atName" maxlength="80" required></div>
+          <div class="field"><label for="atEmail">Email</label><input id="atEmail" type="email" maxlength="120" required></div>
+          <div class="field"><label for="atUnit">Unit</label><input id="atUnit" maxlength="60" required></div>
+          <div class="field"><label for="atRent">Monthly rent (sats)</label><input id="atRent" type="number" min="1" step="1" required></div>
+          <div class="field"><label for="atDue">Due day (1 to 28)</label><input id="atDue" type="number" min="1" max="28" value="1" required></div>
+          <div class="field"><label for="atDeposit">1-month deposit (sats)</label><input id="atDeposit" type="number" min="0" step="1"></div>
+          <div class="field"><label for="atStart">Lease start</label><input id="atStart" type="date" required></div>
+          <div class="field"><label for="atEnd">Lease end</label><input id="atEnd" type="date" required></div>
+        </div>
+        <label class="row" style="margin-bottom:.85rem;font-weight:600"><input id="atDepHeld" type="checkbox" style="width:auto;min-height:auto"> 1-month deposit already held</label>
+        <button type="submit" class="btn navy sm">Create active tenant</button>
+        <p class="msg" id="atMsg" role="status"></p>
+      </form>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tenant</th><th>Unit</th><th class="num">Rent</th><th>Deposit</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="llTenantsBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card noprint">
+      <h2>Bitcoin on-chain settings</h2>
+      <p class="hint">If your LND node can mint on-chain addresses, each on-chain rent payment gets a fresh address automatically. Otherwise, paste unused bc1q addresses from your node here.</p>
+      <form id="formRentSettings" novalidate>
+        <div class="field">
+          <label for="setFallbackAddr">Fallback bc1q address (optional)</label>
+          <input id="setFallbackAddr" maxlength="120" placeholder="bc1q...">
+        </div>
+        <div class="field">
+          <label for="setPoolAddrs">Add unused bc1q addresses to pool (one per line)</label>
+          <textarea id="setPoolAddrs" placeholder="bc1q..."></textarea>
+        </div>
+        <button type="submit" class="btn ghost sm">Save on-chain settings</button>
+        <p class="msg" id="setMsg" role="status"></p>
+      </form>
+    </div>
+  </section>
+
+  <footer class="sitefoot">
+    <span>Altradits Rent · Money without middlemen</span>
+    <span><a href="/">Home</a> · <a href="/contact">Help</a></span>
+  </footer>
+</div>
+<script src="/rent/app.js"></script>
+</body>
+</html>

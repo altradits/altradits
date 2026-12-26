@@ -1,0 +1,16 @@
+{
+  "name": "Altradits Rent",
+  "short_name": "Rent",
+  "description": "Simple monthly rent in Bitcoin. Receipts from Altradits, live tenant statements, and 1-month exit requests.",
+  "start_url": "/rent/",
+  "scope": "/rent/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#EEF2F6",
+  "theme_color": "#0F1B2D",
+  "icons": [
+    { "src": "/rent/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/rent/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/rent/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
