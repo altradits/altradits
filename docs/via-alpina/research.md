@@ -207,3 +207,40 @@ quotes, validation, wallet setup and both honest refusals.
   counted claims. As real reviews accumulate, verbatim quotes with
   attribution can be added; until then there is nothing positive to
   quote and none is invented.
+
+## Required from the lodge: the pitching list (2026-12-26)
+
+Each item below is something the booking site already needs. The middle
+column is exactly how the need shows today: the error a guest sees, or
+the feature staying hidden. The right column is the ask to make when
+pitching. Nothing here is invented; the strings are the live ones.
+
+| Needed | Shows now as | Ask for |
+| :--- | :--- | :--- |
+| Lodge wallet live for bookings | Booking answers: "Online booking is not set up yet. Please contact the lodge." | A short setup session with the owner or manager: approve the lodge wallet, agree who gets booking receipts, then a small test payment proves it end to end |
+| WhatsApp number | Buttons show; click answers "WhatsApp chat is not set up yet" | The lodge WhatsApp number in international format, with permission to publish the chat button |
+| Confirmed nightly rates | Provisional KSh 6,500 (double) and KSh 6,000 (twin) from competitor anchors | Confirm both nightly rates and whether they change by season |
+| Check-out time | Omitted from the site (a listing claimed 00:00, not trusted) | The normal check-out time to publish |
+| Public contact details | No phone or email on the site; address only | A phone number and email the lodge is happy to publish for direct bookings |
+| Real photos | Uploaded listing photos plus supplements marked illustrative | Phone photos of rooms, garden, restaurant and bar, or permission for staff to take them (shot list in nano-banana-briefs.md) |
+| Reviews | No verifiable review anywhere; the Reviews section links to Google | Ask past guests to review on Google; share any guest words the lodge may quote, with names as guests allow |
+
+Two knock-on needs: stays over 30 nights currently answer "Stays are
+up to 30 nights online. For a longer stay, contact the lodge." so the
+contact details and WhatsApp number above are also how long-stay and
+special requests get handled.
+
+Guest-side booking requirements already enforced with these exact
+errors: "Add the lead guest's name." / "Add a phone number or email so
+the lodge can reach you." / "Pick a check-in and a check-out date." /
+"Check-in cannot be in the past." / "Check-out must be after
+check-in." / "This room sleeps 2. Choose another room or fewer
+guests." Pitch guests accordingly: book with a name and a reachable
+phone or email.
+
+Internal, not a lodge ask: transient failures answer "Bitcoin payments
+are offline right now. Please try again later." and "The bitcoin price
+didn't answer. Try again in a minute." Those are our infrastructure
+retrying, never a lodge action. Likewise the Ye₿ente login Face ID
+controls answer with the real not-set-up error until biometric
+unlock is built; that decision is ours, not the lodge's.
