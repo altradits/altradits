@@ -116,3 +116,5 @@ td.num,th.num{text-align:right;white-space:nowrap}
   .wrap{max-width:none;padding:0}
   .card{border:0;padding:.5rem 0;box-shadow:none}
 }
+
+.sitefoot .soc{display:inline-flex;align-items:center;justify-content:center;min-width:2.75rem;min-height:2.75rem;color:inherit}
