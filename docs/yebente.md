@@ -1,5 +1,5 @@
 # Ye₿ente wallets
-Ye₿ente (/yebente) is a Bitcoin app with custodial Lightning wallets kept by Altradits on its own node. Balances live in a ledger on the server (lib/ywallet.js), never in the browser. The app source is yebente/src (React, Vite); its build in yebente/app is committed and served as files.
+Ye₿ente (/yebente) is a Bitcoin app with custodial Lightning wallets kept by Altradits on its own node. Balances live in a ledger on the server (lib/ywallet.js), never in the browser. The served build in yebente/app is committed and served as files; the standalone wallet repo is https://github.com/altradits/yebente (the earlier TypeScript wallet lives at https://github.com/altradits/yebente-original-wallet).
 
 ## The ledger
 - Every balance change runs under one ledger lock, so two requests can never spend the same sats; every change writes a history entry.
@@ -48,7 +48,7 @@ One secret for people: the 6-digit PIN (or fingerprint once it's on). The app op
 ## Buying sats with M-Pesa or Airtel Money via Bitika
 - The Buy provider until Daraja production access lands. Off unless YEBENTE_BITIKA_BUY=on with BITIKA_API_KEY (bk_test_ for the sandbox, bk_live_ after Bitika approves). Register at https://bitika.xyz/developers/portal for a test key, then request a live one. YEBENTE_BUY_PROVIDER pins the provider (bitika or mpesa); unset, Bitika wins while it is on. The Daraja STK flow stays in the code, untouched, for when Safaricom goes live.
 - Bitika charges the buyer's phone and pays sats to the buyer's own handle@altradits.com Lightning address (the LNURL-pay receive path). Altradits never touches shillings and never sells its own sats. Sats are credited only when the Lightning payment arrives and the invoice settles; a Bitika answer or webhook only updates the display status, never a balance. The app shows "Sats received" only when the wallet balance actually rises.
-- POST /api/yebente/wallet/buy/bitika {kes, phone} (signed in): the shared fiat quote (10 to 10,000 KES per payment, wallet and daily limits apply, Bitika's 3% fee shown), then a collect call with a fresh UUID Idempotency-Key kept with the record, so a double tap or retry never charges twice. Answers {code, sats, feeKes}.
+- POST /api/yebente/wallet/buy/bitika {kes, phone} (signed in): the shared fiat quote (10 to 5,000 KES per payment, 10,000 daily, wallet limits apply, Bitika's 3% fee shown), then a collect call with a fresh UUID Idempotency-Key kept with the record, so a double tap or retry never charges twice. Answers {code, sats, feeKes}.
 - GET /api/yebente/wallet/buy/bitika/:code (signed in, own wallet only): the display status, asked from Bitika by the server. The browser never sees the key and never calls Bitika; the page policy names no Bitika host.
 - Optional webhook POST /api/yebente/bitika/webhook/YEBENTE_BITIKA_HOOK_PATH: registered in the Bitika portal, verified with BITIKA_WEBHOOK_SECRET (HMAC-SHA256 over "<timestamp>.<raw body>", 5-minute window, constant-time compare), answered fast, display status only. Without it the app polls every 3 s for up to 3 minutes while the Buy screen is open.
 - payment_failed (paid, but the Lightning payout failed) tells the buyer: "Bitika will refund or retry: contact them with code X."
@@ -100,4 +100,7 @@ The app shows a control only when its feature can complete for a real user right
 - Top up with card: YEBENTE_CARD_BUY=on, the Pesapal credentials and PESAPAL_ENVIRONMENT=production (same test override).
 - Send Mobile: a payout option listed (M-Pesa through Tando is always on) and the node connected, or the direct M-Pesa option on (it needs no node).
 - Receive, Send: YEBENTE_WALLETS=on and the node connected.
-- My own Lightning wallet (start screen and Settings): YEBENTE_EXTERNAL_WALLETS=on. Hidden by default: without a WebLN wallet in the browser, its sends always fail, and it can never buy or top up.
+- My own Lightning wallet (start screen and Settings): YEBENTE_EXTERNAL_WALLETS=on. Hidden by default: without a connected wallet or a WebLN wallet in the browser, its sends always fail, and it can never buy or top up.
+
+## Your own wallet (Wallet Connect)
+The start screen offers "my own Lightning wallet". It pastes a Nostr Wallet Connect string from the person's own wallet app (Alby, Zeus and others). The secret stays on the phone. The app relays payments over Nostr, encrypted so only the person's wallet reads them. It talks only to four named relays (test/build-security.test.mjs). The Ye₿ente wallet beside it stays custodial, labeled as the teaching wallet, with the committed exit to this option.

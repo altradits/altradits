@@ -45,6 +45,16 @@ const J = (obj, status = 200, type = "application/json") =>
   new Response(JSON.stringify(obj), { status, headers: { "Content-Type": type } });
 const mockTando = async (raw) => {
   const u = new URL(String(raw));
+  // A seller's own Lightning address (sats settlement): any host, plain
+  // msat payRequest, invoices for the asked amount like a real wallet.
+  const addrPay = u.pathname.match(/^\/\.well-known\/lnurlp\/([A-Za-z0-9._-]+)$/);
+  if (addrPay && !/^\d+$/.test(addrPay[1])) {
+    const cb = `https://${u.hostname}/.well-known/lnurlp/${addrPay[1]}`;
+    if (u.searchParams.get("amount") === null) return J({ tag: "payRequest", callback: cb, minSendable: 1000, maxSendable: 100000000,
+      metadata: JSON.stringify([["text/plain", "Pay the shop"], ["text/identifier", `${addrPay[1]}@${u.hostname}`]]) });
+    const { pr, hash } = invoice(Number(u.searchParams.get("amount")));
+    return J({ pr, routes: [] });
+  }
   assert.equal(u.hostname, "bitcoin.co.ke", "kTown only ever calls Tando");
   assert.equal(u.protocol, "https:", "kTown only ever calls over https");
   const pay = u.pathname.match(/^\/\.well-known\/lnurlp\/(\d+)$/);
@@ -304,7 +314,7 @@ test("receipt: a completed payment lands in history and verifies the typed M-Pes
   const rc = await get(`receipt/${hash}`);
   assert.equal(rc.status, 200, JSON.stringify(rc.body));
   assert.deepEqual(rc.body, { success: true, status: "completed", paid: true, kes: 100, quoted: 100,
-    sats: 1010, feeKes: 1, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "JANE W MWANGI" });
+    sats: 1010, feeKes: 1, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "JANE W MWANGI", keptKes: 49 });
   const hist = (await get("history", { token: ada.session })).body.entries;
   const done = hist.find((e) => e.mpesaCode === "TIA7QK4M2P");
   assert.equal(done.status, "completed");
@@ -336,7 +346,7 @@ test("KES mode delivers exactly the quoted shillings, with the payer's fee on to
   tando.receipts.set(hash, receiptTx({ payToAccount: "254711222333", merchantName: "EXACT SHOP", currencyAmountSent: 20 }));
   const rc = await get(`receipt/${hash}`);
   assert.deepEqual(rc.body, { success: true, status: "completed", paid: true, kes: 20, quoted: 20,
-    sats: 202, feeKes: 0.2, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "EXACT SHOP" });
+    sats: 202, feeKes: 0.2, mode: "kes", mpesaCode: "TIA7QK4M2P", merchantName: "EXACT SHOP", keptKes: 10 });
   const hist = (await get("history", { token: session })).body.entries;
   assert.equal(hist.length, 1);
   assert.equal(hist[0].kesExpected, 20, "the quoted shillings");
@@ -932,12 +942,13 @@ test("phone samples are the undialable 07XX XXX XXX", async () => {
 
 test("the app and pay page: direct payments confirmed, forgotten PIN help, honest load errors, Kiswahili errors", () => {
   const read = (f) => fs.readFileSync(path.join(import.meta.dirname, "..", f), "utf8");
-  const app = read("ktown/app.js"), pay = read("ktown/pay.js"), html = read("ktown/index.html");
-  // 1. The app asks the server to check pending payments, only while visible, about every 20 s.
+  const app = read("ktown/app.js"), pay = read("ktown/pay.js"), html = read("ktown/index.html"), core = read("assets/till-core.js");
+  // 1. The app asks the server to check pending payments, only while visible, about every 5 s.
   assert.match(app, /api\("check", \{ method: "POST", auth: true \}\)/);
-  assert.match(app, /document\.visibilityState !== "visible"/);
-  assert.match(app, /CHECK_EVERY = 20e3/);
-  assert.match(app, /renderHistory\(d\.entries\)/);
+  assert.match(app, /onEntries: renderHistory/, "the face wires its history into the core's watch");
+  assert.match(core, /document\.visibilityState !== "visible"/);
+  assert.match(core, /CHECK_EVERY = 5e3/);
+  assert.match(core, /onEntries\(d\.entries\)/, "the core's watch refreshes history in place");
   // 3. Forgotten PIN line, both languages, plus the help contact.
   assert.match(app, /"Forgot your PIN\? Ask kTown help to reset it\."/);
   assert.match(app, /"Umesahau PIN\? Omba msaada wa kTown uiweke upya\."/);
@@ -946,14 +957,15 @@ test("the app and pay page: direct payments confirmed, forgotten PIN help, hones
   // 4. Unknown only for a 404.
   assert.match(pay, /e\.status === 404 \? t\("unknownQr"\)/);
   assert.equal((pay.match(/t\("unknownQr"\)/g) || []).length, 2, "the 404 and the missing id, nothing else");
-  assert.match(pay, /tryLater: "Try again in a minute\."/);
+  assert.match(core, /tryLater: "Try again in a minute\."/);
   // 5. Registration sends the app's language.
   assert.match(app, /agree: true, lang,/);
   // 7. Known server errors in Kiswahili; unknown lines stay as they are.
-  for (const en of ["Wrong number or PIN.", "Wrong PIN. Try again in 15 minutes.", "kTown is full for now.",
+  for (const en of ["Wrong number or PIN.", "Wrong PIN. Try again in 15 minutes.",
     "The payout service isn't reachable right now. Try again in a minute.", "Enter an M-Pesa number, like 07XX XXX XXX."])
-    assert.ok(app.includes(`"${en}":`), `Kiswahili for: ${en}`);
-  assert.match(app, /Too many wrong PINs/);
+    assert.ok(core.includes(`"${en}":`), `Kiswahili for: ${en}`);
+  assert.ok(app.includes(`"kTown is full for now.":`), "Kiswahili for: kTown is full for now.");
+  assert.match(core, /Too many wrong PINs/);
   assert.match(app, /el\.textContent = e && e\.message \? swErr\(e\.message\)/);
 });
 
@@ -971,24 +983,24 @@ test("printed poster: Bitcoin accepted here, scan to pay, and a QR strong enough
 
 test("every kTown QR is the Bitcoin QR code template, and no page markets the payout partner", () => {
   const rd = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), "utf8");
-  const app = rd("ktown/app.js"), pay = rd("ktown/pay.js"), css = rd("ktown/style.css");
-  for (const [f, js] of [["ktown/app.js", app], ["ktown/pay.js", pay]]) {
-    assert.match(js, /qrcode\(0, "H"\)/, `${f}: level H error correction, the centre logo covers part of the code`);
-    assert.doesNotMatch(js, /qrcode\(0, "[LMQ]"\)/, `${f}: no weaker code anywhere`);
-    assert.match(js, /class="tq-mid"><img src="(\$\{LOGO\}|\/assets\/logo\.png)"/, `${f}: the Altradits logo sits in the middle`);
-  }
-  assert.match(app, /const LOGO = "\/assets\/logo\.png"/, "ktown/app.js: the centre logo is the site's own file");
+  const app = rd("ktown/app.js"), pay = rd("ktown/pay.js"), css = rd("ktown/style.css"), core = rd("assets/till-core.js");
+  assert.match(core, /qrcode\(0, "H"\)/, "assets/till-core.js: level H error correction, the centre logo covers part of the code");
+  assert.doesNotMatch(core, /qrcode\(0, "[LMQ]"\)/, "assets/till-core.js: no weaker code anywhere");
+  assert.match(core, /class="tq-mid"><img src="(\$\{LOGO\}|\/assets\/logo\.png)"/, "assets/till-core.js: the Altradits logo sits in the middle");
+  for (const [f, js] of [["ktown/app.js", app], ["ktown/pay.js", pay]])
+    assert.doesNotMatch(js, /qrcode\(0,/, `${f}: the QR lives in the core, not the face`);
+  assert.match(core, /const LOGO = "\/assets\/logo\.png"/, "assets/till-core.js: the centre logo is the site's own file");
   assert.match(css, /\.qr-card\{[^}]*border:[^;]*solid var\(--orange\)/, "ktown/style.css: the orange frame");
   assert.match(css, /\.tq-mid\{[^}]*width:40%/, "ktown/style.css: the centre logo is 40% of the code wide");
   assert.match(css, /\.tcard\{[^}]*print-color-adjust:exact/, "ktown/style.css: printed cards keep their colours");
-  assert.match(app, /"www\.altradits\.com"/, "ktown/app.js: the printed card ends with the site address");
-  assert.match(app, /loadImg\(LOGO\)/, "ktown/app.js: the saved PNG carries the centre logo");
-  for (const f of ["index.html", "ktown/index.html", "ktown/pay.html", "ktown/app.js", "ktown/pay.js"]) {
+  assert.match(core, /"www\.altradits\.com"/, "assets/till-core.js: the printed card ends with the site address");
+  assert.match(core, /loadImg\(LOGO\)/, "assets/till-core.js: the saved PNG carries the centre logo");
+  for (const f of ["index.html", "ktown/index.html", "ktown/pay.html", "ktown/app.js", "ktown/pay.js", "assets/till-core.js"]) {
     const s = rd(f).split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n");
     assert.doesNotMatch(s, /Powered by Tando|class="powered"|Tando (converts|fee|hubadilisha)|Ada ya Tando/, `${f}: no payout partner marketing`);
   }
   assert.match(app, /Our payout partner converts sats to M-Pesa for a 1% fee\./, "the 1% fee stays disclosed");
-  assert.match(pay, /tandoFee: "Conversion fee"/, "the fee line names what it is for");
+  assert.match(core, /tandoFee: "Conversion fee"/, "the fee line names what it is for");
 });
 
 test("a Ye₿ente wallet pays a kTown QR: the shop's invoice through kTown, never a wallet handle", async () => {
@@ -1046,4 +1058,62 @@ test("ktown_delete: the shop's name confirms it; the record is archived, payment
   assert.equal((await get("me", { token: session })).status, 401, "its session ends");
   assert.equal((await post("register", { agree: true, phone: "0711000991", shop: "New Owner", mpesaName: "NEW N", pin: "715293" })).status, 200, "the number may sign up again");
   assert.equal((await apost({ action: "ktown_delete", id, confirm: "Closing Shop" })).status, 404, "deleting twice: already gone");
+});
+
+test("register keeps the post the shop came from (?ref and utm tags)", async () => {
+  const r = await post("register", { agree: true, phone: "0711333001", shop: "Source Shop", mpesaName: "SOURCE", pin: "715293",
+    ref: "linkedin-journey-12", utm_source: "linkedin", utm_medium: "post", utm_campaign: "journey" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  const m = await kt.merchantForToken(r.body.session);
+  assert.deepEqual(m.source, { ref: "linkedin-journey-12", utm_source: "linkedin", utm_medium: "post", utm_campaign: "journey" });
+  assert.equal(r.body.merchant.source, undefined, "never shown back to the shop");
+  // Absent tags leave no field; long and dirty values are capped and cleaned.
+  const plain = await post("register", { agree: true, phone: "0711333002", shop: "Plain Shop", mpesaName: "PLAIN", pin: "715293" });
+  assert.equal(plain.status, 200);
+  assert.equal((await kt.merchantForToken(plain.body.session)).source, undefined);
+  const dirty = await post("register", { agree: true, phone: "0711333003", shop: "Dirty Shop", mpesaName: "DIRTY", pin: "715293",
+    ref: "x".repeat(200), utm_source: "a\nb" });
+  assert.equal(dirty.status, 200);
+  const dm = await kt.merchantForToken(dirty.body.session);
+  assert.equal(dm.source.ref.length, 64);
+  assert.equal(dm.source.utm_source, "a b");
+});
+
+test("the app sends the page's ?ref and utm tags with register", () => {
+  const app = fs.readFileSync(new URL("../ktown/app.js", import.meta.url), "utf8");
+  assert.ok(app.includes("new URLSearchParams(location.search)"), "reads the page query");
+  for (const k of ["ref", "utm_source", "utm_medium", "utm_campaign"]) assert.ok(app.includes(`q.get("${k}")`), `sends ${k}`);
+});
+
+test("register: a blank M-Pesa name is accepted (a sats seller needs none)", async () => {
+  const r = await post("register", { agree: true, phone: "0755000001", shop: "Blank Name Shop", mpesaName: "", pin: "715293" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.merchant.mpesaName, "");
+  assert.equal(r.body.merchant.settle, "mpesa", "M-Pesa stays the default settlement");
+});
+
+test("register and settings: sats settlement proves and stores the Lightning address", async () => {
+  const bad = await post("register", { agree: true, phone: "0755000002", shop: "Sats Shop", mpesaName: "", pin: "715293", settle: "sats", lnaddr: "not an address" });
+  assert.equal(bad.status, 400, "a sats seller's address must parse before it is stored");
+  const r = await post("register", { agree: true, phone: "0755000002", shop: "Sats Shop", mpesaName: "", pin: "715293", settle: "sats", lnaddr: "shop@example.com" });
+  assert.equal(r.status, 200, JSON.stringify(r.body));
+  assert.equal(r.body.merchant.settle, "sats");
+  assert.equal(r.body.merchant.lnaddr, "shop@example.com");
+  const back = await post("settings", { settle: "mpesa" }, { token: r.body.session });
+  assert.equal(back.body.merchant.settle, "mpesa");
+  const again = await post("settings", { settle: "sats", lnaddr: "tanda@example.org" }, { token: r.body.session });
+  assert.equal(again.body.merchant.settle, "sats");
+  assert.equal(again.body.merchant.lnaddr, "tanda@example.org");
+  const badAddr = await post("settings", { settle: "sats", lnaddr: "nope" }, { token: r.body.session });
+  assert.equal(badAddr.status, 400, "switching to sats re-proves the address");
+});
+
+test("history entries carry their id, and invoices carry paymentHash", async () => {
+  const cb = await get(`lnurlp/${adaId}/cb?amount=100&currency=KES`);
+  assert.equal(cb.status, 200, JSON.stringify(cb.body));
+  assert.ok(cb.body.pr, "invoice handed out");
+  assert.match(String(cb.body.paymentHash || ""), /^[0-9a-f]{64}$/, "the pay page's ding keys off paymentHash");
+  const entries = (await get("history", { token: ada.session })).body.entries;
+  assert.ok(entries.length > 0, "Ada has entries by now");
+  for (const e of entries) assert.match(e.id, /^[A-Za-z0-9_-]{8,}$/, "each entry id is named (the ding link)");
 });

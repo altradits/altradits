@@ -74,8 +74,8 @@ The sandbox runs while mainnet is off.
 
 ## Files
 
-- `lib/devapi.js`: accounts, keys, destinations, invoices, webhooks,
-  fees, simulator. `api/dev.js`: `/api/dev/v1/*`.
+- `services/developer/lib/devapi.js`: accounts, keys, destinations, invoices, webhooks,
+  fees, simulator. `services/developer/handler.js`: `/api/dev/v1/*`.
 - `docs/developer-openapi.json`: the OpenAPI 3.1 contract (spec version 1.4.0).
   The reference page restates it; `test/developer-pages.test.mjs`
   fails when a path is missing from either.
@@ -88,3 +88,13 @@ The sandbox runs while mainnet is off.
 - Admin: the Developer tab (`?view=developer`, `dev_suspend_key` action)
   shows accounts, settled volume, live fees earned, abuse flags
   (shortfalls, suspensions, guessing counts), and suspends keys.
+
+## Built proof (#421, verified 16 Dec 2026)
+
+The six plan phases are all live: accounts with scoped keys and
+proven destinations, invoices with settlement checks and signed
+webhooks, prepaid 0.5 percent fee credits with statements, a
+sandbox with test keys and a settle simulator, the /developer
+page with reference and dashboard plus nav and portfolio entries,
+and the admin Developer tab. Both switches default off. Lockdown
+freezes new top-ups only; receiving always stays on.

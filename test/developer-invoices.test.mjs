@@ -13,10 +13,10 @@ process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-dev2-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL", "DATA_DIR", "JOBS_ALLOW_LOCAL", "PASSENGER_APP_ENV", "NODE_ENV", "DEVAPI", "DEVAPI_SANDBOX", "ADMIN_TOKEN", "LND_REST_URL", "LND_INVOICE_MACAROON", "LND_READONLY_MACAROON"]) delete process.env[k];
 Object.assign(process.env, { DEVAPI: "on", DEVAPI_SANDBOX: "on", SITE_URL: "https://altradits.test", ADMIN_TOKEN: "dev-test-admin-token" });
 
-const dev = await import("../lib/devapi.js");
-const api = await import("../api/dev.js");
-const store = await import("../lib/store.js");
-const email = await import("../lib/email.js");
+const dev = await import("../services/developer/lib/devapi.js");
+const api = await import("../services/developer/handler.js");
+const store = await import("../services/developer/lib/store.js");
+const email = await import("../services/developer/lib/email.js");
 const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const repo = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
@@ -203,7 +203,7 @@ test("a destination that answers wrong is refused and reported", async () => {
     const r = await call("POST", "v1/invoices", { token: c.key, body: { destinationId: d.id, sats: 50 } });
     assert.equal(r.json.code, code, `${user} refused as ${code}, got ${r.json.code}`);
   }
-  const { securityView } = await import("../lib/attacks.js");
+  const { securityView } = await import("../services/developer/lib/attacks.js");
   const kinds = (await securityView(500)).events.map((e) => e.kind);
   assert.ok(kinds.includes("invoice_substitution"), "substitution lands in the Security watch");
 });
@@ -393,7 +393,7 @@ test("keys, scopes and environments stay separated", async () => {
   assert.equal((await call("POST", "v1/invoices", { token: c.session, body: {} })).status, 401);
   const bad = await call("POST", "v1/invoices", { token: "ak_live_bogusssssssssssssssssssssssssss", body: {} });
   assert.equal(bad.status, 401);
-  const { securityView } = await import("../lib/attacks.js");
+  const { securityView } = await import("../services/developer/lib/attacks.js");
   assert.ok((await securityView(500)).events.some((e) => e.kind === "dev_key_guess"), "key guessing lands in the Security watch");
 });
 
@@ -433,13 +433,13 @@ test("the node is never written to and customer money never lands on Altradits",
   wallet.settled.set(made.json.invoice.paymentHash, true);
   assert.equal((await call("GET", `v1/invoices/${made.json.invoice.id}`, { token: c.key })).json.invoice.status, "settled");
   assert.equal(node.creates, createsBefore, "no node invoice was created for a customer payment");
-  const src = repo("lib/devapi.js");
+  const src = repo("services/developer/lib/devapi.js");
   for (const write of ["payInvoice", "router/send", "SendPayment", "/v1/transactions", "newaddress"])
     assert.ok(!src.includes(write), `devapi.js never calls the node write path ${write}`);
 });
 
 test("the retry pump is wired to the health pings and the spec covers v1", async () => {
-  assert.match(repo("server.mjs"), /pumpWebhooks/, "server.mjs dueJobs pumps webhook retries");
+  assert.match(repo("server.mjs"), /pump-webhooks/, "server.mjs dueJobs pumps webhook retries via the Developer service");
   const spec = JSON.parse(repo("docs/developer-openapi.json"));
   assert.equal(spec.openapi, "3.1.0");
   for (const p of ["/invoices", "/invoices/{id}", "/verify/{hash}", "/webhooks", "/webhooks/{id}/disable", "/webhooks/{id}/deliveries"])

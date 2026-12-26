@@ -18,8 +18,30 @@ const REPORTER = `<script src="/assets/report.js"></script>\n`;
 export function pagePolicy(html) {
   const hashes = [...html.matchAll(/<script(?![^>]*\bsrc=)(?![^>]*type="application\/ld\+json")[^>]*>([\s\S]*?)<\/script>/gi)]
     .map((m) => `'sha256-${crypto.createHash("sha256").update(m[1]).digest("base64")}'`);
-  return [`default-src 'self'`, `script-src 'self'${hashes.length ? ` ${hashes.join(" ")}` : ""}`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
-    `img-src 'self' data: https:`, ...(/<iframe\b/i.test(html) ? [`frame-src 'self' blob:`] : []), `connect-src 'self'`, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join("; ");
+  // A page that talks Nostr (buyer questions) declares its relays in a
+  // marker comment; anything else in the marker refuses to build.
+  let connect = "connect-src 'self'";
+  const marker = html.match(/<!-- csp-extra-connect: ([^>]+) -->/);
+  if (marker) {
+    const hosts = marker[1].trim().split(/\s+/);
+    if (!hosts.length || hosts.some((h) => !/^(wss|https):\/\/[\w.-]+(\/[\w.-]*)*$/.test(h))) {
+      throw new Error(`bad csp-extra-connect marker: ${marker[1]}`);
+    }
+    connect = `connect-src 'self' ${hosts.join(" ")}`;
+  }
+  // A page running the Spark SDK declares its one script allowance in a
+  // marker comment; anything else in the marker refuses to build.
+  let scriptExtra = "";
+  const smarker = html.match(/<!-- csp-extra-script: ([^>]+) -->/);
+  if (smarker) {
+    const toks = smarker[1].trim().split(/\s+/);
+    if (!toks.length || toks.some((x) => x !== "'wasm-unsafe-eval'")) {
+      throw new Error(`bad csp-extra-script marker: ${smarker[1]}`);
+    }
+    scriptExtra = ` ${toks.join(" ")}`;
+  }
+  return [`default-src 'self'`, `script-src 'self'${scriptExtra}${hashes.length ? ` ${hashes.join(" ")}` : ""}`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
+    `img-src 'self' data: https:`, ...(/<iframe\b/i.test(html) ? [`frame-src 'self' blob:`] : []), connect, `object-src 'none'`, `base-uri 'none'`, `form-action 'self'`].join("; ");
 }
 
 export function withPolicy(html) {
@@ -34,7 +56,10 @@ export function withPolicy(html) {
 
 export const pages = () => [...fs.readdirSync(ROOT).filter((f) => f.endsWith(".html")),
   ...fs.readdirSync(path.join(ROOT, "ktown")).filter((f) => f.endsWith(".html")).map((f) => `ktown/${f}`),
-  ...fs.readdirSync(path.join(ROOT, "touchtype")).filter((f) => f.endsWith(".html")).map((f) => `touchtype/${f}`)].sort();
+  ...fs.readdirSync(path.join(ROOT, "ndalashi")).filter((f) => f.endsWith(".html")).map((f) => `ndalashi/${f}`),
+  ...fs.readdirSync(path.join(ROOT, "via-alpina")).filter((f) => f.endsWith(".html")).map((f) => `via-alpina/${f}`),
+  ...fs.readdirSync(path.join(ROOT, "bluechat")).filter((f) => f.endsWith(".html")).map((f) => `bluechat/${f}`),
+  ...fs.readdirSync(path.join(ROOT, "vuka")).filter((f) => f.endsWith(".html")).map((f) => `vuka/${f}`)].sort();
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const check = process.argv.includes("--check");

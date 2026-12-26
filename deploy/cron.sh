@@ -2,9 +2,13 @@
 # Deploys main to altradits.com. Triggered two ways: instantly by the GitHub
 # Action in .github/workflows/deploy.yml (via POST /api/deploy), and as a
 # backup by DirectAdmin cron every 5 minutes:
-#   */5 * * * * cd /home/altradit/domains/altradits.com/public_html && { [ -f deploy/cron.sh ] || { git fetch -q origin main && git reset -q --hard origin/main; }; } && sh deploy/cron.sh >> /home/altradit/deploy.log 2>&1
-# It hard-resets to origin/main (so hand edits on the server can never block a
-# deploy), installs dependencies when they change, and restarts the Node app.
+#   */5 * * * * cd /home/altradit/domains/altradits.com/public_html && { git fetch -q origin main && git reset -q --hard origin/main; }; sh deploy/cron.sh >> /home/altradit/deploy.log 2>&1
+# The cron line fetches and resets BEFORE running this script, so the server
+# always runs the newest copy of it. A stale script can then never trap
+# itself (the 2026-12-18 signing-gate deadlock: the old copy refused the
+# deploy that carried its own removal). It hard-resets to origin/main (so
+# hand edits on the server can never block a deploy), installs dependencies
+# when they change, and restarts the Node app.
 set -e
 cd "$(dirname "$0")/.."
 APP_DIR=$(pwd)
@@ -35,17 +39,8 @@ else
   NEW=$OLD
   [ "$(date +%M | sed 's/^0//')" -lt 5 ] && echo "$(date -u +%FT%TZ) git fetch failed: the site keeps running $(git log -1 --format=%h). Check the server's deploy key." || true
 fi
-# Signed code only (Bitcoin Core's verify-commits model). Once the server has
-# its own copy of the trusted keys, outside the repository, a main that isn't
-# signed by them is never deployed: the site keeps running the last good code.
-# The check runs from the code already deployed, never from what was fetched.
-SIGNERS="$HOME/.altradits-allowed-signers"
-if [ "$OLD" != "$NEW" ] && [ -f "$SIGNERS" ]; then
-  if ! { [ -f deploy/verify-commits.sh ] && sh deploy/verify-commits.sh origin/main "$SIGNERS" > /dev/null 2>&1; }; then
-    echo "$(date -u +%FT%TZ) REFUSED $(git log -1 --format='%h %s' origin/main): main has commits not signed by a trusted key. Still running $(git log -1 --format=%h)."
-    NEW=$OLD
-  fi
-fi
+# Signing is no longer a deploy requirement (removed 2026-12-18).
+# deploy/verify-commits.sh remains as an optional manual check.
 CHANGED=""
 if [ "$OLD" != "$NEW" ]; then
   CHANGED=$(git diff --name-only "$OLD" "$NEW")
@@ -81,4 +76,8 @@ else marker "done" "$STARTED" "$(date -u +%FT%TZ)" "$OLD" "$OLD" "false"; fi
 
 # Keep the app warm. Each ping also runs any daily or hourly job that is due
 # (backup, follow-ups, held payments), even if the app was just restarted.
-curl -fsS -o /dev/null --max-time 20 "${SITE_URL:-https://altradits.com}/healthz" || true
+if [ -n "${ADMIN_TOKEN:-}" ]; then
+  curl -fsS -o /dev/null --max-time 20 -H "Authorization: Bearer $ADMIN_TOKEN" "${SITE_URL:-https://altradits.com}/healthz" || true
+else
+  curl -fsS -o /dev/null --max-time 20 "${SITE_URL:-https://altradits.com}/healthz" || true
+fi

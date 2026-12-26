@@ -1,4 +1,4 @@
-// Contact form: $1 Lightning quotes, paid-only submit, department routing,
+// Contact form: 1,000 sats Lightning quotes, paid-only submit, department routing,
 // and the admin inbox with approval-queued replies. Fake LND + stubbed price.
 // Run: node --test test/contact.test.mjs
 import { test, before, after } from "node:test";
@@ -43,7 +43,7 @@ before(async () => {
   });
   await new Promise((r) => lnd.listen(0, "127.0.0.1", r));
   Object.assign(process.env, { LND_REST_URL: `https://localhost:${lnd.address().port}`, LND_INVOICE_MACAROON: MACAROON, LND_TLS_CERT: fs.readFileSync("cert.pem", "utf8") });
-  // $1 = 1000 sats at the stubbed $100,000 rate.
+  // The fee is a fixed 1,000 sats (CONTACT.sats).
   const realFetch = globalThis.fetch;
   globalThis.fetch = (u, o) => String(u).includes("coinbase")
     ? Promise.resolve({ json: async () => ({ data: { amount: "100000" } }) })
@@ -56,11 +56,11 @@ const req = (body, ip = "10.0.0.1") => new Request("https://altradits.test/api/c
 const get = (hash, ip = "10.0.0.1") => new Request(`https://altradits.test/api/contact?hash=${hash}`, { headers: { "x-forwarded-for": ip } });
 const settle = (hash) => invoices.set(hash, { ...invoices.get(hash), state: "SETTLED" });
 
-test("quote mints a $1 node-only invoice", async () => {
+test("quote mints a 1,000-sat node-only invoice", async () => {
   const r = await contact.POST(req({ step: "quote" }));
   assert.equal(r.status, 200);
   const q = await r.json();
-  assert.ok(q.sats >= 1000 && q.sats <= 1001, `about 1000 sats, got ${q.sats}`);
+  assert.equal(q.sats, 1000, "the fee is exactly 1,000 sats");
   assert.match(q.hash, /^[0-9a-f]{64}$/);
   assert.ok(q.bolt11.startsWith("lnbc100"));
   assert.ok((await getJSON(`contact:quote:${q.hash}`)).inv);

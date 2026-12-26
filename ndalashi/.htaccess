@@ -1,0 +1,10 @@
+# Ndalashi till page: same policy as server.mjs NDALASHI_CSP and the meta
+# tag in index.html. The shop wallet's Spark SDK may call only the pinned
+# Spark hosts below, nowhere else. No other file in this folder carries it.
+<FilesMatch "^index\.html$">
+  <IfModule mod_headers.c>
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "no-referrer"
+  </IfModule>
+</FilesMatch>

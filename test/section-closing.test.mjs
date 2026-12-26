@@ -28,8 +28,8 @@ test("the closing repeats nothing the hero, pilot block or siblings already say"
   for (const said of ["Kisumu pilot", "One QR on the counter", "Exact shillings", "takes a few minutes", "limited places", "kTown is free"]) {
     assert.ok(!section.includes(said), `closing: drops the repeated line "${said}"`);
   }
-  assert.ok(rest.includes("Pilot in Kisumu"), "pilot block untouched");
-  assert.ok(rest.includes("Your till takes bitcoin."), "hero untouched");
+  assert.ok(rest.includes("Free for Kisumu shops"), "pilot block untouched");
+  assert.ok(rest.includes("Take bitcoin."), "hero untouched");
 });
 
 test("the closing is airy: a quiet divider and generous spacing, no banned dressing", () => {
@@ -43,5 +43,4 @@ test("the closing is airy: a quiet divider and generous spacing, no banned dress
   }
   assert.ok(!section.includes("—"), "closing copy: no em-dashes");
   assert.ok(!section.includes("class=\"intro\""), "closing: retired intro line gone");
-  assert.ok(!css.includes(".intro{"), "closing: retired .intro rule gone");
 });

@@ -79,7 +79,7 @@ test("old addresses: agency pages and every old task order redirect, in Node and
   const orders = srv.match(/const OLD_ORDERS = "([^"]+)"/)[1].split(" ");
   assert.ok(orders.length >= 60 && orders.includes("inbox-cleanup") && orders.includes("try"));
   for (const s of orders) assert.ok(ht.includes(`|${s}|`) || ht.includes(`(${s}|`) || ht.includes(`|${s})`), `${s} redirects in Apache too`);
-  assert.match(ht, /RewriteRule \^cv\(\\\.html\)\?\/\?\$ \/journey \[R=301,L\]/);
+  assert.match(ht, /RewriteRule \^cv\(\\\.html\)\?\/\?\$ \/library \[R=301,L\]/);
 });
 
 test("retired /wallet: gone from disk, redirects home in Node and in Apache", () => {
@@ -93,7 +93,7 @@ test("retired /wallet: gone from disk, redirects home in Node and in Apache", ()
 
 test("pages are revalidated on every visit, so updates show at once (Apache serves them directly)", () => {
   const root = new URL("..", import.meta.url).pathname;
-  for (const f of [".htaccess", "yebente/public/.htaccess", "yebente/app/.htaccess"]) {
+  for (const f of [".htaccess", "yebente/app/.htaccess"]) {
     assert.match(fs.readFileSync(path.join(root, f), "utf8"), /<FilesMatch "\\\.html\$">\s*Header set Cache-Control "no-cache"/, f);
   }
 });
@@ -108,6 +108,14 @@ test("player logos are served from assets/players, and nothing else under assets
   for (const [, slug] of html.matchAll(/src="\/assets\/players\/([\w-]+)\.png"/g)) assert.ok(fs.existsSync(path.join(root, "assets/players", `${slug}.png`)), `${slug}.png`);
 });
 
+test("Self-Custody app files are public, nested paths are not", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
+  const PUBLIC = eval(src.match(/const PUBLIC = (\/.*\/);/)[1]);
+  for (const good of ["/selfcustody/index.html", "/selfcustody/sw.js", "/selfcustody/manifest.webmanifest", "/selfcustody/assets/logo.png", "/selfcustody/assets/wavelength.svg", "/selfcustody/fonts/BananaYeti-Extrabold.ttf", "/selfcustody/icons/icon-192.png", "/selfcustody/icons/icon-512.png"]) assert.ok(PUBLIC.test(good), good);
+  for (const bad of ["/selfcustody/assets/players/x.png", "/selfcustody/../server.mjs", "/selfcustody/index.html/extra"]) assert.equal(PUBLIC.test(bad), false, bad);
+});
+
 test("the marketing schedule and templates are served locally, and nothing else under assets/marketing", () => {
   const root = new URL("..", import.meta.url).pathname;
   const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
@@ -117,6 +125,34 @@ test("the marketing schedule and templates are served locally, and nothing else 
   for (const m of JSON.parse(fs.readFileSync(path.join(root, "assets/marketing/months.json"), "utf8"))) assert.ok(PUBLIC.test(`/assets/marketing/${m}.json`), m);
   for (const bad of ["/assets/marketing/../server.mjs", "/assets/marketing/2026-11/../../server.mjs", "/assets/marketing/a/b/c.jpg",
     "/assets/marketing/", "/assets/other/x.png"]) assert.equal(PUBLIC.test(bad), false, bad);
+});
+
+test("deployedHead reads the serving commit from the deploy marker", async () => {
+  const { deployedHead } = await import("../lib/deployed.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "altradits-marker-"));
+  const put = (m) => fs.writeFileSync(path.join(dir, ".deploy-marker.json"), JSON.stringify(m));
+  const A = "a".repeat(40), B = "b".repeat(40);
+  assert.equal(deployedHead(dir), "", "no marker yet");
+  put({ state: "done", oldHead: A, newHead: B, changed: "true" });
+  assert.equal(deployedHead(dir), B, "done: the new head serves");
+  put({ state: "in-progress", oldHead: A, newHead: "", changed: "false" });
+  assert.equal(deployedHead(dir), A, "in progress: the old head still serves");
+  put({ state: "done", oldHead: A, newHead: "abc123", changed: "true" });
+  assert.equal(deployedHead(dir), "", "a short newHead reads as unknown, never guessed");
+  put("not json");
+  assert.equal(deployedHead(dir), "", "garbage marker reads as unknown");
+});
+
+test("the deploy workflow fails until the pushed head is the live one", () => {
+  const root = new URL("..", import.meta.url).pathname;
+  const yml = fs.readFileSync(path.join(root, ".github/workflows/deploy.yml"), "utf8");
+  assert.match(yml, /EXPECTED_SHA: \$\{\{ github\.sha \}\}/, "the workflow expects the pushed commit");
+  assert.match(yml, /Live site runs \$EXPECTED_SHA/, "healthz must name the expected sha");
+  assert.match(yml, /exit 1/, "a deploy that never lands the new head fails the run");
+  const src = fs.readFileSync(path.join(root, "server.mjs"), "utf8");
+  assert.match(src, /deployedHead\(ROOT\)/, "healthz reports the deployed head");
+  const cron = fs.readFileSync(path.join(root, "deploy/cron.sh"), "utf8");
+  assert.ok(cron.includes("{ git fetch -q origin main && git reset -q --hard origin/main; }; sh deploy/cron.sh"), "the cron bootstrap refreshes the script before running it");
 });
 
 test("the admin API accepts full-size pictures, other APIs stay capped", () => {
