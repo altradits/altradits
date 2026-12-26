@@ -163,6 +163,62 @@
   .spark-words li::before { counter-increment: sparkw; content: counter(sparkw) ". "; opacity: 0.55; font-weight: 600; }
   .spark-saved { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.5rem 0 1rem; }
   .spark-saved input { width: 22px; height: 22px; }
+  /* Spark PIN login sheet: dark full-viewport layout scoped to this screen; ids and handlers unchanged */
+  body:has(#screen-spark-pin:not([hidden])) { background: #0B0812; }
+  body:has(#screen-spark-pin:not([hidden])) .site-header { flex-wrap: wrap; justify-content: center; padding: 10px 16px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); row-gap: 8px; }
+  body:has(#screen-spark-pin:not([hidden])) .brand, body:has(#screen-spark-pin:not([hidden])) .header-tools { display: contents; }
+  body:has(#screen-spark-pin:not([hidden])) .wordmark { order: 1; flex-basis: 100%; text-align: center; font-size: 1.15rem; text-shadow: 0 0 16px rgba(255, 255, 255, 0.35), 0 0 44px rgba(167, 139, 250, 0.4); }
+  body:has(#screen-spark-pin:not([hidden])) #walletSwitchLink { order: 2; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #A1A1AA; min-height: 0; padding: 0.45rem 0.8rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) #walletShopsLink { order: 3; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #A1A1AA; min-height: 0; padding: 0.45rem 0.8rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) .wallet-badge { order: 4; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #FFFFFF; padding: 0.5rem 0.85rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) #menuBtn { display: none; }
+  body:has(#screen-spark-pin:not([hidden])) .shell { display: flex; flex-direction: column; min-height: 100dvh; }
+  body:has(#screen-spark-pin:not([hidden])) main.wallet { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #screen-spark-pin:not([hidden]) { display: flex; flex-direction: column; position: relative; flex: 1; min-height: 0; background: linear-gradient(180deg, #0B0812 0%, #09060E 100%); padding: 0 20px; }
+  #sparkPinBack { position: absolute; top: 10px; left: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  #sparkPinBack[hidden] { display: none; }
+  #screen-spark-pin .login-panel { flex: 1; display: flex; flex-direction: column; border-top: 0; margin-top: 0; padding-top: 0; width: 100%; }
+  .login-head { text-align: center; margin-top: 6px; }
+  #screen-spark-pin .login-title { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; color: #FFFFFF; }
+  #screen-spark-pin .login-sub { margin: 4px 0 0; font-size: 0.875rem; color: #A1A1AA; line-height: 1.35; }
+  .login-visual { width: 132px; height: 132px; margin: 2px auto 0; display: block; flex: 0 0 auto; }
+  .login-visual[hidden] { display: none; }
+  .login-wallet-card { display: flex; align-items: center; gap: 14px; background: #130F1C; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 10px 16px; margin-top: 4px; }
+  .login-wallet-card[hidden] { display: none; }
+  .login-wallet-badge { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #FFFFFF; background: linear-gradient(135deg, #A855F7, rgba(34, 211, 238, 0.7)); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.3); }
+  .login-wallet-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .login-wallet-title { font-size: 1rem; font-weight: 600; color: #FFFFFF; }
+  .login-wallet-addr { font-size: 12px; font-family: "JetBrains Mono", ui-monospace, monospace; color: #A1A1AA; }
+  .login-wallet-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #A1A1AA; }
+  .login-wallet-dot { width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: 0 0 8px; }
+  .login-wallet-lock { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #A1A1AA; display: inline-flex; align-items: center; justify-content: center; }
+  .login-wallet-lock svg { width: 16px; height: 16px; }
+  #screen-spark-pin .login-passrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  #screen-spark-pin .login-passrow[hidden] { display: none; }
+  #screen-spark-pin .login-passrow label { flex: 1; margin: 0; min-width: 0; }
+  #screen-spark-pin .login-passrow label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #screen-spark-pin input[type="password"] { width: 100%; height: 48px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px; color: #FFFFFF; font: inherit; font-size: 16px; padding: 0 16px; letter-spacing: 0.3em; }
+  #screen-spark-pin input[type="password"]:focus { outline: 2px solid rgba(147, 51, 234, 0.6); outline-offset: 0; box-shadow: none; }
+  .login-face-btn { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.15); color: #E4E4E7; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .login-face-btn svg { width: 24px; height: 24px; }
+  .login-face-btn[hidden] { display: none; }
+  .login-face-btn:disabled, .login-bio-btn:disabled, .login-bio-link:disabled { opacity: 0.55; cursor: default; }
+  .login-bio-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .login-bio-row[hidden] { display: none; }
+  .login-bio-btn { padding: 6px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); color: #FFFFFF; font-size: 12px; font-weight: 500; min-height: 32px; }
+  .login-bio-link { background: none; border: 0; color: #A1A1AA; font-size: 12px; padding: 8px 2px; min-height: 36px; }
+  .login-go { width: 100%; height: 48px; margin-top: 12px; border-radius: 12px; background: #9333EA; color: #FFFFFF; border: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 10px 24px rgba(147, 51, 234, 0.3); cursor: pointer; }
+  .login-go:hover { background: #7E22CE; }
+  .login-go svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  #screen-spark-pin .login-legacy { display: none; }
+  body:has(#sparkPinConfirmRow:not([hidden])) #screen-spark-pin .login-legacy-skip { display: block; }
+  .login-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+  .login-links[hidden] { display: none; }
+  .login-link { background: none; border: 0; padding: 6px 10px; min-height: 44px; color: #E4E4E7; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .login-link:hover { color: #FFFFFF; }
+  #screen-spark-pin .err { text-align: center; margin-top: 14px; }
+  .login-secbar { width: calc(100% + 40px); margin: 10px -20px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: #A1A1AA; text-align: center; }
+  .login-secbar svg { width: 12px; height: 12px; flex: 0 0 12px; }
   .spark-setup { margin-top: 1rem; }
   .setup-steps { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.4rem; }
   .setup-steps li { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
@@ -588,7 +644,7 @@
     </div>
     <div class="header-tools">
       <a class="wallet-switch-link" id="walletShopsLink" href="/ndalashi/shops" aria-label="Shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9Z"/><path d="M9 21v-6h6v6"/></svg><span>Shops</span></a>
-      <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
+      <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
       <button type="button" class="icon-btn" id="menuBtn" data-go="settings" aria-expanded="false" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     </div>
   </header>
@@ -761,24 +817,70 @@
   </section>
   <section class="screen" id="screen-spark-pin" hidden>
     <button type="button" class="back-btn" id="sparkPinBack" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-    <section class="panel">
-      <h2 class="panel-title" id="sparkPinTitle">Log in to your wallet</h2>
-      <p class="panel-text" id="sparkPinText"></p>
+    <section class="panel login-panel">
+      <div class="login-head">
+        <h2 class="panel-title login-title" id="sparkPinTitle">Log in to your wallet</h2>
+        <p class="panel-text login-sub" id="sparkPinText"></p>
+      </div>
+      <svg class="login-visual" id="loginVisual" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="lvPinGlowP" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#9333EA" stop-opacity=".5"/><stop offset="100%" stop-color="#9333EA" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lvPinGlowC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#22D3EE" stop-opacity=".38"/><stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+          <linearGradient id="lvPinEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A855F7"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+          <linearGradient id="lvPinCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C084FC"/><stop offset="1" stop-color="#0891B2"/></linearGradient>
+        </defs>
+        <ellipse cx="52" cy="56" rx="64" ry="50" fill="url(#lvPinGlowP)"/>
+        <ellipse cx="112" cy="98" rx="58" ry="44" fill="url(#lvPinGlowC)"/>
+        <path d="M6 94c22-26 42 12 62-6s36-22 86-8" fill="none" stroke="#22D3EE" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="32,122 80,146 80,155 32,131" fill="rgba(255,255,255,.03)"/>
+        <polygon points="128,122 80,146 80,155 128,131" fill="rgba(255,255,255,.05)"/>
+        <polygon points="80,98 128,122 80,146 32,122" fill="rgba(255,255,255,.07)" stroke="url(#lvPinEdge)" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="80" cy="88" r="25" fill="url(#lvPinCoin)" stroke="rgba(255,255,255,.5)" stroke-width="1"/>
+        <circle cx="80" cy="88" r="19" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <text x="80" y="97" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">₿</text>
+        <g transform="translate(108,28)">
+          <path d="M18 2l14 5v10c0 9-6 15-14 18C10 32 4 26 4 17V7z" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.4)" stroke-width="1.5" stroke-linejoin="round"/>
+          <rect x="11" y="17" width="14" height="11" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+          <path d="M14.5 17v-3a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+        </g>
+        <circle cx="34" cy="40" r="2" fill="#A5F3FC" opacity=".85"/>
+        <circle cx="130" cy="64" r="1.6" fill="#D8B4FE" opacity=".85"/>
+      </svg>
+      <div class="login-wallet-card" id="loginWalletCard">
+        <span class="login-wallet-badge" aria-hidden="true">₿</span>
+        <span class="login-wallet-meta">
+          <span class="login-wallet-title">Personal Wallet</span>
+          <span class="login-wallet-addr" id="loginWalletAddr" hidden></span>
+          <span class="login-wallet-status"><span class="login-wallet-dot" aria-hidden="true"></span>Active on this device</span>
+        </span>
+        <span class="login-wallet-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      </div>
       <div class="field" id="sparkPinCurrentRow" hidden>
         <label><span id="sparkPinCurrentLabel">Current PIN</span> <input id="sparkPinCurrent" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
       </div>
-      <div class="field" id="sparkPinNewRow">
-        <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+      <div class="field login-passrow" id="sparkPinNewRow">
+        <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="••••••"></label>
+        <button type="button" class="login-face-btn" id="loginFaceBtn" disabled aria-label="Face ID" title="Face ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v2M15 10v2M12 11.5V14M9.5 16.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg></button>
       </div>
       <div class="field" id="sparkPinConfirmRow" hidden>
         <label><span id="sparkPinConfirmLabel">Repeat PIN</span> <input id="sparkPinConfirm" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
       </div>
-      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkPinGo">Unlock</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
+      <div class="login-bio-row" id="loginBioRow">
+        <button type="button" class="login-bio-btn" disabled>Use Face ID to unlock</button>
+        <button type="button" class="login-bio-link" disabled>Use biometric login</button>
+      </div>
+      <div class="row-btns"><button type="button" class="login-go" id="sparkPinGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg><span id="sparkPinGoText">Log in to Wallet</span></button></div>
+      <div class="row-btns login-legacy login-legacy-skip"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
+      <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
+      <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
+      <div class="login-links" id="loginLinks">
+        <button type="button" class="login-link" data-pin-proxy="sparkPinWords">Recover with seed phrase</button>
+        <button type="button" class="login-link" data-pin-proxy="sparkPinBack">Switch or add wallet</button>
+        <button type="button" class="login-link" data-pin-proxy="sparkPinEmail">Forgot passcode?</button>
+      </div>
       <p class="err" id="sparkPinErr" role="alert" hidden></p>
     </section>
+    <p class="login-secbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Self-custodial • Local encryption • Your private keys never leave this device</span></p>
   </section>
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
     <div class="screen-bar">
@@ -1336,13 +1438,13 @@
       sparkPinSetTitle: "Set a PIN",
       sparkPinChangeTitle: "Change PIN",
       sparkPinRemoveTitle: "Remove PIN",
-      sparkPinLoginText: "Enter your PIN to open your wallet on this device. Forgot your PIN? Use recovery words or email backup instead; nothing is lost.",
+      sparkPinLoginText: "Your wallet is saved on this device. Log in to continue.",
       sparkPinTapText: "Your wallet is saved on this device. Log in to continue.",
       sparkPinSetText: "Optional: protect this wallet with a PIN on this device. 4 to 8 digits; longer is safer.",
       sparkPinCurrent: "Current PIN",
       sparkPinNew: "PIN",
       sparkPinConfirm: "Repeat PIN",
-      sparkPinGoUnlock: "Unlock",
+      sparkPinGoUnlock: "Log in to Wallet",
       sparkPinGoTap: "Log in",
       sparkPinGoSet: "Set PIN",
       sparkPinGoChange: "Change PIN",
@@ -4818,7 +4920,8 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (back) back.hidden = mode === "login" || mode === "tap";
     if (title) title.textContent = mode === "login" ? t("sparkPinLoginTitle") : (mode === "set" ? t("sparkPinSetTitle") : (mode === "change" ? t("sparkPinChangeTitle") : (mode === "remove" ? t("sparkPinRemoveTitle") : t("sparkPinLoginTitle"))));
     if (text) text.textContent = mode === "login" ? t("sparkPinLoginText") : (mode === "tap" ? t("sparkPinTapText") : t("sparkPinSetText"));
-    if (go) go.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
+    var goTarget = document.getElementById("sparkPinGoText") || go;
+    if (goTarget) goTarget.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
     if (skip) skip.textContent = t("sparkPinSkip");
     if (words) words.textContent = t("sparkPinWords");
     var curLabel = document.getElementById("sparkPinCurrentLabel");
@@ -4830,6 +4933,20 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var cpPin = document.getElementById("connectPanel");
     if (cpPin) cpPin.hidden = true;
     window.showScreen("spark-pin");
+    var loginOnly = mode === "set" || mode === "change" || mode === "remove";
+    ["loginVisual", "loginWalletCard", "loginBioRow", "loginFaceBtn", "loginLinks"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = loginOnly;
+    });
+    var addrEl = document.getElementById("loginWalletAddr");
+    if (addrEl && mode === "login" && sparkAdapter && sparkAdapter.sparkAddress) {
+      sparkAdapter.sparkAddress().then(function (a) {
+        var s = String(a || "");
+        if (!s) return;
+        addrEl.textContent = s.length > 12 ? s.slice(0, 4) + "..." + s.slice(-4) : s;
+        addrEl.hidden = false;
+      }).catch(function () {});
+    }
     var focusEl = document.getElementById(mode === "change" || mode === "remove" ? "sparkPinCurrent" : "sparkPinNew");
     if (mode === "tap") { if (go) go.focus(); }
     else if (focusEl) focusEl.focus();
@@ -4908,6 +5025,12 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     window.showScreen("spark-restore");
     var recPw = document.getElementById("sparkRecoverPass");
     if (recPw) recPw.focus();
+  });
+  document.querySelectorAll("[data-pin-proxy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var t = document.getElementById(b.getAttribute("data-pin-proxy"));
+      if (t) t.click();
+    });
   });
   var sparkPinInlineMode = "set";
   function closeSparkPinInline() {
