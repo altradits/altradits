@@ -3,8 +3,13 @@
 // Run: node --test test/reviews.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REVIEWS } from "../data/reviews.js";
-import { buildReviews } from "../lib/tracker.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { REVIEWS } from "../services/tracker/data/reviews.js";
+import { buildReviews } from "../services/tracker/lib/tracker.js";
+
+const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 test("every review entry is complete and links to GitHub", () => {
   assert.ok(REVIEWS.length > 0, "the log is backfilled");
@@ -27,6 +32,7 @@ test("every review entry is complete and links to GitHub", () => {
       assert.ok(t.why.length > 0, "why this command");
     }
     assert.ok(r.lesson.length > 0, "one lesson");
+    assert.ok(typeof r.gap === "string" && r.gap.length > 0, "the check beyond the PR's own steps");
     assert.match(r.comment, /^https:\/\/github\.com\//, "proof link");
     if (r.kind === "review") assert.match(r.commit, /^[0-9a-f]{7,40}$/, "tested commit");
   }
@@ -45,5 +51,5 @@ test("live state joins by repo and number; newest first", () => {
   assert.equal(out.find((r) => r.number === 56).status, "open");
   assert.equal(out.find((r) => r.number === 11591).status, "unknown", "absent rows stay unknown");
   assert.deepEqual(out.map((r) => r.date), [...out.map((r) => r.date)].sort().reverse(), "newest first");
-  assert.ok(out.every((r) => Array.isArray(r.ran) && r.comment), "facts survive the join");
+  assert.ok(out.every((r) => Array.isArray(r.ran) && r.comment && r.gap), "facts and the gap survive the join");
 });

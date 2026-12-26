@@ -2,8 +2,8 @@
 // Run: node --test test/journey.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { REVIEW_RANKS } from "../data/journey.js";
-import { buildJourney } from "../lib/tracker.js";
+import { REVIEW_RANKS } from "../services/tracker/data/journey.js";
+import { buildJourney } from "../services/tracker/lib/tracker.js";
 
 test("ranks ascend from zero with plain titles", () => {
   assert.ok(REVIEW_RANKS.length > 1);

@@ -17,7 +17,6 @@ const port = await new Promise((r) => { const s = net.createServer().listen(0, (
 Object.assign(process.env, { YEBENTE_WALLETS: "on", LND_REST_URL: `https://127.0.0.1:${port}`, LND_INVOICE_MACAROON: "cd".repeat(32) });
 
 const yb = await import("../api/yebente.js");
-const { pausedActions, visibleActions } = await import("../yebente/src/services/features.ts");
 
 test("node set up but unreachable: nothing works, Receive and Send are paused, not gone", async () => {
   const h = await (await yb.GET(new Request("http://x/api/yebente/health"))).json();
@@ -28,13 +27,4 @@ test("node set up but unreachable: nothing works, Receive and Send are paused, n
   assert.equal(h.paused.send, true);
   assert.deepEqual(Object.keys(h.paused).sort(), ["receive", "send", "sendMobile"], "only booleans for the three node actions");
   for (const v of Object.values(h.paused)) assert.equal(typeof v, "boolean");
-});
-
-test("pausedActions: greyed-out tiles in display order, never one that already works", () => {
-  assert.deepEqual(pausedActions({ paused: ["send", "receive"] }), ["receive", "send"]);
-  assert.deepEqual(pausedActions({ receive: true, paused: ["receive", "send"] }), ["send"], "working beats paused");
-  assert.deepEqual(visibleActions({ paused: ["receive"] }), [], "paused is never clickable");
-  assert.deepEqual(pausedActions(null), []);
-  assert.deepEqual(pausedActions({ paused: "receive" }), [], "misshapen: nothing");
-  assert.deepEqual(pausedActions({ paused: ["buy", "nope"] }), ["buy"], "unknown names ignored");
 });

@@ -10,14 +10,14 @@
 <meta property="og:title" content="Pay with sats">
 <meta property="og:description" content="Pay this shop in sats over Lightning. The merchant receives M-Pesa.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://altradits.com/assets/ktown-card.png">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Pay with sats">
 <meta name="twitter:description" content="Pay this shop in sats over Lightning. The merchant receives M-Pesa.">
-<meta name="twitter:image" content="https://altradits.com/assets/ktown-card.png">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/assets/favicon-32.png" type="image/png" sizes="32x32">
@@ -29,7 +29,7 @@
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
 </script>
 <header class="top">
-  <img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high">
+  <a class="brand-link" href="/" aria-label="Altradits home"><img class="brand" src="/assets/logo.png" alt="Altradits" width="325" height="119" fetchpriority="high"></a>
   <div class="lang">
     <button type="button" id="lang-en" aria-pressed="true">EN</button>
     <button type="button" id="lang-sw" aria-pressed="false">SW</button>
@@ -70,17 +70,19 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     <p class="err" id="inv-err" role="alert" hidden style="text-align:center"></p>
     <p style="text-align:center"><button type="button" class="link" id="link-amount" data-i18n="newAmount">New amount</button></p>
   </section>
-  <section id="view-paid" hidden aria-labelledby="paid-title">
+  <section id="view-paid" hidden aria-labelledby="paid-title" role="status">
     <p class="paid" id="paid-title">✓</p>
     <p class="mpesa-code" id="paid-code"></p>
     <p class="receive"><small id="paid-sub"></small></p>
     <p class="receive"><small id="paid-fee"></small></p>
     <p class="receive"><small id="paid-sats"></small></p>
+    <p style="text-align:center"><button type="button" class="btn ghost small" id="link-paid-new" data-i18n="newPayment">New payment</button></p>
     <p class="foot" data-i18n="honest">kTown holds no money. Our payout partner converts sats to M-Pesa for a 1% fee.</p>
   </section>
 </main>
 <noscript><p style="text-align:center">Paying needs JavaScript.</p></noscript>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/assets/till-core.js"></script>
 <script src="/ktown/pay.js"></script>
 </body>
 </html>

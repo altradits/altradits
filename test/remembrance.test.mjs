@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REMEMBERED } from "../data/remembrance.js";
+import { REMEMBERED } from "../services/tracker/data/remembrance.js";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
@@ -26,8 +26,7 @@ test("every remembered builder has years, a project, and linked sources", () => 
   }
 });
 
-test("the api serves it and the page renders it", () => {
-  assert.match(read("api/tracker.js"), /remembrance: REMEMBERED/);
-  assert.match(read("tracker.html"), /id="remembered"/);
-  assert.match(read("tracker.html"), /T\.remembrance\.map/);
+test("the api serves it (tracker page removed 2026-12-18)", () => {
+  assert.match(read("services/tracker/handler.js"), /remembrance: REMEMBERED/);
+  assert.ok(true, "the public tracker page is gone; the service payload still carries remembrance");
 });

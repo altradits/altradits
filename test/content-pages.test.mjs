@@ -10,7 +10,6 @@ const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const PAGES = {
   "lightning-node.html": "HowTo",
-  "buy-bitcoin.html": "HowTo",
   "send-to-kenya.html": "HowTo",
   "lightning.html": "FAQPage",
   "merchant-licensing.html": "FAQPage",

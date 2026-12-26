@@ -25,7 +25,7 @@
 <meta name="twitter:description" content="Free Bitcoin learning for friends, family, businesses and communities, from your first sats to running a node and reviewing code. Peer to peer, the way Satoshi built it. With or without support.">
 <meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="Bitcoin questions, answered free">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Learning sessions and help getting started cost nothing, with or without sponsors. The Bitcoin network charges its own small fees when you send a payment; those are paid to the network, not to us."}},{"@type":"Question","name":"Will you ever hold my Bitcoin or ask for my recovery words?","acceptedAnswer":{"@type":"Answer","text":"We never ask for your recovery words: anyone who does, even claiming to be us, is trying to steal from you. Our lessons and setups leave your keys with you. The one exception is one you choose: Ye₿ente, our free starter wallet, holds small amounts for you so you can begin in a minute, and we help you move to your own keys when you're ready."}},{"@type":"Question","name":"Do you give investment advice?","acceptedAnswer":{"@type":"Answer","text":"No. We teach how Bitcoin works and how to use it safely. No price talk, no predictions."}},{"@type":"Question","name":"I run a business. Can you help me accept Bitcoin?","acceptedAnswer":{"@type":"Answer","text":"Yes, as part of stage 2: we set it up with you, show your team how it works, and your keys stay with you."}},{"@type":"Question","name":"How do we partner or sponsor?","acceptedAnswer":{"@type":"Answer","text":"Write to us with what you have in mind. Sponsors get a plain report of what their support made possible, and credit if they want it."}}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is it really free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Learning sessions and help getting started cost nothing, with or without sponsors. The Bitcoin network charges its own small fees when you send a payment; those are paid to the network, not to a middleman."}},{"@type":"Question","name":"Will you ever hold my Bitcoin or ask for my recovery words?","acceptedAnswer":{"@type":"Answer","text":"No tool, page or message here will ever ask for your recovery words. Anyone who does is trying to steal from you. Lessons and setups leave your keys with you. The one exception is one you choose: Ye₿ente, a free starter wallet, holds small amounts for you so you can begin in a minute, and help is there to move to your own keys when you are ready."}},{"@type":"Question","name":"Do you give investment advice?","acceptedAnswer":{"@type":"Answer","text":"No. These pages teach how Bitcoin works and how to use it safely. No price talk, no predictions."}},{"@type":"Question","name":"I run a business. Can you help me accept Bitcoin?","acceptedAnswer":{"@type":"Answer","text":"Yes, as part of stage 2: it is set up with you, your team is shown how it works, and your keys stay with you. Licensing dates for Kenyan shops are plainly set out in Shops, bitcoin, and the law."}},{"@type":"Question","name":"How do we partner or sponsor?","acceptedAnswer":{"@type":"Answer","text":"Write in with what you have in mind. Sponsors get a plain report of what their support made possible, and credit if they want it."}}]}</script>
 <link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
 <link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
 <style>
@@ -35,40 +35,25 @@
 @font-face{font-family:'Bricolage Grotesque';font-style:normal;font-weight:500 800;font-display:swap;src:url(/assets/bricolage-grotesque-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 @font-face{font-family:'Figtree';font-style:normal;font-weight:400 700;font-display:swap;src:url(/assets/figtree-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF}
 
-:root{--bg:#EEF2F6;--ink:#0F1B2D;--muted:#4B5A70;--line:#C9D3DF;--blue:#2A5A8F;--btc:#F7931A;--btc-text:#A84D08;--ok:#0B7A5F;--paper:#fff;--navy:#274C77}
+:root{--bg:#EEF2F6;--ink:#0F1B2D;--muted:#4B5A70;--line:#C9D3DF;--blue:#2A5A8F;--btc:#F7931A;--btc-text:#A84D08;--paper:#fff}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 1.0625rem/1.6 Figtree,system-ui,sans-serif}
 a{color:var(--blue)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 [hidden]{display:none!important}
-.wrap{max-width:68rem;margin:0 auto;padding:0 1rem}
-.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 -1rem;padding:.8rem 1rem;flex-wrap:wrap;row-gap:.5rem;position:sticky;top:0;z-index:50;background:rgba(238,242,246,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.wrap{width:min(100% - 2rem,1200px);margin:0 auto;padding:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0;padding:.8rem 0;flex-wrap:wrap;row-gap:.5rem;position:sticky;top:0;z-index:50;background:rgba(238,242,246,.9);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 .top img{height:2.5rem;width:auto;display:block}
 .topnav{display:flex;gap:.35rem;flex-wrap:wrap;row-gap:.35rem;align-items:center}
-.topnav a{font-weight:600;text-decoration:none;color:var(--muted);white-space:nowrap;padding:.45rem .95rem;border-radius:99px}
-@media (max-width:420px){.topnav{gap:.25rem}.topnav a{font-size:.9rem;padding:.4rem .7rem}.top img{height:1.9rem}}
+.topnav a{display:inline-flex;align-items:center;min-height:2.75rem;font-weight:600;text-decoration:none;color:var(--muted);white-space:nowrap;padding:.45rem .95rem;border-radius:99px}
+@media (max-width:420px){.topnav{gap:.25rem}.topnav a{display:inline-flex;align-items:center;min-height:2.75rem;font-size:.9rem;padding:.4rem .7rem}.top img{height:1.9rem}}
 /* When space runs out, the menu moves under the logo (and wraps) instead of spilling off the screen */
 .topnav a:hover{color:var(--ink);background:rgba(15,27,45,.08)}
-.topnav a[aria-current]{color:#fff;background:var(--ink)}
-.hero{padding:3rem 0 2.5rem;max-width:46rem}
-h1{font:800 clamp(2.2rem,6.5vw,3.6rem)/1.03 'Bricolage Grotesque',sans-serif;margin:.4rem 0 .9rem;letter-spacing:-.01em}
-h1 em{font-style:normal;color:var(--btc-text)}
-.lead{font-size:1.15rem;color:var(--muted);margin:0 0 1.6rem}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:.4rem;padding:.85rem 1.3rem;border-radius:.75rem;font:700 1rem Figtree,sans-serif;text-decoration:none;border:2px solid var(--ink);color:var(--ink);background:transparent}
 .btn.dark{background:var(--ink);color:#fff}
 .ctas{display:flex;flex-wrap:wrap;gap:.6rem}
 section{padding:3rem 0;border-top:1px solid var(--line)}
 h2{font:800 clamp(1.6rem,4vw,2.2rem)/1.1 'Bricolage Grotesque',sans-serif;margin:0 0 .5rem}
-.help{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(19rem,1fr))}
-.help a{display:flex;flex-direction:column;gap:.3rem;background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.2rem;text-decoration:none;color:var(--ink)}
-.help .go{font-weight:700;color:var(--blue)}
-.help a:hover{box-shadow:5px 5px 0 var(--ink)}
-.help b{font:800 1.15rem 'Bricolage Grotesque',sans-serif}
-.help span{color:var(--muted)}
-.help em{font-style:normal;font-weight:800;color:var(--btc-text)}
-.help ul{margin:.3rem 0 .4rem;padding-left:1.2rem;color:var(--muted);font-size:.96rem}
-.help .when{font-size:.92rem}
 .faq{max-width:46rem}
 .faq details{border-bottom:1px solid var(--line);padding:.9rem 0}
 .faq summary{font-weight:700;cursor:pointer}
@@ -77,7 +62,6 @@ h2{font:800 clamp(1.6rem,4vw,2.2rem)/1.1 'Bricolage Grotesque',sans-serif;margin
 .sitefoot{padding:1.5rem 0 2.5rem;color:var(--muted);font-size:.92rem;border-top:1px solid var(--line);margin-top:2rem}
 .sitefoot a{color:var(--muted);display:inline-block;padding:.6rem 0}.soc{color:var(--muted)}a.soc:hover{color:var(--ink)}.soc svg{width:20px;height:20px;vertical-align:-4px}
 .sitefoot .wp{margin:0 0 .6rem}
-@media (max-width:640px){.give{grid-template-columns:1fr}}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .wrap:has(> .hero){position:relative}
 /* Friends using Bitcoin: one card per project, each in its own brand */
@@ -89,18 +73,18 @@ h2{font:800 clamp(1.6rem,4vw,2.2rem)/1.1 'Bricolage Grotesque',sans-serif;margin
 .friend.yb span:last-child{color:#EBD9F5;font-weight:600}
 /* Hero: the same on every page: headline, one line, at most one button. No motion anywhere. */
 .hero{position:static;display:block;max-width:none;margin:0;padding:2.25rem 0 2rem}
-.hero h1{font:800 clamp(2.1rem,6vw,3.4rem)/1.06 'Bricolage Grotesque',Figtree,system-ui,sans-serif;letter-spacing:-.02em;margin:0;max-width:44rem;color:var(--ink)}
+.hero h1{font:800 clamp(2.1rem,6vw,3.4rem)/1.06 'Bricolage Grotesque',Figtree,system-ui,sans-serif;letter-spacing:-.02em;margin:0;max-width:44rem;color:var(--ink);text-wrap:balance}
 .hero h1 em{font-style:normal;color:var(--blue)}
 .hero .lead{font-size:1.15rem;line-height:1.55;color:var(--muted);margin:.9rem 0 0;max-width:36rem}
 .hero .btn{padding:.9rem 1.35rem;border-radius:.75rem;font:700 1rem Figtree,system-ui,sans-serif}
 .hero .ctas{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.4rem}
 .sitefoot .wrap{padding-top:0;padding-bottom:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.top,.tabs{transition:box-shadow .25s ease}body.scrolled .top,body.scrolled .tabs{box-shadow:0 8px 22px -12px rgba(15,27,45,.45)}.btn,.topnav a{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}.cards .links a,.more a,.foot nav a,.pager a{transition:color .18s ease}.more a{display:inline-block;transition:transform .18s ease,color .18s ease}.more a:hover{transform:translateX(4px)}details{interpolate-size:allow-keywords}details::details-content{transition:height .25s ease}}
-a:hover,.btn:hover,button:hover{transform:none!important}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}.top{transition:box-shadow .25s ease}body.scrolled .top{box-shadow:0 8px 22px -12px rgba(15,27,45,.45)}.btn,.topnav a{transition:background-color .18s ease,color .18s ease,box-shadow .18s ease}.more a{display:inline-block;transition:transform .18s ease,color .18s ease}.more a:hover{transform:translateX(4px)}.stage,.card{transition:border-color .18s ease}.stage:hover,.card:hover{border-color:var(--ink)}details{interpolate-size:allow-keywords}details::details-content{transition:height .25s ease}}
+.btn:hover,button:hover{transform:none!important}
 /* Bitcoin knowledge page */
 .stages{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(15.5rem,1fr));margin-top:1rem}
-.stage{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.2rem;display:flex;flex-direction:column;gap:.35rem}
+.stage{background:var(--paper);border:2px solid var(--line);border-radius:1rem;padding:1.2rem;display:flex;flex-direction:column;gap:.35rem}
 .stage .n{font:800 .85rem Figtree,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--btc-text)}
 .stage b{font:800 1.2rem 'Bricolage Grotesque',sans-serif}
 .stage ul{margin:.2rem 0 .5rem;padding-left:1.1rem;color:var(--muted);font-size:.96rem}
@@ -110,20 +94,21 @@ a:hover,.btn:hover,button:hover{transform:none!important}
 .principles b{display:block;font:800 1.05rem 'Bricolage Grotesque',sans-serif}
 .principles span{color:var(--muted)}
 .cols{display:grid;gap:1.4rem;grid-template-columns:repeat(auto-fit,minmax(19rem,1fr));margin-top:1rem}
-.card{background:var(--paper);border:2px solid var(--ink);border-radius:1rem;padding:1.3rem}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:1rem;padding:1.3rem}
 .card h3{font:800 1.25rem 'Bricolage Grotesque',sans-serif;margin:0 0 .4rem}
 .card p{margin:.4rem 0;color:var(--muted)}
 .card p b{color:var(--ink)}
 .intro{max-width:44rem;color:var(--muted);margin:0}
-.ways{display:flex;flex-wrap:wrap;gap:.5rem;padding:0;margin:.8rem 0 1.2rem;list-style:none}
-.ways li{background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:.35rem .8rem;font-size:.95rem}
+.ways{display:flex;flex-wrap:wrap;gap:.5rem 1rem;padding:0;margin:.8rem 0 1.2rem;list-style:none}
+.ways li{display:inline-flex;align-items:center;gap:1rem;font-size:.95rem}
+.ways li+li::before{content:"";width:4px;height:4px;border-radius:99px;background:var(--muted);opacity:.65;flex:none}
 .topnav a.launch{background:var(--btc);color:var(--ink);padding:.45rem 1.1rem;border-radius:99px;font-weight:700;box-shadow:0 6px 14px -6px rgba(247,147,26,.8)}
 .topnav a.launch:hover{color:var(--ink);background:#ffa94d}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/wallet-guide">Ye₿ente</a><a href="/developer">Developer</a><a href="/library">Library</a><a class="launch" href="/ktown">Get kTown</a></nav></div>
+  <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav></div>
 
   <header class="hero">
     <h1>Bitcoin knowledge, <em>shared freely.</em></h1>
@@ -141,7 +126,7 @@ a:hover,.btn:hover,button:hover{transform:none!important}
       <a href="/library#money">Start stage 1 free →</a></div>
     <div class="stage"><span class="n">Stage 2 · Using</span><b>Paying, saving and getting paid</b>
       <ul><li>Lightning payments, backups and privacy</li><li>Accepting Bitcoin in your business, set up with you</li><li>Your keys always stay with you</li></ul>
-      <a href="/yebente#create">Get your free wallet →</a></div>
+      <a href="/yebente/#create">Get your free wallet →</a></div>
     <div class="stage"><span class="n">Stage 3 · Verifying</span><b>Running your own node</b>
       <ul><li>Setting up Bitcoin Core step by step, on your own laptop (<a href="/bitcoin-core">the written guide for Windows, macOS and Linux</a>)</li><li>Why confirmations matter, shown live</li><li>Don't trust, verify: check every payment yourself</li></ul>
       <a href="/bitcoin-core">Follow the free node guide →</a></div>
@@ -149,13 +134,13 @@ a:hover,.btn:hover,button:hover{transform:none!important}
       <ul><li>Reading the whitepaper, BIPs and Lightning's BOLTs together</li><li>How Bitcoin Core reviews and merges code</li><li>Making your first contribution</li></ul>
       <a href="/library#contribute">Start contributing →</a></div>
   </div>
-  <p class="intro">No wallet yet? <a href="/yebente#create">Get your first Bitcoin wallet in a minute</a>, free, then work your way to holding your own keys.</p>
+  <p class="intro">No wallet yet? <a href="/yebente/#create">Get your first Bitcoin wallet in a minute</a>, free, then work your way to holding your own keys.</p>
   <p class="intro">First wallet? See the <a href="/wallet-guide">Ye₿ente guide</a>.</p>
   <p class="intro">Prefer to read on your own? The <a href="/library">free Bitcoin library</a> lists the best free resources in reading order.</p>
 </div></section>
 
 <section><div class="wrap">
-  <h2>The principles we teach by</h2>
+  <h2>The principles behind every tool</h2>
   <p class="intro">Straight from the Bitcoin whitepaper and the way the network still works. <a href="https://bitcoin.org/bitcoin.pdf">Read the whitepaper</a> (9 pages).</p>
   <ul class="principles">
     <li><b>Peer to peer</b><span>Money that moves from one person to another without a bank in the middle.</span></li>
@@ -171,27 +156,27 @@ a:hover,.btn:hover,button:hover{transform:none!important}
   <h2>Learning together</h2>
   <div class="cols">
     <div class="card"><h3>BitDevs Kisumu</h3>
-      <p>Stanley co-founded BitDevs Kisumu, where we hold Socratic seminars: we read Bitcoin and Lightning developments together, ask questions and learn from each other. No one lectures; everyone brings something.</p>
-      <p>BitDevs Kisumu is sponsored by <b>Btrust</b>, and its mission of growing Bitcoin developers across Africa and the Global South is ours too.</p></div>
+      <p>BitDevs Kisumu holds Socratic seminars in Western Kenya: Bitcoin and Lightning developments read together, questioned and learned from each other. No one lectures; everyone brings something.</p>
+      <p>BitDevs Kisumu is sponsored by <b>Btrust</b>, and its mission of growing Bitcoin developers across Africa and the Global South.</p></div>
     <div class="card"><h3>Open source</h3>
-      <p>Stanley has had <b>24 pull requests merged</b> into Minmo's open <a href="https://github.com/minmoto/payment-channels/pulls?q=is%3Apr+author%3Aaltradits+is%3Amerged">payment-channels</a> registry, starting with Ethiopia's Telebirr channel (<a href="https://github.com/altradits/payment-channels">his fork</a>).</p>
-      <p>The next goal is to become a Bitcoin code reviewer: reading, testing and questioning other people's changes, the way Bitcoin Core is kept safe. <a href="https://github.com/altradits/yebente">Ye₿ente</a>, our Bitcoin app for African households, is open source too.</p></div>
+      <p><b>24 pull requests merged</b> into Minmo's open <a href="https://github.com/minmoto/payment-channels/pulls?q=is%3Apr+author%3Aaltradits+is%3Amerged">payment-channels</a> registry, starting with Ethiopia's Telebirr channel (<a href="https://github.com/altradits/payment-channels">his fork</a>).</p>
+      <p>The standard is Bitcoin code review: reading, testing and questioning other people's changes, the way Bitcoin Core is kept safe. <a href="https://github.com/altradits/yebente">Ye₿ente</a>, a Bitcoin app for African households, is open source too.</p></div>
     <div class="card"><h3>Ethiopia</h3>
-      <p>We are working towards introducing Bitcoin in Ethiopia: learning sessions, and tools that connect Bitcoin to the way people already pay, starting with Telebirr.</p>
-      <p>If you are in Ethiopia and want to learn or help, we would love to hear from you.</p></div>
+      <p>Bitcoin in Ethiopia starts with learning sessions, and tools that connect Bitcoin to the way people already pay, starting with Telebirr.</p>
+      <p>If you are in Ethiopia and want to learn or help, get in touch.</p></div>
   </div>
 </div></section>
 
 <section><div class="wrap">
   <h2>Friends using <span aria-hidden="true">₿itcoin</span><span class="sr-only">Bitcoin</span></h2>
   <ul class="friends">
-    <li><a class="friend yb" href="/yebente"><img class="yb-mark" src="/assets/yebente-wordmark.png" alt="Ye₿ente" width="152" height="58"><span>Hard Money for the African Household.</span></a></li>
+    <li><a class="friend yb" href="/yebente/"><img class="yb-mark" src="/assets/yebente-wordmark.webp" alt="Ye₿ente" width="152" height="58"><span>Hard Money for the African Household.</span></a></li>
   </ul>
 </div></section>
 
 <section id="support"><div class="wrap">
-  <h2>Support, partner, or teach us</h2>
-  <p class="intro">This work goes on with or without support. Support lets it reach more people, in more places, sooner. We welcome:</p>
+  <h2>Support, partner, or teach</h2>
+  <p class="intro">This work goes on with or without support. Support lets it reach more people, in more places, sooner. Needed most:</p>
   <ul class="ways">
     <li>Sponsors for seminars and workshops</li><li>Venues and internet for sessions</li><li>Devices for people's first wallets</li><li>Translation into local languages</li><li>Partners running Bitcoin education</li><li>Mentors and code-review practice</li>
   </ul>
@@ -201,15 +186,15 @@ a:hover,.btn:hover,button:hover{transform:none!important}
 
 <section><div class="wrap"><div class="faq">
   <h2>Questions</h2>
-  <details><summary>Is it really free?</summary><p>Yes. Learning sessions and help getting started cost nothing, with or without sponsors. The Bitcoin network charges its own small fees when you send a payment; those are paid to the network, not to us.</p></details>
-  <details><summary>Will you ever hold my Bitcoin or ask for my recovery words?</summary><p>We never ask for your recovery words: anyone who does, even claiming to be us, is trying to steal from you. Our lessons and setups leave your keys with you. The one exception is one you choose: <a href="/yebente">Ye₿ente, our free starter wallet</a>, holds small amounts for you so you can begin in a minute, and we help you move to your own keys when you're ready.</p></details>
-  <details><summary>Do you give investment advice?</summary><p>No. We teach how Bitcoin works and how to use it safely. No price talk, no predictions.</p></details>
-  <details><summary>I run a business. Can you help me accept Bitcoin?</summary><p>Yes, as part of stage 2: we set it up with you, show your team how it works, and your keys stay with you.</p></details>
-  <details><summary>How do we partner or sponsor?</summary><p><a href="/contact?topic=partner">Write to us</a> with what you have in mind. Sponsors get a plain report of what their support made possible, and credit if they want it.</p></details>
+  <details><summary>Is it really free?</summary><p>Yes. Learning sessions and help getting started cost nothing, with or without sponsors. The Bitcoin network charges its own small fees when you send a payment; those are paid to the network, not to a middleman.</p></details>
+  <details><summary>Will you ever hold my Bitcoin or ask for my recovery words?</summary><p>No tool, page or message here will ever ask for your recovery words. Anyone who does is trying to steal from you. Lessons and setups leave your keys with you. The one exception is one you choose: <a href="/yebente/">Ye₿ente, a free starter wallet</a>, holds small amounts for you so you can begin in a minute, and help is there to move to your own keys when you are ready.</p></details>
+  <details><summary>Do you give investment advice?</summary><p>No. These pages teach how Bitcoin works and how to use it safely. No price talk, no predictions.</p></details>
+  <details><summary>I run a business. Can you help me accept Bitcoin?</summary><p>Yes, as part of stage 2: it is set up with you, your team is shown how it works, and your keys stay with you. Licensing dates for Kenyan shops are plainly set out in <a href="/merchant-licensing">Shops, bitcoin, and the law</a>.</p></details>
+  <details><summary>How do we partner or sponsor?</summary><p><a href="/contact?topic=partner">Write in</a> with what you have in mind. Sponsors get a plain report of what their support made possible, and credit if they want it.</p></details>
   <p class="more"><a href="/wallet-guide#answers">Ye₿ente wallet questions →</a></p>
 </div></div></section>
 
-<footer class="sitefoot"><div class="wrap"><p class="wp">Built on the <a href="https://bitcoin.org/bitcoin.pdf">Bitcoin whitepaper</a>: <i>“A purely peer-to-peer version of electronic cash.”</i> Satoshi Nakamoto, 2008.</p>© Altradits · <a href="/ktown">Get kTown</a> · <a href="/ktown/terms">kTown terms</a> · <a href="/yebente">Ye₿ente wallet</a> · <a href="/wallet-guide">Ye₿ente guide</a> · <a href="/developer">Developer</a> · <a href="/contact">Contact</a> · <a class="soc" href="https://github.com/altradits" aria-label="GitHub profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a> · <a class="soc" href="https://www.linkedin.com/in/stanmobitech/" aria-label="LinkedIn profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a> · <a class="soc" href="https://x.com/altradits" aria-label="X profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a> · <a class="soc" href="https://www.tiktok.com/@5tan_lee" aria-label="TikTok profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a></div></footer>
+<footer class="sitefoot"><div class="wrap"><p class="wp">Built on the <a href="https://bitcoin.org/bitcoin.pdf">Bitcoin whitepaper</a>: <i>“A purely peer-to-peer version of electronic cash.”</i> Satoshi Nakamoto, 2008.</p>© Altradits · <a href="/ktown">Get kTown</a> · <a href="/ndalashi">Ndalashi</a> · <a href="/ktown/terms">kTown terms</a> · <a href="/yebente/">Ye₿ente wallet</a> · <a href="/wallet-guide">Ye₿ente guide</a> · <a href="/library">Library</a> · <a href="/contact">Contact</a> · <a class="soc" href="https://github.com/altradits" aria-label="GitHub profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg></a> · <a class="soc" href="https://www.linkedin.com/in/stanmobitech/" aria-label="LinkedIn profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg></a> · <a class="soc" href="https://x.com/altradits" aria-label="X profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z"/></svg></a> · <a class="soc" href="https://www.tiktok.com/@5tan_lee" aria-label="TikTok profile"><svg aria-hidden="true" width="20" height="20" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></a></div></footer>
 
 <script type="module">
 if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking

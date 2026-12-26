@@ -12,14 +12,14 @@
 <meta property="og:description" content="Bitcoin in. M-Pesa out. kTown is a free QR till for Kisumu shops. Customers pay in sats from any Lightning wallet. The shop gets shillings in M-Pesa.">
 <meta property="og:url" content="https://altradits.com/ktown">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://altradits.com/assets/ktown-card.png">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="kTown: a free QR till for Kisumu shops">
 <meta name="twitter:description" content="Bitcoin in. M-Pesa out. kTown is a free QR till for Kisumu shops. Customers pay in sats from any Lightning wallet. The shop gets shillings in M-Pesa.">
-<meta name="twitter:image" content="https://altradits.com/assets/ktown-card.png">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
 <meta name="twitter:image:alt" content="kTown. Your till takes bitcoin. You get M-Pesa. Free QR till for Kisumu shops. altradits.com/ktown">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebPage", "name": "kTown: a free QR till for Kisumu shops", "url": "https://altradits.com/ktown"}</script>
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
@@ -41,12 +41,12 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </div>
 </header>
 <main class="wrap">
+  <p class="offline-note" id="offline-note" role="status" data-i18n="offlineNote" hidden></p>
   <section id="screen-qr" aria-labelledby="qr-shop" hidden>
     <h1 class="shop" id="qr-shop">kTown</h1>
     <p class="mpesa-name" id="qr-mpesa"></p>
     <p class="mark-line"><span class="mark" id="qr-mark"></span></p>
     <p class="secure-note" id="qr-secure" hidden></p>
-    <p class="offline-note" id="offline-note" role="status" data-i18n="offlineNote" hidden></p>
     <div class="qr-card" id="qr" role="img" aria-label="Shop QR code"></div>
     <p class="print-line">Pay with Bitcoin Lightning <svg class="bolt" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8L20 9h-7l1-7z" fill="currentColor"/></svg></p>
     <p class="err" id="qr-err" role="alert" hidden></p>
@@ -67,14 +67,21 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
         <div class="field"><label for="r-shop" data-i18n="shop">Shop name</label>
         <input id="r-shop" name="shop" autocomplete="organization" maxlength="60" required></div>
         <div class="field"><label for="r-mpesa" data-i18n="mpesaName">M-Pesa name, exactly as M-Pesa shows it</label>
-        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60" required></div>
+        <input id="r-mpesa" name="mpesa" autocomplete="off" maxlength="60"></div>
+        <div class="field"><label for="r-settle" data-i18n="settle">Settlement</label>
+          <select class="input" id="r-settle" name="settle">
+            <option value="mpesa" data-i18n="settleMpesa">M-Pesa</option>
+            <option value="sats" data-i18n="settleSats">Sats to my wallet</option>
+          </select></div>
+        <div class="field" id="r-lnwrap" hidden><label for="r-lnaddr" data-i18n="lnaddr">Lightning address</label>
+          <input class="input" id="r-lnaddr" name="lnaddr" autocomplete="email" inputmode="email" placeholder="shop@example.com" /></div>
         <div class="field"><label for="r-pin" data-i18n="pin">6-digit PIN</label>
         <input id="r-pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="new-password" maxlength="6" required></div>
         <p class="agree"><input type="checkbox" id="r-agree"> <span><label for="r-agree" data-i18n="agree1">I agree to the</label> <a href="/ktown/terms" target="_blank" rel="noopener" data-i18n="agree2">terms</a></span></p>
         <p class="err" id="reg-err" role="alert" hidden></p>
         <button type="submit" class="btn" id="btn-register" data-i18n="registerBtn">Register this number</button>
       </form>
-      <p style="text-align:center"><button type="button" class="link" id="link-login" data-i18n="havePin">Already registered? Log in</button></p>
+      <p class="switch-line"><button type="button" class="link" id="link-login" data-i18n="havePin">Already registered? Log in</button></p>
       <form id="f-login" class="card" hidden novalidate>
         <h2 data-i18n="login">Log in</h2>
         <div class="field"><label for="l-phone" data-i18n="phone">M-Pesa number</label>
@@ -105,10 +112,24 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           <option value="KES">KES</option><option value="USD">USD</option><option value="EUR">EUR</option>
           <option value="UGX">UGX</option><option value="TZS">TZS</option>
         </select>
+        <label for="s-settle" data-i18n="settle">Settlement</label>
+        <select id="s-settle">
+          <option value="mpesa" data-i18n="settleMpesa">M-Pesa</option><option value="sats" data-i18n="settleSats">Sats to my wallet</option>
+        </select>
+        <span id="s-lnwrap" hidden><label for="s-lnaddr" data-i18n="lnaddr">Lightning address</label>
+        <input id="s-lnaddr" inputmode="email" placeholder="shop@example.com" /></span>
         <label for="s-lang" data-i18n="language">Language</label>
         <select id="s-lang">
           <option value="en">English</option><option value="sw">Kiswahili</option>
         </select>
+      </div>
+      <div class="card">
+        <h2 data-i18n="tillTitle">Till subscription</h2>
+        <p class="hint" id="till-status"></p>
+        <div id="till-qr" hidden></div>
+        <p class="err" id="till-err" role="alert" hidden></p>
+        <p class="ok-line" id="till-ok" role="status" hidden></p>
+        <button type="button" class="btn" id="btn-till" data-i18n="tillPay">Pay for a month</button>
       </div>
       <form id="f-pin" class="card" novalidate>
         <h2 data-i18n="newPin">New PIN</h2>
@@ -131,12 +152,13 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </section>
   <div id="print-sheet" aria-hidden="true" hidden></div>
 </main>
-<nav class="tabs" aria-label="kTown">
+<nav class="tabs" aria-label="kTown" hidden>
   <button type="button" id="tab-qr" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h2.5v2.5H14zM18.5 14H21v2.5h-2.5zM14 18.5h2.5V21H14zM18.5 18.5H21V21h-2.5z" fill="currentColor" stroke="none"/></svg><span data-i18n="qr">QR</span></button>
   <button type="button" id="tab-settings" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h7M17 6h4"/><circle cx="14" cy="6" r="2.3"/><path d="M3 12h1M11 12h10"/><circle cx="8" cy="12" r="2.3"/><path d="M3 18h9M19 18h2"/><circle cx="16" cy="18" r="2.3"/></svg><span data-i18n="settings">Settings</span></button>
 </nav>
 <noscript><p style="text-align:center">kTown needs JavaScript.</p></noscript>
 <script src="/ktown/qrcode-generator-1.4.4.js"></script>
+<script src="/assets/till-core.js"></script>
 <script src="/ktown/app.js"></script>
 </body>
 </html>

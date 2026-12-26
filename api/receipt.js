@@ -19,5 +19,11 @@ export async function GET(request) {
       return json({ no: displayReceipt(m.receipt, m.paidAt || m.at), date: String(m.paidAt || m.at).slice(0, 10), for: `Contact message (${m.label || m.topic})`, sats: m.sats, payer: m.name });
     }
   }
+  for (const k of await keysWithPrefix("tip:")) {
+    const t = await getJSON(k);
+    if (t && t.receipt && receiptMatches(t, no) && safeEqual(k.slice(4), h)) {
+      return json({ no: displayReceipt(t.receipt, t.paidAt || t.at), date: String(t.paidAt || t.at).slice(0, 10), for: "Support for open-source work", sats: t.sats, payer: t.name || "" });
+    }
+  }
   return json({ error: "No such receipt." }, 404);
 }

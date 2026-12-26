@@ -25,8 +25,11 @@
 //   POST address/invoice {to, sats, comment?}  an exact-amount invoice from the address (open, rate-limited)
 //   POST wallet/send {to, sats, pin}      a Ye₿ente handle (free), a Lightning address
 //                                          (incl. phone@bitcoin.co.ke = M-Pesa) or an invoice
+//                                          (rail payments add maxSats: the invoice must fit the quote)
 //   POST wallet/mobile/quote {kes}        sats for a direct M-Pesa payout (YEBENTE_B2C=on, #510)
 //   POST wallet/mobile {phone, kes, pin}  Ye₿ente pays the phone from its own M-Pesa shortcode
+//   POST wallet/roam/off-quote {currency, phone, amountLocal}  every off-ramp rail for that currency, ranked (lib/roam.js)
+//   POST wallet/roam/on-quote {currency, amountLocal}          every buy rail for that currency, most sats first
 //   GET  wallet/mobile/<id>               pending, completed (with the M-Pesa code) or failed (sats back)
 //   POST b2c/(result|status|timeout)/<secret>  Safaricom's B2C answers (secret: YEBENTE_B2C_CALLBACK_SECRET)
 //   POST wallet/invoice {sats}            an invoice on the node for this wallet
@@ -39,6 +42,8 @@
 //   GET  wallet/freeze?t=                 the freeze link in every security email (a button; POST freezes, no login)
 //   POST wallet/recover-email {email}     a one-time recovery link (#recover=) to each wallet confirmed with it
 //   POST wallet/recover-email/finish {token, pin, device}  new PIN, other phones signed out, 24 h hold
+//   POST wallet/recovery-case {handle, contactKind, contact, phones, lastTx, balanceGuess}  file an assisted case (same reply either way)
+//   POST wallet/recovery-case/finish {code, pin, device}  new PIN on a one-time support code, same guards
 //   POST wallet/recovery/cancel {pin}    a trusted phone cancels the pending email recovery (its links die)
 //   POST wallet/pin/change {pin, newPin}  a new PIN on a trusted phone (never the current one or the last 3)
 //   POST wallet/buy {kes, phone}          M-Pesa STK Push for sats into this wallet (YEBENTE_MPESA_BUY=on)
@@ -66,7 +71,7 @@ const env = (k) => String(process.env[k] || "").trim();
 const DARAJA = () => (env("MPESA_ENVIRONMENT") === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke");
 const darajaReady = () => Boolean(env("MPESA_CONSUMER_KEY") && env("MPESA_CONSUMER_SECRET"));
 const switchOn = (k) => ["on", "true", "yes", "1"].includes(env(k).replace(/^["']|["']$/g, "").toLowerCase());
-const buyOn = () => switchOn("YEBENTE_MPESA_BUY") && darajaReady() && Boolean(env("MPESA_SHORTCODE") && env("MPESA_PASSKEY") && env("YEBENTE_CALLBACK_SECRET"));
+const buyOn = () => switchOn("YEBENTE_MPESA_BUY") && darajaReady() && Boolean(env("MPESA_SHORTCODE") && env("MPESA_PASSKEY") && env("YEBENTE_CALLBACK_SECRET").length >= 16);
 // Which Buy provider the app offers. YEBENTE_BUY_PROVIDER pins one (bitika or
 // mpesa); unset, Bitika wins while it is on, else Daraja STK, else none.
 const pickProvider = (bitika, mpesa) => {
@@ -81,6 +86,9 @@ const site = () => (env("SITE_URL") || "https://altradits.com").replace(/\/$/, "
 const NOT_CONFIGURED = "M-Pesa credentials not configured. Set MPESA_CONSUMER_KEY and MPESA_CONSUMER_SECRET.";
 const NO_NODE = "Lightning disbursement node is not configured.";
 const off = (error) => json({ success: false, settled: false, configured: false, error }, 501);
+// Legacy guest invoice paths stay off, but answer sign-in-required (401)
+// instead of a server-shaped 501 the app reads as a dead end.
+const off401 = (error) => json({ success: false, settled: false, configured: false, error }, 401);
 
 function formatKenyanPhone(phone) {
   const clean = String(phone).replace(/[^0-9]/g, "");
@@ -145,22 +153,53 @@ async function stkPush(request, body) {
     responseDescription: data.ResponseDescription, customerMessage: data.CustomerMessage });
 }
 
+// Daraja's own answer for one STK push, normalized. The callback never credits
+// by itself: every credit path goes through this answer (see callback below).
+async function queryStkCore(checkoutRequestId) {
+  const ts = timestamp();
+  const { ok, data } = await daraja("/mpesa/stkpushquery/v1/query", { BusinessShortCode: env("MPESA_SHORTCODE"), Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: checkoutRequestId });
+  const processing = String(data.ResultCode) === "49" || data.errorCode === "500.001.1001" || /being processed/i.test(`${data.errorMessage || ""} ${data.ResultDesc || ""}`);
+  return { ok, processing, resultCode: data.ResultCode, responseCode: data.ResponseCode, resultDesc: data.ResultDesc || data.errorMessage || "Transaction verification in progress.", receipt: data.MpesaReceiptNumber ? String(data.MpesaReceiptNumber) : null };
+}
+
 async function stkQuery(request) {
   if (!buyOn()) return off(NOT_CONFIGURED);
   const checkoutRequestId = safeId((await readBody(request)).checkoutRequestId);
   if (!checkoutRequestId) return json({ success: false, error: "checkoutRequestId is required." }, 400);
   const cb = await getJSON(`yb:cb:${checkoutRequestId}`);
-  if (cb) return json({ success: true, source: "callback", responseCode: "0", resultCode: cb.resultCode, resultDesc: cb.resultDesc, mpesaReceiptNumber: cb.mpesaReceiptNumber || null, checkoutRequestId });
-  const ts = timestamp();
-  const { ok, data } = await daraja("/mpesa/stkpushquery/v1/query", { BusinessShortCode: env("MPESA_SHORTCODE"), Password: stkPassword(ts), Timestamp: ts, CheckoutRequestID: checkoutRequestId });
-  const processing = String(data.ResultCode) === "49" || data.errorCode === "500.001.1001" || /being processed/i.test(`${data.errorMessage || ""} ${data.ResultDesc || ""}`);
-  if (processing) return json({ success: true, inProgress: true, source: "daraja_query", resultCode: 49, resultDesc: "The payment prompt is pending on your phone. Please enter your PIN.", checkoutRequestId });
-  if (String(data.ResultCode) === "0") return json({ success: true, source: "daraja_query", responseCode: data.ResponseCode || "0", resultCode: 0, resultDesc: data.ResultDesc || "The service request is processed successfully.", checkoutRequestId, mpesaReceiptNumber: data.MpesaReceiptNumber || null });
-  return json({ success: ok, source: "daraja_query", responseCode: data.ResponseCode, resultCode: data.ResultCode, resultDesc: data.ResultDesc || data.errorMessage || "Transaction verification in progress.", checkoutRequestId });
+  if (cb) return json({ success: true, source: "callback", responseCode: "0", resultCode: cb.resultCode, resultDesc: cb.resultDesc, mpesaReceiptNumber: cb.mpesaReceiptNumber || null, amountKes: cb.amountKes ?? null, checkoutRequestId });
+  const q = await queryStkCore(checkoutRequestId);
+  if (q.processing) return json({ success: true, inProgress: true, source: "daraja_query", resultCode: 49, resultDesc: "The payment prompt is pending on your phone. Please enter your PIN.", checkoutRequestId });
+  if (String(q.resultCode) === "0") return json({ success: true, source: "daraja_query", responseCode: q.responseCode || "0", resultCode: 0, resultDesc: q.resultDesc || "The service request is processed successfully.", checkoutRequestId, mpesaReceiptNumber: q.receipt });
+  return json({ success: q.ok, source: "daraja_query", responseCode: q.responseCode, resultCode: q.resultCode, resultDesc: q.resultDesc, checkoutRequestId });
 }
 
-// Safaricom posts the STK result here. Only the result is kept (no phone number),
-// and only when the secret in the path matches, so nobody can fake a payment.
+// The buy reconciler (server.mjs, every 2 minutes): every open buy is asked of
+// Daraja directly, credited only on its confirmed success (amount checked
+// against the callback hint when one exists), and expired after a day.
+export async function reconcileBuys() {
+  if (!buyOn()) return { checked: 0, paid: 0, failed: 0, expired: 0 };
+  const yw = await import("../lib/ywallet.js");
+  let checked = 0, paid = 0, failed = 0, expired = 0;
+  for (const id of await listIds("ywbuyopen", 500)) {
+    const b = await getJSON(`ywbuy:${id}`);
+    if (!b || b.state !== "pending") continue;
+    checked++;
+    if ((await yw.expireBuy(id)) === "expired") { expired++; continue; }
+    try {
+      const hint = await getJSON(`yb:cb:${id}`);
+      const q = await queryStkCore(id);
+      if (q.processing) continue;
+      if (String(q.resultCode) === "0") { await yw.finishBuy(id, { resultCode: 0, receipt: q.receipt || hint?.mpesaReceiptNumber || null, amountKes: hint?.amountKes ?? undefined }); paid++; }
+      else { await yw.finishBuy(id, { resultCode: q.resultCode, receipt: null }); failed++; }
+    } catch {}
+  }
+  return { checked, paid, failed, expired };
+}
+
+// Safaricom posts the STK result here. Only a hint is kept (no phone number),
+// and only when the secret in the path matches: the hint triggers a Daraja
+// query, and only that answer can credit, so a forged callback pays nothing.
 const isoOrNull = (v) => { const t = Date.parse(v || ""); return Number.isFinite(t) ? new Date(t).toISOString() : null; };
 
 // Starts a card or bank deposit for a signed-in wallet: quoted like M-Pesa,
@@ -314,13 +353,24 @@ async function callback(request, secret) {
     }
     return json({ ResultCode: 1, ResultDesc: "Rejected" }, 403);
   }
+  // Safaricom retries a flooding callback: cap the work one connection can cause.
+  const ipKey = crypto.createHash("sha256").update(clientIp(request) || "").digest("hex").slice(0, 16);
+  if ((await hit(`rl:yb:cb:${ipKey}`, 300)) > 120) return json({ ResultCode: 1, ResultDesc: "Busy" }, 429);
   const stk = (await readBody(request))?.Body?.stkCallback;
   const id = safeId(stk?.CheckoutRequestID);
   if (id) {
-    const receipt = (stk.CallbackMetadata?.Item || []).find((i) => i?.Name === "MpesaReceiptNumber")?.Value;
-    await setJSON(`yb:cb:${id}`, { resultCode: stk.ResultCode, resultDesc: String(stk.ResultDesc || "").slice(0, 200), mpesaReceiptNumber: receipt ? String(receipt) : null, at: new Date().toISOString() });
-    const { finishBuy } = await import("../lib/ywallet.js");
-    await finishBuy(id, { resultCode: stk.ResultCode, receipt: receipt ? String(receipt) : null });
+    const items = stk.CallbackMetadata?.Item || [];
+    const receipt = items.find((i) => i?.Name === "MpesaReceiptNumber")?.Value;
+    const amount = Number(items.find((i) => i?.Name === "Amount")?.Value);
+    await setJSON(`yb:cb:${id}`, { resultCode: stk.ResultCode, resultDesc: String(stk.ResultDesc || "").slice(0, 200), mpesaReceiptNumber: receipt ? String(receipt) : null, amountKes: Number.isFinite(amount) ? amount : null, at: new Date().toISOString() });
+    // Trigger only: ask Daraja now, and credit only on its confirmed success.
+    try {
+      const q = await queryStkCore(id);
+      if (!q.processing && String(q.resultCode) === "0") {
+        const { finishBuy } = await import("../lib/ywallet.js");
+        await finishBuy(id, { resultCode: 0, receipt: q.receipt || (receipt ? String(receipt) : null), amountKes: Number.isFinite(amount) ? amount : undefined });
+      }
+    } catch {}
   }
   return json({ ResultCode: 0, ResultDesc: "Accepted" });
 }
@@ -446,6 +496,18 @@ async function walletPost(request, action) {
     if ((await hit(`rl:yb:recf:${ipKey(request)}`, 3600)) > 30) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
     return json({ success: true, ...(await yw.finishEmailRecovery({ token: String(body.token || ""), pin: body.pin, device: body.device })) });
   }
+  if (action === "recovery-case") {
+    if ((await hit(`rl:yb:ac:${ipKey(request)}`, 3600)) > 10) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
+    const h = String(body.handle || "").trim().toLowerCase();
+    if (h && (await hit(`rl:yb:ach:${crypto.createHash("sha256").update(h).digest("hex").slice(0, 16)}`, 86400)) > 3)
+      return json({ success: false, error: "Too many attempts. Try again tomorrow." }, 429);
+    await yw.fileAssistedCase({ handle: body.handle, contactKind: body.contactKind, contact: body.contact, phones: body.phones, lastTx: body.lastTx, balanceGuess: body.balanceGuess });
+    return json({ success: true, message: "Received. Support will reach out on the contact you gave." });
+  }
+  if (action === "recovery-case/finish") {
+    if ((await hit(`rl:yb:acf:${ipKey(request)}`, 3600)) > 30) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
+    return json({ success: true, ...(await yw.finishAssistedRecovery({ code: body.code, pin: body.pin, device: body.device })) });
+  }
   if (action === "recovery/cancel") {
     const w = await me(request);
     if ((await hit(`rl:yb:recc:${w.id}`, 3600)) > 20) return json({ success: false, error: "Too many attempts. Try again in an hour." }, 429);
@@ -484,7 +546,8 @@ async function walletPost(request, action) {
     if ((await hit(`rl:yb:send:${w.id}`, 3600)) > 60) return json({ success: false, error: "Too many payments. Try again later." }, 429);
     // A handle (free, in the ledger), a Lightning address or an invoice (paid by the node).
     const pin = body.passkey ? await yw.passkeyPass(w, body.passkey) : body.pin;
-    return json({ success: true, ...(await yw.payOut({ from: w, to: body.to, sats: body.sats, pin })) });
+    const maxSats = Number.isInteger(body.maxSats) && body.maxSats > 0 ? body.maxSats : undefined;
+    return json({ success: true, ...(await yw.payOut({ from: w, to: body.to, sats: body.sats, pin, maxSats })) });
   }
   if (action === "mobile/quote") {
     const w = await me(request);
@@ -496,6 +559,24 @@ async function walletPost(request, action) {
     if ((await hit(`rl:yb:send:${w.id}`, 3600)) > 60) return json({ success: false, error: "Too many payments. Try again later." }, 429);
     const pin = body.passkey ? await yw.passkeyPass(w, body.passkey) : body.pin;
     return json({ success: true, ...(await yw.sendMobile({ from: w, phone: body.phone, kes: body.kes, pin })) });
+  }
+  if (action === "roam/off-quote" || action === "roam/on-quote") {
+    const roam = await import("../lib/roam.js");
+    const amountLocal = body.amountLocal ?? body.kes;
+    if (action === "roam/off-quote" && !bearer(request)) {
+      // Public partner quotes: no wallet needed, partner rails only.
+      // Direct rails answer with their own sign-in line per rail, and
+      // the partner invoice can be paid from any wallet (Your keys too).
+      if ((await hit(`rl:yb:roip:${ipKey(request)}`, 600)) > 20) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
+      const r = await roam.offQuotes({ wallet: null, currency: body.currency, phone: body.phone, amountLocal });
+      return json({ success: true, ...r });
+    }
+    const w = await me(request);
+    if ((await hit(`rl:yb:ro:${w.id}`, 600)) > 60) return json({ success: false, error: "Too many quotes. Try again later." }, 429);
+    const r = action === "roam/off-quote"
+      ? await roam.offQuotes({ wallet: w, currency: body.currency, phone: body.phone, amountLocal })
+      : await roam.onQuotes({ currency: body.currency, amountLocal });
+    return json({ success: true, ...r });
   }
   // ---- staying signed in, safely (lib/ywallet.js "staying signed in on your own phone")
   if (action === "unlock/options") {
@@ -558,9 +639,12 @@ async function walletGet(request, action) {
     if (!rec || rec.walletId !== w.id) return json({ success: false, error: "That M-Pesa purchase isn't in this wallet." }, 404);
     // Each check asks Daraja: a few a minute per wallet is plenty.
     if (rec.state === "pending" && buyOn() && (await hit(`rl:yb:bq:${w.id}`, 600)) <= 60) {
-      // Safaricom's callback may not have arrived: ask Daraja directly.
-      const q = await (await stkQuery(new Request(request.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ checkoutRequestId: buy[1] }) }))).json();
-      if (q.success && q.resultCode !== undefined) await yw.finishBuy(buy[1], { resultCode: q.resultCode, receipt: q.mpesaReceiptNumber });
+      // Ask Daraja directly (never the callback hint alone): credit only on
+      // its confirmed success, amount-checked against the hint when one exists.
+      const hint = await getJSON(`yb:cb:${buy[1]}`);
+      const q = await queryStkCore(buy[1]);
+      if (!q.processing && String(q.resultCode) === "0") await yw.finishBuy(buy[1], { resultCode: 0, receipt: q.receipt || hint?.mpesaReceiptNumber || null, amountKes: hint?.amountKes ?? undefined });
+      else if (!q.processing && q.resultCode !== undefined && q.resultCode !== null) await yw.finishBuy(buy[1], { resultCode: q.resultCode, receipt: null });
     }
     const now = await getJSON(`ywbuy:${buy[1]}`);
     return json({ success: true, state: now.state, resultCode: now.state === "paid" ? 0 : now.state === "failed" ? 1 : 49, mpesaReceiptNumber: now.receipt || null, satsAmount: now.sats, inProgress: now.state === "pending" });
@@ -684,7 +768,7 @@ export async function GET(request) {
     };
     return json({ status: "ok", service: "yebente", wallets, environment: env("MPESA_ENVIRONMENT") === "production" ? "production" : "sandbox", configured: darajaReady(), buy: buyOn(), buyProvider: provider, bitikaSandbox: provider === "bitika" ? bk.bitikaSandbox() : false, deposits: false, node, features, paused, proxy: proxyShape(request), timestamp: Date.now() });
   }
-  if (path.startsWith("lightning/invoice-status/")) return off("Create a Ye₿ente wallet first.");
+  if (path.startsWith("lightning/invoice-status/")) return off401("Create a Ye₿ente wallet first.");
   if (path === "wallet/email-confirm") {
     // Opening the link only shows a button: mail scanners open every link, and must not confirm for the owner.
     const t = String(new URL(request.url).searchParams.get("t") || "").replace(/[^\w-]/g, "").slice(0, 64);
@@ -705,6 +789,9 @@ export async function GET(request) {
   }
   // Send Mobile's switched-on payout options (lib/rails.js): the app draws one button each.
   if (path === "rails") return json({ success: true, rails: await (await import("../lib/rails.js")).railsWithHealth() });
+  // Manual rails (data/manual-rails.js): pay-by-hand instructions for the Help
+  // card when no automated rail can settle. Open data, no wallet needed.
+  if (path === "manual-rails") return json({ success: true, rails: (await import("../data/manual-rails.js")).MANUAL_RAILS });
   // Where the card provider sends the buyer back: the state only, never amounts.
   if (path === "wallet/card/return") {
     if ((await hit(`rl:yb:cardr:${ipKey(request)}`, 3600)) > 60)
@@ -735,13 +822,13 @@ export async function POST(request) {
     if (path === "mpesa/stkpush") return off("Create a Ye₿ente wallet first.");
     if (path === "mpesa/query") return off("Check a purchase from your wallet.");
     if (path === "mpesa/hakikisha/c2b") return await hakikisha(request);
-    if (path === "lightning/create-invoice") return off("Create a Ye₿ente wallet first.");
+    if (path === "lightning/create-invoice") return off401("Create a Ye₿ente wallet first.");
     if (path === "wallet/email-confirm") return await confirmEmailPost(request);
     if (path === "address/resolve") return await addressResolve(request);
     if (path === "address/invoice") return await addressInvoice(request);
     if (path === "wallet/email-change-cancel") return await emailChangeCancelPost(request);
     if (path === "wallet/freeze") return await freezePost(request);
-    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
+    const wp = path.match(/^wallet\/(create|restore|send|mobile\/quote|mobile|roam\/off-quote|roam\/on-quote|invoice|buy\/bitika|buy|card\/order|email|email\/cancel|recover-email|recover-email\/finish|recovery\/cancel|recovery-case|recovery-case\/finish|pin\/change|passkey\/(?:options|add|off)|unlock\/options|unlock|login\/start|login\/finish|device\/register|device\/remove|lock)$/);
     if (wp) return await walletPost(request, wp[1]);
     const cb = path.match(/^mpesa\/callback\/([\w-]{16,128})$/);
     if (cb) return await callback(request, cb[1]);

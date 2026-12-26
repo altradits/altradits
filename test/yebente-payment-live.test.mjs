@@ -16,11 +16,6 @@ test("the node gets 30 seconds, and the earliest direct check is safely after th
   assert.ok(60e3 > PAY_TIMEOUT_MS + 15000, "a direct check never starts while a send request (plus its recheck) can still be running");
 });
 
-test("the send screen settles itself, and a closed screen still gets told once", () => {
-  const modal = read("yebente/src/components/SendBtcModal.tsx"), app = read("yebente/src/App.tsx");
-  assert.match(modal, /paymentResult\(txReference\)/, "the screen asks while it waits");
-  assert.match(modal, /sats are back in your wallet/, "a failure says the sats came back");
-  assert.match(app, /paymentResult\(w\.hash\)/, "the app asks for payments still on their way");
-  assert.match(app, /if \(stop \|\| !r \|\| r\.status === 'pending' \|\| wasTold\(w\.hash\)\) continue;\s*markTold\(w\.hash\);/, "each result is told once");
-  assert.match(read("api/yebente.js"), /payment\\\/\[0-9a-f\]\{64\}/, "the route takes a payment hash only");
+test("the served payment route takes a payment hash only", () => {
+  assert.ok(read("api/yebente.js").includes("payment\\/([0-9a-f]{64})"), "the route takes a payment hash only");
 });

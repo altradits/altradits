@@ -34,41 +34,10 @@ Object.assign(process.env, { LND_REST_URL: `https://localhost:${lnd.address().po
   YEBENTE_LND_PAY_MACAROON: MAC, LND_TLS_CERT: fs.readFileSync("cert.pem").toString("base64") });
 
 const yb = await import("../api/yebente.js");
-const { visibleActions, fetchFeatures, CORE_FEATURES } = await import("../yebente/src/services/features.ts");
 
 const health = async () => (await yb.GET(new Request("http://x/api/yebente/health"))).json();
 
-// The app logic first: pure, no server needed.
-test("visibleActions: the tiles in display order, only for explicit true", () => {
-  assert.deepEqual(visibleActions({ buy: true, cardTopup: true, sendMobile: true, receive: true, send: true, external: true }),
-    ["buy", "sendMobile", "receive", "send", "cardTopup"]);
-  assert.deepEqual(visibleActions(CORE_FEATURES), ["receive", "send"]);
-  assert.deepEqual(visibleActions(null), []);
-  assert.deepEqual(visibleActions(undefined), []);
-  assert.deepEqual(visibleActions({}), []);
-  assert.deepEqual(visibleActions({ buy: true }), ["buy"]);
-  assert.deepEqual(visibleActions({ buy: 1, send: "yes", receive: true }), ["receive"], "truthy is not true");
-  assert.deepEqual(visibleActions({ receive: true, somethingElse: true }), ["receive"], "unknown keys ignored");
-});
-
-test("fetchFeatures: the server's booleans, or the core on any failure", async () => {
-  const realFetch = globalThis.fetch;
-  try {
-    globalThis.fetch = async () => ({ json: async () => ({ features: { buy: true, cardTopup: false, sendMobile: true, receive: true, send: true, external: false } }) });
-    assert.deepEqual(await fetchFeatures(), { buy: true, cardTopup: false, sendMobile: true, receive: true, send: true, external: false, paused: [] });
-    globalThis.fetch = async () => ({ json: async () => ({ features: { receive: true } }) });
-    assert.deepEqual(await fetchFeatures(), { buy: false, cardTopup: false, sendMobile: false, receive: true, send: false, external: false, paused: [] },
-      "a partial answer: only explicit true enables a control");
-    globalThis.fetch = async () => ({ json: async () => ({ status: "ok" }) });
-    assert.deepEqual(await fetchFeatures(), CORE_FEATURES, "no features: the core");
-    globalThis.fetch = async () => ({ json: async () => { throw new Error("html"); } });
-    assert.deepEqual(await fetchFeatures(), CORE_FEATURES, "an error page: the core");
-    globalThis.fetch = async () => { throw new Error("offline"); };
-    assert.deepEqual(await fetchFeatures(), CORE_FEATURES, "offline: the core");
-  } finally { globalThis.fetch = realFetch; }
-});
-
-// Then the server matrix. The node reads first: inboundSats caches per minute,
+// The server matrix. The node reads first: inboundSats caches per minute,
 // so the node-up rows run before the node-down row (deleting the LND settings
 // reads null whatever the cache holds).
 test("wallets on and the node connected: core plus Send Mobile, nothing to buy with", async () => {

@@ -14,7 +14,7 @@ const visible = [...guide.matchAll(/<details><summary>(.*?)<\/summary><p>(.*?)<\
 const ld = JSON.parse(guide.match(/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema\.org","@type":"FAQPage".*?)<\/script>/)[1]).mainEntity;
 
 test("setup step 2 tells the reader to confirm the email", () => {
-  assert.match(guide, /<b>2\.<\/b> Pick a PIN, add your email, confirm it/, "step 2 caption names confirmation");
+  assert.match(guide, /<b>Pick a PIN, add your email\.<\/b> Confirm it so you can log in later/, "step 2 caption names confirmation");
 });
 
 test("every email login/recovery answer carries the confirmed qualifier", () => {

@@ -19,7 +19,8 @@ This follows the practice of Bitcoin Core's disclosure policy:
 
 ## Scope
 - altradits.com and everything under /api/
-- Ye₿ente (altradits.com/yebente) and its wallets
+- Ye₿ente custodial wallet (altradits.com/yebente/app/)
+- Your keys self-custody wallet (altradits.com/self-custody/), browser and local-bridge modes
 - The code in this repository, including its build and deploy scripts
 
 Out of scope: denial of service by volume, social engineering of staff, physical attacks, and reports from automated scanners without a demonstrated impact.
@@ -32,7 +33,11 @@ Good-faith research that follows these rules will not be pursued:
 - Stop and report as soon as you have shown the problem.
 
 ## How the project protects itself
-- Every commit on main after the trust root is signed by a trusted key, and the live server refuses to deploy anything else (deploy/verify-commits.sh, .github/allowed_signers).
+- Merges land only through the reviewed-head merge script (deploy/merge-pr.sh) with tests passing on the merged result, CI green on main, and force-pushes refused (branch protection plus .githooks/pre-push). Commit signing is optional since 2026-12-18; deploy/verify-commits.sh remains as a manual check.
 - A build-stage security guard and the full test suite run on every pull request (test/build-security.test.mjs).
 - Secrets live only in the hosting panel's environment, never in the repository.
 - Contribution and review rules: CONTRIBUTING.md and the review guide (docs/review-guide.md).
+
+## One rule that never changes
+
+Altradits never asks for your recovery words, your PIN, or your private keys. Anyone asking for them is not Altradits.

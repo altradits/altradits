@@ -10,7 +10,7 @@ import path from "node:path";
 process.chdir(fs.mkdtempSync(path.join(os.tmpdir(), "altradits-builder-")));
 for (const k of ["UPSTASH_REDIS_REST_URL", "KV_REST_API_URL"]) delete process.env[k];
 
-const t = await import("../lib/tracker.js");
+const t = await import("../services/tracker/lib/tracker.js");
 const bp = await import("../data/builder-path.js");
 
 // Wednesday 2026-11-18, 09:00 UTC: noon in Nairobi, so today is 2026-11-18.
@@ -206,7 +206,7 @@ test("nothing is tickable by hand: the API takes no input that changes a verdict
     if (p.startsWith("/repos/")) return { private: false, visibility: "public" };
     return { items: [] };
   });
-  const api = await import("../api/tracker.js");
+  const api = await import("../services/tracker/handler.js");
   assert.deepEqual(Object.keys(api), ["GET"], "no POST, no PUT, nothing that writes");
   const req = (url) => new Request(url, { headers: { "x-remote-addr": "127.0.0.1" } });
   const plain = await api.GET(req("https://altradits.com/api/tracker")).then((r) => r.json());

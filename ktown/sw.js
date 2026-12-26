@@ -3,7 +3,7 @@
 // header logo); API calls always go to the network, and the app falls back
 // to its saved account and history. Scope is /ktown, so the pay pages are
 // untouched. Bump CACHE when any cached file changes.
-const CACHE = "ktown-v11";
+const CACHE = "ktown-v17";
 const SHELL = [
   "/ktown",
   "/ktown/index.html",
@@ -11,6 +11,7 @@ const SHELL = [
   "/ktown/style.css",
   "/ktown/app.js",
   "/ktown/qrcode-generator-1.4.4.js",
+  "/assets/till-core.js",
   "/ktown/manifest.webmanifest",
   "/ktown/icons/icon-192.png",
   "/ktown/icons/icon-512.png",
@@ -26,7 +27,7 @@ self.addEventListener("install", (ev) => {
 self.addEventListener("activate", (ev) => {
   ev.waitUntil(
     caches.keys()
-      .then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((ks) => Promise.all(ks.filter((k) => k.startsWith("ktown-") && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
