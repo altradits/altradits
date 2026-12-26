@@ -260,6 +260,35 @@ body.bc-shell{position:fixed;inset:0;width:100%;height:var(--bc-vvh,100dvh);max-
 }
 .bc-tab[aria-selected="true"]{background:var(--blue-soft);color:var(--blue-hover)}
 body.bc-kb-open .bc-tabs{display:none}
+/* Chat view refactor: compact bar, clean bubbles, pill composer */
+body.bc-in-thread .bc-tabs{display:none}
+body.bc-in-thread .bc-top{display:none}
+.bc-chatbar{height:56px;align-items:center;background:#0f172a;border-bottom:1px solid #1e293b;padding:4px 8px}
+.bc-icon-btn{background:none;border:0;color:#fff;font-size:1.3rem;line-height:1;padding:8px 10px;cursor:pointer}
+.bc-thread-sub{font-size:.72rem;color:#94a3b8}
+.bc-thread-sub.live{color:#34d399}
+.bc-chatmenu{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;background:#16213a;border-bottom:1px solid #1e293b}
+.bc-chatmenu[hidden]{display:none}
+.bc-messages{gap:4px;background:#0b1120}
+.bc-bubble{padding:6px 12px;border-radius:18px;position:relative}
+.bc-bubble.in{background:#1e293b}
+.bc-bubble.out{background:#2563eb}
+.bc-bubble.bc-first.in{border-top-left-radius:6px}
+.bc-bubble.bc-first.out{border-top-right-radius:6px}
+.bc-bubble.bc-new-sender{margin-top:8px}
+.bc-sender{color:#38bdf8;font-size:.75rem;font-weight:600}
+.bc-replybar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#16213a;border-left:3px solid #38bdf8;border-radius:8px;margin:2px 4px 0}
+.bc-replybar[hidden]{display:none}
+.bc-reply-name{color:#38bdf8;font-size:.78rem;font-weight:600;flex:none}
+.bc-reply-snippet{color:#94a3b8;font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.bc-pillbar{display:flex;align-items:center;gap:6px;flex:1;min-width:0;background:#1e293b;border-radius:999px;padding:4px 10px}
+.bc-pillbar .bc-composer-input{background:transparent;border:0;padding:6px 2px;min-height:36px}
+.bc-send-round{width:40px;height:40px;border-radius:50%;flex:0 0 auto;padding:0}
+.bc-btn.bc-send-round{border-radius:50%}
+.bc-pillbar .bc-btn{background:transparent;border:0;padding:6px 8px}
+.bc-del-wrap{display:none;position:absolute;right:8px;bottom:calc(100% - 2px);z-index:40;background:#16213a;border:1px solid #2b3a55;border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.bc-bubble:hover .bc-del-wrap{display:flex}
+.bc-bubble.bc-menu-open .bc-del-wrap{display:flex}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -312,13 +341,16 @@ body.bc-kb-open .bc-tabs{display:none}
       </div>
 
       <div id="bcThreadView" class="bc-pane" hidden>
-        <div class="bc-thread-head">
-          <button id="bcBackBtn" class="bc-btn sm" type="button" aria-label="Back to chats">Back</button>
+        <div class="bc-thread-head bc-chatbar">
+          <button id="bcBackBtn" class="bc-icon-btn" type="button" aria-label="Back to chats">←</button>
           <div class="bc-thread-title">
             <div id="bcThreadName" class="bc-thread-name"></div>
             <div id="bcThreadSub" class="bc-thread-sub"></div>
           </div>
-          <button id="bcRenameBtn" class="bc-btn sm" type="button">Name</button>
+          <button id="bcChatMenuBtn" class="bc-icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Chat options">⋮</button>
+        </div>
+        <div id="bcChatMenu" class="bc-chatmenu" role="menu" hidden>
+          <button id="bcRenameBtn" class="bc-btn sm" type="button">Options</button>
           <button id="bcGroupInviteBtn" class="bc-btn sm" type="button" hidden>Invite</button>
           <button id="bcDeleteChatBtn" class="bc-btn sm" type="button">Clear chat</button>
         </div>
@@ -380,18 +412,19 @@ body.bc-kb-open .bc-tabs{display:none}
             <button type="button" class="bc-gif-thumb" data-gif="/bluechat/gif/rocket.gif" aria-label="Send rocket GIF"><img src="/bluechat/gif/rocket.gif" alt="Rocket" loading="lazy"></button>
           </div>
           <input id="bcPhotoInput" type="file" accept="image/*" hidden>
-          <div id="bcReplyBar" class="bc-thread-head" hidden>
-            <span id="bcReplyText" class="bc-muted"></span>
-            <button id="bcReplyCancel" class="bc-btn sm" type="button">Cancel</button>
+          <div id="bcReplyBar" class="bc-replybar" hidden>
+            <span id="bcReplyText"></span>
+            <button id="bcReplyCancel" class="bc-icon-btn" type="button" aria-label="Cancel reply">×</button>
           </div>
           <div class="bc-composer-row">
-            <button id="bcEmojiBtn" class="bc-btn sm" type="button" aria-label="Insert emoji" aria-expanded="false">😀</button>
-            <button id="bcGifBtn" class="bc-btn sm" type="button" aria-label="Send a GIF" aria-expanded="false">GIF</button>
-            <button id="bcPhotoBtn" class="bc-btn sm" type="button" aria-label="Send a photo">📷</button>
-            <button id="bcVoiceBtn" class="bc-btn sm" type="button" aria-label="Record a voice message" aria-expanded="false">🎤</button>
-            <button id="bcPlusBtn" class="bc-btn sm" type="button" aria-expanded="false" aria-label="More message options">+</button>
-            <textarea id="bcText" class="bc-composer-input" rows="1" placeholder="Message" aria-label="Message"></textarea>
-            <button id="bcSendBtn" class="bc-btn primary sm" type="button" disabled>Send</button>
+            <div class="bc-pillbar">
+              <button id="bcEmojiBtn" class="bc-btn sm" type="button" aria-label="Insert emoji" aria-expanded="false">😀</button>
+              <textarea id="bcText" class="bc-composer-input" rows="1" placeholder="Message" aria-label="Message"></textarea>
+              <button id="bcGifBtn" class="bc-btn sm" type="button" aria-label="Attachments and GIFs" aria-expanded="false">📎</button>
+              <button id="bcPhotoBtn" class="bc-btn sm" type="button" aria-label="Send a photo">📷</button>
+            </div>
+            <button id="bcVoiceBtn" class="bc-btn sm bc-send-round" type="button" aria-label="Record a voice message" aria-expanded="false">🎤</button>
+            <button id="bcSendBtn" class="bc-btn primary sm bc-send-round" type="button" aria-label="Send" disabled>➤</button>
           </div>
         </div>
       </div>
