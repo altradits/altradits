@@ -173,3 +173,26 @@ quotes, validation, wallet setup and both honest refusals.
 3. Real photos beat generated ones: the briefs file lists the shots to take.
 4. Contact details: the site publishes the lodge address but no phone number
    was found in public listings, so none is printed. Add one when supplied.
+
+## Reviews and social accounts (checked 2026-12-26)
+
+- Google: the lodge has a Google listing (the site links to it for
+  directions, reading reviews and writing one). No review text could be
+  verified from a primary source: a third-party mirror snippet showed
+  "1.0, 1 review", unverified and not published on the site. No
+  testimonial quotes are used anywhere, because none could be verified.
+- TripAdvisor: listing exists (linked in the footer). It had no reviews
+  when checked.
+- Facebook, Instagram, TikTok, X, LinkedIn: no accounts belonging to the
+  lodge were found in any listing or search. facebook.com/ViaAlpina and
+  instagram.com/viaalpina belong to the European Via Alpina hiking trail,
+  a different Via Alpina, and are deliberately not linked.
+- WhatsApp: the site has WhatsApp buttons (floating chat button and a
+  send-receipt link after payment) that appear only when the lodge number
+  is configured on the server as VIA_ALPINA_WHATSAPP (international
+  digits). No number was found in public listings, so the buttons stay
+  hidden until the lodge supplies one. Set it, never commit it.
+- Selling the experience honestly: the page leads with the lodge's own
+  listing photos, the canopy rooms, garden, restaurant and bar, and the
+  Google review links guests can verify themselves. That replaces
+  invented testimonials.

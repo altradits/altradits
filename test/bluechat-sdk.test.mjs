@@ -28,15 +28,23 @@ const mem = () => {
 };
 
 const settle = async (ms = 25) => new Promise((r) => setTimeout(r, ms));
-const waitFor = (node, event, pred = () => true, timeoutMs = 4000) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => { off(); reject(new Error(`Timed out waiting for ${event}`)); }, timeoutMs);
-  const off = node.on(event, (ev) => {
-    if (!pred(ev)) return;
-    clearTimeout(timer);
-    off();
-    resolve(ev);
+const waitFor = (node, event, pred = () => true, timeoutMs = 4000) => {
+  let timer = null;
+  let off = () => {};
+  const p = new Promise((resolve, reject) => {
+    timer = setTimeout(() => { off(); reject(new Error(`Timed out waiting for ${event}`)); }, timeoutMs);
+    off = node.on(event, (ev) => {
+      if (!pred(ev)) return;
+      clearTimeout(timer);
+      off();
+      resolve(ev);
+    });
   });
-});
+  // Tests cancel pending waits on failure so a timed-out wait cannot
+  // reject after the test ended and fail it a second time.
+  p.cancel = () => { if (timer) clearTimeout(timer); off(); };
+  return p;
+};
 
 // Spec-accurate mock Web Bluetooth GATT peripheral for testing createBleTransport.
 function makeMockBleDevice({ id = "ble-node-1", name = "ESP32-Till", useNus = false, writeDelayMs = 2 } = {}) {
@@ -426,21 +434,31 @@ test("adaptive MTU fallback automatically steps down from 180 to 20 bytes on str
 
   const mtuEvents = [];
   nodeA.on("link:mtu", (e) => mtuEvents.push(e.mtu));
-  const handshakes = Promise.all([waitFor(nodeA, "peer:handshake"), waitFor(nodeB, "peer:handshake")]);
+  const hsA = waitFor(nodeA, "peer:handshake");
+  const hsB = waitFor(nodeB, "peer:handshake");
+  const handshakes = Promise.all([hsA, hsB]);
+  let gotMsg = null;
+  let gotReceipt = null;
+  try {
+    for (const fn of listenersA.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+    for (const fn of listenersB.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+    await handshakes;
 
-  for (const fn of listenersA.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
-  for (const fn of listenersB.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
-  await handshakes;
+    assert.ok(mtuEvents.includes(20), "link stepped down automatically to 20-byte BLE 4.0 MTU");
+    gotMsg = waitFor(nodeB, "message:received");
+    gotReceipt = waitFor(nodeA, "receipt:received", (r) => r.state === "delivered");
+    const env = await nodeA.sendMessage(await nodeB.core.deviceId(), "Works even on 20-byte BLE 4.0 MTU!");
+    const [msg] = await Promise.all([gotMsg, gotReceipt]);
+    assert.equal(msg.envelope.body, "Works even on 20-byte BLE 4.0 MTU!");
+    assert.equal((await nodeA.core.track(env.id)).state, "delivered");
 
-  assert.ok(mtuEvents.includes(20), "link stepped down automatically to 20-byte BLE 4.0 MTU");
-  const gotMsg = waitFor(nodeB, "message:received");
-  const gotReceipt = waitFor(nodeA, "receipt:received", (r) => r.state === "delivered");
-  const env = await nodeA.sendMessage(await nodeB.core.deviceId(), "Works even on 20-byte BLE 4.0 MTU!");
-  const [msg] = await Promise.all([gotMsg, gotReceipt]);
-  assert.equal(msg.envelope.body, "Works even on 20-byte BLE 4.0 MTU!");
-  assert.equal((await nodeA.core.track(env.id)).state, "delivered");
-
-  await Promise.all([nodeA.destroy(), nodeB.destroy()]);
+    await Promise.all([nodeA.destroy(), nodeB.destroy()]);
+  } finally {
+    hsA.cancel();
+    hsB.cancel();
+    if (gotMsg) gotMsg.cancel();
+    if (gotReceipt) gotReceipt.cancel();
+  }
 });
 
 test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phones via HELLO reply and chat end-to-end sealed", async () => {

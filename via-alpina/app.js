@@ -8,6 +8,7 @@ const $ = (id) => document.getElementById(id);
 const kes = (n) => `KSh ${Number(n).toLocaleString("en-US")}`;
 const satsFmt = (n) => `${Number(n).toLocaleString("en-US")} sats`;
 const rates = { double: 6500, twin: 6000 }; // defaults until the API answers
+let waNumber = null; // lodge WhatsApp digits from the API; WhatsApp buttons stay hidden until set
 
 const roomSel = $("f-room"), guestsSel = $("f-guests"), inSel = $("f-checkin"), outSel = $("f-checkout");
 const totalLine = $("total-line"), formError = $("form-error"), submitBtn = $("book-submit");
@@ -48,6 +49,12 @@ fetch("/api/via-alpina/rooms")
       const at = document.querySelector(`[data-price-for="${room.id}"]`);
       if (at) at.textContent = kes(room.kesPerNight);
     }
+    if (/^\d{7,15}$/.test(data.whatsapp || "")) {
+      waNumber = data.whatsapp;
+      const float = $("wa-float");
+      float.href = `https://wa.me/${waNumber}?text=${encodeURIComponent("Hello Via Alpina Lodge Makuti, I would like to ask about a stay.")}`;
+      float.hidden = false;
+    }
     preview();
   })
   .catch(() => { /* hardcoded defaults stay on screen */ });
@@ -83,6 +90,12 @@ async function poll(bookingId, hash, expiresAt) {
       $("done-panel").hidden = false;
       $("done-receipt").textContent = data.receipt || "";
       $("done-summary").textContent = `${data.room}, ${data.nights} night${data.nights === 1 ? "" : "s"}, ${data.checkin} to ${data.checkout}, ${data.guests} guest${data.guests === 1 ? "" : "s"}. Total paid: ${kes(data.kes)}.`;
+      if (waNumber) {
+        const msg = `Hello Via Alpina Lodge Makuti, I just paid on altradits.com/via-alpina. Receipt ${data.receipt || ""}. ${data.room}, ${data.checkin} to ${data.checkout}, ${data.guests} guest${data.guests === 1 ? "" : "s"}.`;
+        const link = $("wa-receipt");
+        link.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(msg)}`;
+        link.hidden = false;
+      }
       $("done-panel").scrollIntoView({ behavior: "smooth", block: "center" });
       submitBtn.disabled = false;
       submitBtn.textContent = "Book another room";
