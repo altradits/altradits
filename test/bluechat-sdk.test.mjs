@@ -28,15 +28,23 @@ const mem = () => {
 };
 
 const settle = async (ms = 25) => new Promise((r) => setTimeout(r, ms));
-const waitFor = (node, event, pred = () => true, timeoutMs = 4000) => new Promise((resolve, reject) => {
-  const timer = setTimeout(() => { off(); reject(new Error(`Timed out waiting for ${event}`)); }, timeoutMs);
-  const off = node.on(event, (ev) => {
-    if (!pred(ev)) return;
-    clearTimeout(timer);
-    off();
-    resolve(ev);
+const waitFor = (node, event, pred = () => true, timeoutMs = 4000) => {
+  let timer = null;
+  let off = () => {};
+  const p = new Promise((resolve, reject) => {
+    timer = setTimeout(() => { off(); reject(new Error(`Timed out waiting for ${event}`)); }, timeoutMs);
+    off = node.on(event, (ev) => {
+      if (!pred(ev)) return;
+      clearTimeout(timer);
+      off();
+      resolve(ev);
+    });
   });
-});
+  // Tests cancel pending waits on failure so a timed-out wait cannot
+  // reject after the test ended and fail it a second time.
+  p.cancel = () => { if (timer) clearTimeout(timer); off(); };
+  return p;
+};
 
 // Spec-accurate mock Web Bluetooth GATT peripheral for testing createBleTransport.
 function makeMockBleDevice({ id = "ble-node-1", name = "ESP32-Till", useNus = false, writeDelayMs = 2 } = {}) {
@@ -379,7 +387,7 @@ test("forged HELLO identity card over Bluetooth is rejected and never paired", a
   good.on("error", (e) => errors.push(String(e?.message || e)));
 
   bus.link(epGood.epId, epEvil.epId);
-  await settle(10);
+  for (let i = 0; i < 200 && epEvil.transport.links().length === 0; i++) await settle(5);
 
   // Forge a card by altering the claimed name after signing.
   const realCard = await victim.identityCard("Real Name");
@@ -388,7 +396,7 @@ test("forged HELLO identity card over Bluetooth is rejected and never paired", a
   for (const frame of SDK.Wire.encodeFrames(SDK.PACKET_TYPES.HELLO, JSON.stringify({ card: forged, summary: {}, heldFor: [] }))) {
     await epEvil.transport.send(linkId, frame);
   }
-  await settle(30);
+  for (let i = 0; i < 200 && !errors.some((e) => /invalid identity card/i.test(e)); i++) await settle(10);
 
   assert.equal(Object.keys(await good.core.peers()).length, 0, "forged peer never added to peers");
   assert.ok(errors.some((e) => /invalid identity card/i.test(e)), "forged card rejection reported");
@@ -426,21 +434,31 @@ test("adaptive MTU fallback automatically steps down from 180 to 20 bytes on str
 
   const mtuEvents = [];
   nodeA.on("link:mtu", (e) => mtuEvents.push(e.mtu));
-  const handshakes = Promise.all([waitFor(nodeA, "peer:handshake"), waitFor(nodeB, "peer:handshake")]);
+  const hsA = waitFor(nodeA, "peer:handshake");
+  const hsB = waitFor(nodeB, "peer:handshake");
+  const handshakes = Promise.all([hsA, hsB]);
+  let gotMsg = null;
+  let gotReceipt = null;
+  try {
+    for (const fn of listenersA.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+    for (const fn of listenersB.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
+    await handshakes;
 
-  for (const fn of listenersA.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
-  for (const fn of listenersB.link) fn({ linkId: "strict-1", name: "BLE4-Node", transport: "ble" });
-  await handshakes;
+    assert.ok(mtuEvents.includes(20), "link stepped down automatically to 20-byte BLE 4.0 MTU");
+    gotMsg = waitFor(nodeB, "message:received");
+    gotReceipt = waitFor(nodeA, "receipt:received", (r) => r.state === "delivered");
+    const env = await nodeA.sendMessage(await nodeB.core.deviceId(), "Works even on 20-byte BLE 4.0 MTU!");
+    const [msg] = await Promise.all([gotMsg, gotReceipt]);
+    assert.equal(msg.envelope.body, "Works even on 20-byte BLE 4.0 MTU!");
+    assert.equal((await nodeA.core.track(env.id)).state, "delivered");
 
-  assert.ok(mtuEvents.includes(20), "link stepped down automatically to 20-byte BLE 4.0 MTU");
-  const gotMsg = waitFor(nodeB, "message:received");
-  const gotReceipt = waitFor(nodeA, "receipt:received", (r) => r.state === "delivered");
-  const env = await nodeA.sendMessage(await nodeB.core.deviceId(), "Works even on 20-byte BLE 4.0 MTU!");
-  const [msg] = await Promise.all([gotMsg, gotReceipt]);
-  assert.equal(msg.envelope.body, "Works even on 20-byte BLE 4.0 MTU!");
-  assert.equal((await nodeA.core.track(env.id)).state, "delivered");
-
-  await Promise.all([nodeA.destroy(), nodeB.destroy()]);
+    await Promise.all([nodeA.destroy(), nodeB.destroy()]);
+  } finally {
+    hsA.cancel();
+    hsB.cancel();
+    if (gotMsg) gotMsg.cancel();
+    if (gotReceipt) gotReceipt.cancel();
+  }
 });
 
 test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phones via HELLO reply and chat end-to-end sealed", async () => {
@@ -452,8 +470,10 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
     const linkListeners = new Set();
     const discListeners = new Set();
     let connected = false;
+    let sentCount = 0;
     const entry = {
       name: clientName,
+      sentCount: () => sentCount,
       emitChunk: (bytes) => { for (const fn of chunkListeners) fn("esp32-hub", bytes); },
     };
     const transport = {
@@ -461,6 +481,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
       isSupported: () => true,
       async send(_linkId, bytes) {
         if (!connected) throw new Error("not connected");
+        sentCount += 1;
         // Hub validates magic+version only, forwards blind to all OTHER connected phones.
         if (bytes.length < 12 || bytes[0] !== 0xbc || bytes[1] !== 0x01) return;
         for (const [k, peer] of hubClients) {
@@ -477,6 +498,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
     };
     return {
       transport,
+      entry,
       connect() {
         connected = true;
         hubClients.set(clientName, entry);
@@ -495,7 +517,7 @@ test("multi-phone ESP32 BLE relay hub: late-joining phones discover earlier phon
 
   // Phone B joins the ESP32 hub first (alone; its initial HELLO goes to nobody).
   hB.connect();
-  await settle(20);
+  for (let i = 0; i < 200 && hB.entry.sentCount() === 0; i++) await settle(5);
 
   // Later, Phone A and Phone C join the same ESP32 hub.
   const bId = await phoneB.core.deviceId();

@@ -4,7 +4,7 @@
 // GET  /api/tip?hash=        -> { paid } (only for invoices made here)
 // GET  /api/tip              -> { address, qr }: the public Lightning address, for when the node is offline
 import { json, readBody, clean, clientIp } from "../lib/http.js";
-import { hit, getJSON, setJSON, increment } from "../lib/store.js";
+import { hit, getJSON, setJSON, increment, locked } from "../lib/store.js";
 import { createInvoice, invoicePaid, qrSvg, PAYMENTS, btcKes, usdToSats } from "../lib/lightning.js";
 import { registerTip } from "../lib/branta.js";
 
@@ -58,11 +58,17 @@ export async function GET(request) {
   if (paid) {
     // Mint the donor receipt number once, at the paid stamp, on the same
     // sequence as contact receipts; /api/receipt unlocks it by hash.
-    const paidAt = new Date().toISOString();
-    const year = paidAt.slice(0, 4);
-    const receipt = rec.receipt || `ALT-${year}-${String(await increment(`receipt:no:${year}`)).padStart(4, "0")}`;
-    await setJSON(`tip:${hash}`, { ...rec, paidAt, receipt }); // for the statement (lib/statement.js)
-    return json({ paid: true, receipt, monthly: rec.monthly === true, sats: rec.sats });
+    // Serialize per invoice and re-read inside the lock: simultaneous
+    // polls must not mint two numbers for one payment.
+    return locked(`tip-mint:${hash}`, async () => {
+      const fresh = (await getJSON(`tip:${hash}`)) || rec;
+      if (fresh.paidAt) return json({ paid: true, receipt: fresh.receipt || null, monthly: fresh.monthly === true, sats: fresh.sats });
+      const paidAt = new Date().toISOString();
+      const year = paidAt.slice(0, 4);
+      const receipt = fresh.receipt || `ALT-${year}-${String(await increment(`receipt:no:${year}`)).padStart(4, "0")}`;
+      await setJSON(`tip:${hash}`, { ...fresh, paidAt, receipt }); // for the statement (lib/statement.js)
+      return json({ paid: true, receipt, monthly: fresh.monthly === true, sats: fresh.sats });
+    });
   }
   return json({ paid });
 }

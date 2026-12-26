@@ -166,20 +166,25 @@ test("deadman: wallet security notices (recovery, sign-out, PIN reset, lock-out)
 
   // 2. Wallet security notices (recovery link, recovery completion / PIN reset / sign-out, wrong-PIN lock-out) GO OUT during lockdown
   await ywallet.requestEmailRecovery("owner@example.org", "https://altradits.test");
-  // Wait a tick for fire-and-forget mail() in requestEmailRecovery
-  await new Promise((r) => setTimeout(r, 30));
-  const recentIds = await store.listIds("emails", 10);
-  const recentMails = await store.getMany("email", recentIds);
-  const recoveryMail = recentMails.find((m) => m.subject === "Recover your Ye₿ente wallet");
+  // Fire-and-forget mail() records asynchronously: poll for the record
+  // instead of sleeping a fixed tick and hoping it landed.
+  const mailWith = async (pred) => {
+    for (let i = 0; i < 100; i++) {
+      const mails = await store.getMany("email", await store.listIds("emails", 10));
+      const hit = mails.find((m) => pred(m.subject || ""));
+      if (hit) return hit;
+      await new Promise((r) => setTimeout(r, 10));
+    }
+    return null;
+  };
+  const recoveryMail = await mailWith((s) => s === "Recover your Ye₿ente wallet");
   assert.ok(recoveryMail, "recovery email recorded");
   assert.notEqual(recoveryMail.status, "held: deadman lockdown", "recovery email is NOT held during lockdown");
   assert.equal(recoveryMail.cta?.url, "(not stored)", "recovery link URL is never stored in log");
 
   // Recovery with recovery words (resets PIN, signs out other phones, sends warnOwner security notice)
   await ywallet.restoreWallet({ recovery: w.recovery, pin: "739204" });
-  await new Promise((r) => setTimeout(r, 30));
-  const afterRestoreMails = await store.getMany("email", await store.listIds("emails", 10));
-  const restoreNotice = afterRestoreMails.find((m) => /recovered with its recovery words/i.test(m.subject));
+  const restoreNotice = await mailWith((s) => /recovered with its recovery words/i.test(s));
   assert.ok(restoreNotice, "recovery words PIN-reset/sign-out notice recorded");
   assert.notEqual(restoreNotice.status, "held: deadman lockdown", "PIN-reset/sign-out notice goes out during lockdown");
 

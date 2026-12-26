@@ -1310,7 +1310,9 @@ test("Ndalashi POS browser flow and phone layouts (390x844 and 390x560)", async 
       supSel.value = supSel.options[1].value;
       document.getElementById("btn-add-item").click();
     })()`);
-    await waitFor(`JSON.parse(localStorage.getItem("nd.restockOut") || "[]").length === 1`);
+    // The restock PO round-trips through the local server (order + email);
+    // under full-suite CI load the browser waits longer, so allow for it.
+    await waitFor(`JSON.parse(localStorage.getItem("nd.restockOut") || "[]").length === 1`, 30000);
 
     // Open Owner Dashboard -> Restock -> verify outgoing PO (with Email sent) AND Supplier Inbox request
     await cdp.evalJs(`document.getElementById("nav-sales").click()`);

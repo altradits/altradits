@@ -661,6 +661,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(read(`ktown/${qrLib}`), /Licensed under the MIT license/, "ktown/: the QR library keeps its licence header");
   assert.doesNotMatch(read(`ktown/${qrLib}`), /<script/i, "ktown/: the QR library emits no scripts");
   assert.ok(srv.includes('"/ktown/index.html"') && srv.includes('"/ktown/pay.html"') && srv.includes('"/ktown/terms.html"'), "server.mjs: /ktown serves the app, /k/<id> the pay page, /ktown/terms the terms");
+  assert.ok(srv.includes("([a-z-]+)") && srv.includes('api[1] !== "via-alpina"') && srv.includes('api[1] !== "rent"'), "server.mjs: hyphenated api names (via-alpina) and rent sub-paths route to their handlers, never the plain-text fallthrough");
   assert.ok(ht.includes("ktown/index.html") && ht.includes("ktown/pay.html") && ht.includes("ktown/terms.html"), ".htaccess: the same three routes on the Apache stack");
   const mani = JSON.parse(read("ktown/manifest.webmanifest"));
   assert.equal(mani.start_url, "/ktown", "ktown/: the app installs at /ktown");
