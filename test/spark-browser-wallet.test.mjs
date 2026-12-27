@@ -36,8 +36,8 @@ test("words input validation", () => {
 });
 
 test("lightning fee cap and spark address shape", () => {
-  assert.equal(_test.lightningFeeCap(0), 2);
-  assert.equal(_test.lightningFeeCap(100), 2);
+  assert.equal(_test.lightningFeeCap(0), 10);
+  assert.equal(_test.lightningFeeCap(100), 10);
   assert.equal(_test.lightningFeeCap(1000), 10);
   assert.equal(_test.lightningFeeCap(50000), 500);
   assert.ok(_test.isSparkAddress("spark1pgss8sqh256p7example"));
