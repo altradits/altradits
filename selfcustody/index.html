@@ -1514,6 +1514,10 @@
       rowPhase: "Phase",
       rowTime: "Time",
       rowEntry: "Entry",
+      rowDestCredit: "Destination credited",
+      rowRailFee: "Rail fee",
+      rowServiceFee: "Service fee",
+      rowTotalDebit: "Total debited",
       removeWord: "Remove",
       savedAddressDefault: "Saved address",
       busyUnlocking: "Unlocking…",
@@ -1857,6 +1861,10 @@
       rowPhase: "Awamu",
       rowTime: "Muda",
       rowEntry: "Ingizo",
+      rowDestCredit: "Kilichoingia kwa mpokeaji",
+      rowRailFee: "Ada ya njia",
+      rowServiceFee: "Ada ya huduma",
+      rowTotalDebit: "Jumla iliyokatwa",
       removeWord: "Ondoa",
       savedAddressDefault: "Anwani iliyohifadhiwa",
       busyUnlocking: "Inafungua…",
@@ -2111,6 +2119,10 @@
       rowPhase: "ደረጃ",
       rowTime: "ሰዓት",
       rowEntry: "መዝገብ",
+      rowDestCredit: "ለተቀባዩ የተጨመረ",
+      rowRailFee: "የመጓጓዣ ክፍያ",
+      rowServiceFee: "የአገልግሎት ክፍያ",
+      rowTotalDebit: "ጠቅላላ የቀነ",
       removeWord: "አስወግድ",
       savedAddressDefault: "የተቀመጠ አድራሻ",
       busyUnlocking: "በመክፈት ላይ…",
@@ -2703,6 +2715,16 @@ function renderActivity() {
       addRow(t("rowStatus"), st);
       addRow(t("amount"), (signedAmt > 0 ? "+ " : signedAmt < 0 ? "- " : "") + fmtActAmt(Math.abs(signedAmt)));
       addRow(t("feeLabel"), fmtActAmt(fee));
+      var isOut = signedAmt < 0;
+      var destSat = Number(e.dest_amount_sat || 0);
+      var svcSat = Number(e.service_fee_sat || 0);
+      var totalSat = Math.abs(signedAmt);
+      if (isOut && destSat > 0) addRow(t("rowDestCredit"), fmtActAmt(destSat));
+      if (isOut) {
+        addRow(t("rowRailFee"), fmtActAmt(fee));
+        addRow(t("rowServiceFee"), fmtActAmt(svcSat));
+        addRow(t("rowTotalDebit"), fmtActAmt(totalSat));
+      }
       if (amtVal !== 0) {
         var cdt = document.createElement("dt"); cdt.textContent = S.currency || "KES";
         var cdd = document.createElement("dd");
