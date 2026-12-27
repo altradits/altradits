@@ -383,6 +383,18 @@ export function lightningFeeCap(amountSats) {
   return Math.max(2, Math.ceil(amt / 100));
 }
 
+// Bolt11 HRP amount of a fixed-amount invoice, in sats; 0 means the
+// invoice carries no amount and the sender must supply one.
+export function invoiceAmountSats(invoice) {
+  const s = String(invoice || "").trim().toLowerCase().replace(/^(lightning|bitcoin):/, "");
+  const m = s.match(/^ln(bc|tb|bcrt)([0-9]+)([munp])?1/);
+  if (!m) return 0;
+  const v = Number(m[2]);
+  if (!Number.isFinite(v)) return 0;
+  const unit = { m: 1e5, u: 100, n: 0.1, p: 0.0001 }[m[3] || ""] ?? 1e8;
+  return Math.round(v * unit);
+}
+
 export async function previewLightning(invoice, amountSats) {
   let transferId;
   try {
@@ -391,7 +403,8 @@ export async function previewLightning(invoice, amountSats) {
   } catch (e) {
     transferId = crypto.randomUUID();
   }
-  const amt = Math.floor(Number(amountSats) || 0);
+  const fixed = invoiceAmountSats(invoice);
+  const amt = fixed > 0 ? fixed : Math.floor(Number(amountSats) || 0);
   if (!(amt > 0)) throw new Error("This invoice has no amount. Pay it from a wallet that can set the amount.");
   const feeSat = lightningFeeCap(amt);
   lnPreviews.set(invoice, { amountSats: amt, feeSat, transferId });
@@ -401,12 +414,11 @@ export async function previewLightning(invoice, amountSats) {
 export async function payLightning(invoice) {
   const prev = lnPreviews.get(invoice);
   if (!prev) throw new Error("Review this payment again before confirming.");
-  const res = await wallet.payLightningInvoice({
-    invoice,
-    maxFeeSats: prev.feeSat,
-    amountSatsToSend: prev.amountSats,
-    transferId: prev.transferId,
-  });
+  const payArgs = { invoice, maxFeeSats: prev.feeSat, transferId: prev.transferId };
+  // Fixed-amount invoices are rejected by the server when the client also
+  // supplies an amount; only zero-amount invoices may carry one.
+  if (invoiceAmountSats(invoice) === 0) payArgs.amountSatsToSend = prev.amountSats;
+  const res = await wallet.payLightningInvoice(payArgs);
   lnPreviews.delete(invoice);
   let feeSat = prev.feeSat;
   try {
