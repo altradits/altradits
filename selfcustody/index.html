@@ -585,6 +585,13 @@
   #addrBookRow .quick-row { margin-top: .5rem; }
   .sticky-bar { margin-top: .75rem; padding-top: .6rem; }
   #sendPay { min-height: 52px; font-size: 1.05rem; }
+  .receipt{background:#110D1A;border:1px solid #2E1F47;border-radius:16px;padding:1.1rem;margin-top:1rem}
+  .receipt-check{width:44px;height:44px;border-radius:50%;background:#10B981;color:#06281E;display:flex;align-items:center;justify-content:center;font-size:1.25rem;font-weight:800;margin:0 auto .6rem}
+  .receipt-amount{font-size:2.2rem;font-weight:800;text-align:center;margin:0;font-variant-numeric:tabular-nums}
+  .receipt-rows{margin:.9rem 0 0}
+  .receipt-rows>div{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid #1E222D;padding:.55rem 0}
+  .receipt-rows dt{color:var(--muted,#8B92A5)}
+  .receipt-rows dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:62%}
   #sendConfirm .row-btns { margin-top: .5rem; gap: .5rem; }
   #sendConfirmBtn, #sendCancelBtn { min-height: 52px; }
   .confirm-rows .cf-amt { flex-wrap: wrap; row-gap: .15rem; }
@@ -1163,7 +1170,16 @@
           <button type="button" class="mini-btn ghost" id="sendCancelBtn" data-i18n="cancel">Cancel</button>
         </div>
       </div>
-      <p class="ok-line" id="sendResult" role="status" aria-live="polite" hidden></p>
+      <p class="ok-line sr-only" id="sendResult" role="status" aria-live="polite"></p>
+      <div class="receipt" id="sendReceipt" hidden>
+        <div class="receipt-check" aria-hidden="true">✓</div>
+        <p class="receipt-amount" id="rcAmount">—</p>
+        <dl class="receipt-rows">
+          <div><dt>Fee</dt><dd id="rcFee">—</dd></div>
+          <div><dt>Status</dt><dd id="rcStatus">Settled</dd></div>
+          <div><dt>To</dt><dd id="rcDest">—</dd></div>
+        </dl>
+      </div>
       <p class="err" id="sendErr" role="alert" hidden></p>
     
     </section>
@@ -4340,6 +4356,19 @@ setAmtInput(sendAmtEl, S.confirmed);
     renderAddrBook();
 
     document.getElementById("sendPay").addEventListener("click", async function () {
+      var receiptShown = document.getElementById("sendReceipt");
+      if (receiptShown && !receiptShown.hidden) {
+        receiptShown.hidden = true;
+        var invEl = document.getElementById("sendInv");
+        if (invEl) invEl.value = "";
+        var amtEl2 = document.getElementById("sendAmt");
+        if (amtEl2) amtEl2.value = "";
+        showErr(sendErr, "");
+        sendResult.textContent = "";
+        this.textContent = payLabel();
+        showScreen("home");
+        return;
+      }
       var btn = this;
       var onchain = sendMode.checked;
       var destEl = document.getElementById("sendInv");
@@ -4430,7 +4459,20 @@ setAmtInput(sendAmtEl, S.confirmed);
           resultText += " · Service fee " + fmtAmt(lc.svcSat) + " added to your service balance";
         }
         sendResult.textContent = resultText;
-        sendResult.hidden = false;
+        sendResult.dataset.proof = resultText;
+        var receipt = document.getElementById("sendReceipt");
+        if (receipt) {
+          document.getElementById("rcAmount").textContent = fmtAmt(amt);
+          document.getElementById("rcFee").textContent = fmtAmt(Number(d.fee_sat || 0));
+          document.getElementById("rcStatus").textContent = "Settled";
+          var destText = payload.address || payload.invoice || "";
+          var rcDestEl = document.getElementById("rcDest");
+          rcDestEl.textContent = destText;
+          rcDestEl.title = destText;
+          receipt.hidden = false;
+        }
+        var doneBtn = document.getElementById("sendPay");
+        if (doneBtn) doneBtn.textContent = "✓ Done";
         hideConfirm();
         await refreshWallet();
       } catch (e) { showErr(sendErr, plainDaemonError(e.message)); }
