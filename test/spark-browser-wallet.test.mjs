@@ -83,10 +83,15 @@ test("lightning preview caps fee and payment reuses the preview", async () => {
     getLightningSendRequest: async () => ({ feeSats: 3 }),
   });
   assert.deepEqual(await adapter.previewLightning("lnbc10u1test", 1000), { amount_sat: 1000, fee_sat: 10 });
-  await assert.rejects(() => adapter.previewLightning("lnbc1zero", 0), /no amount/);
+  await assert.rejects(() => adapter.previewLightning("lnbc1", 0), /no amount/);
   assert.deepEqual(await adapter.payLightning("lnbc10u1test"), { amount_sat: 1000, fee_sat: 3, status: "COMPLETE", settlement: "settled" });
   assert.equal(calls[0].maxFeeSats, 10);
-  assert.equal(calls[0].amountSatsToSend, 1000);
+  assert.equal(calls[0].amountSatsToSend, undefined, "fixed-amount invoices must not carry an amount");
+  assert.equal(adapter.invoiceAmountSats("lnbc10u1test"), 1000);
+  assert.equal(adapter.invoiceAmountSats("lnbc1"), 0);
+  assert.deepEqual(await adapter.previewLightning("lnbc1", 500), { amount_sat: 500, fee_sat: 5 });
+  await adapter.payLightning("lnbc1");
+  assert.equal(calls[1].amountSatsToSend, 500, "zero-amount invoices carry the sender amount");
   await assert.rejects(() => adapter.payLightning("lnbc10u1test"), /Review this payment again/);
 });
 
