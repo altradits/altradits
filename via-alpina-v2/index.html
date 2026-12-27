@@ -219,6 +219,12 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
             <input type="text" id="f-contact" name="contact" autocomplete="tel" maxlength="120" required>
           </div>
         </div>
+        <div class="pay-methods" role="group" aria-label="Payment method">
+          <span class="pay-method active" aria-current="true">₿ Bitcoin / Lightning</span>
+          <span class="pay-method soon" aria-disabled="true">M-Pesa · coming soon</span>
+          <span class="pay-method soon" aria-disabled="true">Card · coming soon</span>
+          <span class="pay-method soon" aria-disabled="true">Airtel Money · coming soon</span>
+        </div>
         <p class="form-error" id="form-error" role="alert" hidden></p>
         <button type="submit" class="btn btn-terra btn-wide" id="book-submit">Book and pay with bitcoin</button>
         <p class="form-note">Check-in is from 12:00. No card is taken. The invoice stays open for one hour.</p>

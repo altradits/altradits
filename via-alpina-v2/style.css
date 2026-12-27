@@ -310,3 +310,7 @@ a { color: var(--terra-dark); }
   .twin-strip img { width: 100%; height: 140px; }
   .section { padding-top: 2.6rem; }
 }
+.pay-methods{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0 .8rem}
+.pay-method{display:inline-flex;align-items:center;min-height:2.6rem;padding:.45rem .9rem;border:1px solid var(--border,#D8CFBE);border-radius:999px;font-size:.9rem;font-weight:600;color:var(--muted,#5B6B5E);background:#fff}
+.pay-method.active{background:var(--green,#1F3D2B);border-color:var(--green,#1F3D2B);color:#fff}
+.pay-method.soon{opacity:.6}
