@@ -36,8 +36,8 @@ test("words input validation", () => {
 });
 
 test("lightning fee cap and spark address shape", () => {
-  assert.equal(_test.lightningFeeCap(0), 2);
-  assert.equal(_test.lightningFeeCap(100), 2);
+  assert.equal(_test.lightningFeeCap(0), 10);
+  assert.equal(_test.lightningFeeCap(100), 10);
   assert.equal(_test.lightningFeeCap(1000), 10);
   assert.equal(_test.lightningFeeCap(50000), 500);
   assert.ok(_test.isSparkAddress("spark1pgss8sqh256p7example"));
@@ -89,7 +89,7 @@ test("lightning preview caps fee and payment reuses the preview", async () => {
   assert.equal(calls[0].amountSatsToSend, undefined, "fixed-amount invoices must not carry an amount");
   assert.equal(adapter.invoiceAmountSats("lnbc10u1test"), 1000);
   assert.equal(adapter.invoiceAmountSats("lnbc1"), 0);
-  assert.deepEqual(await adapter.previewLightning("lnbc1", 500), { amount_sat: 500, fee_sat: 5 });
+  assert.deepEqual(await adapter.previewLightning("lnbc1", 500), { amount_sat: 500, fee_sat: 10 });
   await adapter.payLightning("lnbc1");
   assert.equal(calls[1].amountSatsToSend, 500, "zero-amount invoices carry the sender amount");
   await assert.rejects(() => adapter.payLightning("lnbc10u1test"), /Review this payment again/);

@@ -380,7 +380,7 @@ export function pendingSparkAmount(address) {
 
 export function lightningFeeCap(amountSats) {
   const amt = Math.max(0, Math.floor(Number(amountSats) || 0));
-  return Math.max(2, Math.ceil(amt / 100));
+  return Math.max(10, Math.ceil(amt / 100));
 }
 
 // Bolt11 HRP amount of a fixed-amount invoice, in sats; 0 means the
