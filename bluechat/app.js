@@ -74,7 +74,7 @@ window.BlueChatApp = (() => {
     pollCreate: $("bcPollCreate"), pollCancel: $("bcPollCancel"), callBox: $("bcCallBox"), callTitle: $("bcCallTitle"), remoteVideo: $("bcRemoteVideo"),
     localVideo: $("bcLocalVideo"), callIncomingBtns: $("bcCallIncomingBtns"), callActiveBtns: $("bcCallActiveBtns"),
     callAnswerBtn: $("bcCallAnswerBtn"), callDeclineBtn: $("bcCallDeclineBtn"), callMuteBtn: $("bcCallMuteBtn"), callVideoBtn: $("bcCallVideoBtn"), callEndBtn: $("bcCallEndBtn"),
-    bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"), ownerName: $("bcOwnerName"), emptyTitle: $("bcEmptyTitle"),
+    bleBadge: $("bcBleBadge"), bleNote: $("bcBleNote"), ownerName: $("bcOwnerName"), meName: $("bcMeName"), meGear: $("bcMeGear"), emptyTitle: $("bcEmptyTitle"),
     connectBleBtn: $("bcConnectBleBtn"), connectAllBleBtn: $("bcConnectAllBleBtn"), reconnectBleBtn: $("bcReconnectBleBtn"), syncBtn: $("bcSyncBtn"),
     meshStats: $("bcMeshStats"), connectedPeers: $("bcConnectedPeers"),
     outboxCount: $("bcOutboxCount"), outbox: $("bcOutbox"),
@@ -219,6 +219,7 @@ window.BlueChatApp = (() => {
   function renderOwnerName() {
     const label = savedName() || "BlueChat";
     els.ownerName.textContent = label;
+    if (els.meName) els.meName.textContent = label;
     if (els.emptyTitle) els.emptyTitle.textContent = label;
   }
   const AUTO_WORDS = ["Simba", "Tembo", "Zuri", "Nia", "Baraka", "Duma", "Kibo", "Amara", "Jengo", "Nyoni", "Pendo", "Sefu"];
@@ -469,7 +470,7 @@ window.BlueChatApp = (() => {
     const count = live.length;
     const supported = mesh.isBluetoothSupported();
     els.blePill.classList.toggle("live", count > 0);
-    els.blePillText.textContent = count > 0 ? `${count} connected` : (supported ? "Bluetooth" : "Relay");
+    els.blePillText.textContent = `Peers • ${count}`;
 
     els.bleBadge.textContent = count > 0 ? `${count} linked` : (supported ? "Ready" : "Via relay");
     els.bleBadge.classList.toggle("ok", count > 0);
@@ -1451,6 +1452,11 @@ window.BlueChatApp = (() => {
       setTab("mesh");
     }
   });
+  els.meGear?.addEventListener("click", () => {
+    setTab("me");
+    const acc = document.getElementById("bcProfileAcc");
+    if (acc) acc.open = true;
+  });
 
   els.emptyBleBtn.addEventListener("click", () => doConnectBluetooth(els.emptyBleBtn));
   els.emptyPairBtn.addEventListener("click", () => setTab("me"));
@@ -1694,6 +1700,7 @@ window.BlueChatApp = (() => {
     sayStatus("Status posted for today.");
     await refresh();
   }));
+  els.statusText.addEventListener("keydown", (e) => { if (e.key === "Enter") els.statusPostBtn.click(); });
   let mediaRecorder = null;
   let voiceChunks = [];
   els.voiceBtn.addEventListener("click", () => busy(els.voiceBtn, async () => {
@@ -1935,9 +1942,11 @@ window.BlueChatApp = (() => {
   });
   els.cardBtn.addEventListener("click", () => busy(els.cardBtn, async () => {
     await refreshMyCardQr();
-    els.myCard.hidden = false;
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title: "BlueChat card", text: els.myCard.value }); return; }
+      catch (e) { if (e?.name === "AbortError") return; }
+    }
     await copyText(els.myCard.value, els.cardBtn);
-    els.myCard.select();
   }));
   els.shareCardBtn.addEventListener("click", () => busy(els.shareCardBtn, async () => {
     await refreshMyCardQr();
@@ -2035,7 +2044,6 @@ window.BlueChatApp = (() => {
     } else if (isIos) {
       els.installHint.textContent = "On iPhone or iPad, tap Share in Safari, then Add to Home Screen so BlueChat opens offline.";
     }
-    if (typeof navigator.share === "function") els.shareCardBtn.hidden = false;
     if ("BarcodeDetector" in window && navigator.mediaDevices?.getUserMedia) {
       els.scanCard.hidden = false;
       els.scanCode.hidden = false;
@@ -2080,7 +2088,11 @@ window.BlueChatApp = (() => {
       });
       mesh.on("message:relayed", () => refresh().catch(() => {}));
       mesh.on("receipt:received", () => refresh().catch(() => {}));
-      mesh.on("error", (err) => sayErr(String(err?.message || err)));
+      mesh.on("error", (err) => {
+        const msg = String(err?.message || err);
+        if (/failed to fetch|network|load failed/i.test(msg)) return;
+        sayErr(msg);
+      });
 
       await refresh();
       ensureAutoName();
