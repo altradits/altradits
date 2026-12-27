@@ -34,6 +34,8 @@ window.RoamApp = (() => {
     check: $("rmCheck"), quotes: $("rmQuotes"), state: $("rmState"),
     signin: $("rmSignin"), corridors: $("rmCorridors"),
     help: $("rmHelp"), helpCard: $("rmHelpCard"), helpCountry: $("rmHelpCountry"), helpBody: $("rmHelpBody"),
+    satsBig: $("rmSatsBig"), curTag: $("rmCurTag"), dial: $("rmDial"),
+    preview: $("rmRailPreview"), previewText: $("rmRailPreviewText"), railStatus: $("rmRailStatus"),
   };
   let mode = "off"; // off: sats out to a phone · on: local money in to sats
 
@@ -78,6 +80,18 @@ window.RoamApp = (() => {
     els.quotes.replaceChildren();
     els.signin.hidden = true;
     const quotes = Array.isArray(data.quotes) ? data.quotes : [];
+    const best = quotes.find((q) => q.ok && !q.down && q.railId === data.bestRailId) || quotes.find((q) => q.ok && !q.down);
+    if (best) {
+      const feeAmt = mode === "on" ? Number(best.feeLocal) : Number(best.feeSats || 0);
+      const railName = best.name || "Rail";
+      els.previewText.textContent = `Best rail: ${railName} · ${fmt(feeAmt)} ${mode === "on" ? (best.currency || data.currency || "") : "sats"} fee`;
+      els.preview.replaceChildren();
+      const dot = mk("span", "rm-dot");
+      dot.setAttribute("aria-hidden", "true");
+      els.preview.append(dot, mk("span", null, els.previewText.textContent), mk("span", "rm-badge", "Instant"));
+    } else {
+      els.previewText.textContent = "No working rail right now";
+    }
     if (!quotes.length) {
       els.state.textContent = `No rail is on for ${data.currency || els.currency.value} yet.`;
       return;
@@ -281,6 +295,16 @@ window.RoamApp = (() => {
   });
   els.helpCountry.addEventListener("change", renderHelp);
 
+  const refreshSatsBig = () => {
+    els.curTag.textContent = els.currency.value;
+    const v = Number(els.amount.value);
+    const rate = { KES: 170, UGX: 35, ETB: 1.9, TZS: 0.17, NGN: 6, ZAR: 55 }[els.currency.value] || 170;
+    els.satsBig.textContent = Number.isFinite(v) && v > 0 ? `${fmt(Math.round(v * rate))} sats ⚡` : "";
+  };
+  els.amount.addEventListener("input", refreshSatsBig);
+  els.currency.addEventListener("change", refreshSatsBig);
+  refreshSatsBig();
+
   els.check.addEventListener("click", async () => {
     els.check.disabled = true;
     els.state.textContent = "";
@@ -330,6 +354,8 @@ window.RoamApp = (() => {
         els.corridors.append(chip);
       }
       els.corridors.hidden = false;
+      const firstRail = rails.find((x) => !x.down) || rails[0];
+      if (firstRail) els.railStatus.textContent = `${firstRail.currency || els.currency.value} · ${firstRail.name || "Rail"}`;
     } catch { /* static currency options stay usable */ }
   })();
 
