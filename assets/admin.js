@@ -3264,6 +3264,7 @@ async function load() {
   $("#loginErr").textContent = "";
   $("#login").hidden = true; $("#app").hidden = false;
   loadKtown(); // the shop list needs no node: show it at once
+  import("./admin-rent.js").then((m) => m.loadRent()).catch(() => {});
   const panels = Promise.allSettled([loadPower(), loadChannels(), loadSecurity(), loadMoney(), loadDeveloper(), loadActivity(), loadExplorer(), loadPnl(), loadWallets(), loadB2c(), loadCockpit(), loadOpenPay(), loadRecentPay(), loadDestinations(), loadChoumi(), loadMarketing()]);
   const over = api("").then((D) => {
     KES_PER_BTC = D.kesPerBtc;

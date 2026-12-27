@@ -1,38 +1,34 @@
-// Vuka demo wallet: exactly 4 controls (wallet address, phone,
-// Buy button, Send button) plus a fixed demo amount line. No money
-// math on the client: the locked quote returned by the server is
-// what gets displayed.
+// Vuka Go service trade UI: live quotes and orders against /v1.
+// Zero hardcoded demo amounts, zero mock keys.
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
-  var walletEl = $("wallet"), phoneEl = $("phone");
+  var keyEl = $("api-key"), amountEl = $("amount"), walletEl = $("wallet"), phoneEl = $("phone");
   var buyBtn = $("btn-buy"), sendBtn = $("btn-send");
   var statusEl = $("status"), reqidEl = $("reqid");
   var invoiceBox = $("invoice-box"), invoiceText = $("invoice-text");
-  var mode = "buy"; // armed direction; buttons set it on focus/click
-  var demoKey = "";
+  var mode = "buy";
   var pollTimer = null;
-  var DEMO_BUY_KES = 1000;
-  var DEMO_SELL_SATS = 10000;
 
   fetch("/healthz")
     .then(function (r) { return r.json(); })
     .then(function (h) {
-      if (h && h.demo_api_key) demoKey = h.demo_api_key;
-      if (h && !h.sandbox) $("mode-badge").textContent = "Live API";
+      if (h && h.mode) $("mode-badge").textContent = h.mode === "production" ? "Live API" : "API";
     })
-    .catch(function () { /* status line will report reachability on submit */ });
+    .catch(function () {});
 
   function setMode(m) {
     mode = m;
     if (m === "buy") {
-      $("amount-fixed").textContent = "KES " + groupInt(DEMO_BUY_KES);
-      $("wallet-label").textContent = "Lightning address or invoice, where sats go";
+      $("amount-label").textContent = "Amount in KES";
+      amountEl.placeholder = "1000";
+      $("wallet-label").textContent = "Lightning address or invoice";
       walletEl.disabled = false;
       $("phone-label").textContent = "M-Pesa phone to pay from";
-      $("phone-hint").textContent = "The phone that receives the M-Pesa prompt.";
+      $("phone-hint").textContent = "The phone that receives the M-Pesa STK prompt.";
     } else {
-      $("amount-fixed").textContent = groupInt(DEMO_SELL_SATS) + " sats";
+      $("amount-label").textContent = "Amount in sats";
+      amountEl.placeholder = "10000";
       $("wallet-label").textContent = "Lightning address (not needed to send sats to M-Pesa)";
       walletEl.disabled = true;
       $("phone-label").textContent = "M-Pesa phone to receive KES";
@@ -66,10 +62,16 @@
   function groupInt(n) {
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
+  function parseWhole(raw) {
+    var s = String(raw || "").replace(/[,\s]/g, "");
+    if (!/^\d+$/.test(s)) return null;
+    var n = Number(s);
+    return Number.isSafeInteger(n) && n > 0 ? n : null;
+  }
   function normalizePhone(raw) {
-    var s = raw.replace(/[\s+]/g, "");
-    if (/^07\d{8}$/.test(s)) return "254" + s.slice(1);
-    if (/^7\d{8}$/.test(s)) return "254" + s;
+    var s = raw.replace(/[\s+()-]/g, "");
+    if (/^0[71]\d{8}$/.test(s)) return "254" + s.slice(1);
+    if (/^[71]\d{8}$/.test(s)) return "254" + s;
     if (/^254[71]\d{8}$/.test(s)) return s;
     return null;
   }
@@ -85,13 +87,14 @@
     lnd_unavailable: "Lightning node is unavailable right now."
   };
 
+  function apiKey() { return keyEl.value.trim(); }
   function api(path, body) {
     return fetch(path, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-API-Key": demoKey,
-        "Idempotency-Key": (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random()
+        "X-API-Key": apiKey(),
+        "Idempotency-Key": (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now())
       },
       body: JSON.stringify(body)
     }).then(function (r) {
@@ -101,7 +104,7 @@
     });
   }
   function apiGet(path) {
-    return fetch(path, { headers: { "X-API-Key": demoKey } })
+    return fetch(path, { headers: { "X-API-Key": apiKey() } })
       .then(function (r) { return r.json().catch(function () { return {}; }); });
   }
   function showError(res) {
@@ -115,10 +118,10 @@
     switch (o.state) {
       case "pending_payment":
         return o.direction === "onramp"
-          ? "Quote locked. Check your phone and enter your M-Pesa PIN…"
+          ? "Quote locked. Check your phone and enter your M-Pesa PIN."
           : "Quote locked. Pay the invoice below from your wallet to continue.";
-      case "funded": return "Money received. Sending…";
-      case "settling": return "Almost there…";
+      case "funded": return "Money received. Sending...";
+      case "settling": return "Settling...";
       case "settled":
         return o.direction === "onramp"
           ? "Done. Sent " + groupInt(o.sats_amount) + " sats."
@@ -126,7 +129,7 @@
       case "failed": return codeText[o.failure_code] || "This payment failed.";
       case "refunded": return "This payment was refunded in full.";
       case "expired": return "This payment expired. Start again.";
-      default: return "Working… (" + o.state + ")";
+      default: return "Working... (" + o.state + ")";
     }
   }
 
@@ -152,22 +155,27 @@
           setStatus("Still working. Reopen with order " + orderId + ".");
           buyBtn.disabled = false; sendBtn.disabled = false;
         }
-      }).catch(function () { /* keep polling */ });
+      }).catch(function () {});
     }, 2000);
   }
 
   document.getElementById("ramp-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
+    clearInvalid(keyEl, "key-err");
+    clearInvalid(amountEl, "amount-err");
     clearInvalid(walletEl, "wallet-err");
     clearInvalid(phoneEl, "phone-err");
     invoiceBox.hidden = true;
     reqidEl.textContent = "";
 
+    if (!apiKey()) { markInvalid(keyEl, "key-err", "Enter your live Vuka API key."); return; }
+    var amt = parseWhole(amountEl.value);
+    if (!amt) { markInvalid(amountEl, "amount-err", mode === "buy" ? "Enter whole KES." : "Enter whole sats."); return; }
     var phone = normalizePhone(phoneEl.value);
-    if (!phone) { markInvalid(phoneEl, "phone-err", "Enter a Kenya phone like 0712345678."); return; }
+    if (!phone) { markInvalid(phoneEl, "phone-err", "Enter a Kenya phone like 07XX XXX XXX."); return; }
 
     buyBtn.disabled = true; sendBtn.disabled = true;
-    setStatus("Getting your quote…");
+    setStatus("Getting your live quote...");
 
     var quoteBody, orderBody;
     if (mode === "buy") {
@@ -181,12 +189,12 @@
         buyBtn.disabled = false; sendBtn.disabled = false;
         markInvalid(walletEl, "wallet-err", "That does not look like an address or invoice."); return;
       }
-      quoteBody = { direction: "onramp", kes_amount_cents: DEMO_BUY_KES * 100 };
+      quoteBody = { direction: "onramp", kes_amount_cents: amt * 100 };
       orderBody = isBolt11
         ? { quote_id: "", phone_number: phone, bolt11_invoice: dest }
         : { quote_id: "", phone_number: phone, lightning_address: dest };
     } else {
-      quoteBody = { direction: "offramp_phone", sats_amount: DEMO_SELL_SATS };
+      quoteBody = { direction: "offramp_phone", sats_amount: amt };
       orderBody = { quote_id: "", phone_number: phone };
     }
 
@@ -196,7 +204,7 @@
       var feeNote = mode === "buy"
         ? groupInt(qr.body.sats_amount) + " sats after fee"
         : "KES " + groupInt(Math.round(qr.body.kes_amount_cents / 100)) + " after fee";
-      setStatus("Quote locked: " + feeNote + ". Starting payment…");
+      setStatus("Quote locked: " + feeNote + ". Starting payment...");
       return api("/v1/orders", orderBody);
     }).then(function (or) {
       if (!or) return;

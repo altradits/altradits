@@ -173,3 +173,8 @@ details p { color: var(--muted); margin: 0.4rem 0 0.2rem; }
   .form-grid { grid-template-columns: 1fr; }
   .hero { min-height: 62vh; }
 }
+/* WhatsApp buttons: app.js unhides them only when the lodge number is configured */
+.wa-float { position: fixed; right: 18px; bottom: 18px; z-index: 31; display: inline-flex; align-items: center; gap: .5rem; background: #128C4A; color: #FFFFFF; font-weight: 700; text-decoration: none; border-radius: 999px; padding: .7rem 1.1rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.wa-float[hidden], .wa-btn[hidden] { display: none; }
+.wa-btn { background: #128C4A; border-color: #128C4A; color: #FFFFFF; }
+@media (max-width: 820px) { .wa-float { bottom: 76px; } }

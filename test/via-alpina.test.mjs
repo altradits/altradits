@@ -19,7 +19,7 @@ const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
 const api = await import(`${ROOT}/api/via-alpina.js`);
 const { quote, publicRooms } = await import(`${ROOT}/lib/via-alpina.js`);
 const yw = await import(`${ROOT}/lib/ywallet.js`);
-const { setJSON, getJSON } = await import(`${ROOT}/lib/store.js`);
+const { setJSON, getJSON, locked } = await import(`${ROOT}/lib/store.js`);
 
 const day = (offset) => {
   const d = new Date();
@@ -55,6 +55,17 @@ test("rooms endpoint lists both rooms at their direct rates", async () => {
   assert.equal(body.currency, "KES");
   assert.deepEqual(body.rooms.map((x) => [x.id, x.kesPerNight]), [["double", 6500], ["twin", 6000]]);
   assert.ok(publicRooms().every((x) => x.img.startsWith("/via-alpina/img/")));
+});
+
+test("rooms carries lodge WhatsApp digits from env only, digits only, else null", async () => {
+  const call = async () => (await api.GET(new Request("https://altradits.test/api/via-alpina/rooms"))).json();
+  delete process.env.VIA_ALPINA_WHATSAPP;
+  assert.equal((await call()).whatsapp, null, "unset: no WhatsApp buttons on the site");
+  process.env.VIA_ALPINA_WHATSAPP = "+254 712-345 678";
+  assert.equal((await call()).whatsapp, "254712345678", "formatted international number: digits only");
+  process.env.VIA_ALPINA_WHATSAPP = "not-a-number";
+  assert.equal((await call()).whatsapp, null, "malformed: hidden, never a broken wa.me link");
+  delete process.env.VIA_ALPINA_WHATSAPP;
 });
 
 test("impossible stays and missing guest details are refused before any invoice", async () => {
@@ -100,6 +111,17 @@ test("with the wallet set up but no node, booking refuses offline and confirms n
   assert.equal(body.bolt11, undefined, "no invoice is handed out when the node cannot make one");
   const lodge = await yw.walletByHandle("viaalpina");
   assert.equal(lodge.balance, 0, "an unpaid attempt moves no sats");
+});
+
+test("store locked serializes same-key work and survives rejections", async () => {
+  const order = [];
+  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+  const a = locked("mint-test", async () => { await delay(20); order.push("a"); return 1; });
+  const b = locked("mint-test", async () => { order.push("b"); return 2; });
+  assert.deepEqual(await Promise.all([a, b]), [1, 2]);
+  assert.deepEqual(order, ["a", "b"], "same-key work runs one at a time, in order");
+  await assert.rejects(locked("mint-test", async () => { throw new Error("boom"); }), /boom/);
+  assert.equal(await locked("mint-test", async () => 3), 3, "the chain continues after a rejection");
 });
 
 test("polling needs the invoice hash: unknown bookings answer 404", async () => {

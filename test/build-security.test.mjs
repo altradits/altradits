@@ -6,6 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 
 const root = path.join(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -44,15 +45,24 @@ test("admin policy parity, Ye₿ente policy parity, gated job trigger, vendored 
 });
 
 test("every page refuses to load inside another site's frame (a meta policy can't forbid framing)", () => {
+<<<<<<< HEAD
   for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "via-alpina/index.html", "via-alpina-v2/index.html"]) {
     const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|via-alpina|via-alpina-v2)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+=======
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html", "rent/index.html"]) {
+    const html = read(f), srcs = [...html.matchAll(/<script[^>]*\bsrc="\/((?:assets|ktown|bluechat|vuka|via-alpina|rent)\/[\w.-]+\.js)(?:\?[\w=.-]*)?"/g)].map((m) => read(m[1])).join("\n");
+>>>>>>> origin/main
     assert.match(html + srcs, /window\.top !== window\.self/, `${f}: add the frame check at the top of its script`);
     assert.match(html, /<script src="\/assets\/report\.js"><\/script>/, `${f}: the Security watch reporter is missing (run: node deploy/page-csp.mjs)`);
   }
 });
 
 test("pages have no inline event handlers or javascript: links (the policy would block them, and they invite injection)", () => {
+<<<<<<< HEAD
   for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "via-alpina/index.html", "via-alpina-v2/index.html", "yebente/app/index.html"]) {
+=======
+  for (const f of [...fs.readdirSync(root).filter((x) => x.endsWith(".html")), "ktown/index.html", "ktown/pay.html", "ktown/terms.html", "bluechat/index.html", "vuka/index.html", "via-alpina/index.html", "rent/index.html", "yebente/app/index.html"]) {
+>>>>>>> origin/main
     const html = read(f);
     assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=\s*["']/i, `${f}: move the inline handler into the page script`);
     assert.doesNotMatch(html, /href\s*=\s*["']\s*javascript:/i, `${f}: no javascript: links`);
@@ -76,6 +86,7 @@ const FIXED_FETCH = {
   "api/admin.js": ["`${base}${path}`"], // Developer service on loopback; path is one of two fixed literals, host from env only
   "api/yebente.js": ["`${DARAJA()}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA()}${path}`"], // Safaricom
   "lib/mpesa-b2c.js": ["`${BASE()}/oauth/v1/generate?grant_type=client_credentials`", "`${BASE()}${path}`"], // Safaricom B2C (fixed hosts, #510)
+  "lib/vuka.js": ["`${DARAJA_PROD_BASE}/oauth/v1/generate?grant_type=client_credentials`", "`${DARAJA_PROD_BASE}${endpointPath}`"], // Vuka live Safaricom Daraja production API (fixed host)
   "lib/pesapal.js": ["`${BASE()}/api/Auth/RequestToken`", "`${BASE()}/api/Transactions/SubmitOrderRequest`", "`${BASE()}/api/Transactions/GetTransactionStatus?orderTrackingId=${encodeURIComponent(trackingId)}`"], // Pesapal, sandbox or live by setting
   "lib/yebente-bridge.mjs": ["u", "current", "`${MEMPOOL_API}/v1/prices`", '"https://api.kraken.com/0/public/Ticker?pair=XBTUSD"', '"https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd"', '"https://www.bitstamp.net/api/v2/ticker/btcusd"', '"https://blockchain.info/ticker"', '"https://open.er-api.com/v6/latest/USD"'], // Self-Custody bridge: current is the loopback-http LNURL hop only (guardedUrl admits http for loopback names, no credentials; every non-loopback hop uses publicFetch) behind the loopback+token gate; the rest are fixed public price feeds for /api/rates
 };
@@ -185,13 +196,24 @@ test("no AI co-authors: the check runs in CI, before every push and on every com
 });
 
 test("every top-level folder is either public on purpose or denied to the web server", () => {
+<<<<<<< HEAD
   const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "via-alpina", "via-alpina-v2"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody and Via Alpina hold only web content
+=======
+  const PUBLIC = new Set(["assets", "ktown", "ndalashi", "selfcustody", "bluechat", "vuka", "via-alpina", "rent"]); // pages' own scripts, styles and images; kTown, Ndalashi, Self-Custody, BlueChat and Vuka hold only web content
+>>>>>>> origin/main
   const DOTDENIED = [".git", ".data", ".github", ".claude", ".agents", ".githooks"]; // each has a 404 deny in the root .htaccess, asserted here so a new folder cannot slip past a generic skip
   const htaccess = read(".htaccess");
   for (const d of DOTDENIED) assert.ok(htaccess.includes("RedirectMatch 404 ^/\\" + d + "(?:/|$)"), d + "/: root .htaccess must 404 it");
   assert.ok(htaccess.includes("RedirectMatch 404 ^/tmp(?:/|$)"), "tmp/: cron runtime folder must 404 on Apache");
+  // Only folders a commit can ship are guarded here. Untracked top-level
+  // folders (local tooling state such as .muse/, generated output) vary
+  // per machine and made this test fail locally while CI stayed green;
+  // staged files count as tracked, and without git the old walk stands.
+  let tracked = null;
+  try { tracked = new Set(execFileSync("git", ["ls-files"], { cwd: root, encoding: "utf8" }).split("\n").filter(Boolean).map((f) => f.split("/")[0])); } catch { tracked = null; }
   for (const d of fs.readdirSync(root, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name)) {
     if (PUBLIC.has(d) || DOTDENIED.includes(d) || d === "node_modules" || d === "tmp") continue; // node_modules gets deploy/deny.htaccess on the server
+    if (tracked && !tracked.has(d)) continue; // untracked local folder: nothing a commit ships, nothing to deny
     const ht = path.join(root, d, ".htaccess");
     assert.ok(fs.existsSync(ht) && /Require all denied/.test(fs.readFileSync(ht, "utf8")), `${d}/: add an .htaccess that denies the web server (copy deploy/deny.htaccess), or list it as public here`);
   }
@@ -241,8 +263,14 @@ test("site copy uses no em-dashes (house style: a full stop, comma or colon read
     ...walk("data").filter((f) => f.endsWith(".js")),
     ...walk("ktown").filter((f) => /\.(html|js|css)$/.test(f) && !f.includes("qrcode-generator-")),
     ...walk("ndalashi").filter((f) => /\.(html|js)$/.test(f)),
+    ...walk("bluechat").filter((f) => /\.(html|js|css)$/.test(f)),
+    ...walk("vuka").filter((f) => /\.(html|js|css)$/.test(f)),
     ...walk("via-alpina").filter((f) => /\.(html|js|css)$/.test(f)),
+<<<<<<< HEAD
     ...walk("via-alpina-v2").filter((f) => /\.(html|js|css)$/.test(f)),
+=======
+    ...walk("rent").filter((f) => /\.(html|js|css)$/.test(f)),
+>>>>>>> origin/main
     "assets/till-core.js",
   ];
   for (const f of targets) assert.doesNotMatch(read(f), /—/, `${f}: replace the em-dash with a full stop, comma or colon`);
@@ -650,6 +678,7 @@ test("kTown: Tando through the public-address guard, exact-amount invoices, no p
   assert.match(read(`ktown/${qrLib}`), /Licensed under the MIT license/, "ktown/: the QR library keeps its licence header");
   assert.doesNotMatch(read(`ktown/${qrLib}`), /<script/i, "ktown/: the QR library emits no scripts");
   assert.ok(srv.includes('"/ktown/index.html"') && srv.includes('"/ktown/pay.html"') && srv.includes('"/ktown/terms.html"'), "server.mjs: /ktown serves the app, /k/<id> the pay page, /ktown/terms the terms");
+  assert.ok(srv.includes("([a-z-]+)") && srv.includes('api[1] !== "via-alpina"') && srv.includes('api[1] !== "rent"'), "server.mjs: hyphenated api names (via-alpina) and rent sub-paths route to their handlers, never the plain-text fallthrough");
   assert.ok(ht.includes("ktown/index.html") && ht.includes("ktown/pay.html") && ht.includes("ktown/terms.html"), ".htaccess: the same three routes on the Apache stack");
   const mani = JSON.parse(read("ktown/manifest.webmanifest"));
   assert.equal(mani.start_url, "/ktown", "ktown/: the app installs at /ktown");
@@ -734,7 +763,7 @@ test("Ye₿ente worker: versioned shell, served on both stacks, never cached lon
   assert.ok(read(".htaccess").includes("yebente/sw\\.js$ yebente/app/sw.js"), ".htaccess: the same worker route on the Apache stack");
   assert.equal(JSON.parse(read("yebente/app/manifest.webmanifest")).scope, "/yebente/", "yebente/: worker scope and manifest scope agree");
   const yht = read("yebente/app/.htaccess");
-  assert.ok(yht.indexOf("sw\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/app/.htaccess: the worker is never cached long");
+  assert.ok(yht.indexOf("(sw|sw-update)\\.js") > yht.indexOf("max-age=31536000, immutable"), "yebente/app/.htaccess: the worker and its update checker are never cached long");
   assert.ok(fs.existsSync(path.join(root, "yebente/app/sw.js")), "yebente/app: the built worker is shipped (rebuild: cd yebente && npm run build)");
 });
 
@@ -815,7 +844,7 @@ test("sample contacts anyone can see or copy are Stanley's own, never a stranger
   // one can dial or pay, and no real number (not even Stanley's) is shown.
   assert.match(read("ktown/index.html"), /placeholder="07XX XXX XXX"/, "ktown/index.html: the phone placeholder is the undialable 07XX XXX XXX");
   assert.match(read("lib/ktown.js"), /like 07XX XXX XXX\./, "lib/ktown.js: the M-Pesa error shows the undialable 07XX XXX XXX");
-  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js"])
+  for (const f of ["ktown/index.html", "ktown/app.js", "ktown/pay.html", "ktown/pay.js", "ndalashi/index.html", "ndalashi/app.js", "vuka/index.html", "vuka/app.js", "assets/till-core.js", "lib/ktown.js", "api/ktown.js", "lib/ndalashi.js", "api/ndalashi.js", "lib/vuka.js", "api/vuka.js"])
     assert.doesNotMatch(read(f), /(?:\+?254|\b0)\s?(?:7|1[14])\d{2}\s?\d{3}\s?\d{3}\b/, `${f}: no real phone number in public text`);
   assert.match(read("lib/rails.js"), /example: "707 172 370"/, "lib/rails.js: the M-Pesa example is Stanley's test number");
   assert.match(read("admin.html"), new RegExp(`placeholder="${EMAIL}"`), "admin.html: the erase-box placeholder is Stanley's test email");
@@ -1035,7 +1064,7 @@ test("selfcustody worker: relay and API traffic never cached, offline fallback i
   assert.ok(!sw.includes('caches.match("/")'), "selfcustody/sw.js: the fallback must not point at the home page");
   assert.ok(read("server.mjs").includes("worker-src 'self'"), "server.mjs: the self-custody CSP lets the worker load (worker-src falls back to the hash-only script-src, which blocks it)");
   assert.ok(read("selfcustody/.htaccess").includes("worker-src 'self'"), "selfcustody/.htaccess: same worker allowance on the Apache stack");
-  assert.ok(read("server.mjs").includes('url.pathname === "/self-custody") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
+  assert.ok(read("server.mjs").includes('url.pathname === "/self-custody" || url.pathname === "/rent") && req.method === "GET"'), "server.mjs: the bare wallet address redirects into worker scope");
   assert.ok(read(".htaccess").includes("RewriteRule ^self-custody$ /self-custody/ [R=301,L]"), ".htaccess: same canonical redirect on the Apache stack (absolute target: a relative one expands to a filesystem path and 404s)");
   assert.ok(read(".htaccess").includes("RewriteRule ^yebente$ /yebente/ [R=301,L]"), ".htaccess: the custodial bare address redirects the same way");
 });
@@ -1194,6 +1223,7 @@ test("Receive shows the balance above the QR; amount entry lives on its own Crea
   assert.ok(page.includes(".recv-type-row { display: flex; align-items: center; justify-content: center;"), "pill and share are centre-aligned as one group above Create invoice");
   assert.ok(!page.includes(">Back</button>") && page.includes('class="back-btn logo-btn" data-go="home" data-from="receive"') && page.includes('class="back-btn logo-btn" data-go="home" data-from="send"') && page.includes('class="back-btn" data-go="home" data-from="receive"') && page.includes('class="back-btn" data-go="home" data-from="send"') && page.includes('classList.contains("logo-btn")'), "Receive and Send bars carry the Ye₿ente wordmark (straight home) beside the chevron (step back)");
   assert.ok(!page.includes('href="/yebente"') && !page.includes('altradits.com/yebente"'), "no no-slash yebente URL anywhere in the wallet page (a cached permanent redirect for it once emitted a server filesystem path)");
+  assert.ok(!read("yebente/app/index.html").includes('altradits.com/yebente"'), "no no-slash yebente URL in the app page head either (og:url and canonical keep the trailing slash)");
   assert.ok(page.includes('id="recvAddrText"') && page.includes('class="icon-action addr-share" id="recvShare"'), "address box carries its text span and the share button sits at its end");
   assert.ok(!page.includes("recvOutOn") && !page.includes('id="recvOutLabel"'), "no rail caption on Receive; the QR is centred with the address immediately below");
   assert.ok(page.includes(".quick-chip { min-height: 44px") && page.includes(".addr-del { min-height: 44px; min-width: 44px"), "quick chips and address delete reach 44px targets");
@@ -1251,7 +1281,7 @@ test("a stale cached Spark adapter can never break PIN set or Lightning-address 
   assert.match(page, /typeof a\.registerLightningAddress !== "function"/, "address claim guards the stale-adapter case");
   assert.match(page, /sparkStale:/, "stale-page message exists");
   assert.match(read("selfcustody/assets/spark-wallet.js"), /spark-sdk\.js\?v=10/, "SDK import carries the version too");
-  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v39"/, "service worker cache bumped past the stale copy");
+  assert.match(read("selfcustody/sw.js"), /CACHE_NAME = "wavelength-v40"/, "service worker cache bumped past the stale copy");
   const setRecvAt = page.indexOf("function setRecvOut");
   const setRecvBlock = page.slice(setRecvAt, page.indexOf("function loadRecvFx", setRecvAt));
   assert.match(setRecvBlock, /claimedLnName\(\)/, "Receive shows the claimed Lightning address first, not the raw spark1 address");
@@ -1434,4 +1464,31 @@ test("Ndalashi Spark shop auth is constant-time hashed, header-carried, and Sell
     assert.ok(shopsHtml.includes(`id="${id}"`), `ndalashi/shops.html carries #${id}`);
     assert.ok(ordersHtml.includes(`id="${id}"`), `ndalashi/orders.html carries #${id}`);
   }
+});
+
+test("Vuka live PWA: CSP parity on both stacks, slashed scope redirect, precached shell exists, zero DOM innerHTML injection", () => {
+  const html = read("vuka/index.html");
+  const ht = read("vuka/.htaccess");
+  const rootHt = read(".htaccess");
+  const srv = read("server.mjs");
+  const sw = read("vuka/sw.js");
+  const js = read("vuka/app.js");
+  const man = JSON.parse(read("vuka/manifest.webmanifest"));
+  const stripFrame = (x) => x.replace(/frame-ancestors 'none';?/, "").replace(/;\s*$/, "").trim();
+  const metaCsp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  const htCsp = ht.match(/Content-Security-Policy "([^"]+)"/)[1];
+  assert.equal(stripFrame(htCsp), stripFrame(metaCsp), "vuka/.htaccess CSP matches vuka/index.html meta policy");
+  assert.ok(rootHt.includes("RewriteRule ^vuka$ /vuka/ [R=301,L]"), ".htaccess redirects bare /vuka to /vuka/");
+  assert.ok(srv.includes('url.pathname === "/vuka"'), "server.mjs redirects bare /vuka to /vuka/");
+  assert.equal(man.scope, "/vuka/", "manifest scope matches slashed /vuka/ worker scope");
+  assert.equal(man.start_url, "/vuka/", "manifest start_url matches slashed /vuka/");
+  for (const icon of man.icons) assert.ok(fs.existsSync(path.join(root, icon.src.replace(/^\//, ""))), `Vuka manifest icon ships: ${icon.src}`);
+  const shellBlock = sw.slice(sw.indexOf("const SHELL = ["), sw.indexOf("];", sw.indexOf("const SHELL = [")));
+  for (const m of shellBlock.matchAll(/"(\/[^"]+)"/g)) {
+    const p = m[1] === "/vuka/" ? "vuka/index.html" : m[1].replace(/^\//, "");
+    assert.ok(fs.existsSync(path.join(root, p)), `vuka/sw.js precached asset exists: ${m[1]}`);
+  }
+  assert.doesNotMatch(js, /\.innerHTML\b|outerHTML\b|insertAdjacentHTML\b/, "vuka/app.js renders via DOM nodes and validated SVG only");
+  for (const [, id] of js.matchAll(/\$\("([a-z-]+)"\)/g))
+    assert.ok(html.includes(`id="${id}"`), `vuka/app.js: #${id} exists in vuka/index.html`);
 });

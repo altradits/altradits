@@ -173,3 +173,74 @@ quotes, validation, wallet setup and both honest refusals.
 3. Real photos beat generated ones: the briefs file lists the shots to take.
 4. Contact details: the site publishes the lodge address but no phone number
    was found in public listings, so none is printed. Add one when supplied.
+
+## Reviews and social accounts (checked 2026-12-26)
+
+- Google: the lodge has a Google listing (the site links to it for
+  directions, reading reviews and writing one). No review text could be
+  verified from a primary source: a third-party mirror snippet showed
+  "1.0, 1 review", unverified and not published on the site. No
+  testimonial quotes are used anywhere, because none could be verified.
+- TripAdvisor: listing exists (linked in the footer). It had no reviews
+  when checked.
+- Facebook, Instagram, TikTok, X, LinkedIn: no accounts belonging to the
+  lodge were found in any listing or search. facebook.com/ViaAlpina and
+  instagram.com/viaalpina belong to the European Via Alpina hiking trail,
+  a different Via Alpina, and are deliberately not linked.
+- WhatsApp: the site has WhatsApp buttons (floating chat button and a
+  send-receipt link after payment) that appear only when the lodge number
+  is configured on the server as VIA_ALPINA_WHATSAPP (international
+  digits). No number was found in public listings, so the buttons stay
+  hidden until the lodge supplies one. Set it, never commit it.
+- Selling the experience honestly: the page leads with the lodge's own
+  listing photos, the canopy rooms, garden, restaurant and bar, and the
+  Google review links guests can verify themselves. That replaces
+  invented testimonials.
+- Deeper check the same day: Google Maps refuses automated fetches
+  (403), Bing returned no results for the lodge with reviews or rating,
+  and no Booking.com guest score could be found. The only rating datum
+  anywhere remains the single third-party mirror snippet (1.0 from 1
+  review, text unavailable, page itself garbled), which is not treated
+  as verified and never published. TripAdvisor still shows no reviews.
+  The site therefore carries a Reviews section that sends guests to the
+  live Google listing to read and write reviews, with no quoted or
+  counted claims. As real reviews accumulate, verbatim quotes with
+  attribution can be added; until then there is nothing positive to
+  quote and none is invented.
+
+## Required from the lodge: the pitching list (2026-12-26)
+
+Each item below is something the booking site already needs. The middle
+column is exactly how the need shows today: the error a guest sees, or
+the feature staying hidden. The right column is the ask to make when
+pitching. Nothing here is invented; the strings are the live ones.
+
+| Needed | Shows now as | Ask for |
+| :--- | :--- | :--- |
+| Lodge wallet live for bookings | Booking answers: "Online booking is not set up yet. Please contact the lodge." | A short setup session with the owner or manager: approve the lodge wallet, agree who gets booking receipts, then a small test payment proves it end to end |
+| WhatsApp number | Buttons show; click answers "WhatsApp chat is not set up yet" | The lodge WhatsApp number in international format, with permission to publish the chat button |
+| Confirmed nightly rates | Provisional KSh 6,500 (double) and KSh 6,000 (twin) from competitor anchors | Confirm both nightly rates and whether they change by season |
+| Check-out time | Omitted from the site (a listing claimed 00:00, not trusted) | The normal check-out time to publish |
+| Public contact details | No phone or email on the site; address only | A phone number and email the lodge is happy to publish for direct bookings |
+| Real photos | Uploaded listing photos plus supplements marked illustrative | Phone photos of rooms, garden, restaurant and bar, or permission for staff to take them (shot list in nano-banana-briefs.md) |
+| Reviews | No verifiable review anywhere; the Reviews section links to Google | Ask past guests to review on Google; share any guest words the lodge may quote, with names as guests allow |
+
+Two knock-on needs: stays over 30 nights currently answer "Stays are
+up to 30 nights online. For a longer stay, contact the lodge." so the
+contact details and WhatsApp number above are also how long-stay and
+special requests get handled.
+
+Guest-side booking requirements already enforced with these exact
+errors: "Add the lead guest's name." / "Add a phone number or email so
+the lodge can reach you." / "Pick a check-in and a check-out date." /
+"Check-in cannot be in the past." / "Check-out must be after
+check-in." / "This room sleeps 2. Choose another room or fewer
+guests." Pitch guests accordingly: book with a name and a reachable
+phone or email.
+
+Internal, not a lodge ask: transient failures answer "Bitcoin payments
+are offline right now. Please try again later." and "The bitcoin price
+didn't answer. Try again in a minute." Those are our infrastructure
+retrying, never a lodge action. Likewise the Ye₿ente login Face ID
+controls answer with the real not-set-up error until biometric
+unlock is built; that decision is ours, not the lodge's.

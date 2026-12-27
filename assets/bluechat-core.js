@@ -167,8 +167,17 @@ window.BlueChat = (() => {
         return { boxPubHex: hex(await crypto.subtle.exportKey("raw", pair.publicKey)), boxPrivJwk: await crypto.subtle.exportKey("jwk", pair.privateKey) };
       } catch { return { boxPubHex: "", boxPrivJwk: null }; }
     }
+    // Single-flight: concurrent first calls must mint ONE identity.
+    // Two racing mints could leave the saved card, the cached me, and
+    // callers holding different device ids, so a peer recorded under
+    // one id is later addressed under another and send() refuses it.
+    let identityPromise = null;
     async function identity() {
       if (me) return me;
+      identityPromise ??= mintIdentity();
+      return identityPromise;
+    }
+    async function mintIdentity() {
       const saved = await load("bc:id", null);
       if (saved) {
         const priv = await crypto.subtle.importKey("jwk", saved.privJwk, { name: "Ed25519" }, true, ["sign"]);
@@ -230,16 +239,28 @@ window.BlueChat = (() => {
     // Encounter memory: who we have met, when, how often, and whether an
     // envelope handed to them was for them (a completed delivery).
     async function peers() { return (await load("bc:peers", {})) || {}; }
+    // Peer-map writes are load-mutate-save, and packet handlers run
+    // concurrently: an interleaved save can overwrite a peer another
+    // handler just recorded, after which send() refuses a handshake
+    // peer with "connect with that phone first". Serialize the writes.
+    let peersChain = Promise.resolve();
+    function withPeers(fn) {
+      const run = peersChain.then(fn, fn);
+      peersChain = run.then(() => {}, () => {});
+      return run;
+    }
     async function noteEncounter(peerId, { at = now(), delivered = false, pub = null } = {}) {
-      if (!peerId || peerId === (await deviceId())) return;
-      const all = await peers();
-      const p = all[peerId] || { meets: 0 };
-      p.meets += 1;
-      p.lastSeen = iso(at);
-      if (pub && /^[0-9a-f]{64}$/i.test(String(pub))) p.pub = String(pub).toLowerCase();
-      if (delivered) p.delivered = iso(at);
-      all[peerId] = p;
-      await save("bc:peers", all);
+      return withPeers(async () => {
+        if (!peerId || peerId === (await deviceId())) return;
+        const all = await peers();
+        const p = all[peerId] || { meets: 0 };
+        p.meets += 1;
+        p.lastSeen = iso(at);
+        if (pub && /^[0-9a-f]{64}$/i.test(String(pub))) p.pub = String(pub).toLowerCase();
+        if (delivered) p.delivered = iso(at);
+        all[peerId] = p;
+        await save("bc:peers", all);
+      });
     }
     // The local address book: each phone saves its own label for a peer
     // (trimmed, capped, empty clears). Labels are never transmitted and
@@ -247,12 +268,14 @@ window.BlueChat = (() => {
     // so both sides can remember the same connection under different
     // names and recognize it again by device id on the next meeting.
     async function setLabel(peerId, label) {
-      const name = String(label || "").trim().slice(0, 40);
-      const all = await peers();
-      if (!all[peerId]) all[peerId] = { meets: 0, lastSeen: iso(now()) };
-      if (name) all[peerId].label = name; else delete all[peerId].label;
-      await save("bc:peers", all);
-      return all[peerId];
+      return withPeers(async () => {
+        const name = String(label || "").trim().slice(0, 40);
+        const all = await peers();
+        if (!all[peerId]) all[peerId] = { meets: 0, lastSeen: iso(now()) };
+        if (name) all[peerId].label = name; else delete all[peerId].label;
+        await save("bc:peers", all);
+        return all[peerId];
+      });
     }
     // Present this phone's signed identity card under a chosen display name.
     async function identityCard(name) {

@@ -61,6 +61,10 @@ const BUYER_STR = {
     trackDelivered: "Delivered",
     trackCollected: "Collected",
     callRider: "Call",
+    msgRider: "WhatsApp rider",
+    confirmReceivedBtn: "Confirm received",
+    confirmingReceived: "Confirming...",
+    confirmedDoneOk: "Delivery confirmed. Thank you.",
     needItems: "Pick at least one item first.",
     needContact: "Enter a phone number so the shop can coordinate delivery.",
     switchShopConfirm: "Your cart has items from another shop. Start a new cart for this shop?",
@@ -189,6 +193,10 @@ const BUYER_STR = {
     trackDelivered: "Imefika",
     trackCollected: "Imechukuliwa",
     callRider: "Piga simu",
+    msgRider: "WhatsApp dereva",
+    confirmReceivedBtn: "Thibitisha kupokea",
+    confirmingReceived: "Inathibitisha...",
+    confirmedDoneOk: "Uwasilishaji umethibitishwa. Asante.",
     needItems: "Chagua angalau bidhaa moja kwanza.",
     needContact: "Weka nambari ya simu ili duka liratibu uwasilishaji.",
     switchShopConfirm: "Kikapu chako kina bidhaa za duka jingine. Anza kikapu kipya kwa duka hili?",
@@ -722,7 +730,9 @@ function renderShopsPane() {
   $("buyer-search").placeholder = t("searchShops");
   renderSectorAndTownFilters();
 
-  const hits = shops.filter((s) => {
+  const payableShops = shops.filter((s) => (s.catalog || []).length > 0 && (s.instantPay || s.lightningAddress));
+  const pool = payableShops.length > 0 ? payableShops : shops;
+  const hits = pool.filter((s) => {
     if (activeSector === "favs" && !isFavShop(s.tillId)) return false;
     if (activeSector !== "all" && activeSector !== "favs" && sectorGroupOf(s.industry) !== activeSector) return false;
     if (activeTown && String(s.town || "").trim() !== activeTown) return false;
@@ -731,8 +741,8 @@ function renderShopsPane() {
       || (s.town && s.town.toLowerCase().includes(q))
       || (s.brandName && s.brandName.toLowerCase().includes(q));
   });
-  $("shops-empty").hidden = shops.length > 0;
-  if (!shops.length) return;
+  $("shops-empty").hidden = pool.length > 0;
+  if (!pool.length) return;
   if (!hits.length) {
     const p = document.createElement("p");
     p.className = "nd-sub";
@@ -1127,6 +1137,12 @@ function renderOrdersList() {
   }
 }
 
+function waPhoneDigits(raw) {
+  let d = String(raw || "").replace(/[^0-9]/g, "");
+  if (/^0[17]\d{8}$/.test(d)) d = `254${d.slice(1)}`;
+  return d.length >= 10 && d.length <= 15 ? d : "";
+}
+
 function fmtTime(iso) {
   if (!iso) return "";
   const d = new Date(iso);
@@ -1179,11 +1195,25 @@ function renderOrderTracker(order) {
       meta.append(tm);
     }
     if (s.phone && /^[0-9+\s-]{6,20}$/.test(s.phone)) {
+      const links = document.createElement("div");
+      links.style.cssText = "display:flex;gap:12px;flex-wrap:wrap;align-items:center";
       const callA = document.createElement("a");
       callA.className = "nd-link";
       callA.href = `tel:${s.phone.replace(/\s+/g, "")}`;
       callA.textContent = `${t("callRider")}: ${s.phone}`;
-      meta.append(callA);
+      links.append(callA);
+      const waD = waPhoneDigits(s.phone);
+      if (waD) {
+        const waA = document.createElement("a");
+        waA.className = "nd-link";
+        waA.target = "_blank";
+        waA.rel = "noopener noreferrer";
+        const msg = `Hi ${order.riderName || ""}, checking on order ${order.receiptNo || order.pickupCode || ""} from ${order.shopName || "Ndalashi"}.`;
+        waA.href = `https://wa.me/${waD}?text=${encodeURIComponent(msg)}`;
+        waA.textContent = t("msgRider");
+        links.append(waA);
+      }
+      meta.append(links);
     }
     row.append(dot, meta);
     el.append(row);
@@ -1214,6 +1244,32 @@ function paintOrderDetail(order) {
     $("od-pickup-code").textContent = order.pickupCode;
   }
   renderOrderTracker(order);
+  const confirmBtn = $("od-confirm-done");
+  const canConfirm = Boolean((order.status === "out" || order.status === "ready") && order.pickupCode);
+  confirmBtn.hidden = !canConfirm;
+  if (canConfirm) {
+    confirmBtn.disabled = false;
+    confirmBtn.textContent = t("confirmReceivedBtn");
+    confirmBtn.onclick = async () => {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = t("confirmingReceived");
+      $("ord-err").hidden = true;
+      try {
+        const x = await apiJson(`/api/ndalashi/order/${encodeURIComponent(order.id)}/confirm-delivery`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pickupCode: order.pickupCode }),
+        });
+        if (!x.ok || !x.d || !x.d.order) throw new Error((x.d && x.d.error) || t("loadErr"));
+        paintOrderDetail(x.d.order);
+      } catch (e) {
+        $("ord-err").textContent = e && e.message ? e.message : t("loadErr");
+        $("ord-err").hidden = false;
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = t("confirmReceivedBtn");
+      }
+    };
+  }
   const rcWrap = $("od-receipt-wrap");
   if (showCode && window.NdalashiReceipt) {
     $("od-receipt").replaceChildren(window.NdalashiReceipt.buildCard(order, { lang, shopName }));

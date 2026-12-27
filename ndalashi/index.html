@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <!-- csp-extra-connect: https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space -->
 <!-- csp-extra-script: 'wasm-unsafe-eval' -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self' https://0.spark.lightspark.com https://2.spark.flashnet.xyz https://api.lightspark.com https://spark-operator.breez.technology https://mempool.space; object-src 'none'; base-uri 'none'; form-action 'self'">
@@ -320,7 +320,7 @@ body.nd-app label{margin:0 0 4px;font-size:.86rem;font-weight:700;color:var(--nd
 .rider-row input{min-height:40px;padding:6px 10px;font-size:.9rem}
 .rider-stack{display:flex;flex-direction:column;gap:6px}
 .paid-alert{
-  flex:none;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
+  flex:none;width:100%;text-align:left;cursor:pointer;margin-bottom:8px;padding:10px 12px;border-radius:12px;background:rgba(52,211,153,.14);
   border:1px solid rgba(52,211,153,.45);color:var(--nd-ok);font:700 .88rem Figtree,system-ui,sans-serif;
 }
 .clear-opts{display:flex;flex-direction:column;gap:8px}
@@ -471,6 +471,15 @@ body.nd-app .right-chk input[type="checkbox"]{width:18px;height:18px;min-height:
 .tier-pill{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;font-size:.72rem;font-weight:700;background:rgba(118,54,152,.28);color:var(--nd-blush);border:1px solid rgba(118,54,152,.55);white-space:nowrap}
 .tier-pill[hidden],.col-stack[hidden],.dash-sec[hidden],.right-chk[hidden],.item-form[hidden],.form-duo[hidden]{display:none!important}
 .col-stack{display:flex;flex-direction:column;gap:8px}
+.send-preview{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--nd-field)}
+.send-preview[hidden]{display:none!important}
+html.nd-kb body.nd-app{top:var(--nd-vvt,0px);bottom:auto;height:var(--nd-vvh,100dvh);max-height:var(--nd-vvh,100dvh)}
+html.nd-kb .pos-nav{display:none!important}
+html.nd-kb .top{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:6px}
+html.nd-kb .item-form{flex:1 1 0;min-height:0;max-height:none;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:28px}
+html.nd-kb .nd-scroll,html.nd-kb .nd-center-scroll,html.nd-kb .dash-scroll,html.nd-kb .wallet-panel{padding-bottom:28px}
+html.nd-kb-form #pane-items .pub-bar,html.nd-kb-form #pane-items #stock-words-nudge,html.nd-kb-form #pane-items #shelf-value,html.nd-kb-form #pane-items #sell-search-row,html.nd-kb-form #pane-items #pos-list{display:none!important}
+[hidden]{display:none!important}
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"POS · Ndalashi","url":"https://altradits.com/ndalashi"}</script>
 </head>
@@ -486,6 +495,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
   </div>
 </header>
 <main class="wrap">
+  <button type="button" class="paid-alert" id="paid-order-alert" role="status" hidden></button>
   <section class="nd-pane" id="pane-catalogue" data-pos-pane="catalogue" aria-label="Catalogue">
     <div class="nd-head">
       <div style="display:flex;align-items:center;gap:6px;min-width:0">
@@ -527,7 +537,15 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
     </div>
     <p class="nd-err" id="basket-err" role="alert" hidden></p>
     <p class="nd-sub" id="basket-status" role="status" hidden></p>
-    <div class="paid-alert" id="paid-order-alert" role="status" hidden></div>
+    <div class="backup-nudge" id="orders-pin-nudge" hidden>
+      <span data-i18n="ordersPinNudge">Wallet locked. Unlock to load online orders.</span>
+      <button type="button" class="nd-btn sm" id="btn-orders-unlock" data-i18n="unlock">Unlock</button>
+    </div>
+    <div class="pin-card" id="orders-pin-box" hidden style="align-self:center">
+      <label for="orders-pin" data-i18n="ordersPinAsk">Enter wallet PIN to load online orders</label>
+      <input id="orders-pin" type="password" inputmode="numeric" autocomplete="off">
+      <button type="button" class="nd-btn full" id="orders-pin-go" data-i18n="unlock">Unlock</button>
+    </div>
     <div class="orders-seg" id="orders-seg" hidden>
       <button type="button" class="nd-btn sm" id="btn-orders-seg-basket" data-i18n="basketSegLabel">Basket</button>
       <button type="button" class="nd-btn ghost sm" id="btn-orders-seg-online" data-i18n="onlineSegLabel">Online</button>
@@ -967,6 +985,7 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
       <p class="nd-ok" id="w-addr-copied" role="status" hidden></p>
       <div style="display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap">
         <button type="button" class="nd-link" id="btn-wallet-dash" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="dashboardBtn">Dashboard</button>
+        <a class="nd-link" id="btn-wallet-shops" href="/ndalashi/shops" style="display:inline-flex;align-items:center;font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="shopsLinkBtn">Shops</a>
         <button type="button" class="nd-link" id="btn-wallet-hide" style="font-size:.82rem;min-height:28px;padding:2px 6px" data-i18n="hideWalletStaffBtn">Hide wallet for staff</button>
       </div>
       <div id="w-hide-box" hidden style="width:100%;margin-top:6px;padding:10px;border-radius:10px;background:var(--nd-field);display:flex;flex-direction:column;gap:8px;text-align:left">
@@ -1020,14 +1039,14 @@ if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw
           </div>
           <p class="nd-sub" id="w-send-kes" hidden style="margin-top:4px"></p>
         </div>
-        <div id="w-send-preview" hidden style="display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:10px;background:var(--nd-field)">
+        <div id="w-send-preview" class="send-preview" hidden>
           <p class="nd-sub" id="w-send-summary" style="color:var(--nd-ivory);font-weight:700"></p>
           <div class="order-btns">
             <button type="button" class="nd-btn" id="w-send-confirm" data-i18n="confirmSend">Confirm send</button>
             <button type="button" class="nd-btn ghost" id="w-send-cancel" data-i18n="cancel">Cancel</button>
           </div>
         </div>
-        <button type="button" class="nd-btn full" id="w-send-review" data-i18n="reviewSend">Review</button>
+        <button type="button" class="nd-btn full" id="w-send-review" data-i18n="reviewSend">Pay</button>
         <p class="nd-ok" id="w-send-ok" role="status" hidden></p>
         <p class="nd-err" id="w-send-err" role="alert" hidden></p>
       </div>

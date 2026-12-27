@@ -14,18 +14,18 @@ const read = (p) => fs.readFileSync(path.join(import.meta.dirname, "..", p), "ut
 vm.runInThisContext(read("assets/roam-app.js"));
 const App = window.RoamApp;
 
-test("quote lines state sats, fee and local delivery from the server fields", () => {
+test("quote lines state the ₿ amount, fee and local delivery from the server fields", () => {
   assert.deepEqual(
     App.quoteLines({ name: "M-Pesa", partner: "Tando", ok: true, sats: 8500, feeSats: 0, deliverLocal: 5000, currency: "KES" }, "off"),
-    ["M-Pesa · Tando", "8,500 sats · delivers 5,000 KES"],
+    ["M-Pesa · Tando", "₿ 8,500 · delivers 5,000 KES"],
   );
   assert.match(
     App.quoteLines({ name: "M-Pesa", partner: "Ye₿ente", ok: true, sats: 8400, feeSats: 84, deliverLocal: 5000, currency: "KES" }, "off")[1],
-    /fee 84 sats/,
+    /fee ₿ 84/,
   );
   assert.deepEqual(
     App.quoteLines({ name: "M-Pesa", partner: "Bitika", ok: true, sats: 8200, feeLocal: 150, spendLocal: 5000, currency: "KES" }, "on"),
-    ["M-Pesa · Bitika", "8,200 sats · fee 150 KES · spend 5,000 KES"],
+    ["M-Pesa · Bitika", "₿ 8,200 · fee 150 KES · spend 5,000 KES"],
   );
   assert.deepEqual(
     App.quoteLines({ name: "Telebirr", partner: "Partner", ok: false, error: "Not answering right now." }, "off"),

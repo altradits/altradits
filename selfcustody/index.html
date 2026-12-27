@@ -163,6 +163,85 @@
   .spark-words li::before { counter-increment: sparkw; content: counter(sparkw) ". "; opacity: 0.55; font-weight: 600; }
   .spark-saved { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; margin: 0.5rem 0 1rem; }
   .spark-saved input { width: 22px; height: 22px; }
+  /* Spark PIN login sheet: dark full-viewport layout scoped to this screen; ids and handlers unchanged */
+  body:has(#screen-spark-pin:not([hidden])) { background: #0B0812; }
+  body:has(#screen-spark-pin:not([hidden])) .site-header { flex-wrap: wrap; justify-content: center; padding: 10px 16px 10px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); row-gap: 8px; }
+  body:has(#screen-spark-pin:not([hidden])) .brand, body:has(#screen-spark-pin:not([hidden])) .header-tools { display: contents; }
+  body:has(#screen-spark-pin:not([hidden])) .wordmark { order: 1; flex-basis: 100%; text-align: center; font-size: 1.15rem; text-shadow: 0 0 16px rgba(255, 255, 255, 0.35), 0 0 44px rgba(167, 139, 250, 0.4); }
+  body:has(#screen-spark-pin:not([hidden])) #walletSwitchLink { order: 2; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #A1A1AA; min-height: 0; padding: 0.45rem 0.8rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) #walletShopsLink { order: 3; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.04); color: #A1A1AA; min-height: 0; padding: 0.45rem 0.8rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) .wallet-badge { order: 4; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #FFFFFF; padding: 0.5rem 0.85rem; font-size: 0.82rem; }
+  body:has(#screen-spark-pin:not([hidden])) #menuBtn { display: none; }
+  body:has(#screen-spark-pin:not([hidden])) .shell { display: flex; flex-direction: column; min-height: 100dvh; }
+  body:has(#screen-spark-pin:not([hidden])) main.wallet { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  #screen-spark-pin:not([hidden]) { display: flex; flex-direction: column; position: relative; flex: 1; min-height: 0; background: linear-gradient(180deg, #0B0812 0%, #09060E 100%); padding: 0 20px; }
+  #sparkPinBack { position: absolute; top: 10px; left: 12px; z-index: 5; width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); }
+  #sparkPinBack[hidden] { display: none; }
+  #screen-spark-pin .login-panel { flex: 1; display: flex; flex-direction: column; border-top: 0; margin-top: 0; padding-top: 0; width: 100%; }
+  .login-min-logo, .login-min-stage { display: none; }
+  body.spark-login-minimal .site-header { display: none; }
+  #screen-spark-pin.login-minimal { background: #0B0812; }
+  #screen-spark-pin.login-minimal .login-min-logo { display: block; text-align: center; padding-top: 9vh; }
+  #screen-spark-pin.login-minimal .login-min-logo .wordmark { font-size: 1.7rem; }
+  #screen-spark-pin.login-minimal .login-min-stage { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; }
+  .login-min-btc { font-size: min(64vw, 320px); line-height: 1; font-weight: 700; color: #7C3AED; opacity: .10; }
+  #screen-spark-pin.login-minimal .login-head,
+  #screen-spark-pin.login-minimal #loginVisual,
+  #screen-spark-pin.login-minimal #loginWalletCard,
+  #screen-spark-pin.login-minimal #sparkPinNewRow,
+  #screen-spark-pin.login-minimal #sparkPinCurrentRow,
+  #screen-spark-pin.login-minimal #sparkPinConfirmRow,
+  #screen-spark-pin.login-minimal #loginBioRow,
+  #screen-spark-pin.login-minimal #loginLinks,
+  #screen-spark-pin.login-minimal .login-secbar,
+  #screen-spark-pin.login-minimal .login-go-row,
+  #screen-spark-pin.login-minimal .login-legacy-skip,
+  #screen-spark-pin.login-minimal #sparkPinEmail { display: none; }
+  #screen-spark-pin.login-minimal #sparkPinWords { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 52px; padding: 12px 16px; border: 0; border-radius: 14px; background: #9333EA; color: #fff; font-size: 1rem; font-weight: 600; cursor: pointer; }
+  #screen-spark-pin.login-minimal .login-words-row { display: block; }
+  #screen-spark-pin.login-minimal #sparkPinWords:hover { background: #7E22CE; }
+  #screen-spark-pin.login-minimal #sparkPinWords:active { background: #7E22CE; }
+  .login-head { text-align: center; margin-top: 6px; }
+  #screen-spark-pin .login-title { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; color: #FFFFFF; }
+  #screen-spark-pin .login-sub { margin: 4px 0 0; font-size: 0.875rem; color: #A1A1AA; line-height: 1.35; }
+  .login-visual { width: 132px; height: 132px; margin: 2px auto 0; display: block; flex: 0 0 auto; }
+  .login-visual[hidden] { display: none; }
+  .login-wallet-card { display: flex; align-items: center; gap: 14px; background: #130F1C; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 16px; padding: 10px 16px; margin-top: 4px; }
+  .login-wallet-card[hidden] { display: none; }
+  .login-wallet-badge { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; color: #FFFFFF; background: linear-gradient(135deg, #A855F7, rgba(34, 211, 238, 0.7)); box-shadow: 0 8px 20px rgba(168, 85, 247, 0.3); }
+  .login-wallet-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .login-wallet-title { font-size: 1rem; font-weight: 600; color: #FFFFFF; }
+  .login-wallet-addr { font-size: 12px; font-family: "JetBrains Mono", ui-monospace, monospace; color: #A1A1AA; }
+  .login-wallet-status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #A1A1AA; }
+  .login-wallet-dot { width: 8px; height: 8px; border-radius: 999px; background: #34D399; flex: 0 0 8px; }
+  .login-wallet-lock { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 999px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.1); color: #A1A1AA; display: inline-flex; align-items: center; justify-content: center; }
+  .login-wallet-lock svg { width: 16px; height: 16px; }
+  #screen-spark-pin .login-passrow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  #screen-spark-pin .login-passrow[hidden] { display: none; }
+  #screen-spark-pin .login-passrow label { flex: 1; margin: 0; min-width: 0; }
+  #screen-spark-pin .login-passrow label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #screen-spark-pin input[type="password"] { width: 100%; height: 48px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 12px; color: #FFFFFF; font: inherit; font-size: 16px; padding: 0 16px; letter-spacing: 0.3em; }
+  #screen-spark-pin input[type="password"]:focus { outline: 2px solid rgba(147, 51, 234, 0.6); outline-offset: 0; box-shadow: none; }
+  .login-face-btn { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 12px; background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.15); color: #E4E4E7; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+  .login-face-btn svg { width: 24px; height: 24px; }
+  .login-face-btn[hidden] { display: none; }
+  .login-face-btn:disabled, .login-bio-btn:disabled, .login-bio-link:disabled { opacity: 0.55; cursor: default; }
+  .login-bio-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; }
+  .login-bio-row[hidden] { display: none; }
+  .login-bio-btn { padding: 6px 14px; border-radius: 8px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.15); color: #FFFFFF; font-size: 12px; font-weight: 500; min-height: 32px; }
+  .login-bio-link { background: none; border: 0; color: #A1A1AA; font-size: 12px; padding: 8px 2px; min-height: 36px; }
+  .login-go { width: 100%; height: 48px; margin-top: 12px; border-radius: 12px; background: #9333EA; color: #FFFFFF; border: 0; font-size: 16px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 10px 24px rgba(147, 51, 234, 0.3); cursor: pointer; }
+  .login-go:hover { background: #7E22CE; }
+  .login-go svg { width: 18px; height: 18px; flex: 0 0 18px; }
+  #screen-spark-pin .login-legacy { display: none; }
+  body:has(#sparkPinConfirmRow:not([hidden])) #screen-spark-pin .login-legacy-skip { display: block; }
+  .login-links { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-top: 6px; }
+  .login-links[hidden] { display: none; }
+  .login-link { background: none; border: 0; padding: 6px 10px; min-height: 44px; color: #E4E4E7; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .login-link:hover { color: #FFFFFF; }
+  #screen-spark-pin .err { text-align: center; margin-top: 14px; }
+  .login-secbar { width: calc(100% + 40px); margin: 10px -20px 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255, 255, 255, 0.1); display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11px; color: #A1A1AA; text-align: center; }
+  .login-secbar svg { width: 12px; height: 12px; flex: 0 0 12px; }
   .spark-setup { margin-top: 1rem; }
   .setup-steps { list-style: none; padding: 0; margin: 0.4rem 0 0; display: grid; gap: 0.4rem; }
   .setup-steps li { display: flex; align-items: center; gap: 0.6rem; min-height: 44px; }
@@ -200,7 +279,8 @@
   #screen-home.prelogin .activity-toggle-wrap,
   #screen-home.prelogin .unlock-row { display: none; }
   #joinPaths[hidden] { display: none; }
-  #screen-send.confirming > *:not(#sendConfirm) { display: none !important; }
+  #screen-send.confirming .screen-bar { display: none !important; }
+  #screen-send.confirming #sendPanel > *:not(#sendConfirm):not(#sendErr):not(#sendResult) { display: none !important; }
   #screen-settings .settings-row { margin-top: 1rem; }
   #screen-settings .settings-h { margin-top: 1.05rem; }
   #screen-settings .panel, #screen-settings .listing { margin-top: 1.15rem; padding-top: 1rem; }
@@ -245,10 +325,11 @@
   #screen-settings .sheet-head .panel-title { margin: 0; }
   #screen-settings .sheet-links { display: grid; gap: 0.45rem; margin-top: 1.4rem; }
   #screen-settings .sheet-links .menu-item { min-height: 52px; padding: 0 0.9rem; border: 1px solid transparent; border-bottom: 0; border-radius: 12px; background: var(--field); font-size: 0.95rem; font-weight: 600; }
-  #screen-settings .menu-foot { margin-top: 1rem; }
+  #screen-settings[data-group] .sheet-head { display: none; }
   /* Home footer: five icon groups; words appear only inside the sheets they pop. */
   .home-footer { position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 85; width: min(100vw, 460px); box-sizing: border-box; display: flex; gap: 0.35rem; padding: 0.4rem 0.6rem calc(env(safe-area-inset-bottom) + 0.4rem); background: var(--glass); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid var(--glass-line); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 34px rgba(0, 0, 0, 0.35); }
   .home-footer .foot-btn { position: relative; flex: 1; min-height: 52px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; background: transparent; color: var(--lilac); font: inherit; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+  .home-footer .foot-btn[hidden] { display: none; }
   .home-footer .foot-btn svg { width: 22px; height: 22px; }
   .home-footer .foot-btn[aria-expanded="true"], .home-footer .foot-btn.active { color: var(--ivory); background: var(--field); box-shadow: inset 0 0 0 2px var(--purple-hover); }
   .home-footer .foot-dot { position: absolute; top: 6px; right: calc(50% - 18px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--purple); color: #f8f0e7; font-size: 0.62rem; font-weight: 800; line-height: 16px; text-align: center; }
@@ -259,6 +340,7 @@
   /* Settings rail: icons first; a name and its one control appear only after its icon is tapped. */
   #screen-settings .sheet-body { display: flex; gap: 0.9rem; align-items: flex-start; }
   #screen-settings #sheetRail { flex: 0 0 64px; display: flex; flex-direction: column; gap: 0.45rem; overflow-y: auto; scrollbar-gutter: stable; padding-right: 0.9rem; border-right: 1px solid var(--line); position: sticky; top: 0.2rem; max-height: calc(55dvh - 3.5rem); }
+  #screen-settings #sheetRail[hidden] { display: none; }
   #screen-settings .rail-btn { width: 52px; height: 52px; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 12px; background: var(--field); color: var(--lilac); font: inherit; font-size: 1.25rem; font-weight: 700; cursor: pointer; }
   #screen-settings .rail-btn svg { width: 22px; height: 22px; }
   #screen-settings .rail-btn.active { box-shadow: inset 0 0 0 2px var(--purple-hover); color: var(--ivory); }
@@ -268,6 +350,7 @@
   #screen-settings .sheet-item { display: grid; gap: 0.45rem; }
   #screen-settings .sheet-item > .eye-btn { width: 100%; height: 52px; border: 1px solid transparent; border-radius: 12px; background: var(--field); }
   #screen-settings .sheet-item .settings-row { margin-top: 0; }
+  #screen-settings .sheet-item .settings-h, #screen-settings .sheet-item .settings-h-row, #screen-settings .sheet-item .settings-row > .row-icon, #screen-settings .sheet-item .settings-row > .icon-glyph { display: none; }
   @media (max-height: 760px) {
     .balance-block { padding: 1.2rem 0 1.7rem; }
     .balance { font-size: clamp(2.5rem, 12vw, 3.4rem); }
@@ -335,6 +418,60 @@
   .tx-details dl { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 1rem; margin: 0; font-size: 0.82rem; }
   .tx-details dt { color: var(--lilac); }
   .tx-details dd { margin: 0; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.8rem; text-align: right; word-break: break-all; }
+  /* Activity open: compact balance card replaces the hero; sheet rises beneath it */
+  @font-face { font-family: "Inter"; src: url("/self-custody/fonts/inter-400.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Inter"; src: url("/self-custody/fonts/inter-600.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+  body:has(#screen-home.activity-open) { background: #120D14; }
+  #activityCompact { display: none; align-items: center; gap: 12px; margin: 10px 16px 12px; padding: 10px 14px; background: #1D1722; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 14px; font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; }
+  #screen-home.activity-open #activityCompact { display: flex; }
+  #screen-home.activity-open .balance-block, #screen-home.activity-open .actions, #screen-home.activity-open .unlock-row { display: none; }
+  .activity-compact-icon { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; background: #E5CFC6; color: #17110D; display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
+  .activity-compact-meta { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .activity-compact-bal { font-size: 1.05rem; font-weight: 600; color: #F4F1F6; font-variant-numeric: tabular-nums; }
+  .activity-compact-fiat { font-size: 0.82rem; color: #A1A1AA; font-variant-numeric: tabular-nums; }
+  .activity-compact-addr { font-size: 0.82rem; color: #A1A1AA; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #screen-home.activity-open .home-activity { top: 182px; background: #120D14; -webkit-backdrop-filter: none; backdrop-filter: none; border-top: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35); font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; color: #F4F1F6; }
+  .home-activity .tx-chip.active { color: #F4F1F6; background: rgba(123, 63, 158, 0.18); box-shadow: inset 0 0 0 1.5px #7B3F9E; }
+  .home-activity .tx-group { color: #A1A1AA; font-weight: 600; padding: 0.55rem 0 0.3rem; border-top: 1px solid rgba(255, 255, 255, 0.07); margin-top: 0.45rem; }
+  .home-activity .tx-group:first-child { border-top: 0; margin-top: 0; }
+  .home-activity .tx { border-top-color: rgba(255, 255, 255, 0.07); }
+  .home-activity .tx-main { padding: 0.5rem 1.1rem 0.5rem 0; }
+  .home-activity .tx-kind { font-weight: 600; font-size: 0.9rem; }
+  .home-activity .tx-amt { font-family: inherit; font-weight: 600; font-size: 0.9rem; }
+  .home-activity .tx-sub { color: #A1A1AA; font-size: 0.8rem; font-weight: 400; margin-top: 0.1rem; }
+  .home-activity .sheet-title { font-weight: 600; }
+  .home-activity .tx-chip { min-height: 36px; padding: 0 0.7rem; font-size: 0.84rem; }
+  .home-activity .tx-tools .tx-tool { min-height: 36px; }
+  /* Switch Wallet bottom sheet: inside the app, existing wallet routes */
+  #walletBadge { cursor: pointer; }
+  .ws-overlay { position: fixed; inset: 0; background: rgba(3, 2, 6, 0.62); z-index: 60; }
+  .ws-overlay[hidden], .ws-sheet[hidden] { display: none; }
+  .ws-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: #14111A; border-top: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px 20px 0 0; padding: 18px 18px calc(72px + env(safe-area-inset-bottom)); font-family: "Inter", "Plus Jakarta Sans", system-ui, sans-serif; animation: ws-up 0.26s ease; }
+  .ws-sheet > * { width: min(100%, 26.5rem); margin-inline: auto; }
+  @keyframes ws-up { from { transform: translateY(30px); opacity: 0.5; } to { transform: translateY(0); opacity: 1; } }
+  .ws-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+  .ws-title { margin: 0; font-size: 1.15rem; font-weight: 600; color: #FFFFFF; }
+  .ws-sub { margin: 3px 0 0; font-size: 0.85rem; color: #A1A1AA; }
+  .ws-close { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 999px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); color: #F4F1F6; font-size: 1.3rem; line-height: 1; cursor: pointer; }
+  .ws-card { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; margin-top: 14px; padding: 14px 16px; min-height: 72px; border-radius: 16px; background: #1D1722; border: 1px solid rgba(255, 255, 255, 0.09); color: #F4F1F6; font: inherit; cursor: pointer; }
+  .ws-card.ws-active { border-color: #9333EA; background: rgba(147, 51, 234, 0.13); box-shadow: 0 0 0 1px rgba(147, 51, 234, 0.35); }
+  .ws-badge { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 1px; }
+  .ws-badge-spark { background: linear-gradient(135deg, #9333EA, #7E22CE); }
+  .ws-badge-spark svg { width: 20px; height: 20px; }
+  .ws-badge-wave { background: #241E2E; border: 1px solid rgba(255, 255, 255, 0.08); }
+  .ws-card.ws-active .ws-badge-wave { background: linear-gradient(135deg, #9333EA, #7E22CE); }
+  .ws-badge-wave svg { width: 15px; height: 15px; }
+  .ws-meta { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+  .ws-name { font-size: 1rem; font-weight: 600; color: #FFFFFF; display: inline-flex; align-items: center; gap: 6px; }
+  .ws-dot { display: none; width: 7px; height: 7px; border-radius: 999px; background: #34D399; }
+  .ws-active .ws-dot { display: inline-block; }
+  .ws-active-label { display: none; font-size: 0.8rem; font-weight: 500; color: #C9BFD8; }
+  .ws-active .ws-active-label { display: inline; }
+  .ws-sub2 { font-size: 0.82rem; color: #A1A1AA; }
+  .ws-bal { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .ws-bal-sats { font-size: 1rem; font-weight: 700; color: #FFFFFF; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ws-bal-kesh { font-size: 0.78rem; color: #A1A1AA; font-variant-numeric: tabular-nums; }
+  .ws-add { display: block; width: 100%; margin-top: 14px; min-height: 52px; border-radius: 14px; background: transparent; border: 1.5px dashed rgba(255, 255, 255, 0.22); color: #D4D4D8; font: inherit; font-size: 0.94rem; font-weight: 500; cursor: pointer; }
 
   .listing details { border-top: 1px solid var(--line); padding: 0.55rem 0; }
   .listing summary { cursor: pointer; font-weight: 600; }
@@ -417,8 +554,6 @@
   .menu-head { display: flex; justify-content: flex-end; }
   .menu-items { display: flex; flex-direction: column; }
   .menu-item { display: flex; align-items: center; width: 100%; min-height: 52px; padding: 1.05rem 0.25rem; background: none; border: 0; border-bottom: 1px solid var(--line); color: var(--ivory); font: inherit; font-size: 1.12rem; font-weight: 700; text-align: left; text-decoration: none; cursor: pointer; }
-  .menu-foot { margin-top: auto; font-size: 0.85rem; color: var(--lilac); }
-  .menu-note { line-height: 1.5; }
   .recv-qr-wrap { position: relative; width: min(84vw, 58vh, 480px); aspect-ratio: 1 / 1; margin: 0; box-sizing: border-box; }
   .recv-addr-wrap { position: relative; display: flex; gap: 0.5rem; align-items: center; width: min(84vw, 58vh, 480px); margin: 0; }
   .recv-actions { display: flex; gap: 0.5rem; flex: 0 0 auto; }
@@ -587,7 +722,7 @@
     </div>
     <div class="header-tools">
       <a class="wallet-switch-link" id="walletShopsLink" href="/ndalashi/shops" aria-label="Shops"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9h18v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9Z"/><path d="M9 21v-6h6v6"/></svg><span>Shops</span></a>
-      <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
+      <a class="wallet-switch-link" id="walletSwitchLink" href="/self-custody/spark/" aria-label="Switch wallet"><svg data-ws-wave viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg data-ws-spark hidden viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg><span data-ws-text>Spark</span></a>
       <button type="button" class="icon-btn" id="menuBtn" data-go="settings" aria-expanded="false" aria-label="Menu" data-i18n-aria="menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button>
     </div>
   </header>
@@ -602,6 +737,14 @@
       <p class="mini-status" id="networkBadge" hidden></p>
       <p class="mini-status" id="sparkLnHome" hidden></p>
     </section>
+    <div class="activity-compact" id="activityCompact">
+      <span class="activity-compact-icon" aria-hidden="true">₿</span>
+      <span class="activity-compact-meta">
+        <span class="activity-compact-bal" id="activityCompactBal">—</span>
+        <span class="activity-compact-fiat" id="activityCompactFiat" hidden></span>
+        <span class="activity-compact-addr" id="activityCompactAddr" hidden></span>
+      </span>
+    </div>
     <div class="unlock-row" id="unlockRow" hidden>
       <button type="button" class="mini-btn ghost" id="unlockBtn" data-i18n="unlockWallet">Unlock</button>
       <p class="mini-status" id="unlockStatus" aria-live="polite" tabindex="-1" hidden></p>
@@ -661,6 +804,39 @@
       </div>
     </section>
     </div>
+    <div class="ws-overlay" id="walletSheetOverlay" hidden></div>
+    <section class="ws-sheet" id="walletSheet" hidden role="dialog" aria-modal="true" aria-labelledby="walletSheetTitle">
+      <div class="ws-head">
+        <div>
+          <h2 class="ws-title" id="walletSheetTitle">Switch Wallet</h2>
+          <p class="ws-sub">Choose your active wallet on Ye₿ente</p>
+        </div>
+        <button type="button" class="ws-close" id="walletSheetClose" aria-label="Close">×</button>
+      </div>
+      <button type="button" class="ws-card" id="wsCardSpark">
+        <span class="ws-badge ws-badge-spark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#F5B544" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+        <span class="ws-meta">
+          <span class="ws-name">Spark<span class="ws-dot" aria-hidden="true"></span><span class="ws-active-label">• Active</span></span>
+          <span class="ws-sub2">Lightning Wallet • Default</span>
+        </span>
+        <span class="ws-bal">
+          <span class="ws-bal-sats" id="wsSparkBal">—</span>
+          <span class="ws-bal-kesh" id="wsSparkKesh" hidden></span>
+        </span>
+      </button>
+      <button type="button" class="ws-card" id="wsCardWave">
+        <span class="ws-badge ws-badge-wave" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#C9BFD8" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 7c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 12c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/><path d="M2 17c2.5-2.4 5-2.4 7.5 0s5 2.4 7.5 0 4-1.8 5-.8"/></svg><svg viewBox="0 0 24 24" fill="#F5B544" aria-hidden="true"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+        <span class="ws-meta">
+          <span class="ws-name">Wavelength<span class="ws-dot" aria-hidden="true"></span><span class="ws-active-label">• Active</span></span>
+          <span class="ws-sub2">Self-custodial Bitcoin</span>
+        </span>
+        <span class="ws-bal">
+          <span class="ws-bal-sats" id="wsWaveBal">—</span>
+          <span class="ws-bal-kesh" id="wsWaveKesh" hidden></span>
+        </span>
+      </button>
+      <button type="button" class="ws-add" id="wsAddBtn">+ Add or restore another wallet</button>
+    </section>
     <nav class="home-footer" aria-label="Home">
       <button type="button" class="foot-btn" id="footHome" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg></button>
       <button type="button" class="foot-btn" id="footActivity" aria-label="Activity" aria-expanded="false" aria-controls="homeActivity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span class="foot-dot" id="activityCount"></span></button>
@@ -760,24 +936,72 @@
   </section>
   <section class="screen" id="screen-spark-pin" hidden>
     <button type="button" class="back-btn" id="sparkPinBack" data-go="home" aria-label="Back" data-i18n-aria="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button>
-    <section class="panel">
-      <h2 class="panel-title" id="sparkPinTitle">Log in to your wallet</h2>
-      <p class="panel-text" id="sparkPinText"></p>
+    <section class="panel login-panel">
+      <div class="login-min-logo" aria-hidden="true"><span class="wordmark">Ye<span class="btc">₿</span>ente</span></div>
+      <div class="login-min-stage" aria-hidden="true"><span class="login-min-btc">₿</span></div>
+      <div class="login-head">
+        <h2 class="panel-title login-title" id="sparkPinTitle">Log in to your wallet</h2>
+        <p class="panel-text login-sub" id="sparkPinText"></p>
+      </div>
+      <svg class="login-visual" id="loginVisual" viewBox="0 0 160 160" aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="lvPinGlowP" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#9333EA" stop-opacity=".5"/><stop offset="100%" stop-color="#9333EA" stop-opacity="0"/></radialGradient>
+          <radialGradient id="lvPinGlowC" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#22D3EE" stop-opacity=".38"/><stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>
+          <linearGradient id="lvPinEdge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A855F7"/><stop offset="1" stop-color="#22D3EE"/></linearGradient>
+          <linearGradient id="lvPinCoin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C084FC"/><stop offset="1" stop-color="#0891B2"/></linearGradient>
+        </defs>
+        <ellipse cx="52" cy="56" rx="64" ry="50" fill="url(#lvPinGlowP)"/>
+        <ellipse cx="112" cy="98" rx="58" ry="44" fill="url(#lvPinGlowC)"/>
+        <path d="M6 94c22-26 42 12 62-6s36-22 86-8" fill="none" stroke="#22D3EE" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/>
+        <polygon points="32,122 80,146 80,155 32,131" fill="rgba(255,255,255,.03)"/>
+        <polygon points="128,122 80,146 80,155 128,131" fill="rgba(255,255,255,.05)"/>
+        <polygon points="80,98 128,122 80,146 32,122" fill="rgba(255,255,255,.07)" stroke="url(#lvPinEdge)" stroke-width="1.5" stroke-linejoin="round"/>
+        <circle cx="80" cy="88" r="25" fill="url(#lvPinCoin)" stroke="rgba(255,255,255,.5)" stroke-width="1"/>
+        <circle cx="80" cy="88" r="19" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1"/>
+        <text x="80" y="97" text-anchor="middle" font-size="26" font-weight="800" fill="#FFFFFF">₿</text>
+        <g transform="translate(108,28)">
+          <path d="M18 2l14 5v10c0 9-6 15-14 18C10 32 4 26 4 17V7z" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.4)" stroke-width="1.5" stroke-linejoin="round"/>
+          <rect x="11" y="17" width="14" height="11" rx="2" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+          <path d="M14.5 17v-3a3.5 3.5 0 0 1 7 0v3" fill="none" stroke="#FFFFFF" stroke-width="2"/>
+        </g>
+        <circle cx="34" cy="40" r="2" fill="#A5F3FC" opacity=".85"/>
+        <circle cx="130" cy="64" r="1.6" fill="#D8B4FE" opacity=".85"/>
+      </svg>
+      <div class="login-wallet-card" id="loginWalletCard">
+        <span class="login-wallet-badge" aria-hidden="true">₿</span>
+        <span class="login-wallet-meta">
+          <span class="login-wallet-title">Personal Wallet</span>
+          <span class="login-wallet-addr" id="loginWalletAddr" hidden></span>
+          <span class="login-wallet-status"><span class="login-wallet-dot" aria-hidden="true"></span>Active on this device</span>
+        </span>
+        <span class="login-wallet-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>
+      </div>
       <div class="field" id="sparkPinCurrentRow" hidden>
         <label><span id="sparkPinCurrentLabel">Current PIN</span> <input id="sparkPinCurrent" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
       </div>
-      <div class="field" id="sparkPinNewRow">
-        <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
+      <div class="field login-passrow" id="sparkPinNewRow">
+        <label><span id="sparkPinNewLabel">PIN</span> <input id="sparkPinNew" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="••••••"></label>
+        <button type="button" class="login-face-btn" id="loginFaceBtn" aria-label="Face ID" title="Face ID"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10v2M15 10v2M12 11.5V14M9.5 16.5c.7.6 1.5.9 2.5.9s1.8-.3 2.5-.9"/></svg></button>
       </div>
       <div class="field" id="sparkPinConfirmRow" hidden>
         <label><span id="sparkPinConfirmLabel">Repeat PIN</span> <input id="sparkPinConfirm" type="password" inputmode="numeric" autocomplete="off" autocapitalize="off" autocorrect="off"></label>
       </div>
-      <div class="row-btns"><button type="button" class="mini-btn wide" id="sparkPinGo">Unlock</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
-      <div class="row-btns"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
+      <div class="login-bio-row" id="loginBioRow">
+        <button type="button" class="login-bio-btn" id="loginBioBtn">Use Face ID to unlock</button>
+        <button type="button" class="login-bio-link" id="loginBioLink">Use biometric login</button>
+      </div>
+      <div class="row-btns login-go-row"><button type="button" class="login-go" id="sparkPinGo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="M17 6l3 3"/><path d="M14 9l2 2"/></svg><span id="sparkPinGoText">Log in to Wallet</span></button></div>
+      <div class="row-btns login-legacy login-legacy-skip"><button type="button" class="mini-btn ghost wide" id="sparkPinSkip" hidden>Not now</button></div>
+      <div class="row-btns login-legacy login-words-row"><button type="button" class="mini-btn ghost wide" id="sparkPinWords" hidden>Use recovery words instead</button></div>
+      <div class="row-btns login-legacy"><button type="button" class="mini-btn ghost wide" id="sparkPinEmail" hidden>Recover by email</button></div>
+      <div class="login-links" id="loginLinks">
+        <button type="button" class="login-link" data-pin-proxy="sparkPinWords">Recover with seed phrase</button>
+        <button type="button" class="login-link" data-pin-proxy="walletSheet">Switch or add wallet</button>
+        <button type="button" class="login-link" data-pin-proxy="sparkPinEmail">Forgot passcode?</button>
+      </div>
       <p class="err" id="sparkPinErr" role="alert" hidden></p>
     </section>
+    <p class="login-secbar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Self-custodial • Local encryption • Your private keys never leave this device</span></p>
   </section>
   <section class="screen" id="screen-receive" role="dialog" aria-modal="true" aria-label="Receive" hidden>
     <div class="screen-bar">
@@ -923,7 +1147,7 @@
       
       
       <div class="row-btns sticky-bar">
-        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Review</button>
+        <button type="button" class="mini-btn wide" id="sendPay" data-i18n="reviewPayment">Pay</button>
       </div>
       <div class="confirm-box" id="sendConfirm" hidden role="group" aria-label="Confirm payment" data-i18n-aria="confirmPaymentGroup">
         <dl class="confirm-rows">
@@ -1043,7 +1267,7 @@
         </div>
         <div class="sheet-item" id="si-eye" hidden>
     <button type="button" class="eye-btn" id="eyeToggle" aria-label="Hide digits" aria-expanded="true" aria-controls="balance" title="Hide digits" data-i18n-aria="hideDigits" data-i18n-title="hideDigits">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16" style="display:none"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg>
         </button>
         </div>
     <div id="sparkSettings" hidden>
@@ -1106,10 +1330,6 @@
       <div class="sheet-item" id="si-support" hidden>
       <a class="menu-item" href="https://altradits.com/contact" data-i18n="support">Support</a>
         </div>
-    <div class="menu-foot">
-      <p class="menu-note">Built for a small private circle in Ethiopia and Kenya. Not a public launch. Users own their keys.</p>
-      <p><a href="https://github.com/altradits/yebente" data-i18n="code">Code</a><span aria-hidden="true"> · </span><a href="https://github.com/altradits/altradits/blob/main/docs/self-custody-quickstart.md" data-i18n="guide">Guide</a><span aria-hidden="true"> · </span><a href="https://altradits.com/" data-i18n="site">Altradits</a></p>
-    </div>
       </div>
     </div>
   </section>
@@ -1158,8 +1378,8 @@
       savedAddresses: "Saved addresses",
       saveAddressAbove: "Save",
       savedOnDevice: "Saved on this device only.",
-      reviewPayment: "Review",
-      reviewOnchain: "Review on-chain send",
+      reviewPayment: "Pay",
+      reviewOnchain: "Send on-chain",
       networkFee: "Network fee",
       miningFee: "Mining fee",
       serviceFeeYe: "Ye₿ente service fee",
@@ -1339,19 +1559,20 @@
       sparkPinSetTitle: "Set a PIN",
       sparkPinChangeTitle: "Change PIN",
       sparkPinRemoveTitle: "Remove PIN",
-      sparkPinLoginText: "Enter your PIN to open your wallet on this device. Forgot your PIN? Use recovery words or email backup instead; nothing is lost.",
+      sparkPinLoginText: "Your wallet is saved on this device. Log in to continue.",
       sparkPinTapText: "Your wallet is saved on this device. Log in to continue.",
       sparkPinSetText: "Optional: protect this wallet with a PIN on this device. 4 to 8 digits; longer is safer.",
       sparkPinCurrent: "Current PIN",
       sparkPinNew: "PIN",
       sparkPinConfirm: "Repeat PIN",
-      sparkPinGoUnlock: "Unlock",
+      sparkPinGoUnlock: "Log in to Wallet",
       sparkPinGoTap: "Log in",
       sparkPinGoSet: "Set PIN",
       sparkPinGoChange: "Change PIN",
       sparkPinGoRemove: "Remove PIN",
       sparkPinSkip: "Not now",
       sparkPinWords: "Use recovery words instead",
+      sparkPinRecoverSeed: "Recover with seed phrase",
       sparkPinEmail: "Recover with email backup",
       sparkOffline: "You're offline. Connect to the internet and try again.",
       invoiceNoAmountHint: "This invoice has no amount. Enter the amount to pay.",
@@ -1494,8 +1715,8 @@
       savedAddresses: "Anwani zilizohifadhiwa",
       saveAddressAbove: "Hifadhi",
       savedOnDevice: "Imehifadhiwa kwenye kifaa hiki tu.",
-      reviewPayment: "Kagua",
-      reviewOnchain: "Kagua utumaji wa on-chain",
+      reviewPayment: "Lipa",
+      reviewOnchain: "Tuma on-chain",
       networkFee: "Ada ya mtandao",
       miningFee: "Ada ya uchimbaji",
       serviceFeeYe: "Ada ya huduma ya Ye₿ente",
@@ -1749,8 +1970,8 @@
       savedAddresses: "የተቀመጡ አድራሻዎች",
       saveAddressAbove: "አስቀምጥ",
       savedOnDevice: "በመሳሪያዎ ላይ ብቻ ተቀምጧል።",
-      reviewPayment: "ግምገማ",
-      reviewOnchain: "የኦን-ቼይን ላክን ተመልከት",
+      reviewPayment: "ክፈል",
+      reviewOnchain: "በኦን-ቼይን ላክ",
       networkFee: "የአውታረ መረብ ክፍያ",
       miningFee: "የማዕድን ክፍያ",
       serviceFeeYe: "የ Ye₿ente የአገልግሎት ክፍያ",
@@ -2504,6 +2725,17 @@ if (moreRow) moreRow.hidden = !(list.length > S.txShown);
 var homeActivityToggle = document.getElementById("homeActivityToggle");
   var homeActivityPanel = document.getElementById("homeActivity");
   var homeScreenEl = document.getElementById("screen-home");
+  function fillActivityCompact() {
+    var bal = document.getElementById("activityCompactBal");
+    var fiat = document.getElementById("activityCompactFiat");
+    var addr = document.getElementById("activityCompactAddr");
+    var b = document.getElementById("balance");
+    if (bal && b) bal.textContent = b.textContent || "—";
+    var eq = document.getElementById("balanceEquiv");
+    if (fiat && eq) { fiat.textContent = eq.textContent || ""; fiat.hidden = !fiat.textContent; }
+    var ln = document.getElementById("sparkLnHome") || document.getElementById("sparkLnCurrent");
+    if (addr && ln) { addr.textContent = ln.textContent || ""; addr.hidden = !addr.textContent; }
+  }
   function setActivityOpen(open) {
     if (!homeActivityPanel || !homeActivityToggle) return;
     homeActivityPanel.hidden = !open;
@@ -2515,12 +2747,85 @@ var homeActivityToggle = document.getElementById("homeActivityToggle");
     if (open) {
       var closeBtn0 = document.getElementById("activityClose");
       if (closeBtn0) closeBtn0.focus({ preventScroll: true });
+      fillActivityCompact();
       renderActivity();
       homeActivityPanel.scrollTop = 0;
       loadActivity().catch(function () { /* Cached rows stay visible; Refresh retries. */ });
     }
   }
   window.yeSetActivityOpen = setActivityOpen;
+  function wsFmtSats(n) { return n === null || n === undefined || !Number.isFinite(n) ? "—" : Math.round(n).toLocaleString("en-US") + " sats"; }
+  function wsKeshText(sats) {
+    if (sats === null || sats === undefined || !Number.isFinite(sats)) return "";
+    var b = document.getElementById("balance"), eq = document.getElementById("balanceEquiv");
+    if (!b || !eq) return "";
+    var sm = String(b.textContent || "").replace(/,/g, "").match(/([\d.]+)\s*sats/i);
+    var km = String(eq.textContent || "").replace(/,/g, "").match(/([\d.]+)/);
+    if (!sm || !km) return "";
+    var rate = Number(km[1]) / Number(sm[1]);
+    if (!Number.isFinite(rate) || rate <= 0) return "";
+    return "KSh " + (sats * rate).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function wsWaveSats() {
+    var b = document.getElementById("balance");
+    if (!b) return null;
+    var t = String(b.textContent || "").replace(/,/g, "");
+    var m = t.match(/([\d.]+)\s*sats/i);
+    if (m) return Number(m[1]);
+    var t2 = t.match(/([\d.]+)\s*(BTC|₿)/i);
+    return t2 ? Math.round(Number(t2[1]) * 1e8) : null;
+  }
+  function openWalletSheet() {
+    var overlay = document.getElementById("walletSheetOverlay");
+    var sheet = document.getElementById("walletSheet");
+    if (!overlay || !sheet) return;
+    var sparkSats = null;
+    try { if (sparkAdapter && sparkAdapter.cachedBalanceSats) sparkSats = sparkAdapter.cachedBalanceSats(); } catch (e) {}
+    if (sparkSats === null || sparkSats === undefined) {
+      try { var raw = localStorage.getItem("ye-spark-balance"); sparkSats = raw === null ? null : Number(raw); if (!Number.isFinite(sparkSats)) sparkSats = null; } catch (e) { sparkSats = null; }
+    }
+    var waveSats = SPARK_PAGE ? null : wsWaveSats();
+    document.getElementById("wsSparkBal").textContent = wsFmtSats(sparkSats);
+    document.getElementById("wsWaveBal").textContent = wsFmtSats(waveSats);
+    var sk = document.getElementById("wsSparkKesh"), wk = document.getElementById("wsWaveKesh");
+    sk.textContent = wsKeshText(sparkSats); sk.hidden = !sk.textContent;
+    wk.textContent = wsKeshText(waveSats); wk.hidden = !wk.textContent;
+    document.getElementById("wsCardSpark").classList.toggle("ws-active", !!SPARK_PAGE);
+    document.getElementById("wsCardWave").classList.toggle("ws-active", !SPARK_PAGE);
+    overlay.hidden = false;
+    sheet.hidden = false;
+    var closeBtn = document.getElementById("walletSheetClose");
+    if (closeBtn) closeBtn.focus({ preventScroll: true });
+  }
+  function closeWalletSheet() {
+    var overlay = document.getElementById("walletSheetOverlay");
+    var sheet = document.getElementById("walletSheet");
+    if (overlay) overlay.hidden = true;
+    if (sheet) sheet.hidden = true;
+  }
+  window.openWalletSheet = openWalletSheet;
+  var wsBadge = document.getElementById("walletBadge");
+  if (wsBadge) wsBadge.addEventListener("click", openWalletSheet);
+  var wsOverlayEl = document.getElementById("walletSheetOverlay");
+  if (wsOverlayEl) wsOverlayEl.addEventListener("click", closeWalletSheet);
+  var wsCloseEl = document.getElementById("walletSheetClose");
+  if (wsCloseEl) wsCloseEl.addEventListener("click", closeWalletSheet);
+  document.addEventListener("keydown", function (e) {
+    var sh = document.getElementById("walletSheet");
+    if (e.key === "Escape" && sh && !sh.hidden) closeWalletSheet();
+  });
+  var wsSparkCard = document.getElementById("wsCardSpark");
+  if (wsSparkCard) wsSparkCard.addEventListener("click", function () { if (SPARK_PAGE) closeWalletSheet(); else location.href = "/self-custody/spark/"; });
+  var wsWaveCard = document.getElementById("wsCardWave");
+  if (wsWaveCard) wsWaveCard.addEventListener("click", function () { if (SPARK_PAGE) location.href = "/self-custody/"; else closeWalletSheet(); });
+  var wsAddBtn = document.getElementById("wsAddBtn");
+  if (wsAddBtn) wsAddBtn.addEventListener("click", function () {
+    closeWalletSheet();
+    var pin = document.getElementById("screen-spark-pin");
+    var bk = document.getElementById("sparkPinBack");
+    if (pin && !pin.hidden && bk) bk.click();
+    else if (window.showScreen) window.showScreen("home");
+  });
   if (homeActivityToggle) homeActivityToggle.addEventListener("click", function () {
     setActivityOpen(homeActivityPanel.hidden);
   });
@@ -3788,8 +4093,12 @@ setAmtInput(sendAmtEl, S.confirmed);
       if (p.amountSat) setAmtInput(document.getElementById("sendAmt"), p.amountSat);
       showErr(sendErr, "");
       updateSendInvInfo();
-      if (!targetOnchain && p.kind === "invoice") document.getElementById("sendPay").focus();
-      else document.getElementById("sendAmt").focus();
+      if (!targetOnchain && p.kind === "invoice") {
+        var payBtnAuto = document.getElementById("sendPay");
+        if (payBtnAuto && !payBtnAuto.disabled) payBtnAuto.click();
+      } else {
+        document.getElementById("sendAmt").focus();
+      }
     }
     function railLabel(r) {
       var s = String(r || "").toUpperCase();
@@ -4500,6 +4809,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var fb0 = document.getElementById("feesBlock"); if (fb0 && SPARK_PAGE) fb0.hidden = true;
     var bt0 = document.getElementById("bridgeTools"); if (bt0) bt0.hidden = SPARK_PAGE;
     var ss0 = document.getElementById("sparkSettings"); if (ss0 && !SPARK_PAGE && S.backend !== "spark") ss0.hidden = true;
+    if (typeof refreshSheetRail === "function") refreshSheetRail();
   }
   var sparkAdapter = null;
   var sparkBootFailed = false;
@@ -4531,6 +4841,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (homeSpark) homeSpark.classList.remove("prelogin");
     var jpSpark = document.getElementById("joinPaths");
     if (jpSpark) jpSpark.hidden = true;
+    if (typeof refreshSheetRail === "function") refreshSheetRail();
     try { sessionStorage.setItem("yebente-choice", "yourkeys"); } catch (e) {}
   }
   function enterSparkMode() {
@@ -4784,6 +5095,9 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   var sparkPinNext = "enter";
   function showSparkPin(mode) {
     sparkPinMode = mode;
+    var pinScreenEl = document.getElementById("screen-spark-pin");
+    if (pinScreenEl) pinScreenEl.classList.toggle("login-minimal", mode === "login");
+    document.body.classList.toggle("spark-login-minimal", mode === "login");
     var title = document.getElementById("sparkPinTitle");
     var text = document.getElementById("sparkPinText");
     var go = document.getElementById("sparkPinGo");
@@ -4815,9 +5129,10 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (back) back.hidden = mode === "login" || mode === "tap";
     if (title) title.textContent = mode === "login" ? t("sparkPinLoginTitle") : (mode === "set" ? t("sparkPinSetTitle") : (mode === "change" ? t("sparkPinChangeTitle") : (mode === "remove" ? t("sparkPinRemoveTitle") : t("sparkPinLoginTitle"))));
     if (text) text.textContent = mode === "login" ? t("sparkPinLoginText") : (mode === "tap" ? t("sparkPinTapText") : t("sparkPinSetText"));
-    if (go) go.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
+    var goTarget = document.getElementById("sparkPinGoText") || go;
+    if (goTarget) goTarget.textContent = mode === "login" ? t("sparkPinGoUnlock") : (mode === "tap" ? t("sparkPinGoTap") : (mode === "set" ? t("sparkPinGoSet") : (mode === "change" ? t("sparkPinGoChange") : t("sparkPinGoRemove"))));
     if (skip) skip.textContent = t("sparkPinSkip");
-    if (words) words.textContent = t("sparkPinWords");
+    if (words) words.innerHTML = mode === "login" ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="18" height="18"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.8 12.2 9.2-9.2"/><path d="M16 7l3 3"/></svg><span>' + t("sparkPinRecoverSeed") + "</span>" : t("sparkPinWords");
     var curLabel = document.getElementById("sparkPinCurrentLabel");
     if (curLabel) curLabel.textContent = t("sparkPinCurrent");
     var newLabel = document.getElementById("sparkPinNewLabel");
@@ -4827,6 +5142,20 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     var cpPin = document.getElementById("connectPanel");
     if (cpPin) cpPin.hidden = true;
     window.showScreen("spark-pin");
+    var loginOnly = mode === "set" || mode === "change" || mode === "remove";
+    ["loginVisual", "loginWalletCard", "loginBioRow", "loginFaceBtn", "loginLinks"].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.hidden = loginOnly;
+    });
+    var addrEl = document.getElementById("loginWalletAddr");
+    if (addrEl && mode === "login" && sparkAdapter && sparkAdapter.sparkAddress) {
+      sparkAdapter.sparkAddress().then(function (a) {
+        var s = String(a || "");
+        if (!s) return;
+        addrEl.textContent = s.length > 12 ? s.slice(0, 4) + "..." + s.slice(-4) : s;
+        addrEl.hidden = false;
+      }).catch(function () {});
+    }
     var focusEl = document.getElementById(mode === "change" || mode === "remove" ? "sparkPinCurrent" : "sparkPinNew");
     if (mode === "tap") { if (go) go.focus(); }
     else if (focusEl) focusEl.focus();
@@ -4905,6 +5234,26 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     window.showScreen("spark-restore");
     var recPw = document.getElementById("sparkRecoverPass");
     if (recPw) recPw.focus();
+  });
+  function bioUnavailable() {
+    var err = document.getElementById("sparkPinErr");
+    var msg = (typeof window !== "undefined" && window.PublicKeyCredential)
+      ? "Biometric unlock is not set up yet. Use your PIN instead."
+      : "Face ID is not available on this device. Use your PIN instead.";
+    if (err) showErr(err, msg);
+    var pin = document.getElementById("sparkPinNew");
+    if (pin) pin.focus({ preventScroll: true });
+  }
+  ["loginFaceBtn", "loginBioBtn", "loginBioLink"].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.addEventListener("click", bioUnavailable);
+  });
+  document.querySelectorAll("[data-pin-proxy]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      if (b.getAttribute("data-pin-proxy") === "walletSheet") { if (window.openWalletSheet) window.openWalletSheet(); return; }
+      var t = document.getElementById(b.getAttribute("data-pin-proxy"));
+      if (t) t.click();
+    });
   });
   var sparkPinInlineMode = "set";
   function closeSparkPinInline() {
@@ -5156,10 +5505,10 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     { key: "eye", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>', name: function () { return sheetAriaName("eyeToggle", t("hideDigits")); }, wraps: ["si-eye"], avail: sheetAlways, danger: false },
     { key: "pin", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1.2" fill="currentColor" stroke="none"/></svg>', name: function () { return (function () { var b = document.getElementById("sparkPinBtn"); var sp = b ? b.querySelector("span") : null; return sp ? sp.textContent : t("pinSetBtn"); })(); }, wraps: ["si-pin"], avail: sheetSparkAvail, danger: false },
     { key: "words", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l3 3M14 8l2.5 2.5"/></svg>', name: function () { return t("sparkWordsAgain"); }, wraps: ["si-words"], avail: sheetSparkAvail, danger: false },
+    { key: "email", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>', name: function () { return t("sparkEmailTitle"); }, wraps: ["si-email"], avail: sheetSparkAvail, danger: false },
     { key: "lock", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>', name: function () { return t("lockWallet"); }, wraps: ["si-lock"], avail: sheetSparkAvail, danger: false },
     { key: "forget", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg>', name: function () { return t("sparkForget"); }, wraps: ["si-forget"], avail: sheetSparkAvail, danger: true },
     { key: "ln", icon: '<span aria-hidden="true">@</span>', name: function () { return t("sparkLnAddrTitle"); }, wraps: ["si-ln"], avail: sheetSparkAvail, danger: false },
-    { key: "email", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>', name: function () { return t("sparkEmailTitle"); }, wraps: ["si-email"], avail: sheetSparkAvail, danger: false },
     { key: "collect", icon: '<span aria-hidden="true">%</span>', name: function () { return t("collectAt"); }, wraps: ["si-collect"], avail: sheetFeesAvail, danger: false },
     { key: "forgetwave", icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h16M10 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6.5 7l1 12.5a1 1 0 0 0 1 .5h7a1 1 0 0 0 1-.5L17.5 7M10 11v6M14 11v6"/></svg>', name: function () { return t("waveForget"); }, wraps: ["si-forgetwave"], avail: sheetFeesAvail, danger: true },
     { key: "questions", icon: '<span aria-hidden="true">?</span>', name: function () { return t("questions"); }, wraps: ["si-questions"], avail: sheetAlways, danger: false },
@@ -5172,9 +5521,27 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   SHEET_ITEMS.forEach(function (item) { item.group = SHEET_ITEM_GROUPS[item.key] || null; });
   var sheetGroup = null;
   function setSheetGroup(group) { sheetGroup = group || null; refreshSheetRail(); }
+  function syncFooterGroups() {
+    var gmap = { display: "footDisplay", security: "footSecurity", address: "footAddress" };
+    Object.keys(gmap).forEach(function (g) {
+      var fb = document.getElementById(gmap[g]); if (!fb) return;
+      fb.hidden = !SHEET_ITEMS.some(function (i) { return i.group === g && i.avail(); });
+    });
+  }
   function refreshSheetRail() {
-    SHEET_ITEMS.forEach(function (item) { var btn = sheetRailBtns[item.key]; if (btn) btn.hidden = !item.avail() || !!(sheetGroup && item.group && item.group !== sheetGroup); });
-    if (sheetSelected) { var cur = null; SHEET_ITEMS.forEach(function (i) { if (i.key === sheetSelected) cur = i; }); if (cur && (!cur.avail() || (sheetGroup && cur.group && cur.group !== sheetGroup))) selectSheetItem(sheetSelected, true); }
+    var vis = 0;
+    SHEET_ITEMS.forEach(function (item) {
+      var btn = sheetRailBtns[item.key];
+      var hide = !item.avail() || !!(sheetGroup && item.group !== sheetGroup);
+      if (btn) btn.hidden = hide;
+      if (!hide) vis++;
+    });
+    var rail = document.getElementById("sheetRail");
+    if (rail) rail.hidden = !!(sheetGroup && vis <= 1);
+    var sh = document.getElementById("screen-settings");
+    if (sh) { if (sheetGroup) sh.dataset.group = sheetGroup; else delete sh.dataset.group; }
+    syncFooterGroups();
+    if (sheetSelected) { var cur = null; SHEET_ITEMS.forEach(function (i) { if (i.key === sheetSelected) cur = i; }); if (cur && (!cur.avail() || (sheetGroup && cur.group !== sheetGroup))) selectSheetItem(null, true); }
   }
   function selectSheetItem(key, force) {
     var next = force ? key : (sheetSelected === key ? null : key);
@@ -5224,6 +5591,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (name === "settings") { yeOpenMenu(); return; }
     YE_SCREENS.forEach(function (s) { if (s === "settings") return; var el = document.getElementById("screen-" + s); if (el) el.hidden = s !== name; });
     document.body.classList.toggle("bare", name === "receive" || name === "send");
+    if (name !== "spark-pin") document.body.classList.remove("spark-login-minimal");
     window.yeCloseMenu();
     var scr = document.getElementById("screen-" + name); if (scr) scr.scrollTop = 0;
   };
@@ -5231,7 +5599,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
   var yeReturnFocus = null;
   var yeMenuBtn = document.getElementById("menuBtn");
   function yeOpenMenu() { yeReturnFocus = document.activeElement; if (yeSheet) { yeSheet.classList.add("open"); yeSheet.style.transform = ""; yeSheet.scrollTop = 0; refreshSheetRail(); } if (yeScrim) yeScrim.hidden = false; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "true"); var mc = document.getElementById("menuClose"); if (mc) mc.focus({ preventScroll: true }); }
-  window.yeCloseMenu = function () { var wasOpen = !!yeSheet && yeSheet.classList.contains("open"); if (yeSheet) { yeSheet.classList.remove("open"); yeSheet.style.transform = ""; } if (yeScrim) yeScrim.hidden = true; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "false"); if (wasOpen) setFootActive(document.getElementById("homeActivity") && !document.getElementById("homeActivity").hidden ? "activity" : "home"); if (wasOpen && yeReturnFocus && document.contains(yeReturnFocus) && yeReturnFocus.offsetParent !== null) { try { yeReturnFocus.focus({ preventScroll: true }); } catch (e) {} } yeReturnFocus = null; };
+  window.yeCloseMenu = function () { var wasOpen = !!yeSheet && yeSheet.classList.contains("open"); sheetGroup = null; if (yeSheet) { yeSheet.classList.remove("open"); yeSheet.style.transform = ""; delete yeSheet.dataset.group; } if (yeScrim) yeScrim.hidden = true; if (yeMenuBtn) yeMenuBtn.setAttribute("aria-expanded", "false"); if (wasOpen) setFootActive(document.getElementById("homeActivity") && !document.getElementById("homeActivity").hidden ? "activity" : "home"); if (wasOpen && yeReturnFocus && document.contains(yeReturnFocus) && yeReturnFocus.offsetParent !== null) { try { yeReturnFocus.focus({ preventScroll: true }); } catch (e) {} } yeReturnFocus = null; };
   var yeMenuClose = document.getElementById("menuClose"); if (yeMenuClose) yeMenuClose.addEventListener("click", window.yeCloseMenu);
   if (yeScrim) yeScrim.addEventListener("click", window.yeCloseMenu);
   function setFootActive(key) {
@@ -5244,6 +5612,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     });
   }
   function footOpenSettings(group, key, fallbackKey) {
+    if (yeSheet && yeSheet.classList.contains("open") && sheetGroup === group) { window.yeCloseMenu(); return; }
     if (window.yeSetActivityOpen) window.yeSetActivityOpen(false);
     sheetGroup = group;
     window.showScreen("settings");
@@ -5253,9 +5622,7 @@ var relayPairBtn = document.getElementById("relayPairBtn");
     if (b && !b.hidden) applied = key;
     else if (fallbackKey) { var b2 = sheetRailBtns[fallbackKey]; if (b2 && !b2.hidden) applied = fallbackKey; }
     if (!applied) {
-      var anyGroup = false;
-      SHEET_ITEMS.forEach(function (i) { if (i.group === group) { var bb = sheetRailBtns[i.key]; if (bb && !bb.hidden) anyGroup = true; } });
-      if (!anyGroup) { sheetGroup = null; refreshSheetRail(); var b3 = sheetRailBtns[key]; if (b3 && !b3.hidden) applied = key; }
+      SHEET_ITEMS.some(function (i) { if (i.group === group && sheetRailBtns[i.key] && !sheetRailBtns[i.key].hidden) { applied = i.key; return true; } return false; });
     }
     if (applied) selectSheetItem(applied, true);
     setFootActive(group);
@@ -5426,7 +5793,16 @@ var yeVvScrollTimer = null, yeVvScrollTimer2 = null;
   yeFitVvh();
   // Installable from the browser: service worker + install prompt.
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    navigator.serviceWorker.register("/self-custody/sw.js").catch(function () {});
+    navigator.serviceWorker.register("/self-custody/sw.js").then(function (reg) {
+      // Background updates: download a new worker quietly every minute, on
+      // focus, and on return to the tab. The wallet never reloads itself
+      // mid-use (money flows), so a ready update applies on the next cold
+      // start instead of interrupting anyone.
+      var check = function () { reg.update().catch(function () {}); };
+      setInterval(check, 60_000);
+      window.addEventListener("focus", check);
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
+    }).catch(function () {});
   }
   var yeDeferredInstall = null;
   window.addEventListener("beforeinstallprompt", function (e) {

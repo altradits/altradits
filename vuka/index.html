@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-M8tDPMlxnvsf4hDvxurBDKKAyghQnTK4DtVSVb0TQ5g='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+<script src="/assets/report.js"></script>
+<title>Vuka: KES to sats and sats to KES · Altradits</title>
+<meta name="description" content="Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning with Vuka by Altradits.">
+<link rel="canonical" href="https://altradits.com/vuka">
+<meta property="og:title" content="Vuka: KES to sats and sats to KES · Altradits">
+<meta property="og:description" content="Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning with Vuka by Altradits.">
+<meta property="og:url" content="https://altradits.com/vuka">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://altradits.com/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Vuka: KES to sats and sats to KES over Lightning and M-Pesa">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vuka: KES to sats and sats to KES · Altradits">
+<meta name="twitter:description" content="Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning with Vuka by Altradits.">
+<meta name="twitter:image" content="https://altradits.com/assets/social-card.png">
+<meta name="twitter:image:alt" content="Vuka: KES to sats and sats to KES over Lightning and M-Pesa">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Vuka","applicationCategory":"FinanceApplication","operatingSystem":"Web","url":"https://altradits.com/vuka","description":"Buy bitcoin with M-Pesa or send sats to M-Pesa phone, till, or paybill over Lightning."}</script>
+<link rel="icon" href="/vuka/icons/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/vuka/icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="/vuka/icons/icon-192.png">
+<link rel="manifest" href="/vuka/manifest.webmanifest">
+<meta name="theme-color" content="#0F1B2D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Vuka">
+<link rel="preload" as="font" type="font/woff2" href="/assets/bricolage-grotesque-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="/assets/figtree-latin.woff2" crossorigin>
+<link rel="stylesheet" href="/vuka/style.css">
+</head>
+<body class="vk-app">
+<script>
+if (window.top !== window.self) { document.documentElement.innerHTML = ""; throw new Error("Not shown inside a frame."); } // no clickjacking
+</script>
+
+<header class="vk-top">
+  <div class="vk-top-inner">
+    <div class="vk-brand">
+      <a class="vk-home-link" href="/" aria-label="Altradits home">
+        <img class="vk-logo" src="/assets/logo.png" alt="Altradits" width="325" height="119">
+      </a>
+      <span class="vk-sep" aria-hidden="true">/</span>
+      <span class="vk-wordmark">Vuka</span>
+    </div>
+    <div class="vk-top-meta">
+      <button type="button" class="vk-rate-pill" id="rate-pill" title="Refresh live BTC/KES rate">
+        <span class="vk-dot" id="rail-dot" aria-hidden="true"></span>
+        <span id="rate-text">Loading rate...</span>
+      </button>
+      <button type="button" class="vk-install-btn" id="btn-install" hidden>Install</button>
+    </div>
+  </div>
+</header>
+
+<p class="vk-offline" id="offline-banner" role="status" hidden>You are offline. Reconnect to fetch live rates and execute trades.</p>
+
+<main class="vk-shell" id="vk-shell">
+  <div class="vk-grid">
+    <!-- Primary Trade Pane -->
+    <section class="vk-pane vk-trade-pane" id="pane-trade" aria-label="Trade">
+      <div class="vk-card vk-trade-card">
+        <div class="vk-dir-bar" role="tablist" aria-label="Trade direction">
+          <button type="button" class="vk-dir-btn" id="dir-buy" role="tab" aria-selected="true" data-dir="onramp">
+            <span class="vk-dir-title">Buy sats</span>
+            <span class="vk-dir-sub">M-Pesa to Lightning</span>
+          </button>
+          <button type="button" class="vk-dir-btn" id="dir-send" role="tab" aria-selected="false" data-dir="offramp">
+            <span class="vk-dir-title">Send to M-Pesa</span>
+            <span class="vk-dir-sub">Lightning to KES</span>
+          </button>
+        </div>
+
+        <p class="vk-rail-alert" id="rail-alert" role="status" hidden></p>
+
+        <form id="trade-form" novalidate>
+          <!-- Off-ramp recipient kind -->
+          <div class="vk-subtabs" id="offramp-kinds" role="radiogroup" aria-label="M-Pesa destination type" hidden>
+            <button type="button" class="vk-chip" data-kind="offramp_phone" aria-pressed="true">Phone</button>
+            <button type="button" class="vk-chip" data-kind="offramp_till" aria-pressed="false">Buy Goods Till</button>
+            <button type="button" class="vk-chip" data-kind="offramp_paybill" aria-pressed="false">Paybill</button>
+          </div>
+
+          <!-- Amount field -->
+          <div class="vk-field">
+            <div class="vk-label-row">
+              <label for="amount" id="amount-label">Amount in KES</label>
+              <div class="vk-label-tools">
+                <button type="button" class="vk-mini-btn" id="btn-unit-toggle" hidden>Use sats</button>
+                <span class="vk-limit-hint" id="amount-limit">KES 15 to 50,000</span>
+              </div>
+            </div>
+            <div class="vk-input-wrap">
+              <input type="text" id="amount" name="amount" inputmode="numeric" autocomplete="off" placeholder="1000" aria-describedby="amount-err">
+              <span class="vk-unit" id="amount-unit">KES</span>
+            </div>
+            <div class="vk-presets" id="amount-presets" aria-label="Quick amounts"></div>
+            <p class="vk-ferr" id="amount-err" role="alert"></p>
+          </div>
+
+          <!-- Live quote calculation preview -->
+          <div class="vk-quote-box" id="quote-box" aria-live="polite">
+            <div class="vk-quote-main">
+              <span class="vk-quote-k" id="quote-out-label">You receive</span>
+              <strong class="vk-quote-v" id="quote-out-value">Enter an amount</strong>
+            </div>
+            <div class="vk-quote-meta" id="quote-meta">0.50% spread · 1.00% fee · 60s lock</div>
+          </div>
+
+          <!-- On-ramp Lightning destination -->
+          <div class="vk-field" id="field-dest">
+            <div class="vk-label-row">
+              <label for="dest">Lightning address or invoice</label>
+              <button type="button" class="vk-mini-btn" id="btn-paste-dest">Paste</button>
+            </div>
+            <input type="text" id="dest" name="dest" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@wallet.com or lnbc..." aria-describedby="dest-hint dest-err">
+            <p class="vk-hint" id="dest-hint">Any standard Lightning wallet address or exact-amount BOLT11 invoice.</p>
+            <p class="vk-ferr" id="dest-err" role="alert"></p>
+          </div>
+
+          <!-- Phone field (onramp payer OR offramp_phone recipient) -->
+          <div class="vk-field" id="field-phone">
+            <label for="phone" id="phone-label">M-Pesa phone number</label>
+            <input type="tel" id="phone" name="phone" inputmode="tel" autocomplete="tel" placeholder="07XX XXX XXX" aria-describedby="phone-hint phone-err">
+            <p class="vk-hint" id="phone-hint">Receives the Safaricom M-Pesa STK prompt on your phone.</p>
+            <p class="vk-ferr" id="phone-err" role="alert"></p>
+          </div>
+
+          <!-- Till field -->
+          <div class="vk-field" id="field-till" hidden>
+            <label for="till">M-Pesa Buy Goods Till number</label>
+            <input type="text" id="till" name="till" inputmode="numeric" autocomplete="off" placeholder="e.g. 123456" maxlength="10" aria-describedby="till-err">
+            <p class="vk-ferr" id="till-err" role="alert"></p>
+          </div>
+
+          <!-- Paybill fields -->
+          <div class="vk-field-duo" id="field-paybill" hidden>
+            <div class="vk-field">
+              <label for="paybill">Paybill number</label>
+              <input type="text" id="paybill" name="paybill" inputmode="numeric" autocomplete="off" placeholder="e.g. 400200" maxlength="10" aria-describedby="paybill-err">
+              <p class="vk-ferr" id="paybill-err" role="alert"></p>
+            </div>
+            <div class="vk-field">
+              <label for="account-ref">Account reference</label>
+              <input type="text" id="account-ref" name="account_ref" autocomplete="off" placeholder="Account or invoice" maxlength="12" aria-describedby="account-err">
+              <p class="vk-ferr" id="account-err" role="alert"></p>
+            </div>
+          </div>
+
+          <p class="vk-form-status" id="form-status" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" class="vk-btn" id="btn-submit">Buy sats with M-Pesa</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Secondary Column (Active Order + Activity + Status) -->
+    <div class="vk-side">
+      <!-- Desktop side switcher (hidden on mobile where bottom nav controls tabs) -->
+      <div class="vk-side-tabs" role="tablist" aria-label="Order and status views">
+        <button type="button" class="vk-side-tab" id="stab-order" role="tab" aria-selected="true" data-side="order">Live order</button>
+        <button type="button" class="vk-side-tab" id="stab-activity" role="tab" aria-selected="false" data-side="activity">Activity <span class="vk-badge-count" id="activity-count" hidden>0</span></button>
+        <button type="button" class="vk-side-tab" id="stab-status" role="tab" aria-selected="false" data-side="status">Rail status</button>
+      </div>
+
+      <!-- Active Order Tracker -->
+      <section class="vk-pane vk-order-pane" id="pane-order" aria-label="Live order">
+        <div class="vk-card vk-empty-order" id="order-empty">
+          <h2>Ready for live trades</h2>
+          <p>Lock a 60-second quote on the left. Buying sends a Safaricom STK prompt to your phone and routes sats straight to your Lightning wallet. Sending creates a Lightning hold invoice and disburses shillings directly to M-Pesa.</p>
+          <ul class="vk-facts">
+            <li><strong>Direct rails:</strong> Safaricom Daraja and our LND node.</li>
+            <li><strong>Protected settlement:</strong> failed payouts refund automatically.</li>
+            <li><strong>Transparent pricing:</strong> 0.50% spread and 1.00% fee.</li>
+          </ul>
+        </div>
+
+        <div class="vk-card vk-order-card" id="order-active" hidden>
+          <div class="vk-order-head">
+            <div>
+              <span class="vk-state-pill" id="ord-state-pill">Pending</span>
+              <h2 class="vk-order-title" id="ord-title">Order</h2>
+            </div>
+            <button type="button" class="vk-mini-btn" id="btn-new-trade">New trade</button>
+          </div>
+
+          <ol class="vk-steps" id="ord-steps" aria-label="Trade progress">
+            <li data-step="quoted">Quoted</li>
+            <li data-step="pending_payment">Payment</li>
+            <li data-step="settling">Settling</li>
+            <li data-step="settled">Settled</li>
+          </ol>
+
+          <p class="vk-ord-msg" id="ord-msg" role="status" aria-live="polite"></p>
+
+          <!-- Off-ramp BOLT11 QR + copy + wallet deep link -->
+          <div class="vk-invoice-wrap" id="ord-invoice-wrap" hidden>
+            <div class="vk-qr-frame" id="ord-qr" role="img" aria-label="Lightning hold invoice QR code"></div>
+            <div class="vk-inv-actions">
+              <a class="vk-btn vk-btn-sm" id="ord-wallet-link" href="#">Open in wallet</a>
+              <button type="button" class="vk-btn vk-btn-ghost vk-btn-sm" id="btn-copy-inv">Copy invoice</button>
+            </div>
+            <pre class="vk-invoice-code" id="ord-bolt11"></pre>
+            <p class="vk-countdown" id="ord-countdown"></p>
+          </div>
+
+          <dl class="vk-summary" id="ord-summary"></dl>
+          <p class="vk-ref" id="ord-ref"></p>
+        </div>
+      </section>
+
+      <!-- Local Trade Activity -->
+      <section class="vk-pane vk-activity-pane" id="pane-activity" aria-label="Trade activity" hidden>
+        <div class="vk-card">
+          <div class="vk-card-head">
+            <h2>Recent trades</h2>
+            <button type="button" class="vk-mini-btn" id="btn-refresh-orders">Refresh</button>
+          </div>
+          <p class="vk-muted" id="activity-empty">No trades recorded on this device yet.</p>
+          <ul class="vk-activity-list" id="activity-list"></ul>
+        </div>
+      </section>
+
+      <!-- Live Rail Status & API Info -->
+      <section class="vk-pane vk-status-pane" id="pane-status" aria-label="Rail status" hidden>
+        <div class="vk-card">
+          <div class="vk-card-head">
+            <h2>Live rail status</h2>
+            <button type="button" class="vk-mini-btn" id="btn-refresh-health">Check now</button>
+          </div>
+          <dl class="vk-status-list" id="status-list">
+            <div><dt>BTC / KES rate</dt><dd id="st-rate">Checking...</dd></div>
+            <div><dt>M-Pesa STK Push</dt><dd id="st-stk">Checking...</dd></div>
+            <div><dt>M-Pesa B2C / B2B</dt><dd id="st-b2c">Checking...</dd></div>
+            <div><dt>Lightning node (LND)</dt><dd id="st-lnd">Checking...</dd></div>
+            <div><dt>Order limits</dt><dd id="st-limits">KES 15 to 50,000</dd></div>
+            <div><dt>Spread and fee</dt><dd id="st-fees">0.50% spread, 1.00% fee</dd></div>
+          </dl>
+          <div class="vk-api-note">
+            <h3>Developer API</h3>
+            <p>Integrators lock quotes at <code>POST /api/vuka/quotes</code> and create orders at <code>POST /api/vuka/orders</code> with an <code>Idempotency-Key</code> and live <code>X-API-Key</code>.</p>
+            <p><a href="https://github.com/altradits/altradits/tree/main/yebente-ramp" target="_blank" rel="noopener">API contract and Go reference</a> · <a href="/wallet-guide">Ye₿ente guide</a> · <a href="/contact">Contact</a></p>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- Mobile Bottom Navigation -->
+<nav class="vk-tabs" aria-label="Vuka navigation">
+  <button type="button" class="vk-tab" id="tab-trade" aria-selected="true" data-tab="trade">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h14M14 3l4 4-4 4"/><path d="M20 17H6M10 13l-4 4 4 4"/></svg>
+    <span>Trade</span>
+  </button>
+  <button type="button" class="vk-tab" id="tab-activity" aria-selected="false" data-tab="activity">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    <span>Activity</span>
+  </button>
+  <button type="button" class="vk-tab" id="tab-status" aria-selected="false" data-tab="status">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    <span>Status</span>
+  </button>
+</nav>
+
+<!-- iOS Install Help Dialog -->
+<div class="vk-modal" id="ios-install-modal" role="dialog" aria-modal="true" aria-labelledby="ios-modal-title" hidden>
+  <div class="vk-modal-card">
+    <h2 id="ios-modal-title">Install Vuka on your phone</h2>
+    <p>Tap the <strong>Share</strong> button in Safari, then choose <strong>Add to Home Screen</strong>. Vuka opens full screen and adapts to your device size.</p>
+    <button type="button" class="vk-btn vk-btn-sm" id="btn-close-ios">Got it</button>
+  </div>
+</div>
+
+<noscript><p class="vk-noscript">Vuka requires JavaScript to fetch live quotes and execute trades.</p></noscript>
+<script src="/vuka/app.js"></script>
+</body>
+</html>

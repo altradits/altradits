@@ -976,4 +976,56 @@ describe("Spark-wallet shop auth: publish, orders, unpublish without M-Pesa phon
     await lib.unpublishShop(auth);
     await lib.unpublishShop({ tillId: newerUnverified.tillId, shopKey: "e".repeat(64) });
   });
+
+  test("buyer delivery handover confirmation verifies exact 6-char pickupCode in constant time", async () => {
+    const lib = await import("../lib/ndalashi.js");
+    const key = "f".repeat(64);
+    const shop = await lib.publishShop({
+      shopKey: key,
+      sparkAddress: "spark1pgssxdeliveryconfirm0000000000000000000000000000000000000000",
+      lightningAddress: "deliveryshop@altradits.com",
+      name: "Lake Fish Grill",
+      town: "Kisumu",
+      riderFee: 120,
+      catalog: [{ name: "Tilapia 1kg", price: 350, stock: 8 }],
+    });
+    const auth = { tillId: shop.tillId, shopKey: key };
+    const ord = await lib.createOrder({
+      tillId: shop.tillId,
+      items: [{ name: "Tilapia 1kg", qty: 2 }],
+      fulfilment: "delivery",
+      customerName: "Achieng",
+      customerPhone: "0711222333",
+      deliveryPin: "https://maps.google.com/?q=-0.091702,34.767956",
+    });
+    await lib.acceptOrder(ord.id, auth);
+    await lib.attachOrderInvoice(ord.id, auth, { invoiceId: "inv_deliv_1", invoicePr: "lnbc10n1pdeliv" });
+    await lib.markOrderPaid(ord.id, auth, { invoiceId: "inv_deliv_1" });
+
+    // Refuses before seller marks out for delivery or ready for pickup
+    const tooEarly = await post(`order/${ord.id}/confirm-delivery`, { pickupCode: ord.pickupCode });
+    assert.equal(tooEarly.status, 409);
+
+    // Seller assigns rider -> out for delivery
+    const dispatched = await lib.advanceOrder(ord.id, auth, "Kamau Rider", "0722111222");
+    assert.equal(dispatched.status, "out");
+    assert.equal(dispatched.riderName, "Kamau Rider");
+
+    // Wrong code refused (403)
+    const badCode = await post(`order/${ord.id}/confirm-delivery`, { pickupCode: "WRONG1" });
+    assert.equal(badCode.status, 403);
+
+    // Exact code (case-insensitive) completes delivery and records confirmedBy: "buyer"
+    const done = await post(`order/${ord.id}/confirm-delivery`, { pickupCode: ord.pickupCode.toLowerCase() });
+    assert.equal(done.status, 200);
+    assert.equal(done.body.order.status, "done");
+    assert.equal(done.body.order.confirmedBy, "buyer");
+    assert.ok(done.body.order.doneAt);
+
+    // Repeat call stays idempotent
+    const again = await post(`order/${ord.id}/confirm-delivery`, { pickupCode: ord.pickupCode });
+    assert.equal(again.status, 200);
+    assert.equal(again.body.order.status, "done");
+    await lib.unpublishShop(auth);
+  });
 });

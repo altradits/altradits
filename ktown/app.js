@@ -46,7 +46,15 @@ const SW_ERR = { ...Till.SW_ERR_SHARED,
   "Sign in again on the shop phone.": "Ingia tena kwenye simu ya duka.",
 };
 const swErr = Till.makeSwErr(SW_ERR, () => lang);
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ktown/sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("/ktown/sw.js").then((reg) => {
+  // Background updates: check every minute, on focus, and on return to the
+  // tab. The till never reloads itself mid-trade; a ready update applies on
+  // the next load instead of interrupting a sale.
+  const check = () => { reg.update().catch(() => {}); };
+  setInterval(check, 60_000);
+  window.addEventListener("focus", check);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) check(); });
+}).catch(() => {});
 
 let merchant = null;
 let rates = null;
@@ -82,6 +90,9 @@ function showOk(id) {
 
 function showScreen(which) {
   if (!merchant) which = "settings";
+  // No account, no code: the QR tab hides until register or log in puts a
+  // merchant in place, so it never sits there doing nothing.
+  $("tab-qr").hidden = !merchant;
   $("screen-qr").hidden = which !== "qr";
   $("screen-settings").hidden = which !== "settings";
   $("tab-qr").hidden = !merchant;

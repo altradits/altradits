@@ -16,6 +16,12 @@ PUSH="${2:-}"
 ID="-c user.name=altradits -c user.email=altradits@gmail.com"
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 die() { echo "merge-pr: $*" >&2; exit 1; }
+# Leave the worktree on the PR branch, never stranded on main: while
+# this worktree holds main, no other worktree can check it out and the
+# next merge dies with 'main is already used by worktree'.
+back() {
+  git checkout -q "$HEAD_REF" 2>/dev/null || git checkout -q --detach "$HEAD" 2>/dev/null || true
+}
 
 [ -z "$(git status --porcelain)" ] || die "the working tree has changes; commit or stash them first."
 [ -d node_modules ] || die "node_modules is missing; run npm ci first (the merge runs the tests)."
@@ -64,13 +70,31 @@ git diff --stat "origin/main...$HEAD" | tail -1
 
 # Test the merged result on a throwaway local merge commit. It is never
 # pushed; GitHub creates the real merge commit through protection.
+# Refetch first: main may have moved while checks ran (another session
+# merging in parallel), and merging a stale main would misreport that
+# as a stale branch.
+git fetch -q origin main || die "could not fetch origin/main; check the network and review again."
 git checkout -q main
 git merge -q --ff-only origin/main || die "local main has diverged from origin/main."
 # shellcheck disable=SC2086
-git $ID merge -q --no-ff "$HEAD" -m "Merge #$PR: $TITLE" || { git merge --abort 2>/dev/null; die "the merge didn't apply cleanly; update the branch and review again."; }
+git $ID merge -q --no-ff "$HEAD" -m "Merge #$PR: $TITLE" || { git merge --abort 2>/dev/null; back; die "the merge didn't apply cleanly; main may have moved while checks ran. Update the branch with current main, resolve any conflicts there, and review again."; }
 echo "== Tests on the merged result"
+# A stale install (main gained a dependency this worktree predates)
+# fails the suite with module-not-found, which reads like a code
+# failure. Refresh when a declared dependency is not installed.
+stale=$(node --input-type=module -e '
+import fs from "node:fs";
+const want = JSON.parse(fs.readFileSync("package.json", "utf8")).dependencies || {};
+const missing = Object.keys(want).filter((d) => !fs.existsSync("node_modules/" + d + "/package.json"));
+process.stdout.write(missing.join(","));
+')
+if [ -n "$stale" ]; then
+  echo "== Missing dependencies ($stale); refreshing with npm ci"
+  npm ci --silent >/dev/null 2>&1 || die "npm ci failed while refreshing missing dependencies."
+fi
 if ! npm test --silent >/tmp/merge-pr-$PR.log 2>&1; then
   git reset -q --merge ORIG_HEAD
+  back
   die "tests failed on the merged result (log: /tmp/merge-pr-$PR.log). Nothing was merged."
 fi
 grep -E "^ℹ (pass|fail)" "/tmp/merge-pr-$PR.log" || true
@@ -78,12 +102,14 @@ git reset -q --merge ORIG_HEAD
 
 if [ "$PUSH" = "--push" ]; then
   CUR=$(gh pr view "$PR" --json headRefOid --jq .headRefOid)
-  [ "$CUR" = "$HEAD" ] || die "the PR branch changed after the tests; review again."
+  [ "$CUR" = "$HEAD" ] || { back; die "the PR branch changed after the tests; review again."; }
   echo "== Merging through GitHub protection (no bypass)"
-  gh pr merge "$PR" --merge || die "GitHub refused the merge. Fix the setting or branch state it names; do not bypass."
+  gh pr merge "$PR" --merge || { back; die "GitHub refused the merge. Fix the setting or branch state it names; do not bypass."; }
   git fetch -q origin main
   git merge -q --ff-only origin/main
+  back
   echo "== Merged. The deploy runs now (GitHub Action, then the 5-minute cron as backup)."
 else
+  back
   echo "== Ready: the merged result passes locally. Merge through GitHub protection with:  sh deploy/merge-pr.sh $PR --push"
 fi

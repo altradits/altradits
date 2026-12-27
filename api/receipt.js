@@ -6,6 +6,7 @@
 import { json, clean, safeEqual, clientIp } from "../lib/http.js";
 import { keysWithPrefix, getJSON, hit } from "../lib/store.js";
 import { displayReceipt, receiptMatches } from "../lib/receipts.js";
+import { findRentReceipt } from "../lib/rent.js";
 
 export async function GET(request) {
   if ((await hit(`rl:receipt:${clientIp(request)}`, 600)) > 300) return json({ error: "Too many checks." }, 429);
@@ -25,5 +26,7 @@ export async function GET(request) {
       return json({ no: displayReceipt(t.receipt, t.paidAt || t.at), date: String(t.paidAt || t.at).slice(0, 10), for: "Support for open-source work", sats: t.sats, payer: t.name || "" });
     }
   }
+  const rent = await findRentReceipt(no, h);
+  if (rent) return json(rent);
   return json({ error: "No such receipt." }, 404);
 }

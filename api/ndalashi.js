@@ -282,6 +282,15 @@ export async function POST(request) {
         return json({ success: false, error: "Too many orders. Try again later." }, 429);
       return json({ success: true, order: await nd.createOrder(body) });
     }
+    const ordConfirm = path && path.match(/^order\/([A-Za-z0-9_-]{1,60})\/confirm-delivery$/);
+    if (ordConfirm) {
+      if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
+      if ((await hit(`rl:nd:ordc:${ipKey(request)}`, 600)) > 60
+        || (await hit(`rl:nd:ordco:${ordConfirm[1]}`, 600)) > 15)
+        return json({ success: false, error: "Too many attempts. Try again later." }, 429);
+      const body = await readBody(request);
+      return json({ success: true, order: await nd.confirmOrderDelivery(ordConfirm[1], body.pickupCode) });
+    }
     const ordAct = path && path.match(/^order\/([A-Za-z0-9_-]{1,60})\/(accept|decline|release|paid|advance|invoice)$/);
     if (ordAct) {
       if (!nd.ndalashiOn()) return json({ success: false, error: "Ndalashi isn't open yet." }, 501);
