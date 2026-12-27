@@ -287,7 +287,19 @@ function satsNumber(v) {
   if (v === undefined || v === null) return 0;
   if (typeof v === "bigint") return Number(v);
   if (typeof v === "object") {
-    for (const k of ["amount", "amount_sat", "amountSat", "sats", "value"]) {
+    // CurrencyAmount { originalValue, originalUnit } — the SDK fee shape.
+    if (v.originalValue !== undefined && v.originalUnit !== undefined) {
+      const raw = Number(v.originalValue);
+      if (!Number.isFinite(raw)) return 0;
+      const u = String(v.originalUnit).toUpperCase();
+      if (u === "MILLISATOSHI") return Math.round(raw / 1000);
+      if (u === "BITCOIN") return Math.round(raw * 1e8);
+      if (u === "MICROBITCOIN") return Math.round(raw * 100);
+      if (u === "MILLIBITCOIN") return Math.round(raw * 1e5);
+      if (u === "NANOBITCOIN") return Math.round(raw / 10);
+      return raw;
+    }
+    for (const k of ["amount", "amount_sat", "amountSat", "sats", "value", "originalValue"]) {
       if (v[k] !== undefined && v[k] !== null) return satsNumber(v[k]);
     }
     return 0;
@@ -493,12 +505,34 @@ export async function activityItems() {
     let status = "COMPLETE";
     if (/PEND|PROCESS|IN_FLIGHT|INFLIGHT|QUEUED|INITIATED/.test(rawStatus)) status = "PENDING";
     else if (/FAIL|ERROR|REJECT|CANCEL/.test(rawStatus)) status = "FAILED";
+    // The sender ledger total (valueSentByWallet) is amount + rail fee.
+    // The SDK fee field rarely survives normalization, so derive the rail
+    // fee as total minus the destination amount (invoice amount or the
+    // receiver edges) whenever the reported fee is missing. The service
+    // fee is 0 on the Spark backend (serviceFeeSat in index.html).
+    let reportedFee = satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee ?? t.userRequest?.feeSats);
+    let destSat = 0;
+    if (kind === "SEND" || kind === "EXIT") {
+      const encInv = String(t.userRequest?.encodedInvoice || "");
+      if (encInv) destSat = invoiceAmountSats(encInv);
+      if (!destSat && Array.isArray(t.receivers) && t.receivers.length) {
+        const sum = t.receivers.reduce((acc, r) => acc + satsNumber(r.amountSats ?? r.amount), 0);
+        if (sum) destSat = sum;
+      }
+      if (!destSat && t.totalValue) {
+        const tv = Math.abs(satsNumber(t.totalValue));
+        if (tv && tv < rawAmt) destSat = tv;
+      }
+      if (destSat && rawAmt > destSat && !reportedFee) reportedFee = rawAmt - destSat;
+    }
     return {
       id: String(t.id || ""),
       kind,
       status,
       amount_sat: kind === "SEND" || kind === "EXIT" ? -rawAmt : rawAmt,
-      fee_sat: satsNumber(t.fee ?? t.fees ?? t.userRequest?.fee ?? t.userRequest?.feeSats),
+      fee_sat: reportedFee,
+      dest_amount_sat: destSat || 0,
+      service_fee_sat: 0,
       created_at_unix: Number.isFinite(ts) ? ts : 0,
       note: String(t.memo || t.description || t.note || "").slice(0, 120),
       counterparty: "",
