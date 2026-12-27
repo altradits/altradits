@@ -19,10 +19,10 @@ window.RoamApp = (() => {
     if (!q.ok) return [main, q.error || "Not answering right now."];
     if (dir === "on") {
       const fee = Number(q.feeLocal) > 0 ? ` · fee ${fmt(q.feeLocal)} ${q.currency}` : "";
-      return [main, `${fmt(q.sats)} sats${fee} · spend ${fmt(q.spendLocal)} ${q.currency}`];
+      return [main, `₿ ${fmt(q.sats)}${fee} · spend ${fmt(q.spendLocal)} ${q.currency}`];
     }
-    const fee = Number(q.feeSats) > 0 ? ` · fee ${fmt(q.feeSats)} sats` : "";
-    return [main, `${fmt(q.sats)} sats${fee} · delivers ${fmt(q.deliverLocal)} ${q.currency}`];
+    const fee = Number(q.feeSats) > 0 ? ` · fee ₿ ${fmt(q.feeSats)}` : "";
+    return [main, `₿ ${fmt(q.sats)}${fee} · delivers ${fmt(q.deliverLocal)} ${q.currency}`];
   }
 
   if (typeof document === "undefined") return { fmt, quoteLines };
@@ -34,7 +34,7 @@ window.RoamApp = (() => {
     check: $("rmCheck"), quotes: $("rmQuotes"), state: $("rmState"),
     signin: $("rmSignin"), corridors: $("rmCorridors"),
     help: $("rmHelp"), helpCard: $("rmHelpCard"), helpCountry: $("rmHelpCountry"), helpBody: $("rmHelpBody"),
-    satsBig: $("rmSatsBig"), curTag: $("rmCurTag"), dial: $("rmDial"),
+    satsBig: $("rmSatsBig"), curTag: $("rmCurTag"), dial: $("rmDial"), ksh: $("rmKsh"),
     preview: $("rmRailPreview"), previewText: $("rmRailPreviewText"), railStatus: $("rmRailStatus"),
   };
   let mode = "off"; // off: sats out to a phone · on: local money in to sats
@@ -184,7 +184,7 @@ window.RoamApp = (() => {
             try {
               const rr = await walletGet(`/api/yebente/wallet/buy/bitika/${encodeURIComponent(code)}`);
               const d = await rr.json().catch(() => ({}));
-              if (d.state === "processing_payment") actState.textContent = "Payment confirmed. Your sats are on their way.";
+              if (d.state === "processing_payment") actState.textContent = "Payment confirmed. Funds are on their way.";
               if (d.message && (d.state === "fulfilled" || d.state === "failed" || d.state === "payment_failed" || !d.inProgress)) {
                 actState.textContent = d.message;
                 return;
@@ -299,7 +299,9 @@ window.RoamApp = (() => {
     els.curTag.textContent = els.currency.value;
     const v = Number(els.amount.value);
     const rate = { KES: 170, UGX: 35, ETB: 1.9, TZS: 0.17, NGN: 6, ZAR: 55 }[els.currency.value] || 170;
-    els.satsBig.textContent = Number.isFinite(v) && v > 0 ? `${fmt(Math.round(v * rate))} sats ⚡` : "";
+    els.satsBig.textContent = Number.isFinite(v) && v > 0 ? `₿ ${fmt(Math.round(v * rate))}` : "";
+    const kshSym = els.currency.value === "KES" ? "Ksh." : els.currency.value;
+    els.ksh.textContent = Number.isFinite(v) && v > 0 ? `${kshSym} ${fmt(Math.round(v))}` : "";
   };
   els.amount.addEventListener("input", refreshSatsBig);
   els.currency.addEventListener("change", refreshSatsBig);

@@ -102,7 +102,7 @@ textarea{font:12px ui-monospace,Menlo,monospace}
 .rm-pinrow{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;margin-top:.4rem}
 .rm-pinrow[hidden]{display:none}
 .rm-pinrow input{flex:1;min-width:8rem;margin:0}
-.rm-topbar{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.2rem 0 .4rem}
+.rm-topbar{display:block;text-align:center;padding:.2rem 0 .4rem}
 .rm-brand{font:800 1.4rem 'Bricolage Grotesque',sans-serif;display:flex;align-items:baseline;gap:.5rem}
 .rm-brand-sub{font:600 .8rem Figtree,sans-serif;color:var(--muted)}
 .rm-status{display:inline-flex;align-items:center;gap:.45rem;color:var(--ink);font-weight:700;font-size:.92rem}
@@ -128,41 +128,74 @@ textarea{font:12px ui-monospace,Menlo,monospace}
 .rm-hero-btn{border:0;color:var(--muted);text-decoration:underline;padding:0;min-height:0}
 @media (prefers-reduced-motion:reduce){.rm-dot{animation:none}}
 .topnav a.launch:hover{color:var(--ink);background:#ffa94d}
+/* Ultra-minimal Roam (spec: logo, BTC backdrop, tabs, two inputs, one purple button) */
+:root{--bg:#090A0D;--ink:#F8FAFC;--muted:#8B92A5;--line:#1E222D;--btc:#9333EA;--btc-text:#9333EA;--ok:#10B981;--paper:transparent}
+body{background:#090A0D;min-height:100dvh;display:flex;flex-direction:column}
+.wrap{width:min(100% - 2.5rem,28rem);margin:0 auto;flex:1;display:flex;flex-direction:column}
+.top{display:none}
+.rm-bg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0}
+.rm-bg span{font-size:min(72vw,420px);font-weight:700;line-height:1;color:#9333EA;opacity:.07}
+.hero.rm-topbar{padding:2.2rem 0 0;text-align:center}
+.rm-brand{font-family:"Snell Roundhand","Brush Script MT","Segoe Script",cursive;font-size:2.6rem;font-weight:700;color:var(--ink);display:block}
+.rm-brand-sub,.rm-status,.rm-hero-cta,.rm-preview,.rm-microcopy,.rm-corridors{display:none}
+#rmState{color:var(--muted);margin:.8rem 0 0}
+#rm-tool{flex:1;display:flex;flex-direction:column;position:relative;z-index:1;padding:.6rem 0 2rem;background:transparent;border:0}
+.rm-row[aria-label="Direction"]{justify-content:center;gap:2.2rem;margin:0 0 2.2rem}
+.rm-dir{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;min-height:2.75rem;padding:.4rem .1rem;color:var(--muted);font-size:1.05rem;font-weight:600}
+.rm-dir[aria-pressed="true"]{color:var(--ink);border-bottom:2px solid #9333EA;background:none}
+.rm-field{border-bottom:1px solid var(--line);padding-bottom:.6rem;margin-bottom:1.6rem}
+.rm-inl{display:none}
+.rm-amountrow{display:flex;align-items:baseline;gap:.6rem}
+.rm-amountrow input{border:0;font-size:1.5rem;font-weight:600;margin:0;padding:.3rem 0}
+#rmCurTag{color:var(--ink);font-weight:600;font-size:1.05rem}
+.rm-phonerow{display:flex;align-items:baseline;gap:.4rem}
+.rm-phonerow input{border:0;margin:0;padding:.3rem 0;font-size:1.1rem}
+#rmRailPreview{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.rm-satsbig{font-size:2.4rem;font-weight:800;color:var(--ink);margin:0;font-variant-numeric:tabular-nums;min-height:3rem}
+.rm-ksh{color:var(--muted);font-size:1rem;margin:.1rem 0 .6rem;font-variant-numeric:tabular-nums;min-height:1.4rem}
+.rm-tool select#rmCurrency{display:none}
+#rm-tool > .rm-row:has(#rmCheck){margin-top:auto}
+#rmCheck{width:100%;min-height:3.2rem;border-radius:99px;background:#9333EA;border:0;color:#fff;font-size:1.05rem}
+#rmCheck:hover{background:#7E22CE}
+#rmSignin{display:none}
+#rmQuotes{margin-top:1rem}
+#rmQuotes .rm-item{border:0;border-top:1px solid var(--line);padding:.6rem 0}
+#rmHelp,.rm-muted:not(#rmQuotes .rm-muted),#how-h,#buy-h,#wallets-h,.sitefoot,section[aria-labelledby="how-h"],section[aria-labelledby="buy-h"],section[aria-labelledby="wallets-h"]{display:none}
+#rmHelpCard,#rmHelpCountry{display:none}
+.sitefoot{display:none}
+.rm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+:focus-visible{outline:3px solid #9333EA;outline-offset:2px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top"><a href="/" aria-label="Altradits home"><img src="/assets/logo.png" alt="Altradits" width="325" height="119"></a><nav class="topnav" aria-label="Main"><a href="/ktown">kTown</a><a href="/ndalashi">Ndalashi</a><a href="/yebente/app/">Ye₿ente</a><a href="/self-custody/">Your keys</a><a href="/roam">Roam</a><a href="/bluechat">BlueChat</a><a href="/vuka">Vuka</a><a class="launch" href="/donate">Donate</a></nav></div>
 
+  <div class="rm-bg" aria-hidden="true"><span>₿</span></div>
   <header class="hero rm-topbar">
-    <div class="rm-brand">Roam<span class="rm-brand-sub">by Altradits</span></div>
-    <div class="rm-status"><span class="rm-dot" aria-hidden="true"></span><span id="rmRailStatus">KES · M-Pesa</span></div>
+    <div class="rm-brand">Roam</div>
+    <span id="rmRailStatus" class="sr-only">KES · M-Pesa</span>
+    <a href="#rm-tool" class="sr-only">Check quotes</a>
   </header>
-  <div class="rm-hero-cta"><a class="rm-btn rm-hero-btn" href="#rm-tool">Check quotes</a></div>
 
   <section id="rm-tool" class="rm-tool" aria-labelledby="rm-h">
     <h2 id="rm-h" class="sr-only">Roam</h2>
     <div id="rmCorridors" class="rm-corridors" hidden></div>
     <div class="rm-row" role="group" aria-label="Direction">
       <button id="rmDirOff" class="rm-btn rm-dir" type="button" aria-pressed="true">Cash out</button>
-      <button id="rmDirOn" class="rm-btn rm-dir" type="button" aria-pressed="false">Buy sats</button>
+      <button id="rmDirOn" class="rm-btn rm-dir" type="button" aria-pressed="false">Buy</button>
     </div>
+    <select id="rmCurrency" aria-hidden="true" tabindex="-1"><option value="KES" selected>KES</option><option value="ETB">ETB</option><option value="TZS">TZS</option></select>
     <div class="rm-field">
-      <label for="rmCurrency" class="rm-inl">Country money</label>
-      <select id="rmCurrency"><option value="KES" selected>KES</option><option value="ETB">ETB</option><option value="TZS">TZS</option></select>
-    </div>
-    <div class="rm-field">
-      <label for="rmAmount" class="rm-inl">Amount</label>
-      <div class="rm-amountrow"><input id="rmAmount" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="Amount"><span id="rmCurTag" aria-hidden="true">KES</span></div>
       <p id="rmSatsBig" class="rm-satsbig" aria-live="polite"></p>
+      <p id="rmKsh" class="rm-ksh" aria-live="polite"></p>
+      <div class="rm-amountrow"><input id="rmAmount" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="Amount"><span id="rmCurTag" aria-hidden="true">KES</span></div>
     </div>
     <div id="rmPhoneWrap" class="rm-field">
-      <label for="rmPhone" class="rm-inl">To phone number</label>
-      <div class="rm-phonerow"><span id="rmDial" aria-hidden="true">+254</span><input id="rmPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="712 345 678" aria-label="Phone number"></div>
+      <div class="rm-phonerow"><span id="rmDial" aria-hidden="true">+254</span><input id="rmPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="7…" aria-label="Phone number"></div>
     </div>
     <p id="rmRailPreview" class="rm-preview" aria-live="polite"><span class="rm-dot" aria-hidden="true"></span><span id="rmRailPreviewText">Best rail: waiting for quotes</span></p>
     <div class="rm-row"><button id="rmCheck" class="rm-btn primary" type="button">Check quotes</button><a id="rmSignin" class="rm-btn" href="/yebente/app/" hidden>Open Ye₿ente</a></div>
-    <p class="rm-microcopy">Quotes are non-binding.</p>
     <p id="rmState" class="rm-muted" aria-live="polite"></p>
     <div id="rmQuotes"></div>
     <div class="rm-row"><button id="rmHelp" class="rm-helplink" type="button">Help - pay by hand</button></div>
@@ -171,11 +204,11 @@ textarea{font:12px ui-monospace,Menlo,monospace}
       <select id="rmHelpCountry"></select>
       <div id="rmHelpBody"></div>
     </div>
-    <p class="rm-muted">Quotes move no money.</p>
+    <p class="rm-muted sr-only">Quotes move no money.</p>
 
   </section>
 
-  <section aria-labelledby="how-h">
+  <section aria-labelledby="how-h" hidden>
     <h2 id="how-h">How Roam works</h2>
     <ul class="cards">
       <li><h3>Enter local money</h3><p>Type the amount in their currency, like shillings, and the phone number.</p></li>
@@ -184,12 +217,12 @@ textarea{font:12px ui-monospace,Menlo,monospace}
     </ul>
   </section>
 
-  <section aria-labelledby="buy-h">
+  <section aria-labelledby="buy-h" hidden>
     <h2 id="buy-h">Buy sats with local money</h2>
     <p class="intro">On-ramp works the same way, in reverse. Today: M-Pesa in Kenya. More countries join as local partners sign, and the quote list grows. A currency with no buy rail says so plainly.</p>
   </section>
 
-  <section aria-labelledby="wallets-h">
+  <section aria-labelledby="wallets-h" hidden>
     <h2 id="wallets-h">Both wallets travel</h2>
     <ul class="cards">
       <li><h3>Ye₿ente</h3><p>The custodial wallet. Sats in, M-Pesa out, one balance to manage.</p><div class="links"><a class="btn" href="/yebente/app/">Open Ye₿ente</a></div></li>
