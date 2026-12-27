@@ -54,6 +54,7 @@ ErrorDocument 404 /404.html
   RewriteRule ^rent/?$ rent/index.html [L]
   # Via Alpina: the lodge booking site at /via-alpina.
   RewriteRule ^via-alpina/?$ via-alpina/index.html [L]
+  RewriteRule ^via-alpina-v2/?$ via-alpina-v2/index.html [L]
   # BlueChat: installable Bluetooth mesh PWA lives in bluechat/.
   RewriteRule ^bluechat(\.html)?$ /bluechat/ [R=301,L]
   RewriteRule ^bluechat/?$ bluechat/index.html [L]
