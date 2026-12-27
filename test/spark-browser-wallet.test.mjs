@@ -453,11 +453,12 @@ test("sheet X sits on the pill row, pill centered, sheet lowered below the addre
   assert.ok(pillAt > grabAt && pillAt < closeAt, "settings pill renders beside its X on the grab row");
   assert.match(page, /#screen-settings \.sheet-grab \{ position: relative; display: flex; align-items: center; justify-content: center;/, "grab pill centered with X pinned right");
   assert.match(page, /max-height: 55dvh;/, "settings sheet sits lower so balance and address stay visible above it");
-  const actHandleAt = page.indexOf('id="activityHandle"');
+  const actRefAt = page.indexOf('id="activityRefresh"');
+  const actExpAt = page.indexOf('id="activityExport"');
   const actCloseAt = page.indexOf('id="activityClose"');
-  const actHeadAt = page.indexOf('data-i18n="activity"', actHandleAt);
-  assert.ok(actHandleAt > 0 && actCloseAt > actHandleAt && actCloseAt < actHeadAt, "activity X shares its handle row at the sheet top");
-  assert.match(page, /\.sheet-handle \{ position: relative; display: flex; align-items: center; justify-content: center;/, "activity pill centered with X pinned right");
+  const actHeadAt = page.indexOf('class="activity-head"');
+  assert.ok(actHeadAt > 0 && actRefAt > actHeadAt && actExpAt > actRefAt && actCloseAt > actExpAt, "activity X sits on the header row after Refresh and Export, no drag handle");
+  assert.match(page, /\.activity-head \{ display: flex; align-items: center; justify-content: space-between;/, "activity header controls share one row");
   assert.match(page, /e\.target\.closest\("button"\)/, "drag never starts from the X button, so its click always lands");
 });
 

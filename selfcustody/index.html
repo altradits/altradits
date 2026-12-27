@@ -441,6 +441,30 @@
   .home-activity .tx-sub { color: #A1A1AA; font-size: 0.8rem; font-weight: 400; margin-top: 0.1rem; }
   .home-activity .sheet-title { font-weight: 600; }
   .home-activity .tx-chip { min-height: 36px; padding: 0 0.7rem; font-size: 0.84rem; }
+  /* Minimal Activity panel: flat full-height surface, underline tabs, hairlines */
+  #screen-home.activity-open .home-activity { top: 96px; border-radius: 0; background: #0B0812; border-top: 1px solid #1E182B; box-shadow: none; color: #F8FAFC; }
+  #screen-home.activity-open #homeActivity { padding-bottom: calc(env(safe-area-inset-bottom) + 5.2rem); }
+  #screen-home.activity-open #activityCompact { background: transparent; border: 0; border-radius: 0; margin: 8px 16px 4px; padding: 6px 0 10px; justify-content: space-between; border-bottom: 1px solid #1E182B; }
+  .activity-compact-icon { display: none; }
+  .activity-brandrow { display: flex; align-items: center; gap: .5rem; }
+  .activity-brand { font-weight: 800; font-size: 1.05rem; color: #F8FAFC; }
+  .activity-sparkpill { font-size: .72rem; font-weight: 700; color: #c4b5fd; background: rgba(147,51,234,.16); border: 1px solid rgba(147,51,234,.4); border-radius: 999px; padding: .1rem .5rem; }
+  .activity-compact-meta { text-align: right; }
+  .home-activity .sheet-handle { display: none; }
+  .activity-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; flex-wrap: nowrap; padding: .7rem 0 .2rem; }
+  .activity-title { font-size: 1.15rem; font-weight: 700; margin: 0; color: #F8FAFC; flex: 0 0 auto; }
+  .activity-actions { display: flex; align-items: center; gap: .25rem; flex-wrap: nowrap; margin-left: auto; }
+  .act-ghost { background: none; border: 0; color: #8B92A5; font: 600 .85rem inherit; padding: .5rem .45rem; cursor: pointer; white-space: nowrap; }
+  .act-ghost:hover { color: #F8FAFC; }
+  .act-close { background: none; border: 0; color: #8B92A5; font-size: 1.2rem; line-height: 1; padding: .5rem .55rem; cursor: pointer; }
+  .act-close:hover { color: #F8FAFC; }
+  .home-activity .tx-tools { display: flex; gap: 1.1rem; flex-wrap: nowrap; overflow-x: auto; border-bottom: 1px solid #1E182B; margin-top: .3rem; }
+  .home-activity .tx-chip { background: none; border: 0; border-radius: 0; color: #8B92A5; box-shadow: none; border-bottom: 2px solid transparent; padding: .55rem 0; font-size: .92rem; font-weight: 600; flex: 0 0 auto; }
+  .home-activity .tx-chip.active { color: #F8FAFC; background: none; box-shadow: none; border-bottom: 2px solid #9333EA; }
+  .home-activity .tx-search input { background: #120E1C; border: 1px solid #1E182B; border-radius: 10px; box-shadow: none; height: 40px; padding-left: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238B92A5' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m21 21-4.3-4.3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: .6rem center; background-size: 16px; }
+  .home-activity .tx { border-top: 1px solid #1E182B; }
+  .home-activity .tx-group { color: #8B92A5; border-top: 1px solid #1E182B; }
+  .home-activity .tx .amt, .home-activity .tx-amt { font-variant-numeric: tabular-nums; }
   .home-activity .tx-tools .tx-tool { min-height: 36px; }
   /* Switch Wallet bottom sheet: inside the app, existing wallet routes */
   #walletBadge { cursor: pointer; }
@@ -738,7 +762,7 @@
       <p class="mini-status" id="sparkLnHome" hidden></p>
     </section>
     <div class="activity-compact" id="activityCompact">
-      <span class="activity-compact-icon" aria-hidden="true">₿</span>
+      <span class="activity-brandrow"><span class="activity-brand">Ye₿ente</span><span class="activity-sparkpill">Spark</span></span>
       <span class="activity-compact-meta">
         <span class="activity-compact-bal" id="activityCompactBal">—</span>
         <span class="activity-compact-fiat" id="activityCompactFiat" hidden></span>
@@ -774,9 +798,13 @@
       <span data-i18n="activity">Activity</span><span class="activity-caret" aria-hidden="true">▾</span>
     </button></div>
     <div class="home-activity" id="homeActivity" hidden role="dialog" aria-label="Activity">
-      <div class="sheet-handle" id="activityHandle"><span class="sheet-pill" aria-hidden="true"></span><button type="button" class="sheet-close" id="activityClose" aria-label="Close" data-i18n-aria="close">×</button></div>
-      <div class="sheet-head">
-        <h2 class="sheet-title" data-i18n="activity">Activity</h2>
+      <div class="activity-head">
+        <h2 class="activity-title" data-i18n="activity">Activity</h2>
+        <div class="activity-actions">
+          <button type="button" class="act-ghost" id="activityRefresh" data-i18n="refresh">Refresh</button>
+          <button type="button" class="act-ghost" id="activityExport" title="Export CSV for the current filter" data-i18n="exportCsv" data-i18n-title="exportTitle">Export</button>
+          <button type="button" class="act-close" id="activityClose" aria-label="Close" data-i18n-aria="close">×</button>
+        </div>
       </div>
     <section class="listing" aria-labelledby="activityHeading">
       <h2 class="visually-hidden" id="activityHeading" data-i18n="activity">Activity</h2>
@@ -785,9 +813,6 @@
         <button type="button" class="tx-chip" data-filter="in" aria-pressed="false" data-i18n="received">Received</button>
         <button type="button" class="tx-chip" data-filter="out" aria-pressed="false" data-i18n="sentChip">Sent</button>
         <button type="button" class="tx-chip" data-filter="exit" aria-pressed="false" data-i18n="exits">Exits</button>
-        <span class="tx-spacer"></span>
-        <button type="button" class="mini-btn ghost tx-tool" id="activityRefresh" data-i18n="refresh">Refresh</button>
-        <button type="button" class="mini-btn ghost tx-tool" id="activityExport" title="Export CSV for the current filter" data-i18n="exportCsv" data-i18n-title="exportTitle">Export</button>
       </div>
       <div class="tx-search">
         <input id="activitySearch" type="search" placeholder="Search memo, amount, reference" aria-label="Search activity" data-i18n-placeholder="searchPlaceholder" data-i18n-aria="searchAria">
