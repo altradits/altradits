@@ -34,7 +34,7 @@ window.RoamApp = (() => {
     check: $("rmCheck"), quotes: $("rmQuotes"), state: $("rmState"),
     signin: $("rmSignin"), corridors: $("rmCorridors"),
     help: $("rmHelp"), helpCard: $("rmHelpCard"), helpCountry: $("rmHelpCountry"), helpBody: $("rmHelpBody"),
-    satsBig: $("rmSatsBig"), curTag: $("rmCurTag"), dial: $("rmDial"), ksh: $("rmKsh"),
+    satsBig: $("rmSatsBig"), curTag: $("rmCurTag"), dial: $("rmDial"),
     preview: $("rmRailPreview"), previewText: $("rmRailPreviewText"), railStatus: $("rmRailStatus"),
   };
   let mode = "off"; // off: sats out to a phone · on: local money in to sats
@@ -125,6 +125,8 @@ window.RoamApp = (() => {
         const act = mk("div", "rm-act");
         const goBtn = mk("button", "rm-btn primary", mode === "off" ? "Pay here" : "Buy here");
         goBtn.type = "button";
+        const expUnix = Number(q.expiresUnix || 0);
+        if (expUnix && expUnix * 1000 < Date.now()) goBtn.disabled = true;
         const pinRow = mk("div", "rm-pinrow");
         pinRow.hidden = true;
         const pin = mk("input");
@@ -233,6 +235,7 @@ window.RoamApp = (() => {
           }
         };
         goBtn.addEventListener("click", () => {
+          if (expUnix && expUnix * 1000 < Date.now()) { actState.textContent = "This quote has expired. Check quotes again for a fresh one."; return; }
           if (mode === "on") {
             if (!els.phone.value.trim()) { actState.textContent = "Enter the phone number for the M-Pesa prompt."; return; }
             runPay();
@@ -295,23 +298,52 @@ window.RoamApp = (() => {
   });
   els.helpCountry.addEventListener("change", renderHelp);
 
+  // Client-side pre-flight: phone shape and rail min/max before any
+  // partner call, so a doomed quote is never fired. Limits come from the
+  // rails list (lib/rails.js); unknown rails fall back to no check.
+  let liveRails = [];
+  const railLimits = (cur) => {
+    const r = liveRails.find((x) => x.currency === cur && !x.direct) || liveRails.find((x) => x.currency === cur);
+    if (!r) return { min: 0, max: 0 };
+    return { min: Number(r.minLocal) || 0, max: Number(r.maxLocal) || 0 };
+  };
+  const phoneOk = (raw, cur) => {
+    let d = String(raw || "").replace(/\D/g, "");
+    if (!d) return false;
+    if (d.startsWith("0")) d = "254" + d.slice(1);
+    else if (!d.startsWith("254")) d = "254" + d;
+    const sub = d.slice(3);
+    if (sub.length !== 9) return false;
+    return cur === "KES" ? /^(7|11|14)/.test(sub) : true;
+  };
+  const preflight = () => {
+    const v = Number(els.amount.value);
+    const cur = els.currency.value;
+    const { min, max } = railLimits(cur);
+    if (Number.isFinite(v) && v > 0 && min && v < min) return `Minimum cash-out is ${fmt(min)} ${cur}.`;
+    if (Number.isFinite(v) && v > 0 && max && v > max) return `Maximum cash-out is ${fmt(max)} ${cur}.`;
+    if (mode === "off" && els.phone.value.trim() && !phoneOk(els.phone.value, cur)) return "That number does not fit this rail.";
+    return "";
+  };
+
   const refreshSatsBig = () => {
     els.curTag.textContent = els.currency.value;
     const v = Number(els.amount.value);
     const rate = { KES: 170, UGX: 35, ETB: 1.9, TZS: 0.17, NGN: 6, ZAR: 55 }[els.currency.value] || 170;
     els.satsBig.textContent = Number.isFinite(v) && v > 0 ? `₿ ${fmt(Math.round(v * rate))}` : "";
-    const kshSym = els.currency.value === "KES" ? "Ksh." : els.currency.value;
-    els.ksh.textContent = Number.isFinite(v) && v > 0 ? `${kshSym} ${fmt(Math.round(v))}` : "";
   };
   els.amount.addEventListener("input", refreshSatsBig);
   els.currency.addEventListener("change", refreshSatsBig);
   refreshSatsBig();
 
-  els.check.addEventListener("click", async () => {
+  const runCheck = async () => {
     els.check.disabled = true;
+    els.check.textContent = "Checking…";
     els.state.textContent = "";
     els.signin.hidden = true;
     try {
+      const bad = preflight();
+      if (bad) { els.state.textContent = bad; return; }
       const amountLocal = Math.round(Number(els.amount.value));
       if (!Number.isFinite(amountLocal) || amountLocal <= 0) throw new Error("Enter an amount.");
       const body = { currency: els.currency.value, amountLocal };
@@ -329,11 +361,23 @@ window.RoamApp = (() => {
       if (!r.ok || data.success === false) throw new Error(data.error || "Roam could not quote that right now.");
       renderQuotes(data);
     } catch (e) {
-      els.state.textContent = String(e?.message || e);
+      const msg = String(e?.message || e);
+      els.state.textContent = msg;
+      // User-fixable problems need an edit, not a retry; partner and
+      // network trouble gets a Try again that replays the same check.
+      const fixable = /minimum cash-out|maximum cash-out|does not fit this rail|enter (the )?phone|enter an amount/i.test(msg);
+      if (!fixable) {
+        const retry = mk("button", "rm-btn", "Try again");
+        retry.type = "button";
+        retry.addEventListener("click", runCheck);
+        els.state.after(retry);
+      }
     } finally {
       els.check.disabled = false;
+      els.check.textContent = "Check quotes";
     }
-  });
+  };
+  els.check.addEventListener("click", runCheck);
 
   (async () => {
     // Live corridors: which currencies have a switched-on rail right now.
@@ -342,6 +386,7 @@ window.RoamApp = (() => {
       const data = await r.json();
       const rails = Array.isArray(data.rails) ? data.rails : [];
       if (!rails.length) return;
+      liveRails = rails;
       const keep = els.currency.value;
       const curs = [...new Set(rails.map((x) => x.currency).filter(Boolean))];
       els.currency.replaceChildren(...curs.map((c) => {
