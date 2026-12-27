@@ -109,6 +109,31 @@ window.BlueChatApp = (() => {
   function hashStr(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0; return h.toString(36); }
   const legacyGroupKey = (from, body) => `lg:${from}|${hashStr(body || "")}`;
   const groupMsgKey = (m) => (m.mid ? `m:${m.mid}` : legacyGroupKey(m.from, m.body));
+  // Legacy messages carry no sender id, so the bare from+hash key collides
+  // for repeated texts. The occurrence ordinal (0-based among identical
+  // from+hash messages, in stored order) makes each legacy key unique on
+  // sender and receiver alike; both sides store the same sequence.
+  function legacyOrdinalKey(msgs, m) {
+    const base = legacyGroupKey(m.from, m.body);
+    let n = 0;
+    for (const x of msgs) {
+      if (x === m) break;
+      if (!x.mid && legacyGroupKey(x.from, x.body) === base) n++;
+    }
+    return `${base}|${n}`;
+  }
+  function tombstoneForGroupMsg(gs, m) {
+    if (!gs || !Array.isArray(gs.msgs)) return;
+    if (m.mid) { tombstone(`m:${m.mid}`); return; }
+    tombstone(legacyOrdinalKey(gs.msgs, m));
+    tombstone(legacyGroupKey(m.from, m.body));
+  }
+  function groupMsgDeleted(gs, m) {
+    if (deletedKeys.has(groupMsgKey(m))) return true;
+    if (!m.mid && gs && Array.isArray(gs.msgs) && deletedKeys.has(legacyOrdinalKey(gs.msgs, m))) return true;
+    if (!m.mid && gs && Array.isArray(gs.msgs) && deletedKeys.has(legacyGroupKey(m.from, m.body)) && legacyOrdinalKey(gs.msgs, m).endsWith("|0")) return true;
+    return false;
+  }
   const genMid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   function loadSet(key) { try { return new Set(JSON.parse(localStorage.getItem(key) || "[]")); } catch { return new Set(); } }
   function saveSet(key, set) { try { localStorage.setItem(key, JSON.stringify([...set])); } catch {} }
@@ -563,9 +588,9 @@ window.BlueChatApp = (() => {
   async function deleteGroupMessage(m, forEveryone) {
     const g = groups[selectedGroup];
     if (!g) return;
-    const key = groupMsgKey(m);
-    tombstone(key);
-    const ix = g.msgs.findIndex((x) => groupMsgKey(x) === key);
+    const key = m.mid ? groupMsgKey(m) : legacyOrdinalKey(g.msgs, m);
+    tombstoneForGroupMsg(g, m);
+    const ix = g.msgs.findIndex((x) => x === m || groupMsgKey(x) === key || (!x.mid && legacyOrdinalKey(g.msgs, x) === key));
     if (ix >= 0) g.msgs.splice(ix, 1);
     saveGroups();
     if (forEveryone) {
@@ -855,7 +880,7 @@ window.BlueChatApp = (() => {
     }
     let prevSenderKey = null;
     for (const m of g.msgs) {
-      if (deletedKeys.has(groupMsgKey(m)) || msgExpired(m.exp)) continue;
+      if (groupMsgDeleted(g, m) || msgExpired(m.exp)) continue;
       if (m.sys) { prevSenderKey = null; els.messages.append(mk("p", "bc-muted", m.body)); continue; }
       const out = m.from === myId;
       const bubble = mk("article", `bc-bubble ${out ? "out" : "in"}`);
@@ -1053,7 +1078,11 @@ window.BlueChatApp = (() => {
     return true;
   }
 
-  const CALL_ICE = [{ urls: "stun:stun.l.google.com:19302" }];
+  const CALL_ICE = [
+    { urls: "stun:stun.l.google.com:19302" },
+    { urls: "stun:stun1.l.google.com:19302" },
+    { urls: "stun:stun.cloudflare.com:3478" },
+  ];
   function setCallFace() {
     window.__bcCallState = callState ? callState.phase : pendingCall ? "incoming" : "none";
   }
@@ -1201,7 +1230,7 @@ window.BlueChatApp = (() => {
       tombstone(key);
       const gg = groups[data.g];
       if (gg) {
-        const ix = gg.msgs.findIndex((x) => groupMsgKey(x) === key);
+        const ix = gg.msgs.findIndex((x) => groupMsgKey(x) === key || (!x.mid && legacyOrdinalKey(gg.msgs, x) === key));
         if (ix >= 0) gg.msgs.splice(ix, 1);
         saveGroups();
         if (selectedGroup === data.g) renderGroupThread();
@@ -1554,7 +1583,7 @@ window.BlueChatApp = (() => {
       if (!g) return;
       lines.push(`Group: ${g.name}`);
       for (const m of g.msgs) {
-        if (deletedKeys.has(groupMsgKey(m)) || msgExpired(m.exp)) continue;
+        if (groupMsgDeleted(g, m) || msgExpired(m.exp)) continue;
         const label = m.sys ? "" : `${m.sn || peerName(m.from)} · `;
         const text = m.gif ? "[GIF]" : m.img ? "[Photo]" : m.voice ? "[Voice message]" : m.loc ? "[Location]" : m.poll ? `Poll: ${m.poll.q}` : (editsMap[groupMsgKey(m)] ?? m.body);
         lines.push(`${label}${when(m.at)} ${text}`);
