@@ -188,15 +188,14 @@ body{background:#090A0D;min-height:100dvh;display:flex;flex-direction:column}
     <select id="rmCurrency" aria-hidden="true" tabindex="-1"><option value="KES" selected>KES</option><option value="ETB">ETB</option><option value="TZS">TZS</option></select>
     <div class="rm-field">
       <p id="rmSatsBig" class="rm-satsbig" aria-live="polite"></p>
-      <p id="rmKsh" class="rm-ksh" aria-live="polite"></p>
       <div class="rm-amountrow"><input id="rmAmount" type="number" inputmode="decimal" min="0" step="1" placeholder="0" aria-label="Amount"><span id="rmCurTag" aria-hidden="true">KES</span></div>
+      <p id="rmState" class="rm-muted" aria-live="polite"></p>
     </div>
     <div id="rmPhoneWrap" class="rm-field">
       <div class="rm-phonerow"><span id="rmDial" aria-hidden="true">+254</span><input id="rmPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="7…" aria-label="Phone number"></div>
     </div>
     <p id="rmRailPreview" class="rm-preview" aria-live="polite"><span class="rm-dot" aria-hidden="true"></span><span id="rmRailPreviewText">Best rail: waiting for quotes</span></p>
     <div class="rm-row"><button id="rmCheck" class="rm-btn primary" type="button">Check quotes</button><a id="rmSignin" class="rm-btn" href="/yebente/app/" hidden>Open Ye₿ente</a></div>
-    <p id="rmState" class="rm-muted" aria-live="polite"></p>
     <div id="rmQuotes"></div>
     <div class="rm-row"><button id="rmHelp" class="rm-helplink" type="button">Help - pay by hand</button></div>
     <div id="rmHelpCard" hidden>

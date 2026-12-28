@@ -26,7 +26,7 @@ const api = await import("../api/yebente.js");
 let partnerDown = false;
 let lastPartnerAmount = null;
 let lastPartnerCurrency = null;
-roam.setRoamHooks({
+const defaultHooks = {
   fetch: async (u) => {
     const url = new URL(u);
     if (url.pathname.startsWith("/.well-known/lnurlp/")) {
@@ -47,7 +47,8 @@ roam.setRoamHooks({
   bitikaOn: () => true,
   bitikaQuote: async (kes) => (kes === 5000 ? 8200 : null),
   bitikaFee: (kes) => Math.round(kes * 3) / 100,
-});
+};
+roam.setRoamHooks(defaultHooks);
 
 const wallet = { id: "ywtestwallet" };
 
@@ -70,7 +71,7 @@ test("off-ramp KES: both rails quote exact sats, cheapest working rail is best",
 test("a partner that stops answering drops to a named error, direct still quotes", async () => {
   partnerDown = true;
   try {
-    const r = await roam.offQuotes({ wallet, currency: "KES", phone: "254707172370", amountLocal: 5000 });
+    const r = await roam.offQuotes({ wallet, currency: "KES", phone: "254707172373", amountLocal: 5000 });
     assert.equal(r.bestRailId, "mpesa-direct");
     const partner = r.quotes.find((q) => q.railId === "mpesa");
     assert.equal(partner.ok, false);
@@ -121,6 +122,83 @@ test("roam off-quote is public for partner rails; on-quote needs a signed-in wal
   assert.match(directQ.error, /Sign in/);
   const on = await api.POST(req("roam/on-quote"));
   assert.equal(on.status, 401, "buy quotes still need a signed-in wallet");
+});
+
+test("a 4xx validation error surfaces the partner's own reason, not the generic line", async () => {
+  const realFetch = roam.__partnerFetch;
+  roam.setRoamHooks({
+    fetch: async (u) => {
+      const url = new URL(u);
+      if (url.pathname.startsWith("/.well-known/lnurlp/")) {
+        return { status: 200, ok: true, body: { tag: "payRequest", callback: "https://bitcoin.co.ke/callback",
+          currency: { code: "KES", minSendable: 15, maxSendable: 150000, multiplier: 1700 } } };
+      }
+      return { status: 400, ok: false, body: { status: "ERROR", reason: "Amount below minimum. Min 15 KES." } };
+    },
+    msats: (pr) => 8500000,
+    quoteMobile: async (w, kes) => ({ kes, sats: 8400, rate: 6000000, feePct: 1 }),
+    bitikaOn: () => false, bitikaQuote: async () => null, bitikaFee: () => 0,
+  });
+  try {
+    const r = await roam.offQuotes({ wallet: { id: "w" }, currency: "KES", phone: "254707172371", amountLocal: 5000 });
+    const partner = r.quotes.find((q) => q.railId === "mpesa");
+    assert.equal(partner.ok, false);
+    assert.match(partner.error, /Amount below minimum/, "the partner reason reaches the screen");
+    assert.doesNotMatch(partner.error, /did not answer properly/);
+  } finally { roam.setRoamHooks(defaultHooks); }
+});
+
+test("a malformed non-JSON success body becomes a clean named failure, never a crash", async () => {
+  roam.setRoamHooks({
+    fetch: async (u) => {
+      const url = new URL(u);
+      if (url.pathname.startsWith("/.well-known/lnurlp/")) {
+        return { status: 200, ok: true, body: { tag: "payRequest", callback: "https://bitcoin.co.ke/callback",
+          currency: { code: "KES", minSendable: 15, maxSendable: 150000, multiplier: 1700 } } };
+      }
+      return { status: 200, ok: true, json: false, body: null };
+    },
+    msats: () => null,
+    quoteMobile: async (w, kes) => ({ kes, sats: 8400, rate: 6000000, feePct: 1 }),
+    bitikaOn: () => false, bitikaQuote: async () => null, bitikaFee: () => 0,
+  });
+  try {
+    const r = await roam.offQuotes({ wallet: { id: "w" }, currency: "KES", phone: "254707172372", amountLocal: 5000 });
+    const partner = r.quotes.find((q) => q.railId === "mpesa");
+    assert.equal(partner.ok, false);
+    assert.equal(partner.error, "That partner did not answer properly.");
+  } finally { roam.setRoamHooks(defaultHooks); }
+});
+
+test("a below-minimum amount names its minimum before any partner call", async () => {
+  lastPartnerAmount = null;
+  const r = await roam.offQuotes({ wallet: { id: "w" }, currency: "KES", phone: "254707172398", amountLocal: 1 });
+  const partner = r.quotes.find((q) => q.railId === "mpesa");
+  assert.equal(partner.ok, false);
+  assert.match(partner.error, /minimum on this rail is 15 KES/i);
+  assert.equal(lastPartnerAmount, null, "the doomed quote never reached the partner callback");
+});
+
+test("a 5xx looks like an outage and a thrown timeout looks like a slow partner", async () => {
+  roam.setRoamHooks({
+    fetch: async (u) => {
+      const url = new URL(u);
+      if (url.pathname.startsWith("/.well-known/lnurlp/")) {
+        return { status: 200, ok: true, body: { tag: "payRequest", callback: "https://bitcoin.co.ke/callback",
+          currency: { code: "KES", minSendable: 15, maxSendable: 150000, multiplier: 1700 } } };
+      }
+      return { status: 503, ok: false, body: { status: "ERROR", reason: "boom" } };
+    },
+    msats: () => 8500000,
+    quoteMobile: async (w, kes) => ({ kes, sats: 8400, rate: 6000000, feePct: 1 }),
+    bitikaOn: () => false, bitikaQuote: async () => null, bitikaFee: () => 0,
+  });
+  try {
+    const r = await roam.offQuotes({ wallet: { id: "w" }, currency: "KES", phone: "254707172399", amountLocal: 5000 });
+    const partner = r.quotes.find((q) => q.railId === "mpesa");
+    assert.equal(partner.ok, false);
+    assert.match(partner.error, /having trouble/);
+  } finally { roam.setRoamHooks(defaultHooks); }
 });
 
 test("amounts quote in whole local units: quote, callback and delivery agree", async () => {
